@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Calorie Tracker</title>
+<meta name="description" content="Track daily calories per meal slot and weekly treat tokens. All data stays on your device.">
+<meta name="theme-color" content="#16a34a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Calories">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%2316a34a'/%3E%3Cpath fill='%23fff' d='M256 178c-30-22-70-26-100-8-42 26-52 88-30 146 20 52 58 98 96 98 14 0 22-8 34-8s20 8 34 8c38 0 76-46 96-98 22-58 12-120-30-146-30-18-70-14-100 8z'/%3E%3Cpath fill='%23bbf7d0' d='M266 168c0-36 20-62 56-74 6 32-16 66-56 74z'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --bg:#f5f7f3; --surface:#ffffff; --surface-2:#eef2ec; --text:#18201a; --muted:#5d6a60;
+  --border:#dde3da; --accent:#16a34a; --accent-strong:#15803d; --accent-ink:#ffffff; --accent-soft:#dcfce7;
+  --treat:#c2680a; --treat-bar:#f59e0b; --treat-soft:#fef3c7; --danger:#dc2626; --danger-soft:#fee2e2;
+  --shadow:0 1px 2px rgba(16,24,18,.06),0 4px 14px rgba(16,24,18,.05);
+  --radius:14px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1210; --surface:#171c19; --surface-2:#212823; --text:#e7ece8; --muted:#98a49b;
+    --border:#2b342e; --accent:#22c55e; --accent-strong:#4ade80; --accent-ink:#052e14; --accent-soft:#163824;
+    --treat:#fbbf24; --treat-bar:#f59e0b; --treat-soft:#3a2a0c; --danger:#f87171; --danger-soft:#3b1717;
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1210; --surface:#171c19; --surface-2:#212823; --text:#e7ece8; --muted:#98a49b;
+  --border:#2b342e; --accent:#22c55e; --accent-strong:#4ade80; --accent-ink:#052e14; --accent-soft:#163824;
+  --treat:#fbbf24; --treat-bar:#f59e0b; --treat-soft:#3a2a0c; --danger:#f87171; --danger-soft:#3b1717;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:15px; line-height:1.4; min-height:100vh;
+  padding-bottom:calc(72px + env(safe-area-inset-bottom));
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+/* Header */
+.topbar{
+  position:sticky; top:0; z-index:10; background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+}
+.topbar-inner{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.topbar h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1;display:flex;align-items:center;gap:8px}
+.topbar h1 svg{width:24px;height:24px;border-radius:6px}
+.btn-pill{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.btn-pill.accent{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+
+main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+
+/* Period nav */
+.periodbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.navbtn{width:40px;height:40px;flex:none;border-radius:12px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center}
+.navbtn svg{width:18px;height:18px}
+.period-label{flex:1;min-width:0;text-align:center;border:none;background:none;padding:2px 4px;position:relative}
+.period-label strong{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.period-label small{display:block;color:var(--muted);font-size:12.5px}
+.period-label input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}
+.jump{display:block;margin:-6px auto 12px;border:none;background:none;color:var(--accent-strong);font-weight:600;font-size:13px;padding:4px 8px}
+
+/* Summary */
+.summary .row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.big{font-size:34px;font-weight:750;letter-spacing:-.02em;line-height:1.1}
+.big span{font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0}
+.status{font-weight:600;font-size:14px}
+.status.ok{color:var(--accent-strong)}
+.status.over{color:var(--danger)}
+.meter{position:relative;height:12px;border-radius:999px;background:var(--surface-2);margin:12px 0 10px;overflow:visible}
+.meter .fill{position:absolute;top:0;bottom:0;left:0;border-radius:999px;overflow:hidden;display:flex;max-width:100%}
+.meter .fill i{display:block;height:100%}
+.meter .m{background:var(--accent)}
+.meter .x{background:var(--treat-bar)}
+.meter .goal{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);border-radius:2px;opacity:.55}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend b{color:var(--text);font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.dot.m{background:var(--accent)} .dot.x{background:var(--treat-bar)}
+.wallet-chip{margin-top:12px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px dashed var(--border);background:var(--surface-2);border-radius:10px;padding:9px 12px;font-size:13.5px;text-align:left}
+.wallet-chip b{color:var(--treat)}
+
+/* Slots */
+.slot{padding:0;overflow:hidden}
+.slot-head{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px}
+.slot-ico{width:34px;height:34px;flex:none;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;font-size:18px}
+.slot-title{flex:1;min-width:0}
+.slot-title h3{margin:0;font-size:15.5px}
+.slot-title small{color:var(--muted);font-size:12.5px}
+.add-btn{border:none;background:var(--accent-soft);color:var(--accent-strong);font-weight:650;border-radius:10px;padding:8px 12px;font-size:14px;white-space:nowrap}
+.entries{list-style:none;margin:0;padding:0 0 4px;border-top:1px solid var(--border)}
+.entry{display:flex;align-items:center;gap:8px;padding:9px 6px 9px 14px;border-bottom:1px solid var(--border)}
+.entry:last-child{border-bottom:none}
+.entry .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry .kcal{color:var(--muted);font-size:14px;white-space:nowrap}
+.entry.extra .kcal{color:var(--treat);font-weight:600}
+.tag{font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;border-radius:6px;padding:2px 6px;white-space:nowrap}
+.tag.extra{background:var(--treat-soft);color:var(--treat)}
+.tag.adhoc{background:var(--surface-2);color:var(--muted)}
+.icon-btn{width:34px;height:34px;flex:none;border:none;background:none;border-radius:8px;color:var(--muted);display:grid;place-items:center}
+.icon-btn:hover{background:var(--surface-2);color:var(--danger)}
+.icon-btn svg{width:16px;height:16px}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+@media (min-width:520px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow)}
+.stat small{display:block;color:var(--muted);font-size:12px}
+.stat strong{font-size:19px;letter-spacing:-.01em}
+.stat strong.over{color:var(--danger)}
+.stat strong.ok{color:var(--accent-strong)}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 small{font-weight:500;color:var(--muted);font-size:12.5px}
+
+/* Chart */
+.chart svg{width:100%;height:auto;display:block}
+.chart .lbl{fill:var(--muted);font-size:11.5px}
+.chart .lbl.today{fill:var(--accent-strong);font-weight:700}
+.chart .val{fill:var(--text);font-size:10.5px;font-weight:650}
+.chart .goal-line{stroke:var(--muted);stroke-dasharray:5 5;stroke-width:1.5}
+.chart .goal-txt{fill:var(--muted);font-size:12px}
+.chart .bm{fill:var(--accent)} .chart .bx{fill:var(--treat-bar)}
+.chart .hit{fill:transparent;cursor:pointer}
+.chart .hit:hover{fill:var(--surface-2);opacity:.6}
+
+/* Wallet */
+.tok{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.tok:last-child{border-bottom:none}
+.tok .t-name{flex:1;min-width:0}
+.tok .t-name small{display:block;color:var(--muted);font-size:12.5px}
+.pips{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:45%}
+.pip{width:12px;height:12px;border-radius:50%;border:2px solid var(--treat-bar)}
+.pip.used{background:transparent;border-color:var(--border)}
+.pip.free{background:var(--treat-bar)}
+.tok .left{min-width:52px;text-align:right;font-size:13px;color:var(--muted)}
+.tok .left b{color:var(--text)}
+
+/* Calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{text-align:center;font-size:11.5px;color:var(--muted);font-weight:600;padding:2px 0 4px}
+.cal .cell{aspect-ratio:1/1.05;border:1px solid transparent;border-radius:10px;background:var(--surface-2);padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0}
+.cal .cell .d{font-size:12.5px;font-weight:600}
+.cal .cell .v{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.cal .cell.ok{background:var(--accent-soft)}
+.cal .cell.ok .v{color:var(--accent-strong);font-weight:600}
+.cal .cell.over{background:var(--danger-soft)}
+.cal .cell.over .v{color:var(--danger);font-weight:600}
+.cal .cell.today{border-color:var(--accent)}
+.cal .cell.sel{outline:2px solid var(--text);outline-offset:-2px}
+.cal .cell.future{opacity:.55}
+.cal .blank{background:none}
+.cal-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+.sq{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* Settings */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label,.field .lab{font-size:13px;color:var(--muted);font-weight:600}
+.input{width:100%;border:1px solid var(--border);background:var(--bg);border-radius:10px;padding:10px 12px;outline:none}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.inline{display:flex;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:none;background:none;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--border))}
+.btn.danger.solid{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.list-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.list-row:last-child{border-bottom:none}
+.list-row .main{flex:1;min-width:0}
+.list-row .main div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.chip{font-size:11px;background:var(--surface-2);color:var(--muted);border-radius:6px;padding:1px 6px}
+.edit-btn{border:none;background:none;color:var(--accent-strong);font-weight:600;font-size:14px;padding:6px 8px;border-radius:8px}
+.edit-btn:hover{background:var(--surface-2)}
+.muted{color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);margin:0 0 10px}
+.filter{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;scrollbar-width:none}
+.filter button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.filter button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+
+/* Bottom nav */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tab{border:none;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.tab svg{width:22px;height:22px}
+.tab.on{color:var(--accent-strong)}
+
+/* Sheet */
+.backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s ease}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:88vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;animation:up .2s ease;padding-bottom:env(safe-area-inset-bottom)}
+@media (min-width:600px){.backdrop{align-items:center}.sheet{border-radius:18px;max-height:80vh}}
+.sheet-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
+.sheet-head h3{margin:0;font-size:17px;flex:1}
+.sheet-body{overflow-y:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch}
+.sheet-tabs{display:flex;margin:0 16px 12px}
+.sheet-tabs.seg{display:flex}
+.sheet-tabs.seg button{flex:1;padding:8px 6px}
+.pick-list{list-style:none;margin:0;padding:0}
+.pick{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:none;background:none;border-bottom:1px solid var(--border);padding:11px 4px}
+.pick:hover{background:var(--surface-2)}
+.pick .name{flex:1;min-width:0}
+.pick .name small{display:block;color:var(--muted);font-size:12px}
+.pick .kcal{color:var(--muted);font-size:14px;white-space:nowrap}
+.pick .plus{width:28px;height:28px;flex:none;border-radius:8px;background:var(--accent-soft);color:var(--accent-strong);display:grid;place-items:center;font-weight:700}
+.pick.treat .plus{background:var(--treat-soft);color:var(--treat)}
+.pick:disabled{opacity:.45;cursor:not-allowed}
+.pick:disabled .plus{background:var(--surface-2);color:var(--muted)}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin:4px 0 8px}
+.check input{width:17px;height:17px;accent-color:var(--accent)}
+.slot-checks{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.slot-checks label{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:14px}
+.slot-checks input{accent-color:var(--accent);width:16px;height:16px}
+.empty-note{color:var(--muted);text-align:center;padding:18px 8px;font-size:14px}
+.err{color:var(--danger);font-size:13px;min-height:1em;margin:-4px 0 8px}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--text);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast button{border:none;background:none;color:var(--accent);font-weight:700;padding:0;filter:brightness(1.15)}
+@keyframes up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#16a34a"/><path fill="#fff" d="M256 178c-30-22-70-26-100-8-42 26-52 88-30 146 20 52 58 98 96 98 14 0 22-8 34-8s20 8 34 8c38 0 76-46 96-98 22-58 12-120-30-146-30-18-70-14-100 8z"/><path fill="#bbf7d0" d="M266 168c0-36 20-62 56-74 6 32-16 66-56 74z"/></svg>Calorie Tracker</h1>
+    <button class="btn-pill accent" id="install-btn" data-act="install" hidden>Install</button>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<nav class="tabbar" aria-label="Views">
+  <div class="tabbar-inner">
+    <button class="tab" data-act="nav" data-view="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Day</button>
+    <button class="tab" data-act="nav" data-view="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V11M9.3 20V6M14.6 20v-8M20 20V9"/></svg>Week</button>
+    <button class="tab" data-act="nav" data-view="month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Month</button>
+    <button class="tab" data-act="nav" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
+  </div>
+</nav>
+
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+<div id="sheet-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* ---------- Constants & defaults ---------- */
+const STORE_KEY = 'calorie-tracker.v1';
+const SLOTS = [
+  { id: 'breakfast', name: 'Breakfast',       short: 'Breakfast', ico: '🍳' },
+  { id: 'morning',   name: 'Morning snack',   short: 'Morning',   ico: '🍎' },
+  { id: 'lunch',     name: 'Lunch',           short: 'Lunch',     ico: '🥗' },
+  { id: 'afternoon', name: 'Afternoon snack', short: 'Afternoon', ico: '🍌' },
+  { id: 'dinner',    name: 'Dinner',          short: 'Dinner',    ico: '🍽️' },
+  { id: 'evening',   name: 'Evening snack',   short: 'Evening',   ico: '🌙' },
+];
+const SLOT_IDS = SLOTS.map(s => s.id);
+const slotById = id => SLOTS.find(s => s.id === id);
+
+const DEFAULT_DISHES = [
+  ['Oatmeal with fruit', 320, ['breakfast']],
+  ['Greek yogurt & granola', 280, ['breakfast', 'morning', 'afternoon']],
+  ['Wholegrain toast with cheese', 250, ['breakfast', 'lunch']],
+  ['Scrambled eggs (2)', 200, ['breakfast']],
+  ['Apple', 80, ['morning', 'afternoon', 'evening']],
+  ['Banana', 105, ['morning', 'afternoon']],
+  ['Handful of nuts', 170, ['morning', 'afternoon', 'evening']],
+  ['Rice cake & peanut butter', 130, ['morning', 'afternoon']],
+  ['Coffee or tea with milk', 20, ['breakfast', 'morning', 'afternoon', 'evening']],
+  ['Chicken salad', 380, ['lunch', 'dinner']],
+  ['Soup with bread', 350, ['lunch']],
+  ['Ham & cheese sandwich', 420, ['lunch']],
+  ['Hummus & veggie wrap', 400, ['lunch']],
+  ['Pasta bolognese', 650, ['dinner']],
+  ['Salmon, potatoes & vegetables', 600, ['dinner']],
+  ['Chicken stir-fry with rice', 580, ['dinner']],
+  ['Vegetable curry with rice', 550, ['dinner']],
+  ['Cottage cheese', 100, ['evening']],
+  ['Popcorn (small bowl)', 110, ['evening']],
+];
+const DEFAULT_TOKENS = [
+  ['Small Sweet Treat', 150, 5],
+  ['Large Sweet Treat', 300, 2],
+  ['Alcoholic Drink (1 serving)', 150, 2],
+  ['Hearty Treat', 300, 1],
+  ['Unhealthy Meal', 600, 1],
+];
+
+/* ---------- Helpers ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
+const sameDay = (a, b) => keyOf(a) === keyOf(b);
+const fmt = n => Math.round(n).toLocaleString('en-GB');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dfmt = (d, o) => d.toLocaleDateString('en-GB', o);
+const toInt = (v, min, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : null; };
+const ICON_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+const ICON_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+/* ---------- State ---------- */
+function defaultDishes() { return DEFAULT_DISHES.map(([name, kcal, slots]) => ({ id: uid(), name, kcal, slots: [...slots] })); }
+function defaultTokens() { return DEFAULT_TOKENS.map(([name, kcal, perWeek]) => ({ id: uid(), name, kcal, perWeek })); }
+function defaultState() {
+  return { version: 1, settings: { dailyGoal: 1600, theme: 'system' }, dishes: defaultDishes(), tokenTypes: defaultTokens(), days: {} };
+}
+
+// Validates and cleans any incoming data (from storage or an imported file).
+function normalize(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('File is not a Calorie Tracker export.');
+  if (!Array.isArray(raw.dishes) && !(raw.days && typeof raw.days === 'object')) throw new Error('File is not a Calorie Tracker export.');
+  const str = v => (typeof v === 'string' ? v.trim().slice(0, 120) : '');
+  const s = raw.settings || {};
+  const out = {
+    version: 1,
+    settings: {
+      dailyGoal: toInt(s.dailyGoal, 100, 20000) || 1600,
+      theme: ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system',
+    },
+    dishes: [], tokenTypes: [], days: {},
+  };
+  for (const d of Array.isArray(raw.dishes) ? raw.dishes : []) {
+    const name = str(d && d.name), kcal = toInt(d && d.kcal, 0, 20000);
+    const slots = Array.isArray(d && d.slots) ? [...new Set(d.slots.filter(x => SLOT_IDS.includes(x)))] : [];
+    if (name && kcal !== null && slots.length) out.dishes.push({ id: str(d.id) || uid(), name, kcal, slots });
+  }
+  for (const t of Array.isArray(raw.tokenTypes) ? raw.tokenTypes : []) {
+    const name = str(t && t.name), kcal = toInt(t && t.kcal, 0, 20000), perWeek = toInt(t && t.perWeek, 0, 99);
+    if (name && kcal !== null && perWeek !== null) out.tokenTypes.push({ id: str(t.id) || uid(), name, kcal, perWeek });
+  }
+  const days = raw.days && typeof raw.days === 'object' ? raw.days : {};
+  for (const k of Object.keys(days)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+    const entries = [];
+    for (const e of Array.isArray(days[k] && days[k].entries) ? days[k].entries : []) {
+      const name = str(e && e.name), kcal = toInt(e && e.kcal, 0, 20000);
+      if (!name || kcal === null || !SLOT_IDS.includes(e.slot)) continue;
+      const kind = ['dish', 'adhoc', 'token'].includes(e.kind) ? e.kind : 'adhoc';
+      const entry = { id: str(e.id) || uid(), slot: e.slot, kind, name, kcal };
+      if (kind === 'dish' && e.dishId) entry.dishId = str(e.dishId);
+      if (kind === 'token') entry.tokenTypeId = str(e.tokenTypeId);
+      entries.push(entry);
+    }
+    if (entries.length) out.days[k] = { entries };
+  }
+  return out;
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return normalize(JSON.parse(raw));
+  } catch (e) { console.warn('Could not load saved data', e); }
+  return defaultState();
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch (e) { toast('Could not save: browser storage is unavailable or full.'); }
+}
+
+let state = load();
+const ui = { view: 'day', cursor: today(), dishFilter: 'all', lastToday: keyOf(today()) };
+
+/* ---------- Derived data ---------- */
+function dayEntries(k) { return (state.days[k] && state.days[k].entries) || []; }
+function dayTotals(k) {
+  let meals = 0, extras = 0, tokens = 0;
+  const entries = dayEntries(k);
+  for (const e of entries) { if (e.kind === 'token') { extras += e.kcal; tokens++; } else meals += e.kcal; }
+  return { meals, extras, total: meals + extras, tokens, count: entries.length };
+}
+function tokensUsedInWeek(monday) {
+  const used = {};
+  for (let i = 0; i < 7; i++) for (const e of dayEntries(keyOf(addDays(monday, i)))) {
+    if (e.kind === 'token' && e.tokenTypeId) used[e.tokenTypeId] = (used[e.tokenTypeId] || 0) + 1;
+  }
+  return used;
+}
+function walletFor(monday) {
+  const used = tokensUsedInWeek(monday);
+  return state.tokenTypes.map(t => ({ ...t, used: used[t.id] || 0, left: Math.max(0, t.perWeek - (used[t.id] || 0)) }));
+}
+function periodStats(keys) {
+  const goal = state.settings.dailyGoal;
+  let total = 0, extras = 0, logged = 0, over = 0, onTarget = 0, tokens = 0;
+  for (const k of keys) {
+    const t = dayTotals(k);
+    if (!t.count) continue;
+    logged++; total += t.total; extras += t.extras; tokens += t.tokens;
+    if (t.total > goal) over++; else onTarget++;
+  }
+  return { total, extras, logged, over, onTarget, tokens, avg: logged ? total / logged : 0 };
+}
+
+/* ---------- Rendering ---------- */
+const $view = document.getElementById('view');
+
+function render() {
+  ui.lastToday = keyOf(today());
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === ui.view));
+  if (ui.view === 'day') $view.innerHTML = renderDay();
+  else if (ui.view === 'week') $view.innerHTML = renderWeek();
+  else if (ui.view === 'month') $view.innerHTML = renderMonth();
+  else $view.innerHTML = renderSettings();
+}
+
+function periodBar(prevAct, nextAct, title, sub, extra = '') {
+  return `<div class="periodbar">
+    <button class="navbtn" data-act="${prevAct}" aria-label="Previous">${ICON_L}</button>
+    <div class="period-label"><strong>${title}</strong><small>${sub}</small>${extra}</div>
+    <button class="navbtn" data-act="${nextAct}" aria-label="Next">${ICON_R}</button>
+  </div>`;
+}
+
+function renderDay() {
+  const d = ui.cursor, k = keyOf(d), isToday = sameDay(d, today());
+  const goal = state.settings.dailyGoal;
+  const t = dayTotals(k);
+  const scale = Math.max(goal, t.total) || 1;
+  const diff = goal - t.total;
+  const rel = isToday ? 'Today' : sameDay(d, addDays(today(), -1)) ? 'Yesterday' : sameDay(d, addDays(today(), 1)) ? 'Tomorrow' : dfmt(d, { weekday: 'long' });
+  const wallet = walletFor(mondayOf(d));
+  const left = wallet.reduce((a, w) => a + w.left, 0), totalTok = wallet.reduce((a, w) => a + w.perWeek, 0);
+
+  let html = periodBar('prev-day', 'next-day', rel, dfmt(d, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }),
+    `<input type="date" id="date-pick" value="${k}" aria-label="Pick a date">`);
+  if (!isToday) html += `<button class="jump" data-act="go-today">Jump to today</button>`;
+
+  html += `<section class="card summary">
+    <div class="row">
+      <div class="big num">${fmt(t.total)} <span>/ ${fmt(goal)} kcal</span></div>
+      <div class="status num ${diff < 0 ? 'over' : 'ok'}">${diff < 0 ? `${fmt(-diff)} over goal` : `${fmt(diff)} left`}</div>
+    </div>
+    <div class="meter" role="img" aria-label="${fmt(t.total)} of ${fmt(goal)} kcal">
+      <div class="fill" style="width:${Math.min(100, t.total / scale * 100)}%">
+        <i class="m" style="flex:${t.meals}"></i><i class="x" style="flex:${t.extras}"></i>
+      </div>
+      <span class="goal" style="left:calc(${goal / scale * 100}% - 1px)"></span>
+    </div>
+    <div class="legend num">
+      <span><i class="dot m"></i>Meals <b>${fmt(t.meals)}</b></span>
+      <span><i class="dot x"></i>Extras <b>${fmt(t.extras)}</b></span>
+    </div>
+    <button class="wallet-chip" data-act="nav" data-view="week"><span>🍬 Treat tokens this week</span><span class="num"><b>${left}</b> / ${totalTok} left ›</span></button>
+  </section>`;
+
+  for (const s of SLOTS) {
+    const entries = dayEntries(k).filter(e => e.slot === s.id);
+    const sub = entries.reduce((a, e) => a + e.kcal, 0);
+    html += `<section class="card slot">
+      <div class="slot-head">
+        <div class="slot-ico" aria-hidden="true">${s.ico}</div>
+        <div class="slot-title"><h3>${s.name}</h3><small class="num">${entries.length ? `${fmt(sub)} kcal` : 'Nothing logged'}</small></div>
+        <button class="add-btn" data-act="add" data-slot="${s.id}" aria-label="Add to ${s.name}">+ Add</button>
+      </div>`;
+    if (entries.length) {
+      html += `<ul class="entries">` + entries.map(e => `<li class="entry ${e.kind === 'token' ? 'extra' : ''}">
+          <span class="name" title="${esc(e.name)}">${esc(e.name)}</span>
+          ${e.kind === 'token' ? '<span class="tag extra">Extra</span>' : e.kind === 'adhoc' ? '<span class="tag adhoc">Ad hoc</span>' : ''}
+          <span class="kcal num">${fmt(e.kcal)} kcal</span>
+          <button class="icon-btn" data-act="del" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">${ICON_X}</button>
+        </li>`).join('') + `</ul>`;
+    }
+    html += `</section>`;
+  }
+  return html;
+}
+
+function renderWeek() {
+  const mon = mondayOf(ui.cursor), sun = addDays(mon, 6);
+  const goal = state.settings.dailyGoal;
+  const keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(mon, i)));
+  const st = periodStats(keys);
+  const isThis = sameDay(mon, mondayOf(today()));
+  const sub = `${dfmt(mon, { day: 'numeric', month: 'short' })} – ${dfmt(sun, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+
+  let html = periodBar('prev-week', 'next-week', isThis ? 'This week' : `Week ${isoWeek(mon)}`, sub);
+  if (!isThis) html += `<button class="jump" data-act="go-today">Jump to this week</button>`;
+  html += `<div class="stats num">
+    <div class="stat"><small>Total</small><strong>${fmt(st.total)}</strong></div>
+    <div class="stat"><small>Daily average</small><strong class="${st.logged ? (st.avg > goal ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</strong></div>
+    <div class="stat"><small>Days on target</small><strong>${st.onTarget}<span class="muted" style="font-size:14px"> / ${st.logged}</span></strong></div>
+    <div class="stat"><small>Extras</small><strong>${fmt(st.extras)}</strong></div>
+  </div>`;
+  html += `<section class="card chart"><h2>Daily calories <small>Tap a day to open it</small></h2>${weekChart(mon, keys, goal)}
+    <div class="legend" style="margin-top:8px"><span><i class="dot m"></i>Meals</span><span><i class="dot x"></i>Extras</span><span>– – Goal ${fmt(goal)}</span></div></section>`;
+
+  const wallet = walletFor(mon);
+  html += `<section class="card"><h2>Treat tokens <small>Resets every Monday</small></h2>`;
+  if (!wallet.length) html += `<p class="hint">No token types configured. Add some in Settings.</p>`;
+  for (const w of wallet) {
+    const pips = Array.from({ length: Math.max(w.perWeek, w.used) }, (_, i) => `<i class="pip ${i < w.used ? 'used' : 'free'}"></i>`).join('');
+    html += `<div class="tok"><div class="t-name">${esc(w.name)}<small class="num">${fmt(w.kcal)} kcal each${w.used ? ` · used ${w.used}` : ''}</small></div>
+      <div class="pips" aria-hidden="true">${pips}</div><div class="left num"><b>${w.left}</b> left</div></div>`;
+  }
+  html += `</section>`;
+  return html;
+}
+
+function weekChart(mon, keys, goal) {
+  const W = 380, H = 230, top = 22, bottom = 40, side = 2;
+  const totals = keys.map(dayTotals);
+  const max = Math.max(goal * 1.15, ...totals.map(t => t.total * 1.12), 100);
+  const plotH = H - top - bottom, col = (W - side * 2) / 7, bw = Math.min(34, col * 0.62);
+  const y = v => top + plotH - v / max * plotH;
+  const tk = keyOf(today());
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Calories per day this week">`;
+  keys.forEach((k, i) => {
+    const t = totals[i], cx = side + col * i + col / 2, d = addDays(mon, i);
+    svg += `<rect class="hit" data-act="goto-day" data-key="${k}" x="${cx - col / 2 + 1}" y="0" width="${col - 2}" height="${H}" rx="8"><title>${dfmt(d, { weekday: 'long', day: 'numeric', month: 'short' })}: ${fmt(t.total)} kcal</title></rect>`;
+    if (t.total > 0) {
+      const ym = y(t.meals), yx = y(t.total);
+      if (t.meals > 0) svg += `<rect class="bm" x="${cx - bw / 2}" y="${ym}" width="${bw}" height="${top + plotH - ym}" rx="4" pointer-events="none"/>`;
+      if (t.extras > 0) svg += `<rect class="bx" x="${cx - bw / 2}" y="${yx}" width="${bw}" height="${ym - yx}" rx="5" pointer-events="none"/>`;
+      svg += `<text class="val" x="${cx}" y="${yx - 6}" text-anchor="middle" pointer-events="none">${fmt(t.total)}</text>`;
+    }
+    const cls = k === tk ? 'lbl today' : 'lbl';
+    svg += `<text class="${cls}" x="${cx}" y="${H - 22}" text-anchor="middle" pointer-events="none">${dfmt(d, { weekday: 'short' })}</text>`;
+    svg += `<text class="${cls}" x="${cx}" y="${H - 6}" text-anchor="middle" pointer-events="none">${d.getDate()}</text>`;
+  });
+  svg += `<line class="goal-line" x1="${side}" x2="${W - side}" y1="${y(goal)}" y2="${y(goal)}" pointer-events="none"/>`;
+  svg += `<line x1="${side}" x2="${W - side}" y1="${top + plotH}" y2="${top + plotH}" stroke="var(--border)" stroke-width="1.5"/>`;
+  return svg + `</svg>`;
+}
+
+function isoWeek(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - y0) / 86400000 + 1) / 7);
+}
+
+function renderMonth() {
+  const c = ui.cursor, y = c.getFullYear(), m = c.getMonth();
+  const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
+  const offset = (first.getDay() + 6) % 7, goal = state.settings.dailyGoal;
+  const keys = Array.from({ length: days }, (_, i) => keyOf(new Date(y, m, i + 1)));
+  const st = periodStats(keys);
+  const now = today(), isThis = now.getFullYear() === y && now.getMonth() === m;
+
+  let html = periodBar('prev-month', 'next-month', dfmt(first, { month: 'long', year: 'numeric' }), isThis ? 'This month' : `${st.logged} day${st.logged === 1 ? '' : 's'} logged`);
+  if (!isThis) html += `<button class="jump" data-act="go-today">Jump to this month</button>`;
+  html += `<div class="stats num">
+    <div class="stat"><small>Total</small><strong>${fmt(st.total)}</strong></div>
+    <div class="stat"><small>Daily average</small><strong class="${st.logged ? (st.avg > goal ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</strong></div>
+    <div class="stat"><small>On target / over</small><strong><span class="ok" style="color:var(--accent-strong)">${st.onTarget}</span> / <span style="color:var(--danger)">${st.over}</span></strong></div>
+    <div class="stat"><small>Treats used</small><strong>${st.tokens}</strong></div>
+  </div>`;
+  html += `<section class="card"><div class="cal">` + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => `<div class="wd">${w}</div>`).join('');
+  for (let i = 0; i < offset; i++) html += `<div class="cell blank"></div>`;
+  keys.forEach((k, i) => {
+    const t = dayTotals(k), d = new Date(y, m, i + 1);
+    const cls = ['cell', t.count ? (t.total > goal ? 'over' : 'ok') : '', k === keyOf(now) ? 'today' : '', k === keyOf(c) ? 'sel' : '', d > now ? 'future' : ''].join(' ');
+    html += `<button class="${cls}" data-act="goto-day" data-key="${k}" aria-label="${dfmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${t.count ? `, ${fmt(t.total)} kcal` : ''}">
+      <span class="d">${i + 1}</span><span class="v num">${t.count ? fmt(t.total) : ''}</span></button>`;
+  });
+  html += `</div><div class="cal-legend"><span><i class="sq" style="background:var(--accent-soft)"></i>Within goal</span><span><i class="sq" style="background:var(--danger-soft)"></i>Over goal</span><span><i class="sq" style="border:2px solid var(--accent)"></i>Today</span></div></section>`;
+
+  // Per-week token usage overlapping this month
+  const weeks = [];
+  for (let mon = mondayOf(first); mon <= new Date(y, m, days); mon = addDays(mon, 7)) weeks.push(mon);
+  const cap = state.tokenTypes.reduce((a, t) => a + t.perWeek, 0);
+  html += `<section class="card"><h2>Treat tokens per week <small>${cap} per week</small></h2>` + weeks.map(mon => {
+    const used = Object.values(tokensUsedInWeek(mon)).reduce((a, b) => a + b, 0);
+    return `<div class="tok"><div class="t-name">Week ${isoWeek(mon)}<small>${dfmt(mon, { day: 'numeric', month: 'short' })} – ${dfmt(addDays(mon, 6), { day: 'numeric', month: 'short' })}</small></div>
+      <div class="left num" style="min-width:auto"><b>${used}</b> used</div></div>`;
+  }).join('') + `</section>`;
+  return html;
+}
+
+function renderSettings() {
+  const s = state.settings;
+  const dishes = state.dishes.filter(d => ui.dishFilter === 'all' || d.slots.includes(ui.dishFilter)).sort((a, b) => a.name.localeCompare(b.name));
+  let html = `<section class="card"><h2>Daily goal</h2>
+    <form id="goal-form" class="inline">
+      <input class="input num" id="goal-input" type="number" inputmode="numeric" min="100" max="20000" step="10" value="${s.dailyGoal}" aria-label="Daily calorie goal" style="max-width:140px">
+      <span class="muted">kcal per day</span>
+      <button class="btn primary" type="submit" style="margin-left:auto">Save</button>
+    </form></section>`;
+
+  html += `<section class="card"><h2>Appearance</h2>
+    <div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t =>
+      `<button data-act="theme" data-theme="${t}" class="${s.theme === t ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></section>`;
+
+  html += `<section class="card"><h2>Standard dishes <small>${state.dishes.length} total</small></h2>
+    <div class="filter">${[['all', 'All'], ...SLOTS.map(x => [x.id, x.short])].map(([id, n]) =>
+      `<button data-act="dish-filter" data-f="${id}" class="${ui.dishFilter === id ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${dishes.length ? dishes.map(d => `<div class="list-row"><div class="main"><div>${esc(d.name)} <span class="muted num">· ${fmt(d.kcal)} kcal</span></div>
+      <div class="chips">${d.slots.map(x => `<span class="chip">${slotById(x).short}</span>`).join('')}</div></div>
+      <button class="edit-btn" data-act="edit-dish" data-id="${esc(d.id)}">Edit</button></div>`).join('') : `<p class="empty-note">No dishes here yet.</p>`}
+    <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-dish">+ New dish</button></div></section>`;
+
+  html += `<section class="card"><h2>Treat tokens <small>${state.tokenTypes.reduce((a, t) => a + t.perWeek, 0)} per week</small></h2>
+    <p class="hint">Tokens reset every Monday. Redeemed tokens count toward the day total as extras.</p>
+    ${state.tokenTypes.map(t => `<div class="list-row"><div class="main"><div>${esc(t.name)}</div>
+      <div class="muted num" style="font-size:13px">${fmt(t.kcal)} kcal · ${t.perWeek}× per week</div></div>
+      <button class="edit-btn" data-act="edit-token" data-id="${esc(t.id)}">Edit</button></div>`).join('')}
+    <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-token">+ New token</button><button class="btn" data-act="reset-tokens">Restore defaults</button></div></section>`;
+
+  html += `<section class="card"><h2>Data</h2>
+    <p class="hint">Everything is stored only in this browser. Export a backup to move it to another device. Importing replaces all current data.</p>
+    <div class="btn-row"><button class="btn" data-act="export">Export JSON</button><button class="btn" data-act="import">Import JSON</button><button class="btn danger" data-act="reset-all">Delete all data</button></div></section>`;
+
+  html += `<section class="card"><h2>Install</h2>
+    ${deferredInstall ? `<button class="btn primary" data-act="install">Install app</button>`
+      : `<p class="hint" style="margin:0">${isStandalone() ? 'Running as an installed app.' : 'Use your browser menu: "Install app" or "Add to Home Screen".'}</p>`}</section>`;
+  return html;
+}
+
+/* ---------- Sheet (bottom modal) ---------- */
+const $sheetRoot = document.getElementById('sheet-root');
+let sheetCtx = null;
+let lastFocus = null;
+
+function openSheet(title, bodyHtml, opts = {}) {
+  lastFocus = document.activeElement;
+  $sheetRoot.innerHTML = `<div class="backdrop" id="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="sheet-head"><h3>${esc(title)}</h3><button class="icon-btn" data-act="close-sheet" aria-label="Close">${ICON_X}</button></div>
+    ${opts.tabs || ''}<div class="sheet-body" id="sheet-body">${bodyHtml}</div></div></div>`;
+  document.getElementById('backdrop').addEventListener('click', e => { if (e.target.id === 'backdrop') closeSheet(); });
+  const f = $sheetRoot.querySelector(opts.focus || '.sheet-body input:not([type=checkbox]), .sheet-body button');
+  if (f && !matchMedia('(pointer:coarse)').matches) f.focus();
+}
+function closeSheet() {
+  $sheetRoot.innerHTML = ''; sheetCtx = null;
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+}
+
+function confirmDialog(title, msg, okLabel, danger = true) {
+  return new Promise(resolve => {
+    openSheet(title, `<p style="margin:0 0 16px">${msg}</p><div class="btn-row" style="justify-content:flex-end">
+      <button class="btn" id="cf-no">Cancel</button><button class="btn ${danger ? 'danger solid' : 'primary'}" id="cf-yes">${esc(okLabel)}</button></div>`);
+    sheetCtx = { type: 'confirm' };
+    document.getElementById('cf-no').onclick = () => { closeSheet(); resolve(false); };
+    document.getElementById('cf-yes').onclick = () => { closeSheet(); resolve(true); };
+  });
+}
+
+function openAdd(slotId, tab = 'dishes') {
+  const slot = slotById(slotId);
+  sheetCtx = { type: 'add', slot: slotId, tab, all: false, q: '' };
+  const tabs = `<div class="seg sheet-tabs" role="tablist">${[['dishes', 'Dishes'], ['adhoc', 'Ad hoc'], ['treat', '🍬 Treat']].map(([id, n]) =>
+    `<button role="tab" data-act="add-tab" data-tab="${id}" class="${tab === id ? 'on' : ''}" aria-selected="${tab === id}">${n}</button>`).join('')}</div>`;
+  openSheet(`Add to ${slot.name}`, '', { tabs });
+  renderAddBody();
+}
+
+function renderAddBody() {
+  const c = sheetCtx, body = document.getElementById('sheet-body');
+  $sheetRoot.querySelectorAll('[data-act="add-tab"]').forEach(b => { const on = b.dataset.tab === c.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  if (c.tab === 'dishes') {
+    body.innerHTML = `<input class="input" id="dish-search" type="search" placeholder="Search dishes" value="${esc(c.q)}" autocomplete="off">
+      <label class="check"><input type="checkbox" id="dish-all" ${c.all ? 'checked' : ''}> Show dishes from all slots</label>
+      <ul class="pick-list" id="dish-list"></ul>`;
+    body.querySelector('#dish-search').addEventListener('input', e => { c.q = e.target.value; renderDishList(); });
+    body.querySelector('#dish-all').addEventListener('change', e => { c.all = e.target.checked; renderDishList(); });
+    renderDishList();
+    if (!matchMedia('(pointer:coarse)').matches) body.querySelector('#dish-search').focus();
+  } else if (c.tab === 'adhoc') {
+    body.innerHTML = `<form id="adhoc-form" autocomplete="off">
+      <div class="field"><label for="ah-name">Name</label><input class="input" id="ah-name" maxlength="120" placeholder="e.g. Leftover lasagne" required></div>
+      <div class="field"><label for="ah-kcal">Calories</label><input class="input num" id="ah-kcal" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" required></div>
+      <p class="err" id="ah-err"></p>
+      <button class="btn primary" type="submit" style="width:100%">Add to ${esc(slotById(c.slot).name)}</button></form>`;
+    if (!matchMedia('(pointer:coarse)').matches) body.querySelector('#ah-name').focus();
+  } else {
+    const mon = mondayOf(ui.cursor), wallet = walletFor(mon);
+    body.innerHTML = `<p class="hint">Week of ${dfmt(mon, { day: 'numeric', month: 'short' })}. Redeemed treats count toward the day total, marked as extra.</p>
+      <ul class="pick-list">${wallet.length ? wallet.map(w => `<li><button class="pick treat" data-act="redeem" data-id="${esc(w.id)}" ${w.left ? '' : 'disabled'}>
+        <span class="name">${esc(w.name)}<small class="num">${w.left ? `${w.left} of ${w.perWeek} left this week` : `None left this week`}</small></span>
+        <span class="kcal num">${fmt(w.kcal)} kcal</span><span class="plus">+</span></button></li>`).join('')
+      : `<li class="empty-note">No token types configured. Add them in Settings.</li>`}</ul>`;
+  }
+}
+
+function renderDishList() {
+  const c = sheetCtx, q = c.q.trim().toLowerCase();
+  let list = state.dishes.filter(d => (c.all || d.slots.includes(c.slot)) && (!q || d.name.toLowerCase().includes(q)));
+  list.sort((a, b) => (b.slots.includes(c.slot) - a.slots.includes(c.slot)) || a.name.localeCompare(b.name));
+  const el = document.getElementById('dish-list');
+  if (!list.length) {
+    el.innerHTML = `<li class="empty-note">${q ? 'No matching dishes.' : 'No standard dishes for this slot.'}<br>
+      ${c.all ? '' : '<button class="edit-btn" data-act="show-all">Show all dishes</button>'}<button class="edit-btn" data-act="add-tab" data-tab="adhoc">Add ad hoc</button></li>`;
+    return;
+  }
+  el.innerHTML = list.map(d => `<li><button class="pick" data-act="pick-dish" data-id="${esc(d.id)}">
+    <span class="name">${esc(d.name)}${c.all ? `<small>${d.slots.map(x => slotById(x).short).join(' · ')}</small>` : ''}</span>
+    <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">+</span></button></li>`).join('');
+}
+
+function addEntry(slot, entry) {
+  const k = keyOf(ui.cursor);
+  const day = state.days[k] || (state.days[k] = { entries: [] });
+  day.entries.push({ id: uid(), slot, ...entry });
+  save(); closeSheet(); render();
+  toast(`${entry.kind === 'token' ? 'Redeemed' : 'Added'} ${entry.name} · ${fmt(entry.kcal)} kcal`);
+}
+
+function openDishEditor(id) {
+  const d = id ? state.dishes.find(x => x.id === id) : null;
+  const preset = d ? d.slots : (ui.dishFilter !== 'all' ? [ui.dishFilter] : []);
+  sheetCtx = { type: 'dish', id: d ? d.id : null };
+  openSheet(d ? 'Edit dish' : 'New dish', `<form id="dish-form" autocomplete="off">
+    <div class="field"><label for="df-name">Name</label><input class="input" id="df-name" maxlength="120" value="${d ? esc(d.name) : ''}" required></div>
+    <div class="field"><label for="df-kcal">Calories (1 portion)</label><input class="input num" id="df-kcal" type="number" inputmode="numeric" min="0" max="20000" value="${d ? d.kcal : ''}" required></div>
+    <div class="field"><span class="lab">Available in</span><div class="slot-checks">${SLOTS.map(s =>
+      `<label><input type="checkbox" name="slot" value="${s.id}" ${preset.includes(s.id) ? 'checked' : ''}>${s.name}</label>`).join('')}</div></div>
+    <p class="err" id="df-err"></p>
+    <div class="btn-row">${d ? '<button type="button" class="btn danger" data-act="delete-dish">Delete</button>' : ''}<span style="flex:1"></span>
+      <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
+}
+
+function openTokenEditor(id) {
+  const t = id ? state.tokenTypes.find(x => x.id === id) : null;
+  sheetCtx = { type: 'token', id: t ? t.id : null };
+  openSheet(t ? 'Edit token' : 'New token', `<form id="token-form" autocomplete="off">
+    <div class="field"><label for="tf-name">Name</label><input class="input" id="tf-name" maxlength="120" value="${t ? esc(t.name) : ''}" required></div>
+    <div class="inline" style="gap:12px;align-items:flex-start">
+      <div class="field" style="flex:1"><label for="tf-kcal">Calories</label><input class="input num" id="tf-kcal" type="number" inputmode="numeric" min="0" max="20000" value="${t ? t.kcal : ''}" required></div>
+      <div class="field" style="flex:1"><label for="tf-week">Per week</label><input class="input num" id="tf-week" type="number" inputmode="numeric" min="0" max="99" value="${t ? t.perWeek : 1}" required></div>
+    </div>
+    <p class="hint">Already redeemed treats keep the name and calories they had when redeemed.</p>
+    <p class="err" id="tf-err"></p>
+    <div class="btn-row">${t ? '<button type="button" class="btn danger" data-act="delete-token">Delete</button>' : ''}<span style="flex:1"></span>
+      <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
+}
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function toast(msg, action) {
+  const root = document.getElementById('toast-root');
+  clearTimeout(toastTimer);
+  root.innerHTML = `<div class="toast"><span>${esc(msg)}</span>${action ? `<button id="toast-act">${esc(action.label)}</button>` : ''}</div>`;
+  if (action) document.getElementById('toast-act').onclick = () => { root.innerHTML = ''; action.fn(); };
+  toastTimer = setTimeout(() => { root.innerHTML = ''; }, action ? 5000 : 2400);
+}
+
+/* ---------- Theme ---------- */
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = state.settings.theme, root = document.documentElement;
+  if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+  const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', bg || '#16a34a');
+}
+darkMQ.addEventListener && darkMQ.addEventListener('change', applyTheme);
+
+/* ---------- Actions ---------- */
+const ACTIONS = {
+  nav(el) { ui.view = el.dataset.view; render(); window.scrollTo(0, 0); },
+  'prev-day'() { ui.cursor = addDays(ui.cursor, -1); render(); },
+  'next-day'() { ui.cursor = addDays(ui.cursor, 1); render(); },
+  'prev-week'() { ui.cursor = addDays(ui.cursor, -7); render(); },
+  'next-week'() { ui.cursor = addDays(ui.cursor, 7); render(); },
+  'prev-month'() { ui.cursor = new Date(ui.cursor.getFullYear(), ui.cursor.getMonth() - 1, 1); render(); },
+  'next-month'() { ui.cursor = new Date(ui.cursor.getFullYear(), ui.cursor.getMonth() + 1, 1); render(); },
+  'go-today'() { ui.cursor = today(); render(); },
+  'goto-day'(el) { ui.cursor = parseKey(el.dataset.key); ui.view = 'day'; render(); window.scrollTo(0, 0); },
+  add(el) { openAdd(el.dataset.slot); },
+  'add-tab'(el) { sheetCtx.tab = el.dataset.tab; renderAddBody(); },
+  'show-all'() { sheetCtx.all = true; renderAddBody(); },
+  'close-sheet'() { closeSheet(); },
+  'pick-dish'(el) {
+    const d = state.dishes.find(x => x.id === el.dataset.id); if (!d) return;
+    addEntry(sheetCtx.slot, { kind: 'dish', dishId: d.id, name: d.name, kcal: d.kcal });
+  },
+  redeem(el) {
+    const w = walletFor(mondayOf(ui.cursor)).find(x => x.id === el.dataset.id); if (!w) return;
+    if (w.left <= 0) { toast(`No ${w.name} tokens left this week.`); return; }
+    addEntry(sheetCtx.slot, { kind: 'token', tokenTypeId: w.id, name: w.name, kcal: w.kcal });
+  },
+  del(el) {
+    const k = keyOf(ui.cursor), day = state.days[k]; if (!day) return;
+    const i = day.entries.findIndex(e => e.id === el.dataset.id); if (i < 0) return;
+    const [removed] = day.entries.splice(i, 1);
+    if (!day.entries.length) delete state.days[k];
+    save(); render();
+    toast(`Removed ${removed.name}`, { label: 'Undo', fn: () => {
+      if (removed.kind === 'token') {
+        const w = walletFor(mondayOf(parseKey(k))).find(x => x.id === removed.tokenTypeId);
+        if (w && w.left <= 0) { toast(`No ${w.name} tokens left this week.`); return; }
+      }
+      const d = state.days[k] || (state.days[k] = { entries: [] });
+      d.entries.splice(Math.min(i, d.entries.length), 0, removed); save(); render();
+    } });
+  },
+  theme(el) { state.settings.theme = el.dataset.theme; save(); applyTheme(); render(); },
+  'dish-filter'(el) { ui.dishFilter = el.dataset.f; render(); },
+  'edit-dish'(el) { openDishEditor(el.dataset.id); },
+  async 'delete-dish'() {
+    const d = state.dishes.find(x => x.id === sheetCtx.id); if (!d) return;
+    if (!await confirmDialog('Delete dish?', `“${esc(d.name)}” will be removed from your standard dishes. Days where you already logged it are not affected.`, 'Delete')) return;
+    state.dishes = state.dishes.filter(x => x.id !== d.id); save(); render(); toast('Dish deleted');
+  },
+  'edit-token'(el) { openTokenEditor(el.dataset.id); },
+  async 'delete-token'() {
+    const t = state.tokenTypes.find(x => x.id === sheetCtx.id); if (!t) return;
+    if (!await confirmDialog('Delete token?', `“${esc(t.name)}” will no longer be available. Treats already redeemed stay in your history.`, 'Delete')) return;
+    state.tokenTypes = state.tokenTypes.filter(x => x.id !== t.id); save(); render(); toast('Token deleted');
+  },
+  async 'reset-tokens'() {
+    if (!await confirmDialog('Restore default tokens?', 'Your token types will be replaced by the 11 default tokens. Redeemed treats stay in your history but no longer count against the new tokens.', 'Restore', false)) return;
+    state.tokenTypes = defaultTokens(); save(); render(); toast('Default tokens restored');
+  },
+  export() {
+    const blob = new Blob([JSON.stringify({ app: 'calorie-tracker', exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `calorie-tracker-${keyOf(today())}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('Exported');
+  },
+  import() { const f = document.getElementById('import-file'); f.value = ''; f.click(); },
+  async 'reset-all'() {
+    if (!await confirmDialog('Delete all data?', 'All logged days, dishes, tokens and settings will be erased and replaced by the defaults. Export a backup first if you might need it.', 'Delete everything')) return;
+    state = defaultState(); save(); applyTheme(); ui.cursor = today(); render(); toast('All data deleted');
+  },
+  async install() {
+    if (!deferredInstall) return;
+    const p = deferredInstall; deferredInstall = null; updateInstallUi();
+    p.prompt(); await p.userChoice; render();
+  },
+};
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'date-pick') { try { e.target.showPicker(); } catch (_) {} return; }
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const fn = ACTIONS[el.dataset.act];
+  if (fn) fn(el, e);
+});
+
+document.addEventListener('change', e => {
+  if (e.target.id === 'date-pick' && e.target.value) { ui.cursor = parseKey(e.target.value); render(); }
+});
+
+document.getElementById('import-file').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    let next;
+    try { next = normalize(JSON.parse(reader.result)); }
+    catch (err) { toast(err instanceof SyntaxError ? 'That file is not valid JSON.' : err.message); return; }
+    const n = Object.keys(next.days).length;
+    if (!await confirmDialog('Replace all data?', `The file contains ${n} logged day${n === 1 ? '' : 's'}, ${next.dishes.length} dishes and ${next.tokenTypes.length} token types. Your current data will be replaced.`, 'Replace')) return;
+    state = next; save(); applyTheme(); render(); toast('Data imported');
+  };
+  reader.onerror = () => toast('Could not read that file.');
+  reader.readAsText(file);
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'goal-form') {
+    const v = toInt(document.getElementById('goal-input').value, 100, 20000);
+    if (v === null) { toast('Enter a goal between 100 and 20,000 kcal.'); return; }
+    state.settings.dailyGoal = v; save(); render(); toast(`Daily goal set to ${fmt(v)} kcal`);
+  } else if (f.id === 'adhoc-form') {
+    const name = document.getElementById('ah-name').value.trim();
+    const kcal = toInt(document.getElementById('ah-kcal').value, 0, 20000);
+    if (!name || kcal === null) { document.getElementById('ah-err').textContent = 'Enter a name and calories (0–20,000).'; return; }
+    addEntry(sheetCtx.slot, { kind: 'adhoc', name: name.slice(0, 120), kcal });
+  } else if (f.id === 'dish-form') {
+    const name = document.getElementById('df-name').value.trim();
+    const kcal = toInt(document.getElementById('df-kcal').value, 0, 20000);
+    const slots = [...f.querySelectorAll('input[name=slot]:checked')].map(x => x.value);
+    const err = document.getElementById('df-err');
+    if (!name || kcal === null) { err.textContent = 'Enter a name and calories (0–20,000).'; return; }
+    if (!slots.length) { err.textContent = 'Pick at least one slot.'; return; }
+    const existing = state.dishes.find(x => x.id === sheetCtx.id);
+    if (existing) Object.assign(existing, { name: name.slice(0, 120), kcal, slots });
+    else state.dishes.push({ id: uid(), name: name.slice(0, 120), kcal, slots });
+    save(); closeSheet(); render(); toast(existing ? 'Dish updated' : 'Dish added');
+  } else if (f.id === 'token-form') {
+    const name = document.getElementById('tf-name').value.trim();
+    const kcal = toInt(document.getElementById('tf-kcal').value, 0, 20000);
+    const perWeek = toInt(document.getElementById('tf-week').value, 0, 99);
+    if (!name || kcal === null || perWeek === null) { document.getElementById('tf-err').textContent = 'Enter a name, calories (0–20,000) and a weekly amount (0–99).'; return; }
+    const existing = state.tokenTypes.find(x => x.id === sheetCtx.id);
+    if (existing) Object.assign(existing, { name: name.slice(0, 120), kcal, perWeek });
+    else state.tokenTypes.push({ id: uid(), name: name.slice(0, 120), kcal, perWeek });
+    save(); closeSheet(); render(); toast(existing ? 'Token updated' : 'Token added');
+  }
+});
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $sheetRoot.innerHTML) closeSheet(); });
+
+// Keep "today" current when the app is reopened after midnight.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const now = keyOf(today());
+  if (now !== ui.lastToday) {
+    if (keyOf(ui.cursor) === ui.lastToday) ui.cursor = today();
+    if (!$sheetRoot.innerHTML) render();
+  }
+});
+
+// Another tab changed the data: reload it.
+window.addEventListener('storage', e => { if (e.key === STORE_KEY) { state = load(); applyTheme(); if (!$sheetRoot.innerHTML) render(); } });
+
+/* ---------- Install (PWA) ---------- */
+let deferredInstall = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function updateInstallUi() { document.getElementById('install-btn').hidden = !deferredInstall; }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; updateInstallUi(); if (ui.view === 'settings') render(); });
+window.addEventListener('appinstalled', () => { deferredInstall = null; updateInstallUi(); toast('Installed'); });
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker registration failed', err)));
+}
+
+applyTheme();
+render();
+</script>
+</body>
+</html>
