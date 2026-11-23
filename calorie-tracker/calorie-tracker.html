@@ -274,6 +274,15 @@ select.input{appearance:auto}
 .review-main .ic{color:var(--accent-strong)}
 .review-main .over{color:var(--danger)}
 .nowrap{white-space:nowrap}
+.warn{display:flex;gap:8px;align-items:flex-start;background:var(--treat-soft);color:var(--text);border-radius:10px;padding:10px 12px;font-size:13.5px;margin:0 0 12px}
+.warn .ic{color:var(--treat);margin-top:1px;width:18px;height:18px}
+.warn[hidden]{display:none}
+.back-link{border:none;background:none;color:var(--accent-strong);font-weight:600;font-size:14px;padding:0 4px;min-height:44px;margin:-8px 0 0 -4px;display:inline-flex;align-items:center;gap:2px}
+.back-link .ic{transform:rotate(180deg)}
+.treat-head{margin:0 0 12px}
+.treat-head b{display:block;font-size:16px}
+.treat-head small{color:var(--muted);font-size:13px}
+.pick.filled{background:var(--accent-soft)}
 .more-btn{display:block;width:100%;margin-top:4px}
 .insights{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px;color:var(--muted)}
 .insights>div{display:flex;gap:7px;align-items:flex-start}
@@ -431,6 +440,7 @@ const ICO = {
   chevron: '<path d="M9 6l6 6-6 6"/>',
   star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
   chart: '<path d="M4 20V11M9.3 20V6M14.6 20v-8M20 20V9"/>',
+  alert: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/>',
 };
 const ic = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[name]}</svg>`;
 const ICON_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -480,7 +490,7 @@ function normalize(raw) {
       const kind = ['dish', 'adhoc', 'token'].includes(e.kind) ? e.kind : 'adhoc';
       const entry = { id: str(e.id) || uid(), slot: e.slot, kind, name, kcal };
       if (kind === 'dish' && e.dishId) entry.dishId = str(e.dishId);
-      if (kind === 'token') entry.tokenTypeId = str(e.tokenTypeId);
+      if (kind === 'token') { entry.tokenTypeId = str(e.tokenTypeId); if (str(e.tokenName)) entry.tokenName = str(e.tokenName); }
       entries.push(entry);
     }
     if (entries.length) out.days[k] = { entries };
@@ -684,7 +694,7 @@ function renderDay() {
     if (entries.length) {
       html += `<ul class="entries">` + entries.map(e => `<li class="entry ${e.kind === 'token' ? 'treat' : ''}">
           <button class="entry-main" data-act="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.name)}, ${fmt(e.kcal)} kcal">
-            <span class="name-wrap"><span class="name">${esc(e.name)}</span>${e.kind === 'token' ? '<span class="tag treat">Treat</span>' : e.kind === 'adhoc' ? '<span class="tag oneoff">One-off</span>' : ''}</span>
+            <span class="name-wrap"><span class="name">${esc(e.name)}</span>${e.kind === 'token' ? `<span class="tag treat">${treatTag(e)}</span>` : e.kind === 'adhoc' ? '<span class="tag oneoff">One-off</span>' : ''}</span>
             <span class="kcal num">${fmt(e.kcal)} kcal</span>${ic('chevron', 'chev')}
           </button>
           <button class="icon-btn" data-act="del" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">${ICON_X}</button>
@@ -931,12 +941,14 @@ function renderAddBody() {
       <p class="err" id="ah-err"></p>
       <button class="btn primary" type="submit" style="width:100%">Add to ${esc(slotById(c.slot).name)}</button></form>`;
     if (!matchMedia('(pointer:coarse)').matches) body.querySelector('#ah-name').focus();
+  } else if (c.treatId) {
+    renderTreatDetails(body, c);
   } else {
     const mon = mondayOf(ui.cursor), wallet = walletFor(mon);
-    body.innerHTML = `<p class="hint">Week of ${dfmt(mon, { day: 'numeric', month: 'short' })}. Treats count toward the day total.</p>
+    body.innerHTML = `<p class="hint">Week of ${dfmt(mon, { day: 'numeric', month: 'short' })}. Pick a treat, then enter its calories or choose a dish. Treats count toward the day total.</p>
       <ul class="pick-list">${wallet.length ? wallet.map(w => `<li><button class="pick treat" data-act="redeem" data-id="${esc(w.id)}" ${w.left ? '' : 'disabled'}>
         <span class="name">${esc(w.name)}<small class="num">${w.left ? `${w.left} of ${w.perWeek} left this week` : `None left this week`}</small></span>
-        <span class="kcal num">${fmt(w.kcal)} kcal</span><span class="plus">+</span></button></li>`).join('')
+        <span class="kcal num">${fmt(w.kcal)} kcal</span><span class="plus">${ic('chevron')}</span></button></li>`).join('')
       : `<li class="empty-note">No treats configured. Add them in Settings.</li>`}</ul>`;
   }
 }
@@ -1032,12 +1044,58 @@ function openCopyDaySheet() {
     }).join('')}</ul>` : `<p class="empty-note">No other days logged yet.</p>`));
 }
 
-function addEntry(slot, entry) {
+function treatTag(e) {
+  return e.tokenName && nameKey(e.tokenName) !== nameKey(e.name) ? `Treat · ${esc(e.tokenName)}` : 'Treat';
+}
+// Allowance check for a treat: returns warning HTML when kcal exceeds the treat type's calories.
+function treatWarning(kcal, type) {
+  if (!type || kcal === null || kcal <= type.kcal) return '';
+  return `${ic('alert')}<span><b>${fmt(kcal)} kcal</b> is ${fmt(kcal - type.kcal)} more than the ${fmt(type.kcal)} kcal allowance for ${esc(type.name)}. You can still add it as this treat.</span>`;
+}
+function updateTreatWarning(kcalInput, warnEl, type, submitBtn, label) {
+  const html = treatWarning(toInt(kcalInput.value, 0, 20000), type);
+  warnEl.innerHTML = html; warnEl.hidden = !html;
+  if (submitBtn) submitBtn.textContent = html ? 'Add anyway' : label;
+}
+
+function renderTreatDetails(body, c) {
+  const w = walletFor(mondayOf(ui.cursor)).find(x => x.id === c.treatId);
+  if (!w) { c.treatId = null; renderAddBody(); return; }
+  const dishes = [...state.dishes].sort((a, b) => (!!b.fav - !!a.fav) || a.name.localeCompare(b.name));
+  body.innerHTML = `<button class="back-link" data-act="treat-back">${ic('chevron')} All treats</button>
+    <div class="treat-head"><b>${esc(w.name)}</b><small class="num">${fmt(w.kcal)} kcal allowance · ${w.left} of ${w.perWeek} left this week</small></div>
+    <form id="treat-form" autocomplete="off">
+      <div class="field"><label for="tr-name">Name <span class="muted" style="font-weight:500">(optional)</span></label><input class="input" id="tr-name" maxlength="120" placeholder="${esc(w.name)}"></div>
+      <div class="field"><label for="tr-kcal">Calories</label><input class="input num" id="tr-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" value="${w.kcal}" required></div>
+      <div class="warn" id="tr-warn" role="status" hidden></div>
+      <p class="err" id="tr-err"></p>
+      <button class="btn primary" id="tr-submit" type="submit" style="width:100%">Add treat</button>
+    </form>
+    <div class="list-sec" style="margin-top:18px">Or fill in from a dish</div>
+    <input class="input" id="tr-search" type="search" placeholder="Search dishes" autocomplete="off" style="margin:6px 0 4px">
+    <ul class="pick-list" id="tr-dishes"></ul>`;
+  const kcalIn = body.querySelector('#tr-kcal'), warnEl = body.querySelector('#tr-warn'), btn = body.querySelector('#tr-submit');
+  const refresh = () => updateTreatWarning(kcalIn, warnEl, w, btn, 'Add treat');
+  kcalIn.addEventListener('input', refresh);
+  const list = body.querySelector('#tr-dishes');
+  const renderList = () => {
+    const q = body.querySelector('#tr-search').value.trim().toLowerCase();
+    const shown = dishes.filter(d => !q || d.name.toLowerCase().includes(q)).slice(0, 60);
+    list.innerHTML = shown.length ? shown.map(d => `<li><button class="pick" data-act="treat-pick-dish" data-id="${esc(d.id)}">
+        <span class="name">${esc(d.name)}${d.kcal > w.kcal ? `<small>${fmt(d.kcal - w.kcal)} kcal over allowance</small>` : ''}</span>
+        <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">${ic('chevron')}</span></button></li>`).join('')
+      : `<li class="empty-note">No matching dishes.</li>`;
+  };
+  body.querySelector('#tr-search').addEventListener('input', renderList);
+  renderList(); refresh();
+}
+
+function addEntry(slot, entry, msg) {
   const k = keyOf(ui.cursor);
   const day = state.days[k] || (state.days[k] = { entries: [] });
   day.entries.push({ id: uid(), slot, ...entry });
   save(); closeSheet(); render();
-  toast(`${entry.kind === 'token' ? 'Redeemed' : 'Added'} ${entry.name} · ${fmt(entry.kcal)} kcal`);
+  toast(msg || `${entry.kind === 'token' ? 'Redeemed' : 'Added'} ${entry.name} · ${fmt(entry.kcal)} kcal`);
 }
 
 function findEntry(id) {
@@ -1048,6 +1106,7 @@ function openEntryEditor(id) {
   const e = findEntry(id); if (!e) return;
   sheetCtx = { type: 'entry', id, key: keyOf(ui.cursor) };
   const isToken = e.kind === 'token';
+  const tType = isToken ? state.tokenTypes.find(t => t.id === e.tokenTypeId) : null;
   openSheet('Edit entry', `<form id="entry-form" autocomplete="off">
     <div class="field"><label for="ef-name">Name</label><input class="input" id="ef-name" maxlength="120" value="${esc(e.name)}" required></div>
     <div class="inline" style="gap:12px;align-items:flex-start">
@@ -1055,7 +1114,8 @@ function openEntryEditor(id) {
       <div class="field" style="flex:1.3"><label for="ef-slot">Slot</label><select class="input" id="ef-slot">${SLOTS.map(s =>
         `<option value="${s.id}" ${s.id === e.slot ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>
     </div>
-    <p class="hint">${isToken ? 'This is a treat from your weekly allowance.' : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : 'One-off entry.'}</p>
+    ${isToken ? '<div class="warn" id="ef-warn" role="status" hidden></div>' : ''}
+    <p class="hint">${isToken ? `Treat from your weekly allowance${tType ? `: ${esc(tType.name)}, ${fmt(tType.kcal)} kcal` : ''}.` : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : 'One-off entry.'}</p>
     ${e.kind === 'adhoc' ? `<div class="save-dish"><div class="lab">Save as standard dish</div>
       <p class="hint" style="margin:0 0 8px">Uses the name and calories above. Other one-off entries named “${esc(e.name)}” on any day are linked too.</p>
       <div class="slot-checks">${SLOTS.map(s => `<label><input type="checkbox" name="sd-slot" value="${s.id}" ${s.id === e.slot ? 'checked' : ''}>${s.name}</label>`).join('')}</div>
@@ -1063,6 +1123,11 @@ function openEntryEditor(id) {
     <p class="err" id="ef-err"></p>
     <div class="btn-row"><button type="button" class="btn danger" data-act="del" data-id="${esc(e.id)}">Delete</button><span style="flex:1"></span>
       <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
+  if (tType) {
+    const kcalIn = document.getElementById('ef-kcal'), warnEl = document.getElementById('ef-warn');
+    const refresh = () => updateTreatWarning(kcalIn, warnEl, tType);
+    kcalIn.addEventListener('input', refresh); refresh();
+  }
 }
 
 /* ---------- Dish sharing & merge import ---------- */
@@ -1309,7 +1374,16 @@ const ACTIONS = {
   'go-today'() { ui.cursor = today(); render(); },
   'goto-day'(el) { ui.cursor = parseKey(el.dataset.key); ui.view = 'day'; render(); window.scrollTo(0, 0); },
   add(el) { openAdd(el.dataset.slot); },
-  'add-tab'(el) { sheetCtx.tab = el.dataset.tab; renderAddBody(); },
+  'add-tab'(el) { sheetCtx.tab = el.dataset.tab; sheetCtx.treatId = null; renderAddBody(); },
+  'treat-back'() { sheetCtx.treatId = null; renderAddBody(); },
+  'treat-pick-dish'(el) {
+    const d = state.dishes.find(x => x.id === el.dataset.id); if (!d) return;
+    const nameIn = document.getElementById('tr-name'), kcalIn = document.getElementById('tr-kcal');
+    nameIn.value = d.name; kcalIn.value = d.kcal;
+    kcalIn.dispatchEvent(new Event('input'));
+    $sheetRoot.querySelectorAll('#tr-dishes .pick').forEach(b => b.classList.toggle('filled', b === el));
+    document.getElementById('treat-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  },
   'show-all'() { sheetCtx.all = true; renderAddBody(); },
   'close-sheet'() { closeSheet(); },
   'pick-dish'(el) {
@@ -1321,7 +1395,8 @@ const ACTIONS = {
     const w = walletFor(mondayOf(ui.cursor)).find(x => x.id === el.dataset.id);
     if (!w) { toast('That treat no longer exists. The list was refreshed.'); renderAddBody(); return; }
     if (w.left <= 0) { toast(`No ${w.name} left this week.`); return; }
-    addEntry(sheetCtx.slot, { kind: 'token', tokenTypeId: w.id, name: w.name, kcal: w.kcal });
+    sheetCtx.treatId = w.id; renderAddBody();
+    if (!matchMedia('(pointer:coarse)').matches) document.getElementById('tr-kcal').focus();
   },
   del(el) {
     const k = keyOf(ui.cursor), day = state.days[k]; if (!day) return;
@@ -1493,6 +1568,16 @@ document.addEventListener('submit', e => {
       return;
     }
     addEntry(sheetCtx.slot, { kind: 'adhoc', name: name.slice(0, 120), kcal });
+  } else if (f.id === 'treat-form') {
+    const w = walletFor(mondayOf(ui.cursor)).find(x => x.id === sheetCtx.treatId);
+    if (!w) { sheetCtx.treatId = null; renderAddBody(); toast('That treat no longer exists.'); return; }
+    if (w.left <= 0) { toast(`No ${w.name} left this week.`); return; }
+    const name = document.getElementById('tr-name').value.trim().replace(/\s+/g, ' ').slice(0, 120) || w.name;
+    const kcal = toInt(document.getElementById('tr-kcal').value, 0, 20000);
+    if (kcal === null) { document.getElementById('tr-err').textContent = 'Enter calories (0–20,000).'; return; }
+    const over = kcal - w.kcal;
+    addEntry(sheetCtx.slot, { kind: 'token', tokenTypeId: w.id, tokenName: w.name, name, kcal },
+      `Added ${name}${nameKey(name) !== nameKey(w.name) ? ` as ${w.name}` : ''} · ${fmt(kcal)} kcal${over > 0 ? ` (${fmt(over)} over allowance)` : ''}`);
   } else if (f.id === 'paste-form') {
     let incoming;
     try { incoming = parseSharedText(document.getElementById('paste-text').value); }
@@ -1561,7 +1646,7 @@ window.addEventListener('storage', e => {
   try { state = normalize(JSON.parse(e.newValue)); } catch (_) { return; }
   applyTheme(); render();
   if (!sheetCtx) return;
-  if (sheetCtx.type === 'add') renderAddBody();          // lists now match the shared data
+  if (sheetCtx.type === 'add') { if (!(sheetCtx.tab === 'treat' && sheetCtx.treatId)) renderAddBody(); }          // lists now match the shared data
   else if (sheetCtx.type !== 'confirm') { closeSheet(); toast('Data changed in another window; the editor was closed.'); }
 });
 
