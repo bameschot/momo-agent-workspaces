@@ -16,7 +16,7 @@
 <style>
 :root{
   --bg:#f5f7f3; --surface:#ffffff; --surface-2:#eef2ec; --text:#18201a; --muted:#5d6a60;
-  --border:#dde3da; --accent:#16a34a; --accent-strong:#15803d; --accent-ink:#ffffff; --accent-soft:#dcfce7;
+  --border:#dde3da; --accent:#16a34a; --accent-strong:#15803d; --snack:#86d9a4; --accent-ink:#ffffff; --accent-soft:#dcfce7;
   --treat:#a35400; --treat-bar:#f59e0b; --treat-soft:#fef3c7; --danger:#dc2626; --danger-soft:#fee2e2;
   --primary:#15803d; --primary-ink:#ffffff; --danger-strong:#b91c1c;
   --shadow:0 1px 2px rgba(16,24,18,.06),0 4px 14px rgba(16,24,18,.05);
@@ -26,7 +26,7 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0e1210; --surface:#171c19; --surface-2:#212823; --text:#e7ece8; --muted:#98a49b;
-    --border:#2b342e; --accent:#22c55e; --accent-strong:#4ade80; --accent-ink:#052e14; --accent-soft:#163824;
+    --border:#2b342e; --accent:#22c55e; --accent-strong:#4ade80; --snack:#1c7a3f; --accent-ink:#052e14; --accent-soft:#163824;
     --treat:#fbbf24; --treat-bar:#f59e0b; --treat-soft:#3a2a0c; --danger:#f87171; --danger-soft:#3b1717;
     --primary:#22c55e; --primary-ink:#052e14; --danger-strong:#fca5a5;
     --shadow:0 1px 2px rgba(0,0,0,.3);
@@ -35,7 +35,7 @@
 }
 :root[data-theme="dark"]{
   --bg:#0e1210; --surface:#171c19; --surface-2:#212823; --text:#e7ece8; --muted:#98a49b;
-  --border:#2b342e; --accent:#22c55e; --accent-strong:#4ade80; --accent-ink:#052e14; --accent-soft:#163824;
+  --border:#2b342e; --accent:#22c55e; --accent-strong:#4ade80; --snack:#1c7a3f; --accent-ink:#052e14; --accent-soft:#163824;
   --treat:#fbbf24; --treat-bar:#f59e0b; --treat-soft:#3a2a0c; --danger:#f87171; --danger-soft:#3b1717;
   --primary:#22c55e; --primary-ink:#052e14; --danger-strong:#fca5a5;
   --shadow:0 1px 2px rgba(0,0,0,.3);
@@ -155,12 +155,13 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .meter .fill{position:absolute;top:0;bottom:0;left:0;border-radius:999px;overflow:hidden;display:flex;max-width:100%}
 .meter .fill i{display:block;height:100%}
 .meter .m{background:var(--accent)}
+.meter .s{background:var(--snack)}
 .meter .x{background:var(--treat-bar)}
 .meter .goal{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);border-radius:2px;opacity:.55}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .legend b{color:var(--text);font-weight:600}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
-.dot.m{background:var(--accent)} .dot.x{background:var(--treat-bar)}
+.dot.m{background:var(--accent)} .dot.s{background:var(--snack)} .dot.x{background:var(--treat-bar)}
 .wallet-chip{margin-top:12px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px dashed var(--border);background:var(--surface-2);border-radius:10px;padding:9px 12px;font-size:13.5px;text-align:left}
 .wallet-chip b{color:var(--treat)}
 .wallet-chip:disabled{opacity:.45;cursor:not-allowed}
@@ -452,6 +453,7 @@ const SLOTS = [
   { id: 'evening',   name: 'Evening snack',   short: 'Evening',   ico: '🌙' },
 ];
 const SLOT_IDS = SLOTS.map(s => s.id);
+const SNACK_SLOTS = ['morning', 'afternoon', 'evening'];
 const slotById = id => SLOTS.find(s => s.id === id);
 
 const DEFAULT_DISHES = [
@@ -634,10 +636,14 @@ function daysSince(iso) { return iso ? Math.floor((Date.now() - Date.parse(iso))
 /* ---------- Derived data ---------- */
 function dayEntries(k) { return (state.days[k] && state.days[k].entries) || []; }
 function dayTotals(k) {
-  let meals = 0, extras = 0, tokens = 0;
+  let meals = 0, snacks = 0, extras = 0, tokens = 0;
   const entries = dayEntries(k);
-  for (const e of entries) { if (e.kind === 'token') { extras += e.kcal; tokens++; } else meals += e.kcal; }
-  return { meals, extras, total: meals + extras, tokens, count: entries.length };
+  for (const e of entries) {
+    if (e.kind === 'token') { extras += e.kcal; tokens++; }
+    else { meals += e.kcal; if (SNACK_SLOTS.includes(e.slot)) snacks += e.kcal; }
+  }
+  // meals = everything that isn't a treat; split into main meals and snacks for the day meter.
+  return { meals, main: meals - snacks, snacks, extras, total: meals + extras, tokens, count: entries.length };
 }
 function tokensUsedInWeek(monday) {
   const used = {};
@@ -1035,12 +1041,13 @@ function renderDay() {
     </div>
     <div class="meter" role="img" aria-label="${fmt(t.total)} of ${fmt(goal)} kcal">
       <div class="fill" style="width:${Math.min(100, t.total / scale * 100)}%">
-        <i class="m" style="flex:${t.meals}"></i><i class="x" style="flex:${t.extras}"></i>
+        <i class="m" style="flex:${t.main}"></i><i class="s" style="flex:${t.snacks}"></i><i class="x" style="flex:${t.extras}"></i>
       </div>
       <span class="goal" style="left:calc(${goal / scale * 100}% - 1px)"></span>
     </div>
     <div class="legend num">
-      <span><i class="dot m"></i>Meals <b>${fmt(t.meals)}</b></span>
+      <span><i class="dot m"></i>Meals <b>${fmt(t.main)}</b></span>
+      <span><i class="dot s"></i>Snacks <b>${fmt(t.snacks)}</b></span>
       <span><i class="dot x"></i>Treats <b>${fmt(t.extras)}</b></span>
     </div>
     ${insights.length ? `<div class="insights num">${insights.map(x => `<div>${x}</div>`).join('')}</div>` : ''}
