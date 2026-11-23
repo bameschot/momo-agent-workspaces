@@ -60,11 +60,45 @@ button{cursor:pointer}
   border-bottom:1px solid var(--border);
   padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
 }
+.topbar{overflow:hidden}
 .topbar-inner{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
 .topbar h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1;display:flex;align-items:center;gap:8px}
 .topbar h1 svg{width:24px;height:24px;border-radius:6px}
 .btn-pill{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
 .btn-pill.accent{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.pts-pill{position:relative;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);background:var(--treat-soft);color:var(--text);border-radius:999px;padding:0 12px;min-height:36px;font-weight:700;font-size:14px}
+.pts-pill[hidden]{display:none}
+.pts-pill .ic{color:var(--treat-bar);width:16px;height:16px}
+.pts-pill.pop{animation:pop .35s ease-out}
+.pts-pill.pop::after{content:'';position:absolute;inset:-3px;border-radius:999px;border:2px solid var(--treat-bar);animation:ring .6s ease-out;opacity:0;pointer-events:none}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes ring{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.6)}}
+.pts-hero{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.pts-hero .ic{width:30px;height:30px;color:var(--treat-bar)}
+.pts-hero b{font-size:30px;letter-spacing:-.02em}
+.pts-sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.pts-box{background:var(--surface-2);border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px}
+.pts-box .meter{margin:10px 0}
+.pts-box .btn-row{align-items:center}
+.cost{font-size:14px;margin:-4px 0 10px;color:var(--muted)}
+.cost b{color:var(--text)}
+.cost.short{color:var(--danger)}
+.ach{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.ach div{border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:13px;display:flex;gap:8px;align-items:flex-start;color:var(--muted)}
+.ach div.on{background:var(--accent-soft);border-color:transparent;color:var(--text);font-weight:600}
+.ach .ic{width:16px;height:16px;flex:none;margin-top:1px}
+.ach div.on .ic{color:var(--accent-strong)}
+.ach small{display:block;font-weight:400;color:var(--muted)}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+.hist li span:first-child{overflow-wrap:anywhere}
+.hist li small{display:block;color:var(--muted);font-size:12px}
+.hist .plus-pts{color:var(--accent-strong);font-weight:700;white-space:nowrap}
+.hist .min-pts{color:var(--danger);font-weight:700;white-space:nowrap}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.form-grid .field{margin-bottom:8px}
+.form-grid .field label{font-size:12.5px}
+.extra-pick .plus{background:var(--treat-soft);color:var(--treat-bar)}
 
 main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
@@ -350,6 +384,7 @@ textarea.input{min-height:130px;resize:vertical;font-size:14px}
 <header class="topbar">
   <div class="topbar-inner">
     <h1><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#16a34a"/><path fill="#fff" d="M256 178c-30-22-70-26-100-8-42 26-52 88-30 146 20 52 58 98 96 98 14 0 22-8 34-8s20 8 34 8c38 0 76-46 96-98 22-58 12-120-30-146-30-18-70-14-100 8z"/><path fill="#bbf7d0" d="M266 168c0-36 20-62 56-74 6 32-16 66-56 74z"/></svg>Calorie Tracker</h1>
+    <button class="pts-pill" id="pts-pill" data-act="open-points" hidden aria-label="Treat points"></button>
     <button class="btn-pill accent" id="install-btn" data-act="install" hidden>Install</button>
   </div>
 </header>
@@ -446,6 +481,7 @@ const ICO = {
   star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
   chart: '<path d="M4 20V11M9.3 20V6M14.6 20v-8M20 20V9"/>',
   alert: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/>',
+  medal: '<circle cx="12" cy="15" r="6"/><path d="M8.5 10L6 3h4l2 4 2-4h4l-2.5 7"/>',
 };
 const ic = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[name]}</svg>`;
 const ICON_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -455,8 +491,27 @@ const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 /* ---------- State ---------- */
 function defaultDishes() { return DEFAULT_DISHES.map(([name, kcal, slots]) => ({ id: uid(), name, kcal, slots: [...slots] })); }
 function defaultTokens() { return DEFAULT_TOKENS.map(([name, kcal, perWeek]) => ({ id: uid(), name, kcal, perWeek })); }
+// Treat points settings (exported/imported with the rest of the settings).
+function defaultPoints() {
+  return { enabled: true, since: keyOf(today()), perDay: 2, perWeek: 6, weekMinDays: 6, kcalPerPoint: 50,
+    tolerancePct: 0, logBonus: 1, convertPct: 25, milestones: true, saving: null, seenEarned: null };
+}
+function normPoints(P) {
+  const d = defaultPoints();
+  if (!P || typeof P !== 'object') return d;
+  const n = (v, min, max, def) => { const x = toInt(v, min, max); return x === null ? def : x; };
+  const sv = P.saving && typeof P.saving === 'object' && typeof P.saving.name === 'string' && P.saving.name.trim() && toInt(P.saving.kcal, 1, 20000) !== null
+    ? { name: P.saving.name.trim().slice(0, 120), kcal: toInt(P.saving.kcal, 1, 20000) } : null;
+  return {
+    enabled: P.enabled !== false, since: isValidKey(P.since) ? P.since : d.since,
+    perDay: n(P.perDay, 0, 100, d.perDay), perWeek: n(P.perWeek, 0, 100, d.perWeek), weekMinDays: n(P.weekMinDays, 1, 7, d.weekMinDays),
+    kcalPerPoint: n(P.kcalPerPoint, 1, 2000, d.kcalPerPoint), tolerancePct: n(P.tolerancePct, 0, 50, d.tolerancePct),
+    logBonus: n(P.logBonus, 0, 20, d.logBonus), convertPct: n(P.convertPct, 0, 100, d.convertPct), milestones: P.milestones !== false,
+    saving: sv, seenEarned: P.seenEarned == null ? null : n(P.seenEarned, 0, 1e9, null),
+  };
+}
 function defaultState() {
-  return { version: 1, settings: { dailyGoal: 1600, theme: 'system', lastExport: null, backupSnooze: null }, dishes: defaultDishes(), tokenTypes: defaultTokens(), days: {} };
+  return { version: 1, settings: { dailyGoal: 1600, theme: 'system', lastExport: null, backupSnooze: null, summarySeen: null, points: defaultPoints() }, dishes: defaultDishes(), tokenTypes: defaultTokens(), days: {} };
 }
 
 // Validates and cleans any incoming data (from storage or an imported file).
@@ -473,6 +528,7 @@ function normalize(raw) {
       lastExport: typeof s.lastExport === 'string' && !isNaN(Date.parse(s.lastExport)) ? s.lastExport : null,
       backupSnooze: typeof s.backupSnooze === 'string' && !isNaN(Date.parse(s.backupSnooze)) ? s.backupSnooze : null,
       summarySeen: isValidKey(s.summarySeen) ? s.summarySeen : null,
+      points: normPoints(s.points),
     },
     dishes: [], tokenTypes: [], days: {},
   };
@@ -495,7 +551,8 @@ function normalize(raw) {
       const kind = ['dish', 'adhoc', 'token'].includes(e.kind) ? e.kind : 'adhoc';
       const entry = { id: str(e.id) || uid(), slot: e.slot, kind, name, kcal };
       if (kind === 'dish' && e.dishId) entry.dishId = str(e.dishId);
-      if (kind === 'token') { entry.tokenTypeId = str(e.tokenTypeId); if (str(e.tokenName)) entry.tokenName = str(e.tokenName); }
+      if (kind === 'token') { entry.tokenTypeId = str(e.tokenTypeId); if (str(e.tokenName)) entry.tokenName = str(e.tokenName);
+        if (e.extra === true) { entry.extra = true; entry.pointsCost = toInt(e.pointsCost, 0, 1e6) || 0; } }
       entries.push(entry);
     }
     if (entries.length) out.days[k] = { entries };
@@ -584,6 +641,156 @@ function streakInfo() {
   if (!prior) return none;
   return { current, missing, potential: current + missing.length + prior };
 }
+/* ---------- Treat points ----------
+   Earnings are recalculated from the logged history (finished days from the 'since' date),
+   so logging or correcting a past day updates them; spending comes from extra-treat entries,
+   so deleting one refunds its points. */
+const pointsCostFor = kcal => Math.ceil(kcal / state.settings.points.kcalPerPoint);
+function pointsData() {
+  const P = state.settings.points;
+  if (!P.enabled) return null;
+  const goal = state.settings.dailyGoal, tol = 1 + P.tolerancePct / 100, end = addDays(today(), -1);
+  const events = [];
+  let run = 0, longest = 0, daysMet = 0, weeksMet = 0, loggedDays = 0, convertedPts = 0, extras = 0;
+  for (let d = parseKey(P.since), i = 0; d <= end && i < 20000; d = addDays(d, 1), i++) {
+    const k = keyOf(d), t = dayTotals(k);
+    if (t.count) loggedDays++;
+    if (t.count && t.total <= goal * tol) {
+      daysMet++; run++; longest = Math.max(longest, run);
+      if (P.perDay) events.push({ date: k, pts: P.perDay, label: 'Day within goal' });
+      if (P.milestones) { const b = run === 7 ? 3 : run === 14 ? 5 : run % 30 === 0 ? 10 : 0; if (b) events.push({ date: k, pts: b, label: `${run}-day run bonus` }); }
+    } else run = 0;
+    if (P.logBonus && new Set(dayEntries(k).map(e => e.slot)).size >= 3) events.push({ date: k, pts: P.logBonus, label: '3+ meals logged' });
+    if (d.getDay() === 0) { // a finished Mon-Sun week
+      const mon = addDays(d, -6);
+      if (keyOf(mon) >= P.since) {
+        const keys = Array.from({ length: 7 }, (_, j) => keyOf(addDays(mon, j)));
+        if (keys.filter(x => dayEntries(x).length).length >= P.weekMinDays) {
+          const total = keys.reduce((a, x) => a + dayTotals(x).total, 0);
+          if (P.perWeek && total <= goal * 7 * tol) { weeksMet++; events.push({ date: k, pts: P.perWeek, label: `Week ${isoWeek(mon)} within budget`, week: true }); }
+          if (P.convertPct) {
+            const raw = walletFor(mon).reduce((a, w) => a + w.left * Math.ceil(w.kcal / P.kcalPerPoint), 0);
+            const pts = Math.floor(raw * P.convertPct / 100);
+            if (pts) { convertedPts += pts; events.push({ date: k, pts, label: `Unused treats, week ${isoWeek(mon)}`, week: true }); }
+          }
+        }
+      }
+    }
+  }
+  for (const [k, day] of Object.entries(state.days)) for (const e of day.entries) if (e.extra) {
+    extras++;
+    if (e.pointsCost) events.push({ date: k, pts: -e.pointsCost, label: `Extra treat: ${e.name}` });
+  }
+  const earned = events.reduce((a, e) => a + Math.max(0, e.pts), 0), spent = events.reduce((a, e) => a + Math.max(0, -e.pts), 0);
+  events.sort((a, b) => b.date.localeCompare(a.date) || a.pts - b.pts);
+  return { events, earned, spent, balance: earned - spent, daysMet, weeksMet, longest, loggedDays, convertedPts, extras };
+}
+function achievements(pd) {
+  return [
+    ['First day within goal', pd.daysMet, 1], ['7-day run', pd.longest, 7], ['30-day run', pd.longest, 30],
+    ['First week within budget', pd.weeksMet, 1], ['4 weeks within budget', pd.weeksMet, 4], ['30 days logged', pd.loggedDays, 30],
+    ['100 points earned', pd.earned, 100], ['500 points earned', pd.earned, 500],
+    ['Treats kept in reserve', pd.convertedPts ? 1 : 0, 1], ['First extra treat', pd.extras, 1],
+  ];
+}
+function weekPointsLine(mon) {
+  const pd = ui.pts, P = state.settings.points;
+  if (!pd || keyOf(mon) < P.since) return '';
+  const sun = keyOf(addDays(mon, 6)), tk = keyOf(today());
+  if (keyOf(mon) > tk) return '';
+  if (sun < tk) {
+    const evs = pd.events.filter(e => e.date === sun && e.week);
+    return evs.length ? `${ic('star', 'fill')}<span>Earned ${evs.map(e => `<b>+${e.pts}</b> (${e.label.startsWith('Unused') ? 'unused treats' : 'week bonus'})`).join(', ')}.</span>`
+      : `${ic('star')}<span>No week bonus: it needs ${P.weekMinDays}+ logged days and a total within budget.</span>`;
+  }
+  const logged = Array.from({ length: 7 }, (_, j) => keyOf(addDays(mon, j))).filter(x => dayEntries(x).length).length;
+  return `${ic('star')}<span>Week bonus <b>+${P.perWeek}</b> pts if you finish within budget with ${P.weekMinDays}+ days logged (${logged} so far).</span>`;
+}
+function celebrate(n) {
+  toast(`★ +${n} treat point${n === 1 ? '' : 's'} earned`);
+  const pill = document.getElementById('pts-pill');
+  pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop');
+  pill.addEventListener('animationend', () => pill.classList.remove('pop'), { once: true });
+}
+function guessSlot() {
+  const h = new Date().getHours();
+  return h < 10 ? 'breakfast' : h < 12 ? 'morning' : h < 14 ? 'lunch' : h < 17 ? 'afternoon' : h < 21 ? 'dinner' : 'evening';
+}
+function openPointsSheet() {
+  const pd = pointsData(); if (!pd) return;
+  const P = state.settings.points, mon = mondayOf(today()), tk = keyOf(today());
+  const keys = Array.from({ length: 7 }, (_, j) => keyOf(addDays(mon, j)));
+  const metSoFar = pd.events.filter(e => keys.includes(e.date) && e.label === 'Day within goal').length;
+  const logged = keys.filter(x => dayEntries(x).length).length;
+  let saving;
+  if (P.saving) {
+    const cost = pointsCostFor(P.saving.kcal), pct = Math.min(100, Math.max(0, pd.balance) / (cost || 1) * 100);
+    saving = `<div class="pts-box"><b>Saving for: ${esc(P.saving.name)}</b> <span class="muted num">· ${fmt(P.saving.kcal)} kcal · ${fmt(cost)} pts</span>
+      <div class="meter"><div class="fill" style="width:${pct}%"><i class="x" style="flex:1"></i></div></div>
+      <div class="btn-row">${pd.balance >= cost ? `<button class="btn primary" data-act="saving-redeem">Add it now</button>` : `<span class="muted num" style="flex:1">${fmt(cost - pd.balance)} pts to go</span>`}
+        <button class="btn" data-act="saving-clear">Clear goal</button></div></div>`;
+  } else {
+    saving = `<div class="pts-box"><b>Save up for something bigger</b>
+      <form id="saving-form" autocomplete="off" style="margin-top:8px"><div class="inline">
+        <input class="input" id="sv-name" maxlength="120" placeholder="e.g. Pizza night" required>
+        <input class="input num" id="sv-kcal" type="number" inputmode="numeric" min="1" max="20000" placeholder="kcal" required style="max-width:90px">
+        <button class="btn primary" type="submit">Set</button></div><p class="err" id="sv-err" style="margin:6px 0 0"></p></form></div>`;
+  }
+  const ach = achievements(pd);
+  sheetCtx = { type: 'points' };
+  openSheet('Treat points', `<div class="pts-hero">${ic('star', 'fill')}<b class="num">${fmt(pd.balance)}</b><span>treat points</span></div>
+    <p class="pts-sub num">${fmt(pd.earned)} earned · ${fmt(pd.spent)} spent · counting since ${esc(dfmt(parseKey(P.since), { day: 'numeric', month: 'short', year: 'numeric' }))}.
+      Extra treats cost 1 point per ${fmt(P.kcalPerPoint)} kcal, rounded up.</p>
+    <div class="pts-box num">This week: <b>${metSoFar}</b> finished day${metSoFar === 1 ? '' : 's'} within goal (+${metSoFar * P.perDay}).
+      Week bonus <b>+${P.perWeek}</b> if you finish within budget with ${P.weekMinDays}+ days logged (${logged} so far).</div>
+    ${saving}
+    <div class="list-sec">Achievements · ${ach.filter(a => a[1] >= a[2]).length}/${ach.length}</div>
+    <div class="ach">${ach.map(([name, cur, target]) => `<div class="${cur >= target ? 'on' : ''}">${ic('medal')}<span>${esc(name)}${cur >= target ? '' : `<small class="num">${fmt(Math.min(cur, target))} / ${fmt(target)}</small>`}</span></div>`).join('')}</div>
+    <div class="list-sec">History</div>
+    ${pd.events.length ? `<ul class="hist">${pd.events.slice(0, 60).map(e => `<li><span>${esc(e.label)}<small>${esc(dayLabel(e.date))}</small></span><span class="${e.pts > 0 ? 'plus-pts' : 'min-pts'} num">${e.pts > 0 ? '+' : '−'}${fmt(Math.abs(e.pts))}</span></li>`).join('')}</ul>`
+      : `<p class="empty-note">No points yet. Finished days within your goal earn ${P.perDay} pts each.</p>`}
+    <button class="btn" data-act="points-settings" style="width:100%;margin-top:12px">Points settings</button>`);
+}
+function renderExtraDetails(body, c) {
+  const pd = pointsData();
+  if (!pd) { c.treatId = null; renderAddBody(); return; }
+  const pre = c.prefill || {}; c.prefill = null;
+  const div = state.settings.points.kcalPerPoint;
+  const dishes = [...state.dishes].sort((a, b) => (!!b.fav - !!a.fav) || a.name.localeCompare(b.name));
+  body.innerHTML = `<button class="back-link" data-act="treat-back">${ic('chevron')} All treats</button>
+    <div class="treat-head"><b>Extra treat</b><small class="num">Paid with treat points: 1 point per ${fmt(div)} kcal, rounded up · you have ${fmt(pd.balance)}</small></div>
+    <form id="extra-form" autocomplete="off">
+      <div class="field"><label for="tr-name">Name <span class="muted" style="font-weight:500">(optional)</span></label><input class="input" id="tr-name" maxlength="120" placeholder="Extra treat" value="${esc(pre.name || '')}"></div>
+      <div class="field"><label for="tr-kcal">Calories</label><input class="input num" id="tr-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" value="${pre.kcal || ''}" required></div>
+      <div class="cost num" id="ex-cost" role="status"></div>
+      <p class="err" id="ex-err"></p>
+      <button class="btn primary" id="ex-submit" type="submit" style="width:100%">Add extra treat</button>
+    </form>
+    <div class="list-sec" style="margin-top:18px">Or fill in from a dish</div>
+    <input class="input" id="tr-search" type="search" placeholder="Search dishes" autocomplete="off" style="margin:6px 0 4px">
+    <ul class="pick-list" id="tr-dishes"></ul>`;
+  const kcalIn = body.querySelector('#tr-kcal'), costEl = body.querySelector('#ex-cost'), btn = body.querySelector('#ex-submit');
+  const refresh = () => {
+    const kcal = toInt(kcalIn.value, 0, 20000);
+    if (kcal === null) { costEl.textContent = 'Enter calories to see the cost.'; costEl.classList.remove('short'); btn.disabled = true; return; }
+    const cost = Math.ceil(kcal / div), after = pd.balance - cost;
+    costEl.innerHTML = after >= 0 ? `Costs <b>${fmt(cost)}</b> pts · ${fmt(pd.balance)} → ${fmt(after)} left` : `Costs <b>${fmt(cost)}</b> pts · you have ${fmt(pd.balance)}, ${fmt(-after)} short`;
+    costEl.classList.toggle('short', after < 0); btn.disabled = after < 0;
+  };
+  kcalIn.addEventListener('input', refresh);
+  const list = body.querySelector('#tr-dishes');
+  const renderList = () => {
+    const q = body.querySelector('#tr-search').value.trim().toLowerCase();
+    const shown = dishes.filter(d => !q || d.name.toLowerCase().includes(q)).slice(0, 60);
+    list.innerHTML = shown.length ? shown.map(d => `<li><button class="pick" data-act="treat-pick-dish" data-id="${esc(d.id)}">
+        <span class="name">${esc(d.name)}<small class="num">${fmt(Math.ceil(d.kcal / div))} pts</small></span>
+        <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">${ic('chevron')}</span></button></li>`).join('')
+      : `<li class="empty-note">No matching dishes.</li>`;
+  };
+  body.querySelector('#tr-search').addEventListener('input', renderList);
+  renderList(); refresh();
+}
+
 // Consecutive finished days (ending yesterday) that were logged and within the goal.
 function onTargetStreak() {
   let n = 0;
@@ -654,10 +861,21 @@ function render() {
     ui.lastToday = now;
   }
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === ui.view));
+  const pts = ui.pts = pointsData(), pill = document.getElementById('pts-pill');
+  pill.hidden = !pts;
+  if (pts) { pill.innerHTML = `${ic('star', 'fill')}<span class="num">${fmt(pts.balance)}</span>`; pill.setAttribute('aria-label', `Treat points: ${pts.balance}. Open points`); }
   if (ui.view === 'day') $view.innerHTML = renderDay();
   else if (ui.view === 'week') $view.innerHTML = renderWeek();
   else if (ui.view === 'month') $view.innerHTML = renderMonth();
   else $view.innerHTML = renderSettings();
+  // Quick celebration the first time new points are seen (also after reopening the app).
+  if (pts) {
+    const P = state.settings.points;
+    if (P.seenEarned !== pts.earned) {
+      if (P.seenEarned !== null && pts.earned > P.seenEarned && !$sheetRoot.innerHTML) celebrate(pts.earned - P.seenEarned);
+      P.seenEarned = pts.earned; writeState(state);
+    }
+  }
 }
 
 function periodBar(prevAct, nextAct, title, sub, extra = '') {
@@ -687,6 +905,10 @@ function renderDay() {
   if (!isToday && keyOf(d) < keyOf(today()) && !dayTotals(k).count) {
     const si = streakInfo();
     if (si.missing.includes(k) && si.potential >= 2) insights.push(`${ic('flame')}<span>Log this day within your goal (${fmt(goal)} kcal) to restore a <b>${si.potential}</b>-day streak${si.missing.length > 1 ? ` (${si.missing.length} days are missing)` : ''}.</span>`);
+  }
+  if (ui.pts) {
+    const evs = ui.pts.events.filter(x => x.date === k && x.pts > 0);
+    if (evs.length) insights.push(`${ic('star', 'fill')}<span><b>+${evs.reduce((a, x) => a + x.pts, 0)}</b> treat points: ${esc(evs.map(x => x.label.replace(/^Week \d+ /, 'week ').replace(/^Unused treats, week \d+/, 'unused treats')).join(', ').toLowerCase())}</span>`);
   }
   if (isToday) {
     const si = streakInfo(), streak = si.current, wb = weekBudget(mondayOf(d));
@@ -790,7 +1012,8 @@ function renderWeek() {
     <div class="meter" role="img" aria-label="${fmt(wb.used)} of ${fmt(wb.budget)} kcal weekly budget"><div class="fill" style="width:${Math.min(100, wb.used / bscale * 100)}%"><i class="m" style="flex:1"></i></div>
       <span class="goal" style="left:calc(${wb.budget / bscale * 100}% - 1px)"></span></div>
     <p class="hint num" style="margin:0">${wb.isThis ? `Balanced target: about <b>${fmt(wb.balanced)}</b> kcal per day for the remaining ${wb.daysLeft} day${wb.daysLeft === 1 ? '' : 's'} (including today).`
-      : wb.past ? `Week finished ${fmt(Math.abs(wb.left))} kcal ${wb.left < 0 ? 'over' : 'under'} budget.` : 'This week has not started yet.'}</p></section>`;
+      : wb.past ? `Week finished ${fmt(Math.abs(wb.left))} kcal ${wb.left < 0 ? 'over' : 'under'} budget.` : 'This week has not started yet.'}</p>
+    ${weekPointsLine(mon) ? `<div class="insights num">${'<div>' + weekPointsLine(mon) + '</div>'}</div>` : ''}</section>`;
   html += `<section class="card chart"><h2>Daily calories <small>Tap a day to open it</small></h2>${weekChart(mon, keys, goal)}
     <div class="legend" style="margin-top:8px"><span><i class="dot m"></i>Meals</span><span><i class="dot x"></i>Treats</span><span>– – Goal ${fmt(goal)}</span></div></section>`;
   html += slotBreakdownCard(keys);
@@ -912,6 +1135,23 @@ function renderSettings() {
       <button class="edit-btn" data-act="edit-token" data-id="${esc(t.id)}" aria-label="Edit ${esc(t.name)}">Edit</button></div>`).join('')}
     <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-token">+ New treat</button><button class="btn" data-act="reset-tokens">Restore defaults</button></div></section>`;
 
+  const P = state.settings.points, nf = (id, label, val, min, max) =>
+    `<div class="field"><label for="${id}">${label}</label><input class="input num" id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" value="${val}" required></div>`;
+  html += `<section class="card" id="points-card"><h2>Treat points <small>${P.enabled ? `${fmt(ui.pts ? ui.pts.balance : 0)} pts` : 'off'}</small></h2>
+    <form id="points-form" autocomplete="off">
+      <label class="check" style="margin-top:0"><input type="checkbox" id="pt-on" ${P.enabled ? 'checked' : ''}> Earn treat points and spend them on extra treats</label>
+      <div class="form-grid">
+        ${nf('pt-day', 'Per day within goal', P.perDay, 0, 100)}${nf('pt-week', 'Per week within budget', P.perWeek, 0, 100)}
+        ${nf('pt-min', 'Logged days for week bonus', P.weekMinDays, 1, 7)}${nf('pt-div', 'Calories per point', P.kcalPerPoint, 1, 2000)}
+        ${nf('pt-log', 'Bonus for 3+ meals logged', P.logBonus, 0, 20)}${nf('pt-conv', 'Unused treats → points (%)', P.convertPct, 0, 100)}
+        ${nf('pt-tol', 'Tolerance over goal (%)', P.tolerancePct, 0, 50)}
+        <div class="field"><label for="pt-since">Counting since</label><input class="input" id="pt-since" type="date" value="${P.since}" required></div>
+      </div>
+      <label class="check"><input type="checkbox" id="pt-ms" ${P.milestones ? 'checked' : ''}> Run bonuses: +3 at 7 days, +5 at 14, +10 every 30</label>
+      <p class="err" id="pt-err"></p>
+      <button class="btn primary" type="submit">Save points settings</button>
+    </form></section>`;
+
   html += `<section class="card"><h2>Data</h2>
     <p class="hint">Everything is stored only in this browser. Export a backup to move it to another device. Importing replaces all current data.</p>
     <p class="hint"><b>Last backup:</b> ${state.settings.lastExport ? `${dfmt(new Date(state.settings.lastExport), { day: 'numeric', month: 'long', year: 'numeric' })} (${daysSince(state.settings.lastExport) === 0 ? 'today' : `${daysSince(state.settings.lastExport)} days ago`})` : 'never'}${storagePersisted === true ? ' · Storage is protected from automatic clearing.' : storagePersisted === false ? ' · The browser may clear this data if storage runs low or the site goes unused. Installing the app helps.' : ''}</p>
@@ -984,12 +1224,14 @@ function renderAddBody() {
       <p class="err" id="ah-err"></p>
       <button class="btn primary" type="submit" style="width:100%">Add to ${esc(slotById(c.slot).name)}</button></form>`;
     if (!matchMedia('(pointer:coarse)').matches) body.querySelector('#ah-name').focus();
+  } else if (c.treatId === '__extra') {
+    renderExtraDetails(body, c);
   } else if (c.treatId) {
     renderTreatDetails(body, c);
   } else {
     const mon = mondayOf(ui.cursor), wallet = walletFor(mon);
     body.innerHTML = `<p class="hint">Week of ${dfmt(mon, { day: 'numeric', month: 'short' })}. Pick a treat, then enter its calories or choose a dish. Treats count toward the day total.</p>
-      <ul class="pick-list">${wallet.length ? wallet.map(w => `<li><button class="pick treat" data-act="redeem" data-id="${esc(w.id)}" ${w.left ? '' : 'disabled'}>
+      <ul class="pick-list">${ui.pts ? `<li><button class="pick treat extra-pick" data-act="extra-treat"><span class="name">Extra treat<small class="num">Pay with treat points · you have ${fmt(pointsData().balance)}</small></span><span class="plus">${ic('star', 'fill')}</span></button></li><li class="list-sec">Weekly allowance</li>` : ''}${wallet.length ? wallet.map(w => `<li><button class="pick treat" data-act="redeem" data-id="${esc(w.id)}" ${w.left ? '' : 'disabled'}>
         <span class="name">${esc(w.name)}<small class="num">${w.left ? `${w.left} of ${w.perWeek} left this week` : `None left this week`}</small></span>
         <span class="kcal num">${fmt(w.kcal)} kcal</span><span class="plus">${ic('chevron')}</span></button></li>`).join('')
       : `<li class="empty-note">No treats configured. Add them in Settings.</li>`}</ul>`;
@@ -1088,6 +1330,7 @@ function openCopyDaySheet() {
 }
 
 function treatTag(e) {
+  if (e.extra) return `Extra treat · ${fmt(e.pointsCost || 0)} pt${e.pointsCost === 1 ? '' : 's'}`;
   return e.tokenName && nameKey(e.tokenName) !== nameKey(e.name) ? `Treat · ${esc(e.tokenName)}` : 'Treat';
 }
 // Allowance check for a treat: returns warning HTML when kcal exceeds the treat type's calories.
@@ -1158,7 +1401,8 @@ function openEntryEditor(id) {
         `<option value="${s.id}" ${s.id === e.slot ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>
     </div>
     ${isToken ? '<div class="warn" id="ef-warn" role="status" hidden></div>' : ''}
-    <p class="hint">${isToken ? `Treat from your weekly allowance${tType ? `: ${esc(tType.name)}, ${fmt(tType.kcal)} kcal` : ''}.` : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : 'One-off entry.'}</p>
+    ${e.extra ? `<div class="cost num" id="ef-cost"></div>` : ''}
+    <p class="hint">${e.extra ? 'Extra treat paid with treat points. Changing the calories changes the cost; deleting it refunds the points.' : isToken ? `Treat from your weekly allowance${tType ? `: ${esc(tType.name)}, ${fmt(tType.kcal)} kcal` : ''}.` : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : 'One-off entry.'}</p>
     ${e.kind === 'adhoc' ? `<div class="save-dish"><div class="lab">Save as standard dish</div>
       <p class="hint" style="margin:0 0 8px">Uses the name and calories above. Other one-off entries named “${esc(e.name)}” on any day are linked too.</p>
       <div class="slot-checks">${SLOTS.map(s => `<label><input type="checkbox" name="sd-slot" value="${s.id}" ${s.id === e.slot ? 'checked' : ''}>${s.name}</label>`).join('')}</div>
@@ -1166,6 +1410,15 @@ function openEntryEditor(id) {
     <p class="err" id="ef-err"></p>
     <div class="btn-row"><button type="button" class="btn danger" data-act="del" data-id="${esc(e.id)}">Delete</button><span style="flex:1"></span>
       <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
+  if (e.extra && pointsData()) {
+    const kcalIn = document.getElementById('ef-kcal'), costEl = document.getElementById('ef-cost');
+    const refresh = () => {
+      const kcal = toInt(kcalIn.value, 0, 20000), pd = pointsData(); if (kcal === null) { costEl.textContent = ''; return; }
+      const cost = pointsCostFor(kcal), avail = pd.balance + (e.pointsCost || 0);
+      costEl.innerHTML = `Costs <b>${fmt(cost)}</b> pts · ${fmt(avail)} available`; costEl.classList.toggle('short', cost > avail);
+    };
+    kcalIn.addEventListener('input', refresh); refresh();
+  }
   if (tType) {
     const kcalIn = document.getElementById('ef-kcal'), warnEl = document.getElementById('ef-warn');
     const refresh = () => updateTreatWarning(kcalIn, warnEl, tType);
@@ -1422,13 +1675,22 @@ const ACTIONS = {
   add(el) { openAdd(el.dataset.slot); },
   'add-tab'(el) { sheetCtx.tab = el.dataset.tab; sheetCtx.treatId = null; renderAddBody(); },
   'treat-back'() { sheetCtx.treatId = null; renderAddBody(); },
+  'extra-treat'() { sheetCtx.treatId = '__extra'; renderAddBody(); if (!matchMedia('(pointer:coarse)').matches) document.getElementById('tr-kcal').focus(); },
+  'open-points'() { if (sheetCtx) closeSheet(); openPointsSheet(); },
+  'points-settings'() { closeSheet(); ui.view = 'settings'; render(); const c = document.getElementById('points-card'); if (c) c.scrollIntoView({ block: 'start' }); },
+  'saving-clear'() { state.settings.points.saving = null; save(); openPointsSheet(); },
+  'saving-redeem'() {
+    const sv = state.settings.points.saving; if (!sv) return;
+    closeSheet(); ui.view = 'day'; ui.cursor = today(); render();
+    openAdd(guessSlot(), 'treat'); sheetCtx.treatId = '__extra'; sheetCtx.prefill = { name: sv.name, kcal: sv.kcal }; renderAddBody();
+  },
   'treat-pick-dish'(el) {
     const d = state.dishes.find(x => x.id === el.dataset.id); if (!d) return;
     const nameIn = document.getElementById('tr-name'), kcalIn = document.getElementById('tr-kcal');
     nameIn.value = d.name; kcalIn.value = d.kcal;
     kcalIn.dispatchEvent(new Event('input'));
     $sheetRoot.querySelectorAll('#tr-dishes .pick').forEach(b => b.classList.toggle('filled', b === el));
-    document.getElementById('treat-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    document.querySelector('#treat-form, #extra-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   },
   'show-all'() { sheetCtx.all = true; renderAddBody(); },
   'close-sheet'() { closeSheet(); },
@@ -1452,7 +1714,10 @@ const ACTIONS = {
     if (!day.entries.length) delete state.days[k];
     save(); render();
     toast(`Removed ${removed.name}`, { label: 'Undo', fn: () => {
-      if (removed.kind === 'token') {
+      if (removed.extra) {
+        const pd = pointsData();
+        if (pd && pd.balance < (removed.pointsCost || 0)) { toast('Not enough treat points left to restore it.'); return; }
+      } else if (removed.kind === 'token') {
         const w = walletFor(mondayOf(parseKey(k))).find(x => x.id === removed.tokenTypeId);
         if (w && w.left <= 0) { toast(`No ${w.name} left this week.`); return; }
       }
@@ -1627,6 +1892,32 @@ document.addEventListener('submit', e => {
     const over = kcal - w.kcal;
     addEntry(sheetCtx.slot, { kind: 'token', tokenTypeId: w.id, tokenName: w.name, name, kcal },
       `Added ${name}${nameKey(name) !== nameKey(w.name) ? ` as ${w.name}` : ''} · ${fmt(kcal)} kcal${over > 0 ? ` (${fmt(over)} over allowance)` : ''}`);
+  } else if (f.id === 'extra-form') {
+    const pd = pointsData(); if (!pd) { closeSheet(); return; }
+    const name = document.getElementById('tr-name').value.trim().replace(/\s+/g, ' ').slice(0, 120) || 'Extra treat';
+    const kcal = toInt(document.getElementById('tr-kcal').value, 0, 20000);
+    if (kcal === null) { document.getElementById('ex-err').textContent = 'Enter calories (0–20,000).'; return; }
+    const cost = pointsCostFor(kcal);
+    if (cost > pd.balance) { document.getElementById('ex-err').textContent = `Not enough treat points: needs ${fmt(cost)}, you have ${fmt(pd.balance)}.`; return; }
+    const sv = state.settings.points.saving;
+    if (sv && nameKey(sv.name) === nameKey(name)) state.settings.points.saving = null; // saving goal reached and used
+    addEntry(sheetCtx.slot, { kind: 'token', extra: true, pointsCost: cost, tokenName: 'Extra treat', name, kcal },
+      `Added ${name} as extra treat · ${fmt(kcal)} kcal · −${fmt(cost)} pts`);
+  } else if (f.id === 'saving-form') {
+    const name = document.getElementById('sv-name').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+    const kcal = toInt(document.getElementById('sv-kcal').value, 1, 20000);
+    if (!name || kcal === null) { document.getElementById('sv-err').textContent = 'Enter a name and calories (1–20,000).'; return; }
+    state.settings.points.saving = { name, kcal }; save(); openPointsSheet();
+  } else if (f.id === 'points-form') {
+    const g = id => document.getElementById(id), n = (id, min, max) => toInt(g(id).value, min, max);
+    const vals = { perDay: n('pt-day', 0, 100), perWeek: n('pt-week', 0, 100), weekMinDays: n('pt-min', 1, 7), kcalPerPoint: n('pt-div', 1, 2000),
+      logBonus: n('pt-log', 0, 20), convertPct: n('pt-conv', 0, 100), tolerancePct: n('pt-tol', 0, 50) };
+    if (Object.values(vals).some(v => v === null)) { g('pt-err').textContent = 'Check the numbers: each field has its own allowed range.'; return; }
+    if (!isValidKey(g('pt-since').value)) { g('pt-err').textContent = 'Pick a valid start date.'; return; }
+    const P = state.settings.points;
+    Object.assign(P, vals, { enabled: g('pt-on').checked, since: g('pt-since').value, milestones: g('pt-ms').checked });
+    const pd = pointsData(); P.seenEarned = pd ? pd.earned : null; // a settings change is not something to celebrate
+    save(); render(); toast(P.enabled ? `Points settings saved · balance ${fmt(pd.balance)} pts` : 'Treat points turned off');
   } else if (f.id === 'paste-form') {
     let incoming;
     try { incoming = parseSharedText(document.getElementById('paste-text').value); }
@@ -1642,6 +1933,11 @@ document.addEventListener('submit', e => {
     if (!e) { closeSheet(); toast('That entry no longer exists.'); render(); return; }
     if (e.kind === 'dish' && (e.name !== name.slice(0, 120) || e.kcal !== kcal)) { e.kind = 'adhoc'; delete e.dishId; }
     if (e.kind === 'token' && !e.tokenName) e.tokenName = e.name; // older treats were stored under their type name
+    if (e.extra && state.settings.points.enabled) {
+      const cost = pointsCostFor(kcal), avail = pointsData().balance + (e.pointsCost || 0);
+      if (cost > avail) { document.getElementById('ef-err').textContent = `Not enough treat points: ${fmt(kcal)} kcal costs ${fmt(cost)} pts, you have ${fmt(avail)}.`; return; }
+      e.pointsCost = cost;
+    }
     Object.assign(e, { name: name.slice(0, 120), kcal, slot });
     save(); closeSheet(); render(); toast('Entry updated');
   } else if (f.id === 'dish-form') {
