@@ -249,14 +249,39 @@ select.input{appearance:auto}
 .save-dish .lab{font-size:13px;font-weight:700;margin-bottom:4px}
 .save-dish .slot-checks label{background:var(--surface)}
 .chip-row{display:flex;gap:8px;margin-top:8px}
-.chip-row .wallet-chip{margin-top:0}
-.chip-row .share-day{flex:none;width:auto;white-space:nowrap}
+.chip-row .wallet-chip{margin-top:0;flex:1;justify-content:center;white-space:nowrap}
+.insights{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:13px;color:var(--muted)}
+.insights b{color:var(--text)}
+.insights .over{color:var(--danger)}
+.pick-row{display:flex;align-items:center;border-bottom:1px solid var(--border)}
+.pick-row .pick{border-bottom:none;flex:1;min-width:0}
+.star{width:40px;height:40px;flex:none;border:none;background:none;font-size:20px;line-height:1;color:var(--muted);border-radius:8px}
+.star:hover{background:var(--surface-2)}
+.star.on{color:var(--treat-bar)}
+.fav-mark{color:var(--treat-bar)}
+.list-sec{margin:12px 0 2px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;list-style:none}
+.pick.repeat .plus{background:var(--surface-2);color:var(--text);font-size:15px}
+.pick.repeat .name small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-bottom:12px}
+.mini-stats small{display:block;color:var(--muted);font-size:12px}
+.mini-stats strong{font-size:17px}
+.mini-stats strong.over{color:var(--danger)} .mini-stats strong.ok{color:var(--accent-strong)}
+.sb-row{display:grid;grid-template-columns:76px 1fr 96px;align-items:center;gap:10px;padding:5px 0}
+.sb-lab{font-size:13.5px}
+.sb-bar{height:10px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.sb-bar i{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0}
+.sb-val{font-size:13px;text-align:right;white-space:nowrap}
+.sb-val small{color:var(--muted);display:inline-block;min-width:34px}
+.budget-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.budget-row .amt{font-size:22px;font-weight:700}
+.budget-row .amt span{font-size:14px;font-weight:500;color:var(--muted)}
 .sel-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--border);cursor:pointer}
 .sel-row input{width:18px;height:18px;accent-color:var(--accent);flex:none}
 .sel-row .name{flex:1;min-width:0}
 .sel-row .name small{display:block;color:var(--muted);font-size:12px}
 .share-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .share-grid .btn{width:100%}
+.share-grid.single{grid-template-columns:1fr}
 .imp-sec{margin:12px 0 4px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .imp-row{padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
 .imp-row small{display:block;color:var(--muted);font-size:12.5px}
@@ -389,13 +414,14 @@ function normalize(raw) {
       theme: ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system',
       lastExport: typeof s.lastExport === 'string' && !isNaN(Date.parse(s.lastExport)) ? s.lastExport : null,
       backupSnooze: typeof s.backupSnooze === 'string' && !isNaN(Date.parse(s.backupSnooze)) ? s.backupSnooze : null,
+      summarySeen: isValidKey(s.summarySeen) ? s.summarySeen : null,
     },
     dishes: [], tokenTypes: [], days: {},
   };
   for (const d of Array.isArray(raw.dishes) ? raw.dishes : []) {
     const name = str(d && d.name), kcal = toInt(d && d.kcal, 0, 20000);
     const slots = Array.isArray(d && d.slots) ? [...new Set(d.slots.filter(x => SLOT_IDS.includes(x)))] : [];
-    if (name && kcal !== null && slots.length) out.dishes.push({ id: str(d.id) || uid(), name, kcal, slots });
+    if (name && kcal !== null && slots.length) out.dishes.push({ id: str(d.id) || uid(), name, kcal, slots, ...(d.fav === true ? { fav: true } : {}) });
   }
   for (const t of Array.isArray(raw.tokenTypes) ? raw.tokenTypes : []) {
     const name = str(t && t.name), kcal = toInt(t && t.kcal, 0, 20000), perWeek = toInt(t && t.perWeek, 0, 99);
@@ -480,6 +506,66 @@ function periodStats(keys) {
   return { total, extras, logged, over, onTarget, tokens, avg: logged ? total / logged : 0 };
 }
 
+// Consecutive finished days (ending yesterday) that were logged and within the goal.
+function onTargetStreak() {
+  let n = 0;
+  for (let d = addDays(today(), -1), i = 0; i < 3660; i++, d = addDays(d, -1)) {
+    const t = dayTotals(keyOf(d));
+    if (!t.count || t.total > state.settings.dailyGoal) break;
+    n++;
+  }
+  return n;
+}
+// Weekly budget = daily goal × 7. "balanced" spreads what is left over the remaining days (incl. today).
+function weekBudget(mon) {
+  const budget = state.settings.dailyGoal * 7, tk = keyOf(today());
+  let used = 0, usedBefore = 0, daysLeft = 0;
+  for (let i = 0; i < 7; i++) {
+    const k = keyOf(addDays(mon, i)), t = dayTotals(k).total;
+    used += t; if (k < tk) usedBefore += t; else daysLeft++;
+  }
+  const isThis = sameDay(mon, mondayOf(today()));
+  return { budget, used, left: budget - used, isThis, daysLeft, past: daysLeft === 0,
+    balanced: isThis ? Math.max(0, (budget - usedBefore) / daysLeft) : null };
+}
+function dayLabel(k) {
+  const diff = Math.round((today() - parseKey(k)) / DAY_MS);
+  return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : diff === -1 ? 'Tomorrow' : dfmt(parseKey(k), { weekday: 'short', day: 'numeric', month: 'short', year: parseKey(k).getFullYear() === today().getFullYear() ? undefined : 'numeric' });
+}
+function slotBreakdownCard(keys) {
+  const by = Object.fromEntries(SLOT_IDS.map(x => [x, 0]));
+  let total = 0, extras = 0, logged = 0;
+  for (const k of keys) {
+    const es = dayEntries(k); if (es.length) logged++;
+    for (const e of es) { by[e.slot] += e.kcal; total += e.kcal; if (e.kind === 'token') extras += e.kcal; }
+  }
+  if (!total) return '';
+  const max = Math.max(...Object.values(by));
+  const rows = SLOTS.map(sl => {
+    const v = by[sl.id], pct = Math.round(v / total * 100);
+    return `<div class="sb-row" title="${sl.name}: ${fmt(v)} kcal (${pct}%) · about ${fmt(v / logged)} kcal per logged day">
+      <span class="sb-lab">${sl.short}</span><span class="sb-bar"><i style="width:${max ? v / max * 100 : 0}%"></i></span>
+      <span class="sb-val num">${fmt(v)} <small>${pct}%</small></span></div>`;
+  }).join('');
+  return `<section class="card"><h2>Where calories come from <small>by meal slot</small></h2>${rows}
+    <p class="hint" style="margin:8px 0 0">${extras ? `Includes ${fmt(extras)} kcal (${Math.round(extras / total * 100)}%) from treat tokens.` : 'No treat tokens used.'}</p></section>`;
+}
+function weekReviewCard() {
+  const thisMon = mondayOf(today()), mon = addDays(thisMon, -7);
+  if (state.settings.summarySeen === keyOf(thisMon)) return '';
+  const keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(mon, i)));
+  const st = periodStats(keys); if (!st.logged) return '';
+  const goal = state.settings.dailyGoal, wb = weekBudget(mon);
+  const used = Object.values(tokensUsedInWeek(mon)).reduce((a, b) => a + b, 0), cap = state.tokenTypes.reduce((a, t) => a + t.perWeek, 0);
+  return `<section class="card"><h2>Last week in review <button class="icon-btn" data-act="dismiss-review" aria-label="Dismiss" style="margin:-8px -8px -8px 0">${ICON_X}</button></h2>
+    <div class="mini-stats num">
+      <div><small>Average per logged day</small><strong class="${st.avg > goal ? 'over' : 'ok'}">${fmt(st.avg)}</strong></div>
+      <div><small>Days on target</small><strong>${st.onTarget} / ${st.logged}</strong></div>
+      <div><small>Weekly budget</small><strong class="${wb.left < 0 ? 'over' : 'ok'}">${wb.left < 0 ? `${fmt(-wb.left)} over` : `${fmt(wb.left)} under`}</strong></div>
+      <div><small>Treats used</small><strong>${used} / ${cap}</strong></div>
+    </div><button class="btn" data-act="view-last-week" style="width:100%">Open last week</button></section>`;
+}
+
 /* ---------- Rendering ---------- */
 const $view = document.getElementById('view');
 
@@ -513,6 +599,15 @@ function renderDay() {
   let html = renderBanners() + periodBar('prev-day', 'next-day', rel, dfmt(d, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }),
     `<input type="date" id="date-pick" value="${k}" aria-label="Pick a date">`);
   if (!isToday) html += `<button class="jump" data-act="go-today">Jump to today</button>`;
+  if (isToday) html += weekReviewCard();
+  const insights = [];
+  if (isToday) {
+    const streak = onTargetStreak(), wb = weekBudget(mondayOf(d));
+    if (streak >= 2) insights.push(`🔥 <b>${streak}</b> days on target in a row`);
+    const rest = wb.left < 0 ? `<b class="over">${fmt(-wb.left)}</b> over` : `<b>${fmt(wb.left)}</b> left`;
+    insights.push(wb.balanced > 0 ? `📅 Balanced target today: about <b>${fmt(wb.balanced)}</b> kcal · week budget ${rest}`
+      : `📅 Week budget was used up before today · ${rest}`);
+  }
 
   html += `<section class="card summary">
     <div class="row">
@@ -529,8 +624,10 @@ function renderDay() {
       <span><i class="dot m"></i>Meals <b>${fmt(t.meals)}</b></span>
       <span><i class="dot x"></i>Extras <b>${fmt(t.extras)}</b></span>
     </div>
-    <div class="chip-row"><button class="wallet-chip" data-act="nav" data-view="week"><span>🍬 Treat tokens</span><span class="num"><b>${left}</b> / ${totalTok} left ›</span></button>
-      <button class="wallet-chip share-day" data-act="share-day" ${dayEntries(k).some(e => e.kind !== 'token') ? '' : 'disabled'} aria-label="Share dishes from this day">📤 Share</button></div>
+    ${insights.length ? `<div class="insights num">${insights.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
+    <button class="wallet-chip" data-act="nav" data-view="week"><span>🍬 Treat tokens this week</span><span class="num"><b>${left}</b> / ${totalTok} left ›</span></button>
+    <div class="chip-row"><button class="wallet-chip" data-act="copy-day">⧉ Copy a day</button>
+      <button class="wallet-chip share-day" data-act="share-day" ${dayEntries(k).some(e => e.kind !== 'token') ? '' : 'disabled'} aria-label="Share dishes from this day">📤 Share day</button></div>
   </section>`;
 
   for (const s of SLOTS) {
@@ -590,8 +687,17 @@ function renderWeek() {
     <div class="stat"><small>Days on target</small><strong>${st.onTarget}<span class="muted" style="font-size:14px"> / ${st.logged}</span></strong></div>
     <div class="stat"><small>Extras</small><strong>${fmt(st.extras)}</strong></div>
   </div>`;
+  const wb = weekBudget(mon), bscale = Math.max(wb.budget, wb.used) || 1;
+  html += `<section class="card"><h2>Weekly budget <small>${fmt(goal)} × 7 days</small></h2>
+    <div class="budget-row"><div class="amt num">${fmt(wb.used)} <span>/ ${fmt(wb.budget)} kcal</span></div>
+      <div class="status num ${wb.left < 0 ? 'over' : 'ok'}">${wb.left < 0 ? `${fmt(-wb.left)} over` : `${fmt(wb.left)} left`}</div></div>
+    <div class="meter" role="img" aria-label="${fmt(wb.used)} of ${fmt(wb.budget)} kcal weekly budget"><div class="fill" style="width:${Math.min(100, wb.used / bscale * 100)}%"><i class="m" style="flex:1"></i></div>
+      <span class="goal" style="left:calc(${wb.budget / bscale * 100}% - 1px)"></span></div>
+    <p class="hint num" style="margin:0">${wb.isThis ? `Balanced target: about <b>${fmt(wb.balanced)}</b> kcal per day for the remaining ${wb.daysLeft} day${wb.daysLeft === 1 ? '' : 's'} (including today).`
+      : wb.past ? `Week finished ${fmt(Math.abs(wb.left))} kcal ${wb.left < 0 ? 'over' : 'under'} budget.` : 'This week has not started yet.'}</p></section>`;
   html += `<section class="card chart"><h2>Daily calories <small>Tap a day to open it</small></h2>${weekChart(mon, keys, goal)}
     <div class="legend" style="margin-top:8px"><span><i class="dot m"></i>Meals</span><span><i class="dot x"></i>Extras</span><span>– – Goal ${fmt(goal)}</span></div></section>`;
+  html += slotBreakdownCard(keys);
 
   const wallet = walletFor(mon);
   html += `<section class="card"><h2>Treat tokens <small>Resets every Monday</small></h2>`;
@@ -663,6 +769,7 @@ function renderMonth() {
       <span class="d">${i + 1}</span><span class="v num">${t.count ? fmt(t.total) : ''}</span></button>`;
   });
   html += `</div><div class="cal-legend"><span><i class="sq" style="background:var(--accent-soft)"></i>Within goal</span><span><i class="sq" style="background:var(--danger-soft)"></i>Over goal</span><span><i class="sq" style="border:2px solid var(--accent)"></i>Today</span></div></section>`;
+  html += slotBreakdownCard(keys);
 
   // Per-week token usage overlapping this month
   const weeks = [];
@@ -693,7 +800,7 @@ function renderSettings() {
   html += `<section class="card"><h2>Standard dishes <small>${state.dishes.length} total</small></h2>
     <div class="filter">${[['all', 'All'], ...SLOTS.map(x => [x.id, x.short])].map(([id, n]) =>
       `<button data-act="dish-filter" data-f="${id}" class="${ui.dishFilter === id ? 'on' : ''}">${n}</button>`).join('')}</div>
-    ${dishes.length ? dishes.map(d => `<div class="list-row"><div class="main"><div>${esc(d.name)} <span class="muted num">· ${fmt(d.kcal)} kcal</span></div>
+    ${dishes.length ? dishes.map(d => `<div class="list-row"><div class="main"><div>${d.fav ? '<span class="fav-mark" title="Favourite">★</span> ' : ''}${esc(d.name)} <span class="muted num">· ${fmt(d.kcal)} kcal</span></div>
       <div class="chips">${d.slots.map(x => `<span class="chip">${slotById(x).short}</span>`).join('')}</div></div>
       <button class="edit-btn" data-act="edit-dish" data-id="${esc(d.id)}">Edit</button></div>`).join('') : `<p class="empty-note">No dishes here yet.</p>`}
     <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-dish">+ New dish</button><button class="btn" data-act="share-dishes">Share dishes</button></div>
@@ -789,19 +896,95 @@ function renderAddBody() {
   }
 }
 
+function dishUsage(slot) {
+  const counts = {}, from = keyOf(addDays(today(), -60));
+  for (const [k, day] of Object.entries(state.days)) {
+    if (k < from) continue;
+    for (const e of day.entries) if (e.kind === 'dish' && e.dishId && e.slot === slot) counts[e.dishId] = (counts[e.dishId] || 0) + 1;
+  }
+  return counts;
+}
+// Up to 3 earlier days with a distinct set of non-token entries in this slot.
+function repeatOptions(slot) {
+  const k = keyOf(ui.cursor), seen = new Set(), out = [];
+  for (const dk of Object.keys(state.days).filter(x => x < k).sort().reverse()) {
+    const items = dayEntries(dk).filter(e => e.slot === slot && e.kind !== 'token');
+    if (!items.length) continue;
+    const sig = items.map(e => nameKey(e.name) + ':' + e.kcal).sort().join('|');
+    if (seen.has(sig)) continue;
+    seen.add(sig); out.push({ key: dk, items });
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
 function renderDishList() {
   const c = sheetCtx, q = c.q.trim().toLowerCase();
-  let list = state.dishes.filter(d => (c.all || d.slots.includes(c.slot)) && (!q || d.name.toLowerCase().includes(q)));
-  list.sort((a, b) => (b.slots.includes(c.slot) - a.slots.includes(c.slot)) || a.name.localeCompare(b.name));
+  const list = state.dishes.filter(d => (c.all || d.slots.includes(c.slot)) && (!q || d.name.toLowerCase().includes(q)));
   const el = document.getElementById('dish-list');
+  const usage = dishUsage(c.slot), alpha = (a, b) => a.name.localeCompare(b.name);
+  const row = (d, sub) => `<li class="pick-row"><button class="pick" data-act="pick-dish" data-id="${esc(d.id)}">
+    <span class="name">${esc(d.name)}${sub ? `<small>${esc(sub)}</small>` : c.all ? `<small>${esc(slotNames(d.slots))}</small>` : ''}</span>
+    <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">+</span></button>
+    <button class="star ${d.fav ? 'on' : ''}" data-act="toggle-fav" data-id="${esc(d.id)}" aria-pressed="${!!d.fav}" aria-label="${d.fav ? 'Remove from favourites' : 'Add to favourites'}">${d.fav ? '★' : '☆'}</button></li>`;
+  let html = '';
+  if (!q) {
+    const reps = repeatOptions(c.slot);
+    if (reps.length) html += `<li class="list-sec">Repeat a previous ${esc(slotById(c.slot).name.toLowerCase())}</li>` + reps.map(r => `<li><button class="pick repeat" data-act="repeat-slot" data-key="${r.key}">
+      <span class="name">${esc(dayLabel(r.key))}<small>${esc(r.items.map(e => e.name).join(' + '))}</small></span>
+      <span class="kcal num">${fmt(r.items.reduce((a, e) => a + e.kcal, 0))} kcal</span><span class="plus" aria-hidden="true">⟳</span></button></li>`).join('');
+  }
   if (!list.length) {
-    el.innerHTML = `<li class="empty-note">${q ? 'No matching dishes.' : 'No standard dishes for this slot.'}<br>
+    el.innerHTML = html + `<li class="empty-note">${q ? 'No matching dishes.' : 'No standard dishes for this slot.'}<br>
       ${c.all ? '' : '<button class="edit-btn" data-act="show-all">Show all dishes</button>'}<button class="edit-btn" data-act="add-tab" data-tab="adhoc">Add ad hoc</button></li>`;
     return;
   }
-  el.innerHTML = list.map(d => `<li><button class="pick" data-act="pick-dish" data-id="${esc(d.id)}">
-    <span class="name">${esc(d.name)}${c.all ? `<small>${d.slots.map(x => slotById(x).short).join(' · ')}</small>` : ''}</span>
-    <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">+</span></button></li>`).join('');
+  const inSlot = d => d.slots.includes(c.slot);
+  if (q) {
+    list.sort((a, b) => (!!b.fav - !!a.fav) || (inSlot(b) - inSlot(a)) || alpha(a, b));
+    html += list.map(d => row(d)).join('');
+  } else {
+    const favs = list.filter(d => d.fav).sort(alpha);
+    const recent = list.filter(d => !d.fav && usage[d.id]).sort((a, b) => usage[b.id] - usage[a.id] || alpha(a, b)).slice(0, 5);
+    const shown = new Set([...favs, ...recent].map(d => d.id));
+    const rest = list.filter(d => !shown.has(d.id)).sort((a, b) => (inSlot(b) - inSlot(a)) || alpha(a, b));
+    if (favs.length) html += `<li class="list-sec">★ Favourites</li>` + favs.map(d => row(d)).join('');
+    if (recent.length) html += `<li class="list-sec">Recent</li>` + recent.map(d => row(d, `Used ${usage[d.id]}× in the last 60 days`)).join('');
+    if (rest.length) html += (favs.length || recent.length ? `<li class="list-sec">All dishes</li>` : '') + rest.map(d => row(d)).join('');
+  }
+  el.innerHTML = html;
+}
+
+// Copies non-token entries into the viewed day (optionally into one slot), with undo.
+function copyEntries(entries, slot) {
+  const src = entries.filter(e => e.kind !== 'token');
+  if (!src.length) { toast('Nothing to copy (treat tokens are not copied).'); return; }
+  const k = keyOf(ui.cursor), day = state.days[k] || (state.days[k] = { entries: [] });
+  const added = src.map(e => {
+    const n = { id: uid(), slot: slot || e.slot, kind: e.kind, name: e.name, kcal: e.kcal };
+    if (e.kind === 'dish' && e.dishId) n.dishId = e.dishId;
+    return n;
+  });
+  day.entries.push(...added);
+  save(); closeSheet(); render();
+  const ids = new Set(added.map(e => e.id)), kcal = added.reduce((a, e) => a + e.kcal, 0);
+  toast(`Copied ${added.length} item${added.length === 1 ? '' : 's'} · ${fmt(kcal)} kcal`, { label: 'Undo', fn: () => {
+    const d = state.days[k]; if (!d) return;
+    d.entries = d.entries.filter(e => !ids.has(e.id));
+    if (!d.entries.length) delete state.days[k];
+    save(); render();
+  } });
+}
+function openCopyDaySheet() {
+  const k = keyOf(ui.cursor);
+  const days = Object.keys(state.days).filter(x => x !== k && dayEntries(x).some(e => e.kind !== 'token')).sort().reverse().slice(0, 21);
+  sheetCtx = { type: 'copy-day' };
+  openSheet('Copy from another day', `<p class="hint">Adds all entries of the chosen day to ${esc(dfmt(ui.cursor, { weekday: 'long', day: 'numeric', month: 'long' }))}, in the same slots. Treat tokens are not copied.</p>` +
+    (days.length ? `<ul class="pick-list">${days.map(x => {
+      const items = dayEntries(x).filter(e => e.kind !== 'token');
+      return `<li><button class="pick repeat" data-act="copy-day-from" data-key="${x}"><span class="name">${esc(dayLabel(x))}<small>${esc(items.map(e => e.name).join(', '))}</small></span>
+        <span class="kcal num">${fmt(items.reduce((a, e) => a + e.kcal, 0))} kcal</span><span class="plus" aria-hidden="true">⧉</span></button></li>`;
+    }).join('')}</ul>` : `<p class="empty-note">No other days logged yet.</p>`));
 }
 
 function addEntry(slot, entry) {
@@ -893,13 +1076,11 @@ function openShareSheet(items, opts = {}) {
   openSheet(opts.title || 'Share dishes', `${opts.intro ? `<p class="hint">${esc(opts.intro)}</p>` : ''}<label class="check" style="margin-top:0"><input type="checkbox" id="share-all"> Select all</label>
     <div id="share-list">${rows}</div>
     <div class="sheet-foot"><p class="hint" id="share-count" style="margin:0 0 8px">Select the dishes to share.</p>
-      ${navigator.share ? '<button class="btn primary" data-act="share-native" style="width:100%;margin-bottom:8px">Share…</button>' : ''}
-      <div class="share-grid"><button class="btn" data-act="share-via" data-via="whatsapp">WhatsApp</button><button class="btn" data-act="share-via" data-via="sms">Text message</button>
-        <button class="btn" data-act="share-via" data-via="mail">Mail</button><button class="btn" data-act="share-via" data-via="copy">Copy</button></div></div>`, { focus: '#share-all' });
+      <div class="share-grid${navigator.share ? '' : ' single'}">${navigator.share ? '<button class="btn primary" data-act="share-native">Share…</button>' : ''}<button class="btn" data-act="share-copy">Copy</button></div></div>`, { focus: '#share-all' });
   const update = () => {
     const n = sheetCtx.sel.size;
     document.getElementById('share-count').textContent = n ? `${n} dish${n === 1 ? '' : 'es'} selected.` : 'Select the dishes to share.';
-    $sheetRoot.querySelectorAll('[data-act=share-native],[data-act=share-via]').forEach(b => { b.disabled = !n; });
+    $sheetRoot.querySelectorAll('[data-act=share-native],[data-act=share-copy]').forEach(b => { b.disabled = !n; });
     document.getElementById('share-all').checked = n === sheetCtx.items.length && n > 0;
   };
   $sheetRoot.querySelector('#share-list').addEventListener('change', e => {
@@ -1027,6 +1208,7 @@ function openDishEditor(id) {
     <div class="field"><label for="df-kcal">Calories (1 portion)</label><input class="input num" id="df-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" value="${d ? d.kcal : ''}" required></div>
     <div class="field"><span class="lab">Available in</span><div class="slot-checks">${SLOTS.map(s =>
       `<label><input type="checkbox" name="slot" value="${s.id}" ${preset.includes(s.id) ? 'checked' : ''}>${s.name}</label>`).join('')}</div></div>
+    <label class="check"><input type="checkbox" id="df-fav" ${d && d.fav ? 'checked' : ''}> ★ Favourite (shown first when adding)</label>
     <p class="err" id="df-err"></p>
     <div class="btn-row">${d ? '<button type="button" class="btn danger" data-act="delete-dish">Delete</button>' : ''}<span style="flex:1"></span>
       <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
@@ -1140,6 +1322,17 @@ const ACTIONS = {
     save(); render(); toast('Exported');
   },
   import() { const f = document.getElementById('import-file'); f.value = ''; f.click(); },
+  'toggle-fav'(el) {
+    const d = state.dishes.find(x => x.id === el.dataset.id); if (!d) return;
+    if (d.fav) delete d.fav; else d.fav = true;
+    save(); renderDishList();
+    toast(d.fav ? `★ ${d.name} added to favourites` : `${d.name} removed from favourites`);
+  },
+  'repeat-slot'(el) { if (sheetCtx) copyEntries(dayEntries(el.dataset.key).filter(e => e.slot === sheetCtx.slot), sheetCtx.slot); },
+  'copy-day'() { openCopyDaySheet(); },
+  'copy-day-from'(el) { copyEntries(dayEntries(el.dataset.key)); },
+  'dismiss-review'() { state.settings.summarySeen = keyOf(mondayOf(today())); save(); render(); },
+  'view-last-week'() { ui.cursor = addDays(mondayOf(today()), -7); ui.view = 'week'; render(); window.scrollTo(0, 0); },
   'share-day'() {
     const items = dayShareItems();
     if (!items.length) { toast('No dishes logged on this day.'); return; }
@@ -1167,14 +1360,9 @@ const ACTIONS = {
     try { await navigator.share({ title: 'Calorie Tracker dishes', text: shareText(list) }); closeSheet(); }
     catch (e) { if (e && e.name !== 'AbortError') toast('Sharing failed. Try Copy instead.'); }
   },
-  async 'share-via'(el) {
+  async 'share-copy'() {
     const list = selectedDishes(); if (!list.length) return;
-    const text = shareText(list), enc = encodeURIComponent(text);
-    const via = el.dataset.via;
-    if (via === 'copy') { toast(await copyText(text) ? 'Copied: paste it into any chat or mail' : 'Could not copy'); return; }
-    if (via === 'whatsapp') window.open(`https://wa.me/?text=${enc}`, '_blank', 'noopener');
-    else if (via === 'sms') location.href = `sms:?&body=${enc}`;
-    else location.href = `mailto:?subject=${encodeURIComponent('Dishes from my Calorie Tracker')}&body=${enc}`;
+    toast(await copyText(shareText(list)) ? 'Copied: paste it into any chat or mail' : 'Could not copy');
   },
   'paste-dishes'() { openPasteSheet(); },
   'import-dishes'() { const f = document.getElementById('import-dishes-file'); f.value = ''; f.click(); },
@@ -1283,8 +1471,10 @@ document.addEventListener('submit', e => {
     if (!name || kcal === null) { err.textContent = 'Enter a name and calories (0–20,000).'; return; }
     if (!slots.length) { err.textContent = 'Pick at least one slot.'; return; }
     const existing = state.dishes.find(x => x.id === sheetCtx.id);
-    if (existing) Object.assign(existing, { name: name.slice(0, 120), kcal, slots });
-    else state.dishes.push({ id: uid(), name: name.slice(0, 120), kcal, slots });
+    const fav = document.getElementById('df-fav').checked;
+    const target = existing || (state.dishes.push({ id: uid() }), state.dishes[state.dishes.length - 1]);
+    Object.assign(target, { name: name.slice(0, 120), kcal, slots });
+    if (fav) target.fav = true; else delete target.fav;
     save(); closeSheet(); render(); toast(existing ? 'Dish updated' : 'Dish added');
   } else if (f.id === 'token-form') {
     const name = document.getElementById('tf-name').value.trim();
