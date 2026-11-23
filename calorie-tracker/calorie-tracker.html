@@ -237,7 +237,7 @@ select.input{appearance:auto}
 .pick-list{list-style:none;margin:0;padding:0}
 .pick{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:none;background:none;border-bottom:1px solid var(--border);padding:11px 4px}
 .pick:hover{background:var(--surface-2)}
-.pick .name{flex:1;min-width:0}
+.pick .name{flex:1;min-width:0;overflow-wrap:anywhere}
 .pick .name small{display:block;color:var(--muted);font-size:12px}
 .pick .kcal{color:var(--muted);font-size:14px;white-space:nowrap}
 .pick .plus{width:28px;height:28px;flex:none;border-radius:8px;background:var(--accent-soft);color:var(--accent-strong);display:grid;place-items:center;font-weight:700}
@@ -287,6 +287,7 @@ select.input{appearance:auto}
 .insights{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px;color:var(--muted)}
 .insights>div{display:flex;gap:7px;align-items:flex-start}
 .insights .ic{margin-top:1px;color:var(--treat-bar)}
+.restore-btn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:8px;color:var(--accent-strong);background:var(--accent-soft);border-color:transparent}
 .insights b{color:var(--text)}
 .insights .over{color:var(--danger)}
 .pick-row{display:flex;align-items:center;border-bottom:1px solid var(--border)}
@@ -317,13 +318,14 @@ select.input{appearance:auto}
 .budget-row .amt span{font-size:14px;font-weight:500;color:var(--muted)}
 .sel-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--border);cursor:pointer}
 .sel-row input{width:18px;height:18px;accent-color:var(--accent);flex:none}
-.sel-row .name{flex:1;min-width:0}
+.sel-row .name{flex:1;min-width:0;overflow-wrap:anywhere}
 .sel-row .name small{display:block;color:var(--muted);font-size:12px}
 .share-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .share-grid .btn{width:100%}
 .share-grid.single{grid-template-columns:1fr}
 .imp-sec{margin:12px 0 4px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
-.imp-row{padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
+.imp-row{padding:9px 0;border-bottom:1px solid var(--border);font-size:14px;overflow-wrap:anywhere}
+.treat-head b,.toast span,.review-main>span,.list-row .main div,.share-group{overflow-wrap:anywhere}
 .imp-row small{display:block;color:var(--muted);font-size:12.5px}
 .choice{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .choice label{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:9px;padding:6px 10px;font-size:13.5px;cursor:pointer}
@@ -334,6 +336,9 @@ textarea.input{min-height:130px;resize:vertical;font-size:14px}
 
 /* Toast */
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--text);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast.error{background:var(--danger-strong);color:#fff}
+:root[data-theme=dark] .toast.error{color:#2b0a0a}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .toast.error{color:#2b0a0a}}
 .toast button{border:none;background:none;color:var(--accent);font-weight:700;padding:0;filter:brightness(1.15)}
 @keyframes up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -518,9 +523,12 @@ function load() {
 function writeState(st) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); return true; } catch (e) { return false; }
 }
+// Returns false when the data could not be stored; the error toast then stays
+// on screen instead of being replaced by the action's own confirmation.
 function save() {
-  if (loadIssue.readOnly) { toast('Not saved: your earlier data could not be backed up. Export or reload first.'); return; }
-  if (!writeState(state)) toast('Could not save: browser storage is unavailable or full.');
+  if (loadIssue.readOnly) { toast('Not saved: your earlier data could not be backed up. Export or reload first.', null, { error: true }); return false; }
+  if (!writeState(state)) { toast('Not saved: browser storage is unavailable or full. Export a backup and free up space.', null, { error: true }); return false; }
+  return true;
 }
 
 let state = load();
@@ -559,6 +567,23 @@ function periodStats(keys) {
   return { total, extras, logged, over, onTarget, tokens, avg: logged ? total / logged : 0 };
 }
 
+// Streak details incl. whether it can be restored: the run ending yesterday ('current'); and if
+// that run is broken by 1-3 unlogged (not over-goal) days within the last 14 days with an
+// on-target run before them, the missing days and the streak that logging them would give.
+function streakInfo() {
+  const goal = state.settings.dailyGoal, onTarget = k => { const t = dayTotals(k); return t.count > 0 && t.total <= goal; };
+  let d = addDays(today(), -1), current = 0;
+  while (current < 3660 && onTarget(keyOf(d))) { current++; d = addDays(d, -1); }
+  const none = { current, missing: [], potential: current };
+  const missing = [];
+  while (missing.length < 3 && dayTotals(keyOf(d)).count === 0) { missing.push(keyOf(d)); d = addDays(d, -1); }
+  if (!missing.length || dayTotals(keyOf(d)).count === 0) return none;              // over-goal break, or gap too long
+  if (Math.round((today() - parseKey(missing[0])) / DAY_MS) > 14) return none;
+  let prior = 0;
+  while (prior < 3660 && onTarget(keyOf(d))) { prior++; d = addDays(d, -1); }
+  if (!prior) return none;
+  return { current, missing, potential: current + missing.length + prior };
+}
 // Consecutive finished days (ending yesterday) that were logged and within the goal.
 function onTargetStreak() {
   let n = 0;
@@ -618,9 +643,16 @@ function weekReviewCard() {
 
 /* ---------- Rendering ---------- */
 const $view = document.getElementById('view');
+const $sheetRoot = document.getElementById('sheet-root');
 
 function render() {
-  ui.lastToday = keyOf(today());
+  // Day rollover: if 'today' was being viewed when the date changed, follow it to the new today.
+  // Skipped while a sheet is open so an open Add sheet keeps adding to the day it was opened for.
+  const now = keyOf(today());
+  if (now !== ui.lastToday && !$sheetRoot.innerHTML) {
+    if (keyOf(ui.cursor) === ui.lastToday) ui.cursor = today();
+    ui.lastToday = now;
+  }
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === ui.view));
   if (ui.view === 'day') $view.innerHTML = renderDay();
   else if (ui.view === 'week') $view.innerHTML = renderWeek();
@@ -651,9 +683,19 @@ function renderDay() {
   if (!isToday) html += `<button class="jump" data-act="go-today">Jump to today</button>`;
   if (isToday) html += weekReviewCard();
   const insights = [];
+  let restoreKey = null;
+  if (!isToday && keyOf(d) < keyOf(today()) && !dayTotals(k).count) {
+    const si = streakInfo();
+    if (si.missing.includes(k) && si.potential >= 2) insights.push(`${ic('flame')}<span>Log this day within your goal (${fmt(goal)} kcal) to restore a <b>${si.potential}</b>-day streak${si.missing.length > 1 ? ` (${si.missing.length} days are missing)` : ''}.</span>`);
+  }
   if (isToday) {
-    const streak = onTargetStreak(), wb = weekBudget(mondayOf(d));
+    const si = streakInfo(), streak = si.current, wb = weekBudget(mondayOf(d));
     if (streak >= 2) insights.push(`${ic('flame')}<span><b>${streak}</b> days on target in a row</span>`);
+    if (si.missing.length && si.potential >= 2) {
+      const when = si.missing.length === 1 ? dayLabel(si.missing[0]) : `${si.missing.length} days (${si.missing.slice().reverse().map(x => dfmt(parseKey(x), { weekday: 'short', day: 'numeric' })).join(', ')})`;
+      insights.push(`${ic('flame')}<span>Streak paused: nothing logged on ${esc(when)}. Log ${si.missing.length === 1 ? 'it' : 'them'} within your goal to restore a <b>${si.potential}</b>-day streak.</span>`);
+      restoreKey = si.missing[0];
+    }
     // Only mention the weekly budget when it changes what today should look like.
     if (wb.balanced <= 0) insights.push(`${ic('calendar')}<span>This week's budget was already used up before today.</span>`);
     else if (Math.abs(wb.balanced - goal) >= 25) insights.push(`${ic('calendar')}<span>To stay within this week's budget, aim for about <b>${fmt(wb.balanced)}</b> kcal today.</span>`);
@@ -675,6 +717,7 @@ function renderDay() {
       <span><i class="dot x"></i>Treats <b>${fmt(t.extras)}</b></span>
     </div>
     ${insights.length ? `<div class="insights num">${insights.map(x => `<div>${x}</div>`).join('')}</div>` : ''}
+    ${restoreKey ? `<button class="btn restore-btn" data-act="goto-day" data-key="${restoreKey}">Log ${esc(dayLabel(restoreKey))}${ic('chevron')}</button>` : ''}
     <div class="day-actions">
       <button class="wallet-chip" data-act="nav" data-view="week" aria-label="Treats this week: ${left} of ${totalTok} left"><span class="wc-label">${ic('gift')}Treats</span><span class="wc-count num"><b>${left}</b>&nbsp;/ ${totalTok} left${ic('chevron')}</span></button>
       <button class="sq-btn" data-act="copy-day" aria-label="Copy entries from another day" title="Copy from another day">${ic('copy')}<span>Copy day</span></button>
@@ -881,7 +924,6 @@ function renderSettings() {
 }
 
 /* ---------- Sheet (bottom modal) ---------- */
-const $sheetRoot = document.getElementById('sheet-root');
 let sheetCtx = null;
 let lastFocus = null;
 
@@ -900,6 +942,7 @@ function closeSheet() {
   $sheetRoot.innerHTML = ''; sheetCtx = null;
   document.body.classList.remove('locked');
   if (ctx && ctx.resolve) ctx.resolve(false); // a dismissed confirm counts as Cancel
+  setTimeout(checkRollover, 0);               // catch up on a date change that happened while the sheet was open
   if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
 }
 
@@ -1094,8 +1137,8 @@ function addEntry(slot, entry, msg) {
   const k = keyOf(ui.cursor);
   const day = state.days[k] || (state.days[k] = { entries: [] });
   day.entries.push({ id: uid(), slot, ...entry });
-  save(); closeSheet(); render();
-  toast(msg || `${entry.kind === 'token' ? 'Redeemed' : 'Added'} ${entry.name} · ${fmt(entry.kcal)} kcal`);
+  const ok = save(); closeSheet(); render();
+  if (ok) toast(msg || `${entry.kind === 'token' ? 'Redeemed' : 'Added'} ${entry.name} · ${fmt(entry.kcal)} kcal`);
 }
 
 function findEntry(id) {
@@ -1340,13 +1383,16 @@ function openTokenEditor(id) {
 }
 
 /* ---------- Toast ---------- */
-let toastTimer = null;
-function toast(msg, action) {
+let toastTimer = null, errorUntil = 0;
+function toast(msg, action, opts = {}) {
+  if (!opts.error && Date.now() < errorUntil) return; // never hide a save error behind a success message
   const root = document.getElementById('toast-root');
   clearTimeout(toastTimer);
-  root.innerHTML = `<div class="toast"><span>${esc(msg)}</span>${action ? `<button id="toast-act">${esc(action.label)}</button>` : ''}</div>`;
+  root.innerHTML = `<div class="toast${opts.error ? ' error' : ''}" role="${opts.error ? 'alert' : 'status'}"><span>${esc(msg)}</span>${action ? `<button id="toast-act">${esc(action.label)}</button>` : ''}</div>`;
   if (action) document.getElementById('toast-act').onclick = () => { root.innerHTML = ''; action.fn(); };
-  toastTimer = setTimeout(() => { root.innerHTML = ''; }, action ? 5000 : 2400);
+  const ms = opts.error ? 6000 : action ? 5000 : 2400;
+  if (opts.error) errorUntil = Date.now() + ms;
+  toastTimer = setTimeout(() => { root.innerHTML = ''; }, ms);
 }
 
 /* ---------- Theme ---------- */
@@ -1420,13 +1466,13 @@ const ACTIONS = {
   'edit-dish'(el) { openDishEditor(el.dataset.id); },
   async 'delete-dish'() {
     const d = state.dishes.find(x => x.id === sheetCtx.id); if (!d) return;
-    if (!await confirmDialog('Delete dish?', `“${esc(d.name)}” will be removed from your standard dishes. Days where you already logged it are not affected.`, 'Delete')) return;
+    if (!await confirmDialog('Delete dish?', `“${esc(d.name)}” will be removed from your standard dishes. Days where you already logged it are not affected.`, 'Delete')) { openDishEditor(d.id); return; }
     state.dishes = state.dishes.filter(x => x.id !== d.id); save(); render(); toast('Dish deleted');
   },
   'edit-token'(el) { openTokenEditor(el.dataset.id); },
   async 'delete-token'() {
     const t = state.tokenTypes.find(x => x.id === sheetCtx.id); if (!t) return;
-    if (!await confirmDialog('Delete treat?', `“${esc(t.name)}” will no longer be available. Treats already redeemed stay in your history.`, 'Delete')) return;
+    if (!await confirmDialog('Delete treat?', `“${esc(t.name)}” will no longer be available. Treats already redeemed stay in your history.`, 'Delete')) { openTokenEditor(t.id); return; }
     state.tokenTypes = state.tokenTypes.filter(x => x.id !== t.id); save(); render(); toast('Treat deleted');
   },
   async 'reset-tokens'() {
@@ -1541,7 +1587,7 @@ document.getElementById('import-file').addEventListener('change', e => {
     try { next = normalize(JSON.parse(reader.result)); }
     catch (err) { toast(err instanceof SyntaxError ? 'That file is not valid JSON.' : err.message); return; }
     const n = Object.keys(next.days).length;
-    if (!await confirmDialog('Replace all data?', `The file contains ${n} logged day${n === 1 ? '' : 's'}, ${next.dishes.length} dishes and ${next.tokenTypes.length} token types. Your current data will be replaced.`, 'Replace')) return;
+    if (!await confirmDialog('Replace all data?', `The file contains ${n} logged day${n === 1 ? '' : 's'}, ${next.dishes.length} dishes and ${next.tokenTypes.length} treats. Your current data will be replaced.`, 'Replace')) return;
     state = next; loadIssue.msg = null; loadIssue.readOnly = false; save(); applyTheme(); render(); toast('Data imported');
   };
   reader.onerror = () => toast('Could not read that file.');
@@ -1560,11 +1606,14 @@ document.addEventListener('submit', e => {
     const kcal = toInt(document.getElementById('ah-kcal').value, 0, 20000);
     if (!name || kcal === null) { document.getElementById('ah-err').textContent = 'Enter a name and calories (0–20,000).'; return; }
     if (document.getElementById('ah-save').checked) {
-      const existing = state.dishes.find(d => d.name.toLowerCase() === name.toLowerCase() && d.kcal === kcal);
-      if (existing) { if (!existing.slots.includes(sheetCtx.slot)) existing.slots.push(sheetCtx.slot); }
-      else state.dishes.push({ id: uid(), name: name.slice(0, 120), kcal, slots: [sheetCtx.slot] });
-      const dish = existing || state.dishes[state.dishes.length - 1];
-      addEntry(sheetCtx.slot, { kind: 'dish', dishId: dish.id, name: dish.name, kcal });
+      // Same rule as 'Save as standard dish': reuse a same-name dish (adding this slot) instead of duplicating it.
+      const clean = name.replace(/\s+/g, ' ').slice(0, 120), slot = sheetCtx.slot;
+      const k = keyOf(ui.cursor), day = state.days[k] || (state.days[k] = { entries: [] });
+      const entry = { id: uid(), slot, kind: 'adhoc', name: clean, kcal };
+      day.entries.push(entry);
+      const r = saveEntryAsDish(entry, clean, kcal, [slot]);
+      const ok = save(); closeSheet(); render();
+      if (ok) toast(`Added ${clean} · ${fmt(kcal)} kcal · ${r.created ? 'saved as standard dish' : `linked to existing dish “${r.dish.name}”`}`);
       return;
     }
     addEntry(sheetCtx.slot, { kind: 'adhoc', name: name.slice(0, 120), kcal });
@@ -1592,6 +1641,7 @@ document.addEventListener('submit', e => {
     const day = state.days[sheetCtx.key], e = day && day.entries.find(x => x.id === sheetCtx.id);
     if (!e) { closeSheet(); toast('That entry no longer exists.'); render(); return; }
     if (e.kind === 'dish' && (e.name !== name.slice(0, 120) || e.kcal !== kcal)) { e.kind = 'adhoc'; delete e.dishId; }
+    if (e.kind === 'token' && !e.tokenName) e.tokenName = e.name; // older treats were stored under their type name
     Object.assign(e, { name: name.slice(0, 120), kcal, slot });
     save(); closeSheet(); render(); toast('Entry updated');
   } else if (f.id === 'dish-form') {
@@ -1601,6 +1651,8 @@ document.addEventListener('submit', e => {
     const err = document.getElementById('df-err');
     if (!name || kcal === null) { err.textContent = 'Enter a name and calories (0–20,000).'; return; }
     if (!slots.length) { err.textContent = 'Pick at least one slot.'; return; }
+    const clash = state.dishes.find(x => x.id !== sheetCtx.id && nameKey(x.name) === nameKey(name));
+    if (clash) { err.textContent = `A dish called “${clash.name}” already exists. Edit that one or pick another name.`; return; }
     const existing = state.dishes.find(x => x.id === sheetCtx.id);
     const fav = document.getElementById('df-fav').checked;
     const target = existing || (state.dishes.push({ id: uid() }), state.dishes[state.dishes.length - 1]);
@@ -1632,10 +1684,7 @@ window.addEventListener('resize', () => {
 });
 
 function checkRollover() {
-  const now = keyOf(today());
-  if (now === ui.lastToday) return;
-  if (keyOf(ui.cursor) === ui.lastToday) ui.cursor = today();
-  if (!$sheetRoot.innerHTML) render(); else ui.lastToday = now;
+  if (keyOf(today()) !== ui.lastToday && !$sheetRoot.innerHTML) render();
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkRollover(); });
 setInterval(checkRollover, 60000);
@@ -1647,7 +1696,7 @@ window.addEventListener('storage', e => {
   applyTheme(); render();
   if (!sheetCtx) return;
   if (sheetCtx.type === 'add') { if (!(sheetCtx.tab === 'treat' && sheetCtx.treatId)) renderAddBody(); }          // lists now match the shared data
-  else if (sheetCtx.type !== 'confirm') { closeSheet(); toast('Data changed in another window; the editor was closed.'); }
+  else if (!['confirm', 'paste', 'share'].includes(sheetCtx.type)) { closeSheet(); toast('Data changed in another window; the editor was closed.'); }
 });
 
 /* ---------- Install (PWA) ---------- */
