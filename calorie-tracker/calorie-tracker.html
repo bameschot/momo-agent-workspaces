@@ -62,7 +62,25 @@ button{cursor:pointer}
 }
 .topbar{overflow:hidden}
 .topbar-inner{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
-.topbar h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1;display:flex;align-items:center;gap:8px}
+.topbar h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar h1 svg{flex:none}
+.unf-pill{display:inline-flex;align-items:center;gap:4px;border:1.5px dashed var(--treat-bar);background:var(--surface);color:var(--treat);border-radius:999px;padding:0 10px;min-height:36px;font-weight:700;font-size:14px;flex:none}
+.unf-pill[hidden]{display:none}
+.unf-pill .ic{width:15px;height:15px}
+.unf-pill .wide{display:none;font-weight:600}
+@media (min-width:400px){.unf-pill .wide{display:inline}}
+@media (max-width:359px){.topbar h1{font-size:15px;gap:6px}.topbar-inner{gap:6px}.unf-pill,.pts-pill{padding:0 8px}}
+.unf-badge{display:flex;gap:10px;align-items:flex-start;background:var(--treat-soft);border:1.5px dashed var(--treat-bar);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.unf-badge>.ic{width:18px;height:18px;color:var(--treat);margin-top:1px}
+.unf-badge b{color:var(--treat)}
+.unf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.unf-actions .btn{min-height:40px;padding:6px 12px;font-size:13.5px}
+.cal .cell.unf{background:var(--treat-soft);border:1.5px dashed var(--treat-bar)}
+.cal .cell.unf .v{color:var(--treat);font-weight:600}
+.chart .lbl.unf{fill:var(--treat);font-weight:700}
+.chart .unf-bar{fill:url(#hatch);stroke:var(--treat-bar);stroke-width:1.5;stroke-dasharray:4 3}
+.dot.unf{background:var(--treat-soft);border:1.5px dashed var(--treat-bar);width:10px;height:10px}
+.stat .sub{display:block;font-size:12px;color:var(--treat);font-weight:600}
 .topbar h1 svg{width:24px;height:24px;border-radius:6px}
 .btn-pill{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
 .btn-pill.accent{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
@@ -384,6 +402,7 @@ textarea.input{min-height:130px;resize:vertical;font-size:14px}
 <header class="topbar">
   <div class="topbar-inner">
     <h1><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#16a34a"/><path fill="#fff" d="M256 178c-30-22-70-26-100-8-42 26-52 88-30 146 20 52 58 98 96 98 14 0 22-8 34-8s20 8 34 8c38 0 76-46 96-98 22-58 12-120-30-146-30-18-70-14-100 8z"/><path fill="#bbf7d0" d="M266 168c0-36 20-62 56-74 6 32-16 66-56 74z"/></svg>Calorie Tracker</h1>
+    <button class="unf-pill" id="unf-pill" data-act="goto-unfinished" hidden></button>
     <button class="pts-pill" id="pts-pill" data-act="open-points" hidden aria-label="Treat points"></button>
     <button class="btn-pill accent" id="install-btn" data-act="install" hidden>Install</button>
   </div>
@@ -612,29 +631,44 @@ function walletFor(monday) {
   const used = tokensUsedInWeek(monday);
   return state.tokenTypes.map(t => ({ ...t, used: used[t.id] || 0, left: Math.max(0, t.perWeek - (used[t.id] || 0)) }));
 }
+// A previous day with entries is unfinished until breakfast, lunch and dinner each have one.
+// (Today is still in progress; a day with nothing logged is 'not logged', not unfinished.)
+const MAIN_MEALS = ['breakfast', 'lunch', 'dinner'];
+function missingMeals(k) { const have = new Set(dayEntries(k).map(e => e.slot)); return MAIN_MEALS.filter(m => !have.has(m)); }
+function isUnfinished(k) { return k < keyOf(today()) && dayEntries(k).length > 0 && missingMeals(k).length > 0; }
+function missingText(k) { return missingMeals(k).map(m => slotById(m).name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' missing'; }
+// Within goal = logged, at or under the goal, and not unfinished.
+function dayMet(k, limit = state.settings.dailyGoal) { const t = dayTotals(k); return t.count > 0 && t.total <= limit && !isUnfinished(k); }
+function unfinishedThisWeek() {
+  const tk = keyOf(today()), out = [];
+  for (let i = 0; i < 7; i++) { const k = keyOf(addDays(mondayOf(today()), i)); if (k < tk && isUnfinished(k)) out.push(k); }
+  return out;
+}
+
 function periodStats(keys) {
   const goal = state.settings.dailyGoal;
-  let total = 0, extras = 0, logged = 0, over = 0, onTarget = 0, tokens = 0;
+  let total = 0, extras = 0, logged = 0, over = 0, onTarget = 0, unfinished = 0, tokens = 0;
   for (const k of keys) {
     const t = dayTotals(k);
     if (!t.count) continue;
     logged++; total += t.total; extras += t.extras; tokens += t.tokens;
-    if (t.total > goal) over++; else onTarget++;
+    if (t.total > goal) over++; else if (isUnfinished(k)) unfinished++; else onTarget++;
   }
-  return { total, extras, logged, over, onTarget, tokens, avg: logged ? total / logged : 0 };
+  return { total, extras, logged, over, onTarget, unfinished, tokens, avg: logged ? total / logged : 0 };
 }
 
 // Streak details incl. whether it can be restored: the run ending yesterday ('current'); and if
-// that run is broken by 1-3 unlogged (not over-goal) days within the last 14 days with an
-// on-target run before them, the missing days and the streak that logging them would give.
+// that run is broken by 1-3 unlogged or unfinished (not over-goal) days within the last 14 days
+// with an on-target run before them, those days and the streak that completing them would give.
 function streakInfo() {
-  const goal = state.settings.dailyGoal, onTarget = k => { const t = dayTotals(k); return t.count > 0 && t.total <= goal; };
+  const goal = state.settings.dailyGoal, onTarget = k => dayMet(k);
+  const fixable = k => { const t = dayTotals(k); return t.count === 0 || (isUnfinished(k) && t.total <= goal); };
   let d = addDays(today(), -1), current = 0;
   while (current < 3660 && onTarget(keyOf(d))) { current++; d = addDays(d, -1); }
   const none = { current, missing: [], potential: current };
   const missing = [];
-  while (missing.length < 3 && dayTotals(keyOf(d)).count === 0) { missing.push(keyOf(d)); d = addDays(d, -1); }
-  if (!missing.length || dayTotals(keyOf(d)).count === 0) return none;              // over-goal break, or gap too long
+  while (missing.length < 3 && fixable(keyOf(d)) && Object.keys(state.days).length) { missing.push(keyOf(d)); d = addDays(d, -1); }
+  if (!missing.length || fixable(keyOf(d))) return none;                            // over-goal break, or gap too long
   if (Math.round((today() - parseKey(missing[0])) / DAY_MS) > 14) return none;
   let prior = 0;
   while (prior < 3660 && onTarget(keyOf(d))) { prior++; d = addDays(d, -1); }
@@ -655,17 +689,17 @@ function pointsData() {
   for (let d = parseKey(P.since), i = 0; d <= end && i < 20000; d = addDays(d, 1), i++) {
     const k = keyOf(d), t = dayTotals(k);
     if (t.count) loggedDays++;
-    if (t.count && t.total <= goal * tol) {
+    if (dayMet(k, goal * tol)) {
       daysMet++; run++; longest = Math.max(longest, run);
       if (P.perDay) events.push({ date: k, pts: P.perDay, label: 'Day within goal' });
       if (P.milestones) { const b = run === 7 ? 3 : run === 14 ? 5 : run % 30 === 0 ? 10 : 0; if (b) events.push({ date: k, pts: b, label: `${run}-day run bonus` }); }
     } else run = 0;
-    if (P.logBonus && new Set(dayEntries(k).map(e => e.slot)).size >= 3) events.push({ date: k, pts: P.logBonus, label: '3+ meals logged' });
+    if (P.logBonus && dayEntries(k).length && !isUnfinished(k)) events.push({ date: k, pts: P.logBonus, label: 'Complete day logged' });
     if (d.getDay() === 0) { // a finished Mon-Sun week
       const mon = addDays(d, -6);
       if (keyOf(mon) >= P.since) {
         const keys = Array.from({ length: 7 }, (_, j) => keyOf(addDays(mon, j)));
-        if (keys.filter(x => dayEntries(x).length).length >= P.weekMinDays) {
+        if (keys.filter(x => dayEntries(x).length && !isUnfinished(x)).length >= P.weekMinDays) {
           const total = keys.reduce((a, x) => a + dayTotals(x).total, 0);
           if (P.perWeek && total <= goal * 7 * tol) { weeksMet++; events.push({ date: k, pts: P.perWeek, label: `Week ${isoWeek(mon)} within budget`, week: true }); }
           if (P.convertPct) {
@@ -701,10 +735,10 @@ function weekPointsLine(mon) {
   if (sun < tk) {
     const evs = pd.events.filter(e => e.date === sun && e.week);
     return evs.length ? `${ic('star', 'fill')}<span>Earned ${evs.map(e => `<b>+${e.pts}</b> (${e.label.startsWith('Unused') ? 'unused treats' : 'week bonus'})`).join(', ')}.</span>`
-      : `${ic('star')}<span>No week bonus: it needs ${P.weekMinDays}+ logged days and a total within budget.</span>`;
+      : `${ic('star')}<span>No week bonus: it needs ${P.weekMinDays}+ complete days and a total within budget.</span>`;
   }
-  const logged = Array.from({ length: 7 }, (_, j) => keyOf(addDays(mon, j))).filter(x => dayEntries(x).length).length;
-  return `${ic('star')}<span>Week bonus <b>+${P.perWeek}</b> pts if you finish within budget with ${P.weekMinDays}+ days logged (${logged} so far).</span>`;
+  const done = Array.from({ length: 7 }, (_, j) => keyOf(addDays(mon, j))).filter(x => x < tk && dayEntries(x).length && !isUnfinished(x)).length;
+  return `${ic('star')}<span>Week bonus <b>+${P.perWeek}</b> pts if you finish within budget with ${P.weekMinDays}+ complete days (${done} so far).</span>`;
 }
 function celebrate(n) {
   toast(`★ +${n} treat point${n === 1 ? '' : 's'} earned`);
@@ -721,7 +755,7 @@ function openPointsSheet() {
   const P = state.settings.points, mon = mondayOf(today()), tk = keyOf(today());
   const keys = Array.from({ length: 7 }, (_, j) => keyOf(addDays(mon, j)));
   const metSoFar = pd.events.filter(e => keys.includes(e.date) && e.label === 'Day within goal').length;
-  const logged = keys.filter(x => dayEntries(x).length).length;
+  const logged = keys.filter(x => x < tk && dayEntries(x).length && !isUnfinished(x)).length;
   let saving;
   if (P.saving) {
     const cost = pointsCostFor(P.saving.kcal), pct = Math.min(100, Math.max(0, pd.balance) / (cost || 1) * 100);
@@ -742,7 +776,7 @@ function openPointsSheet() {
     <p class="pts-sub num">${fmt(pd.earned)} earned · ${fmt(pd.spent)} spent · counting since ${esc(dfmt(parseKey(P.since), { day: 'numeric', month: 'short', year: 'numeric' }))}.
       Extra treats cost 1 point per ${fmt(P.kcalPerPoint)} kcal, rounded up.</p>
     <div class="pts-box num">This week: <b>${metSoFar}</b> finished day${metSoFar === 1 ? '' : 's'} within goal (+${metSoFar * P.perDay}).
-      Week bonus <b>+${P.perWeek}</b> if you finish within budget with ${P.weekMinDays}+ days logged (${logged} so far).</div>
+      Week bonus <b>+${P.perWeek}</b> if you finish within budget with ${P.weekMinDays}+ complete days (breakfast, lunch and dinner logged; ${logged} so far).</div>
     ${saving}
     <div class="list-sec">Achievements · ${ach.filter(a => a[1] >= a[2]).length}/${ach.length}</div>
     <div class="ach">${ach.map(([name, cur, target]) => `<div class="${cur >= target ? 'on' : ''}">${ic('medal')}<span>${esc(name)}${cur >= target ? '' : `<small class="num">${fmt(Math.min(cur, target))} / ${fmt(target)}</small>`}</span></div>`).join('')}</div>
@@ -792,15 +826,7 @@ function renderExtraDetails(body, c) {
 }
 
 // Consecutive finished days (ending yesterday) that were logged and within the goal.
-function onTargetStreak() {
-  let n = 0;
-  for (let d = addDays(today(), -1), i = 0; i < 3660; i++, d = addDays(d, -1)) {
-    const t = dayTotals(keyOf(d));
-    if (!t.count || t.total > state.settings.dailyGoal) break;
-    n++;
-  }
-  return n;
-}
+function onTargetStreak() { return streakInfo().current; }
 // Weekly budget = daily goal × 7. "balanced" spreads what is left over the remaining days (incl. today).
 function weekBudget(mon) {
   const budget = state.settings.dailyGoal * 7, tk = keyOf(today());
@@ -861,6 +887,9 @@ function render() {
     ui.lastToday = now;
   }
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === ui.view));
+  const unf = unfinishedThisWeek(), upill = document.getElementById('unf-pill');
+  upill.hidden = !unf.length;
+  if (unf.length) { upill.innerHTML = `${ic('alert')}<span class="num">${unf.length}</span><span class="wide">unfinished</span>`; upill.setAttribute('aria-label', `${unf.length} unfinished day${unf.length === 1 ? '' : 's'} this week. Open the most recent`); upill.title = 'Unfinished days this week'; }
   const pts = ui.pts = pointsData(), pill = document.getElementById('pts-pill');
   pill.hidden = !pts;
   if (pts) { pill.innerHTML = `${ic('star', 'fill')}<span class="num">${fmt(pts.balance)}</span>`; pill.setAttribute('aria-label', `Treat points: ${pts.balance}. Open points`); }
@@ -899,12 +928,15 @@ function renderDay() {
   let html = renderBanners() + periodBar('prev-day', 'next-day', rel, dfmt(d, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }),
     `<input type="date" id="date-pick" value="${k}" aria-label="Pick a date">`);
   if (!isToday) html += `<button class="jump" data-act="go-today">Jump to today</button>`;
+  if (isUnfinished(k)) html += `<div class="unf-badge" role="status">${ic('alert')}<div><b>Unfinished</b> · ${esc(missingText(k))}.
+      This day doesn't count as within goal until breakfast, lunch and dinner are logged.
+      <div class="unf-actions">${missingMeals(k).map(m => `<button class="btn" data-act="add" data-slot="${m}">+ Add ${slotById(m).name.toLowerCase()}</button>`).join('')}</div></div></div>`;
   if (isToday) html += weekReviewCard();
   const insights = [];
   let restoreKey = null;
-  if (!isToday && keyOf(d) < keyOf(today()) && !dayTotals(k).count) {
+  if (!isToday && keyOf(d) < keyOf(today()) && (!dayTotals(k).count || isUnfinished(k))) {
     const si = streakInfo();
-    if (si.missing.includes(k) && si.potential >= 2) insights.push(`${ic('flame')}<span>Log this day within your goal (${fmt(goal)} kcal) to restore a <b>${si.potential}</b>-day streak${si.missing.length > 1 ? ` (${si.missing.length} days are missing)` : ''}.</span>`);
+    if (si.missing.includes(k) && si.potential >= 2) insights.push(`${ic('flame')}<span>${dayEntries(k).length ? 'Complete' : 'Log'} this day within your goal (${fmt(goal)} kcal) to restore a <b>${si.potential}</b>-day streak${si.missing.length > 1 ? ` (${si.missing.length} days need completing)` : ''}.</span>`);
   }
   if (ui.pts) {
     const evs = ui.pts.events.filter(x => x.date === k && x.pts > 0);
@@ -914,8 +946,10 @@ function renderDay() {
     const si = streakInfo(), streak = si.current, wb = weekBudget(mondayOf(d));
     if (streak >= 2) insights.push(`${ic('flame')}<span><b>${streak}</b> days on target in a row</span>`);
     if (si.missing.length && si.potential >= 2) {
-      const when = si.missing.length === 1 ? dayLabel(si.missing[0]) : `${si.missing.length} days (${si.missing.slice().reverse().map(x => dfmt(parseKey(x), { weekday: 'short', day: 'numeric' })).join(', ')})`;
-      insights.push(`${ic('flame')}<span>Streak paused: nothing logged on ${esc(when)}. Log ${si.missing.length === 1 ? 'it' : 'them'} within your goal to restore a <b>${si.potential}</b>-day streak.</span>`);
+      const one = si.missing.length === 1, m0 = si.missing[0];
+      const what = one ? (dayEntries(m0).length ? `${dayLabel(m0)} is unfinished (${missingText(m0)})` : `nothing logged on ${dayLabel(m0)}`)
+        : `${si.missing.length} days need logging (${si.missing.slice().reverse().map(x => dfmt(parseKey(x), { weekday: 'short', day: 'numeric' })).join(', ')})`;
+      insights.push(`${ic('flame')}<span>Streak paused: ${esc(what)}. Complete ${one ? 'it' : 'them'} within your goal to restore a <b>${si.potential}</b>-day streak.</span>`);
       restoreKey = si.missing[0];
     }
     // Only mention the weekly budget when it changes what today should look like.
@@ -1002,7 +1036,7 @@ function renderWeek() {
   html += `<div class="stats num">
     <div class="stat"><small>Total</small><strong>${fmt(st.total)}</strong></div>
     <div class="stat"><small>Daily average</small><strong class="${st.logged ? (st.avg > goal ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</strong></div>
-    <div class="stat"><small>Days on target</small><strong>${st.onTarget}<span class="muted" style="font-size:14px"> / ${st.logged}</span></strong></div>
+    <div class="stat"><small>Within goal</small><strong>${st.onTarget}<span class="muted" style="font-size:14px"> / ${st.logged}</span></strong>${st.unfinished ? `<span class="sub">${st.unfinished} unfinished</span>` : ''}</div>
     <div class="stat"><small>Treats (kcal)</small><strong>${fmt(st.extras)}</strong></div>
   </div>`;
   const wb = weekBudget(mon), bscale = Math.max(wb.budget, wb.used) || 1;
@@ -1015,7 +1049,7 @@ function renderWeek() {
       : wb.past ? `Week finished ${fmt(Math.abs(wb.left))} kcal ${wb.left < 0 ? 'over' : 'under'} budget.` : 'This week has not started yet.'}</p>
     ${weekPointsLine(mon) ? `<div class="insights num">${'<div>' + weekPointsLine(mon) + '</div>'}</div>` : ''}</section>`;
   html += `<section class="card chart"><h2>Daily calories <small>Tap a day to open it</small></h2>${weekChart(mon, keys, goal)}
-    <div class="legend" style="margin-top:8px"><span><i class="dot m"></i>Meals</span><span><i class="dot x"></i>Treats</span><span>– – Goal ${fmt(goal)}</span></div></section>`;
+    <div class="legend" style="margin-top:8px"><span><i class="dot m"></i>Meals</span><span><i class="dot x"></i>Treats</span>${keys.some(isUnfinished) ? '<span><i class="dot unf"></i>Unfinished</span>' : ''}<span>– – Goal ${fmt(goal)}</span></div></section>`;
   html += slotBreakdownCard(keys);
 
   const wallet = walletFor(mon);
@@ -1038,17 +1072,20 @@ function weekChart(mon, keys, goal) {
   const plotH = H - top - bottom, col = (W - side * 2) / 7, bw = Math.min(34, col * 0.62);
   const y = v => top + plotH - v / max * plotH;
   const tk = keyOf(today());
-  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Calories per day this week">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Calories per day this week">
+    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.5" height="6" style="fill:var(--surface);opacity:.6"/></pattern></defs>`;
   keys.forEach((k, i) => {
     const t = totals[i], cx = side + col * i + col / 2, d = addDays(mon, i);
-    svg += `<rect class="hit" data-act="goto-day" data-key="${k}" x="${cx - col / 2 + 1}" y="0" width="${col - 2}" height="${H}" rx="8"><title>${dfmt(d, { weekday: 'long', day: 'numeric', month: 'short' })}: ${fmt(t.total)} kcal</title></rect>`;
+    const unf = isUnfinished(k);
+    svg += `<rect class="hit" data-act="goto-day" data-key="${k}" x="${cx - col / 2 + 1}" y="0" width="${col - 2}" height="${H}" rx="8"><title>${dfmt(d, { weekday: 'long', day: 'numeric', month: 'short' })}: ${fmt(t.total)} kcal${unf ? ` · unfinished (${missingText(k)})` : ''}</title></rect>`;
     if (t.total > 0) {
       const ym = y(t.meals), yx = y(t.total);
       if (t.meals > 0) svg += `<rect class="bm" x="${cx - bw / 2}" y="${ym}" width="${bw}" height="${top + plotH - ym}" rx="4" pointer-events="none"/>`;
       if (t.extras > 0) svg += `<rect class="bx" x="${cx - bw / 2}" y="${yx}" width="${bw}" height="${ym - yx}" rx="5" pointer-events="none"/>`;
+      if (unf) svg += `<rect class="unf-bar" x="${cx - bw / 2}" y="${yx}" width="${bw}" height="${top + plotH - yx}" rx="4" pointer-events="none"/>`;
       svg += `<text class="val" x="${cx}" y="${yx - 6}" text-anchor="middle" pointer-events="none">${fmt(t.total)}</text>`;
     }
-    const cls = k === tk ? 'lbl today' : 'lbl';
+    const cls = k === tk ? 'lbl today' : unf ? 'lbl unf' : 'lbl';
     svg += `<text class="${cls}" x="${cx}" y="${H - 22}" text-anchor="middle" pointer-events="none">${dfmt(d, { weekday: 'short' })}</text>`;
     svg += `<text class="${cls}" x="${cx}" y="${H - 6}" text-anchor="middle" pointer-events="none">${d.getDate()}</text>`;
   });
@@ -1077,18 +1114,18 @@ function renderMonth() {
   html += `<div class="stats num">
     <div class="stat"><small>Total</small><strong>${fmt(st.total)}</strong></div>
     <div class="stat"><small>Daily average</small><strong class="${st.logged ? (st.avg > goal ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</strong></div>
-    <div class="stat"><small>On target / over</small><strong><span class="ok" style="color:var(--accent-strong)">${st.onTarget}</span> / <span style="color:var(--danger)">${st.over}</span></strong></div>
+    <div class="stat"><small>Within goal / over</small><strong><span class="ok" style="color:var(--accent-strong)">${st.onTarget}</span> / <span style="color:var(--danger)">${st.over}</span></strong>${st.unfinished ? `<span class="sub">${st.unfinished} unfinished</span>` : ''}</div>
     <div class="stat"><small>Treats used</small><strong>${st.tokens}</strong></div>
   </div>`;
   html += `<section class="card"><div class="cal">` + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => `<div class="wd">${w}</div>`).join('');
   for (let i = 0; i < offset; i++) html += `<div class="cell blank"></div>`;
   keys.forEach((k, i) => {
     const t = dayTotals(k), d = new Date(y, m, i + 1);
-    const cls = ['cell', t.count ? (t.total > goal ? 'over' : 'ok') : '', k === keyOf(now) ? 'today' : '', k === keyOf(c) ? 'sel' : '', d > now ? 'future' : ''].join(' ');
-    html += `<button class="${cls}" data-act="goto-day" data-key="${k}" aria-label="${dfmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${t.count ? `, ${fmt(t.total)} kcal` : ''}">
+    const cls = ['cell', t.count ? (t.total > goal ? 'over' : isUnfinished(k) ? 'unf' : 'ok') : '', k === keyOf(now) ? 'today' : '', k === keyOf(c) ? 'sel' : '', d > now ? 'future' : ''].join(' ');
+    html += `<button class="${cls}" data-act="goto-day" data-key="${k}" aria-label="${dfmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${t.count ? `, ${fmt(t.total)} kcal` : ''}${isUnfinished(k) ? ', unfinished' : ''}">
       <span class="d">${i + 1}</span><span class="v num">${t.count ? Math.round(t.total) : ''}</span></button>`;
   });
-  html += `</div><div class="cal-legend"><span><i class="sq" style="background:var(--accent-soft)"></i>Within goal</span><span><i class="sq" style="background:var(--danger-soft)"></i>Over goal</span><span><i class="sq" style="border:2px solid var(--accent)"></i>Today</span></div></section>`;
+  html += `</div><div class="cal-legend"><span><i class="sq" style="background:var(--accent-soft)"></i>Within goal</span><span><i class="sq" style="background:var(--danger-soft)"></i>Over goal</span><span><i class="sq" style="background:var(--treat-soft);border:1.5px dashed var(--treat-bar)"></i>Unfinished</span><span><i class="sq" style="border:2px solid var(--accent)"></i>Today</span></div></section>`;
   html += slotBreakdownCard(keys);
 
   // Per-week token usage overlapping this month
@@ -1142,8 +1179,8 @@ function renderSettings() {
       <label class="check" style="margin-top:0"><input type="checkbox" id="pt-on" ${P.enabled ? 'checked' : ''}> Earn treat points and spend them on extra treats</label>
       <div class="form-grid">
         ${nf('pt-day', 'Per day within goal', P.perDay, 0, 100)}${nf('pt-week', 'Per week within budget', P.perWeek, 0, 100)}
-        ${nf('pt-min', 'Logged days for week bonus', P.weekMinDays, 1, 7)}${nf('pt-div', 'Calories per point', P.kcalPerPoint, 1, 2000)}
-        ${nf('pt-log', 'Bonus for 3+ meals logged', P.logBonus, 0, 20)}${nf('pt-conv', 'Unused treats → points (%)', P.convertPct, 0, 100)}
+        ${nf('pt-min', 'Complete days for week bonus', P.weekMinDays, 1, 7)}${nf('pt-div', 'Calories per point', P.kcalPerPoint, 1, 2000)}
+        ${nf('pt-log', 'Bonus for a complete day', P.logBonus, 0, 20)}${nf('pt-conv', 'Unused treats → points (%)', P.convertPct, 0, 100)}
         ${nf('pt-tol', 'Tolerance over goal (%)', P.tolerancePct, 0, 50)}
         <div class="field"><label for="pt-since">Counting since</label><input class="input" id="pt-since" type="date" value="${P.since}" required></div>
       </div>
@@ -1676,6 +1713,11 @@ const ACTIONS = {
   'add-tab'(el) { sheetCtx.tab = el.dataset.tab; sheetCtx.treatId = null; renderAddBody(); },
   'treat-back'() { sheetCtx.treatId = null; renderAddBody(); },
   'extra-treat'() { sheetCtx.treatId = '__extra'; renderAddBody(); if (!matchMedia('(pointer:coarse)').matches) document.getElementById('tr-kcal').focus(); },
+  'goto-unfinished'() {
+    const list = unfinishedThisWeek(); if (!list.length) return;
+    if (sheetCtx) closeSheet();
+    ui.cursor = parseKey(list[list.length - 1]); ui.view = 'day'; render(); window.scrollTo(0, 0);
+  },
   'open-points'() { if (sheetCtx) closeSheet(); openPointsSheet(); },
   'points-settings'() { closeSheet(); ui.view = 'settings'; render(); const c = document.getElementById('points-card'); if (c) c.scrollIntoView({ block: 'start' }); },
   'saving-clear'() { state.settings.points.saving = null; save(); openPointsSheet(); },
