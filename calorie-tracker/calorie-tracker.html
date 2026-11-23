@@ -95,6 +95,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .dot.m{background:var(--accent)} .dot.x{background:var(--treat-bar)}
 .wallet-chip{margin-top:12px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px dashed var(--border);background:var(--surface-2);border-radius:10px;padding:9px 12px;font-size:13.5px;text-align:left}
 .wallet-chip b{color:var(--treat)}
+.wallet-chip:disabled{opacity:.45;cursor:not-allowed}
 
 /* Slots */
 .slot{padding:0;overflow:hidden}
@@ -243,6 +244,13 @@ select.input{appearance:auto}
 .slot-checks input{accent-color:var(--accent);width:16px;height:16px}
 .empty-note{color:var(--muted);text-align:center;padding:18px 8px;font-size:14px}
 .sheet-foot{position:sticky;bottom:-16px;background:var(--surface);padding:10px 0 16px;margin:6px 0 -16px;border-top:1px solid var(--border);z-index:1}
+.share-group{margin:12px 0 2px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.save-dish{border:1px dashed var(--border);border-radius:12px;padding:12px;margin:4px 0 14px;background:var(--surface-2)}
+.save-dish .lab{font-size:13px;font-weight:700;margin-bottom:4px}
+.save-dish .slot-checks label{background:var(--surface)}
+.chip-row{display:flex;gap:8px;margin-top:8px}
+.chip-row .wallet-chip{margin-top:0}
+.chip-row .share-day{flex:none;width:auto;white-space:nowrap}
 .sel-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--border);cursor:pointer}
 .sel-row input{width:18px;height:18px;accent-color:var(--accent);flex:none}
 .sel-row .name{flex:1;min-width:0}
@@ -521,7 +529,8 @@ function renderDay() {
       <span><i class="dot m"></i>Meals <b>${fmt(t.meals)}</b></span>
       <span><i class="dot x"></i>Extras <b>${fmt(t.extras)}</b></span>
     </div>
-    <button class="wallet-chip" data-act="nav" data-view="week"><span>🍬 Treat tokens this week</span><span class="num"><b>${left}</b> / ${totalTok} left ›</span></button>
+    <div class="chip-row"><button class="wallet-chip" data-act="nav" data-view="week"><span>🍬 Treat tokens</span><span class="num"><b>${left}</b> / ${totalTok} left ›</span></button>
+      <button class="wallet-chip share-day" data-act="share-day" ${dayEntries(k).some(e => e.kind !== 'token') ? '' : 'disabled'} aria-label="Share dishes from this day">📤 Share</button></div>
   </section>`;
 
   for (const s of SLOTS) {
@@ -819,6 +828,10 @@ function openEntryEditor(id) {
         `<option value="${s.id}" ${s.id === e.slot ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>
     </div>
     <p class="hint">${isToken ? 'This is a redeemed treat token; it stays marked as extra.' : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : 'Ad hoc entry.'}</p>
+    ${e.kind === 'adhoc' ? `<div class="save-dish"><div class="lab">Save as standard dish</div>
+      <p class="hint" style="margin:0 0 8px">Uses the name and calories above. Other ad hoc entries named “${esc(e.name)}” on any day are linked too.</p>
+      <div class="slot-checks">${SLOTS.map(s => `<label><input type="checkbox" name="sd-slot" value="${s.id}" ${s.id === e.slot ? 'checked' : ''}>${s.name}</label>`).join('')}</div>
+      <button type="button" class="btn primary" data-act="save-entry-dish" style="width:100%;margin-top:10px">Save as standard dish</button></div>` : ''}
     <p class="err" id="ef-err"></p>
     <div class="btn-row"><button type="button" class="btn danger" data-act="del" data-id="${esc(e.id)}">Delete</button><span style="flex:1"></span>
       <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
@@ -866,12 +879,19 @@ function shareText(dishes) {
     `\n\nAdd them to your Calorie Tracker: open this link, or copy this whole message and use "Paste shared dishes" in Settings:\n${shareUrl(dishes)}`;
 }
 
-function openShareSheet() {
-  const dishes = [...state.dishes].sort((a, b) => a.name.localeCompare(b.name));
-  sheetCtx = { type: 'share', sel: new Set() };
-  openSheet('Share dishes', `<label class="check" style="margin-top:0"><input type="checkbox" id="share-all"> Select all</label>
-    <div id="share-list">${dishes.map(d => `<label class="sel-row"><input type="checkbox" value="${esc(d.id)}">
-      <span class="name">${esc(d.name)}<small>${esc(slotNames(d.slots))}</small></span><span class="kcal num muted">${fmt(d.kcal)} kcal</span></label>`).join('')}</div>
+// items: [{id, name, kcal, slots, group?}]. Without items, shares from the standard dish list.
+function openShareSheet(items, opts = {}) {
+  const list = items || [...state.dishes].sort((a, b) => a.name.localeCompare(b.name));
+  sheetCtx = { type: 'share', items: list, sel: new Set(opts.preselect ? list.map(d => d.id) : []) };
+  let lastGroup = null;
+  const rows = list.map(d => {
+    const head = d.group && d.group !== lastGroup ? `<div class="share-group">${esc(d.group)}</div>` : '';
+    lastGroup = d.group;
+    return `${head}<label class="sel-row"><input type="checkbox" value="${esc(d.id)}" ${sheetCtx.sel.has(d.id) ? 'checked' : ''}>
+      <span class="name">${esc(d.name)}<small>${esc(slotNames(d.slots))}</small></span><span class="kcal num muted">${fmt(d.kcal)} kcal</span></label>`;
+  }).join('');
+  openSheet(opts.title || 'Share dishes', `${opts.intro ? `<p class="hint">${esc(opts.intro)}</p>` : ''}<label class="check" style="margin-top:0"><input type="checkbox" id="share-all"> Select all</label>
+    <div id="share-list">${rows}</div>
     <div class="sheet-foot"><p class="hint" id="share-count" style="margin:0 0 8px">Select the dishes to share.</p>
       ${navigator.share ? '<button class="btn primary" data-act="share-native" style="width:100%;margin-bottom:8px">Share…</button>' : ''}
       <div class="share-grid"><button class="btn" data-act="share-via" data-via="whatsapp">WhatsApp</button><button class="btn" data-act="share-via" data-via="sms">Text message</button>
@@ -880,7 +900,7 @@ function openShareSheet() {
     const n = sheetCtx.sel.size;
     document.getElementById('share-count').textContent = n ? `${n} dish${n === 1 ? '' : 'es'} selected.` : 'Select the dishes to share.';
     $sheetRoot.querySelectorAll('[data-act=share-native],[data-act=share-via]').forEach(b => { b.disabled = !n; });
-    document.getElementById('share-all').checked = n === state.dishes.length && n > 0;
+    document.getElementById('share-all').checked = n === sheetCtx.items.length && n > 0;
   };
   $sheetRoot.querySelector('#share-list').addEventListener('change', e => {
     if (e.target.checked) sheetCtx.sel.add(e.target.value); else sheetCtx.sel.delete(e.target.value); update();
@@ -891,7 +911,34 @@ function openShareSheet() {
   });
   update();
 }
-function selectedDishes() { return state.dishes.filter(d => sheetCtx && sheetCtx.sel && sheetCtx.sel.has(d.id)); }
+function selectedDishes() { return sheetCtx && sheetCtx.items ? sheetCtx.items.filter(d => sheetCtx.sel.has(d.id)) : []; }
+
+// Dishes logged on the viewed day (treat tokens excluded), one per name, grouped by first slot.
+function dayShareItems() {
+  const byKey = new Map();
+  const ordered = SLOTS.flatMap(sl => dayEntries(keyOf(ui.cursor)).filter(e => e.slot === sl.id && e.kind !== 'token'));
+  for (const e of ordered) {
+    const k = nameKey(e.name), item = byKey.get(k);
+    if (item) { if (!item.slots.includes(e.slot)) item.slots.push(e.slot); continue; }
+    const std = state.dishes.find(d => d.id === e.dishId) || state.dishes.find(d => nameKey(d.name) === k);
+    byKey.set(k, { id: 'e' + byKey.size, name: e.name, kcal: e.kcal, slots: [e.slot, ...(std ? std.slots : [])], group: slotById(e.slot).name });
+  }
+  return [...byKey.values()].map(d => ({ ...d, slots: SLOT_IDS.filter(x => d.slots.includes(x)) }));
+}
+
+// Turns a logged ad hoc entry into a standard dish (or links it to an existing
+// same-name dish), then links every past ad hoc entry with that name.
+function saveEntryAsDish(entry, name, kcal, slots) {
+  const k = nameKey(name);
+  let dish = state.dishes.find(d => nameKey(d.name) === k), created = false;
+  if (dish) dish.slots = SLOT_IDS.filter(x => dish.slots.includes(x) || slots.includes(x));
+  else { dish = { id: uid(), name, kcal, slots: SLOT_IDS.filter(x => slots.includes(x)) }; state.dishes.push(dish); created = true; }
+  let linked = 0;
+  for (const day of Object.values(state.days)) for (const e of day.entries) {
+    if (e === entry || (e.kind === 'adhoc' && nameKey(e.name) === k)) { e.kind = 'dish'; e.dishId = dish.id; if (e !== entry) linked++; }
+  }
+  return { dish, created, linked };
+}
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; }
   catch (_) {
@@ -1093,6 +1140,27 @@ const ACTIONS = {
     save(); render(); toast('Exported');
   },
   import() { const f = document.getElementById('import-file'); f.value = ''; f.click(); },
+  'share-day'() {
+    const items = dayShareItems();
+    if (!items.length) { toast('No dishes logged on this day.'); return; }
+    openShareSheet(items, { preselect: true, title: 'Share dishes from this day',
+      intro: `${dfmt(ui.cursor, { weekday: 'long', day: 'numeric', month: 'long' })}. Treat tokens are not included. Calories are as logged.` });
+  },
+  'save-entry-dish'() {
+    const e = sheetCtx && sheetCtx.type === 'entry' && state.days[sheetCtx.key] && state.days[sheetCtx.key].entries.find(x => x.id === sheetCtx.id);
+    if (!e) { closeSheet(); toast('That entry no longer exists.'); render(); return; }
+    const name = document.getElementById('ef-name').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+    const kcal = toInt(document.getElementById('ef-kcal').value, 0, 20000);
+    const slot = document.getElementById('ef-slot').value;
+    const slots = [...$sheetRoot.querySelectorAll('input[name=sd-slot]:checked')].map(x => x.value);
+    const err = document.getElementById('ef-err');
+    if (!name || kcal === null) { err.textContent = 'Enter a name and calories (0–20,000).'; return; }
+    if (!slots.length) { err.textContent = 'Pick at least one slot for the standard dish.'; return; }
+    Object.assign(e, { name, kcal, slot: SLOT_IDS.includes(slot) ? slot : e.slot });
+    const r = saveEntryAsDish(e, name, kcal, slots);
+    save(); closeSheet(); render();
+    toast(`${r.created ? 'Saved as standard dish' : `Linked to existing dish “${r.dish.name}”`}${r.linked ? ` · ${r.linked} other entr${r.linked === 1 ? 'y' : 'ies'} linked` : ''}`);
+  },
   'share-dishes'() { if (!state.dishes.length) { toast('You have no dishes to share yet.'); return; } openShareSheet(); },
   async 'share-native'() {
     const list = selectedDishes(); if (!list.length) return;
