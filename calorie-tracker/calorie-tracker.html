@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Calorie Tracker</title>
-<meta name="description" content="Track daily calories per meal slot and weekly treat tokens. All data stays on your device.">
+<meta name="description" content="Track daily calories per meal slot and weekly treats. All data stays on your device.">
 <meta name="theme-color" content="#16a34a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,8 @@
 :root{
   --bg:#f5f7f3; --surface:#ffffff; --surface-2:#eef2ec; --text:#18201a; --muted:#5d6a60;
   --border:#dde3da; --accent:#16a34a; --accent-strong:#15803d; --accent-ink:#ffffff; --accent-soft:#dcfce7;
-  --treat:#c2680a; --treat-bar:#f59e0b; --treat-soft:#fef3c7; --danger:#dc2626; --danger-soft:#fee2e2;
+  --treat:#a35400; --treat-bar:#f59e0b; --treat-soft:#fef3c7; --danger:#dc2626; --danger-soft:#fee2e2;
+  --primary:#15803d; --primary-ink:#ffffff; --danger-strong:#b91c1c;
   --shadow:0 1px 2px rgba(16,24,18,.06),0 4px 14px rgba(16,24,18,.05);
   --radius:14px;
   color-scheme:light;
@@ -27,6 +28,7 @@
     --bg:#0e1210; --surface:#171c19; --surface-2:#212823; --text:#e7ece8; --muted:#98a49b;
     --border:#2b342e; --accent:#22c55e; --accent-strong:#4ade80; --accent-ink:#052e14; --accent-soft:#163824;
     --treat:#fbbf24; --treat-bar:#f59e0b; --treat-soft:#3a2a0c; --danger:#f87171; --danger-soft:#3b1717;
+    --primary:#22c55e; --primary-ink:#052e14; --danger-strong:#fca5a5;
     --shadow:0 1px 2px rgba(0,0,0,.3);
     color-scheme:dark;
   }
@@ -35,6 +37,7 @@
   --bg:#0e1210; --surface:#171c19; --surface-2:#212823; --text:#e7ece8; --muted:#98a49b;
   --border:#2b342e; --accent:#22c55e; --accent-strong:#4ade80; --accent-ink:#052e14; --accent-soft:#163824;
   --treat:#fbbf24; --treat-bar:#f59e0b; --treat-soft:#3a2a0c; --danger:#f87171; --danger-soft:#3b1717;
+  --primary:#22c55e; --primary-ink:#052e14; --danger-strong:#fca5a5;
   --shadow:0 1px 2px rgba(0,0,0,.3);
   color-scheme:dark;
 }
@@ -61,20 +64,20 @@ button{cursor:pointer}
 .topbar h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1;display:flex;align-items:center;gap:8px}
 .topbar h1 svg{width:24px;height:24px;border-radius:6px}
 .btn-pill{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
-.btn-pill.accent{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn-pill.accent{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 
 main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
 
 /* Period nav */
 .periodbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.navbtn{width:40px;height:40px;flex:none;border-radius:12px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center}
+.navbtn{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center}
 .navbtn svg{width:18px;height:18px}
 .period-label{flex:1;min-width:0;text-align:center;border:none;background:none;padding:2px 4px;position:relative}
 .period-label strong{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .period-label small{display:block;color:var(--muted);font-size:12.5px}
 .period-label input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}
-.jump{display:block;margin:-6px auto 12px;border:none;background:none;color:var(--accent-strong);font-weight:600;font-size:13px;padding:4px 8px}
+.jump{display:block;margin:-10px auto 8px;border:none;background:none;color:var(--accent-strong);font-weight:600;font-size:13.5px;padding:10px 12px;min-height:44px}
 
 /* Summary */
 .summary .row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -104,24 +107,28 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .slot-title{flex:1;min-width:0}
 .slot-title h3{margin:0;font-size:15.5px}
 .slot-title small{color:var(--muted);font-size:12.5px}
-.add-btn{border:none;background:var(--accent-soft);color:var(--accent-strong);font-weight:650;border-radius:10px;padding:8px 12px;font-size:14px;white-space:nowrap}
+.add-btn{border:none;background:var(--accent-soft);color:var(--accent-strong);font-weight:650;border-radius:10px;padding:0 14px;min-height:40px;font-size:14px;white-space:nowrap}
 .entries{list-style:none;margin:0;padding:0 0 4px;border-top:1px solid var(--border)}
-.entry{display:flex;align-items:center;gap:8px;padding:9px 6px 9px 14px;border-bottom:1px solid var(--border)}
+.entry{display:flex;align-items:center;gap:0;padding:0 2px 0 0;border-bottom:1px solid var(--border)}
+.entry-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 6px 6px 14px;border:none;background:none;text-align:left;border-radius:0}
+.entry-main:hover{background:var(--surface-2)}
+.name-wrap{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.entry .chev{width:15px;height:15px;color:var(--muted);opacity:.7}
 .entry:last-child{border-bottom:none}
-.entry .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:none;background:none;padding:4px 0;text-align:left;border-radius:6px}
-.entry .name:hover{text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
+.entry .name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.locked{overflow:hidden}
 .banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--treat-soft);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13.5px}
 .banner span{flex:1;min-width:160px}
+.banner .ic{width:18px;height:18px}
 .banner.warn{background:var(--danger-soft)}
 .banner .btn{padding:6px 10px;font-size:13px}
 select.input{appearance:auto}
 .entry .kcal{color:var(--muted);font-size:14px;white-space:nowrap}
-.entry.extra .kcal{color:var(--treat);font-weight:600}
-.tag{font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;border-radius:6px;padding:2px 6px;white-space:nowrap}
-.tag.extra{background:var(--treat-soft);color:var(--treat)}
-.tag.adhoc{background:var(--surface-2);color:var(--muted)}
-.icon-btn{width:34px;height:34px;flex:none;border:none;background:none;border-radius:8px;color:var(--muted);display:grid;place-items:center}
+.entry.treat .kcal{color:var(--treat);font-weight:600}
+.tag{font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;border-radius:6px;padding:2px 6px;white-space:nowrap}
+.tag.treat{background:var(--treat-soft);color:var(--treat)}
+.tag.oneoff{background:var(--surface-2);color:var(--muted)}
+.icon-btn{width:44px;height:44px;flex:none;border:none;background:none;border-radius:8px;color:var(--muted);display:grid;place-items:center}
 .icon-btn:hover{background:var(--surface-2);color:var(--danger)}
 .icon-btn svg{width:16px;height:16px}
 
@@ -137,10 +144,10 @@ select.input{appearance:auto}
 .card h2 small{font-weight:500;color:var(--muted);font-size:12.5px}
 
 /* Chart */
-.chart svg{width:100%;height:auto;display:block}
-.chart .lbl{fill:var(--muted);font-size:11.5px}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart .lbl{fill:var(--muted);font-size:12.5px}
 .chart .lbl.today{fill:var(--accent-strong);font-weight:700}
-.chart .val{fill:var(--text);font-size:10.5px;font-weight:650}
+.chart .val{fill:var(--text);font-size:12px;font-weight:650}
 .chart .goal-line{stroke:var(--muted);stroke-dasharray:5 5;stroke-width:1.5}
 .chart .goal-txt{fill:var(--muted);font-size:12px}
 .chart .bm{fill:var(--accent)} .chart .bx{fill:var(--treat-bar)}
@@ -161,14 +168,14 @@ select.input{appearance:auto}
 
 /* Calendar */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.cal .wd{text-align:center;font-size:11.5px;color:var(--muted);font-weight:600;padding:2px 0 4px}
+.cal .wd{text-align:center;font-size:12px;color:var(--muted);font-weight:600;padding:2px 0 4px}
 .cal .cell{aspect-ratio:1/1.05;border:1px solid transparent;border-radius:10px;background:var(--surface-2);padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0}
 .cal .cell .d{font-size:12.5px;font-weight:600}
-.cal .cell .v{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.cal .cell .v{font-size:12px;letter-spacing:-.02em;color:var(--muted);white-space:nowrap}
 .cal .cell.ok{background:var(--accent-soft)}
 .cal .cell.ok .v{color:var(--accent-strong);font-weight:600}
 .cal .cell.over{background:var(--danger-soft)}
-.cal .cell.over .v{color:var(--danger);font-weight:600}
+.cal .cell.over .v{color:var(--danger-strong);font-weight:600}
 .cal .cell.today{border-color:var(--accent)}
 .cal .cell.sel{outline:2px solid var(--text);outline-offset:-2px}
 .cal .cell.future{opacity:.55}
@@ -183,10 +190,10 @@ select.input{appearance:auto}
 .input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .inline{display:flex;gap:8px;align-items:center}
 .seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px;gap:2px}
-.seg button{border:none;background:none;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button{border:none;background:none;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;color:var(--muted)}
 .seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
-.btn{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600;font-size:14px}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .btn.danger{color:var(--danger);border-color:var(--danger)}
 @supports (background:color-mix(in srgb,red 50%,blue)){
   .topbar{background:color-mix(in srgb,var(--bg) 88%,transparent)}
@@ -201,19 +208,19 @@ select.input{appearance:auto}
 .list-row .main{flex:1;min-width:0}
 .list-row .main div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
-.chip{font-size:11px;background:var(--surface-2);color:var(--muted);border-radius:6px;padding:1px 6px}
-.edit-btn{border:none;background:none;color:var(--accent-strong);font-weight:600;font-size:14px;padding:6px 8px;border-radius:8px}
+.chip{font-size:12px;background:var(--surface-2);color:var(--muted);border-radius:6px;padding:1px 6px}
+.edit-btn{border:none;background:none;color:var(--accent-strong);font-weight:600;font-size:14px;padding:0 12px;min-height:44px;min-width:44px;border-radius:8px}
 .edit-btn:hover{background:var(--surface-2)}
 .muted{color:var(--muted)}
 .hint{font-size:13px;color:var(--muted);margin:0 0 10px}
-.filter{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;scrollbar-width:none}
-.filter button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.filter button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:0 13px;min-height:36px;font-size:13.5px;white-space:nowrap}
 .filter button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
 
 /* Bottom nav */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-.tab{border:none;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.tab{border:none;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--muted)}
 .tab svg{width:22px;height:22px}
 .tab.on{color:var(--accent-strong)}
 
@@ -226,7 +233,7 @@ select.input{appearance:auto}
 .sheet-body{overflow-y:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch}
 .sheet-tabs{display:flex;margin:0 16px 12px}
 .sheet-tabs.seg{display:flex}
-.sheet-tabs.seg button{flex:1;padding:8px 6px}
+.sheet-tabs.seg button{flex:1;padding:8px 6px;min-height:40px}
 .pick-list{list-style:none;margin:0;padding:0}
 .pick{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:none;background:none;border-bottom:1px solid var(--border);padding:11px 4px}
 .pick:hover{background:var(--surface-2)}
@@ -249,18 +256,42 @@ select.input{appearance:auto}
 .save-dish .lab{font-size:13px;font-weight:700;margin-bottom:4px}
 .save-dish .slot-checks label{background:var(--surface)}
 .chip-row{display:flex;gap:8px;margin-top:8px}
-.chip-row .wallet-chip{margin-top:0;flex:1;justify-content:center;white-space:nowrap}
-.insights{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:13px;color:var(--muted)}
+.ic{width:16px;height:16px;flex:none;vertical-align:-3px}
+.ic.fill{fill:currentColor}
+.day-actions{display:flex;gap:8px;margin-top:12px}
+.day-actions .wallet-chip{margin:0;flex:1;min-width:0;min-height:44px}
+.wc-label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.wc-count{display:flex;align-items:center;gap:2px;white-space:nowrap}
+.sq-btn{height:44px;min-width:44px;flex:none;border:1px solid var(--border);background:var(--surface-2);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 11px;color:var(--text);font-size:13.5px;font-weight:600}
+.sq-btn .ic{width:19px;height:19px}
+.sq-btn span{display:none}
+.sq-btn:disabled{opacity:.4;cursor:not-allowed}
+@media (min-width:480px){.sq-btn span{display:inline}}
+@media (max-width:359px){.wc-count .ic{display:none}.day-actions .wallet-chip{padding:9px 10px}}
+.review-line{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);margin-bottom:12px}
+.review-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;border:none;background:none;padding:8px 4px 8px 12px;min-height:48px;font-size:13.5px;border-radius:12px 0 0 12px}
+.review-main>span{flex:1}
+.review-main .ic{color:var(--accent-strong)}
+.review-main .over{color:var(--danger)}
+.nowrap{white-space:nowrap}
+.more-btn{display:block;width:100%;margin-top:4px}
+.insights{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px;color:var(--muted)}
+.insights>div{display:flex;gap:7px;align-items:flex-start}
+.insights .ic{margin-top:1px;color:var(--treat-bar)}
 .insights b{color:var(--text)}
 .insights .over{color:var(--danger)}
 .pick-row{display:flex;align-items:center;border-bottom:1px solid var(--border)}
 .pick-row .pick{border-bottom:none;flex:1;min-width:0}
-.star{width:40px;height:40px;flex:none;border:none;background:none;font-size:20px;line-height:1;color:var(--muted);border-radius:8px}
+.star{width:44px;height:44px;display:grid;place-items:center;flex:none;border:none;background:none;font-size:20px;line-height:1;color:var(--muted);border-radius:8px}
 .star:hover{background:var(--surface-2)}
 .star.on{color:var(--treat-bar)}
 .fav-mark{color:var(--treat-bar)}
+.fav-mark .ic{width:15px;height:15px;vertical-align:-2px}
+.star .ic{width:21px;height:21px}
+.list-sec .ic{width:13px;height:13px;vertical-align:-1px}
 .list-sec{margin:12px 0 2px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;list-style:none}
-.pick.repeat .plus{background:var(--surface-2);color:var(--text);font-size:15px}
+.pick.repeat .plus{background:var(--surface-2);color:var(--text)}
+.pick .plus .ic{width:15px;height:15px}
 .pick.repeat .name small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-bottom:12px}
 .mini-stats small{display:block;color:var(--muted);font-size:12px}
@@ -271,7 +302,7 @@ select.input{appearance:auto}
 .sb-bar{height:10px;background:var(--surface-2);border-radius:4px;overflow:hidden}
 .sb-bar i{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0}
 .sb-val{font-size:13px;text-align:right;white-space:nowrap}
-.sb-val small{color:var(--muted);display:inline-block;min-width:34px}
+.sb-val small{color:var(--muted);display:inline-block;min-width:36px;font-size:12px}
 .budget-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .budget-row .amt{font-size:22px;font-weight:700}
 .budget-row .amt span{font-size:14px;font-weight:500;color:var(--muted)}
@@ -390,6 +421,18 @@ const toInt = (v, min, max) => {
   const n = Math.round(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : null;
 };
 const isValidKey = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && keyOf(parseKey(k)) === k;
+const ICO = {
+  flame: '<path d="M12 3c1 3.5 5 5.6 5 10a5 5 0 0 1-10 0c0-2.2 1-3.6 2.2-4.8.3 1.6 1.1 2.6 2.3 3.1C11 9 11.3 6 12 3z"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  share: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  gift: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 13h18M12 8C10 4 6.5 4 6.5 6.5S12 8 12 8zm0 0c2-4 5.5-4 5.5-1.5S12 8 12 8z"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  chevron: '<path d="M9 6l6 6-6 6"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
+  chart: '<path d="M4 20V11M9.3 20V6M14.6 20v-8M20 20V9"/>',
+};
+const ic = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[name]}</svg>`;
 const ICON_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const ICON_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
 const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -548,7 +591,7 @@ function slotBreakdownCard(keys) {
       <span class="sb-val num">${fmt(v)} <small>${pct}%</small></span></div>`;
   }).join('');
   return `<section class="card"><h2>Where calories come from <small>by meal slot</small></h2>${rows}
-    <p class="hint" style="margin:8px 0 0">${extras ? `Includes ${fmt(extras)} kcal (${Math.round(extras / total * 100)}%) from treat tokens.` : 'No treat tokens used.'}</p></section>`;
+    <p class="hint" style="margin:8px 0 0">${extras ? `Includes ${fmt(extras)} kcal (${Math.round(extras / total * 100)}%) from treats.` : 'No treats this period.'}</p></section>`;
 }
 function weekReviewCard() {
   const thisMon = mondayOf(today()), mon = addDays(thisMon, -7);
@@ -557,13 +600,10 @@ function weekReviewCard() {
   const st = periodStats(keys); if (!st.logged) return '';
   const goal = state.settings.dailyGoal, wb = weekBudget(mon);
   const used = Object.values(tokensUsedInWeek(mon)).reduce((a, b) => a + b, 0), cap = state.tokenTypes.reduce((a, t) => a + t.perWeek, 0);
-  return `<section class="card"><h2>Last week in review <button class="icon-btn" data-act="dismiss-review" aria-label="Dismiss" style="margin:-8px -8px -8px 0">${ICON_X}</button></h2>
-    <div class="mini-stats num">
-      <div><small>Average per logged day</small><strong class="${st.avg > goal ? 'over' : 'ok'}">${fmt(st.avg)}</strong></div>
-      <div><small>Days on target</small><strong>${st.onTarget} / ${st.logged}</strong></div>
-      <div><small>Weekly budget</small><strong class="${wb.left < 0 ? 'over' : 'ok'}">${wb.left < 0 ? `${fmt(-wb.left)} over` : `${fmt(wb.left)} under`}</strong></div>
-      <div><small>Treats used</small><strong>${used} / ${cap}</strong></div>
-    </div><button class="btn" data-act="view-last-week" style="width:100%">Open last week</button></section>`;
+  return `<div class="review-line"><button class="review-main num" data-act="view-last-week" aria-label="Open last week">${ic('chart')}
+      <span><b>Last week:</b> avg <span class="${st.avg > goal ? 'over' : ''}">${fmt(st.avg)}</span> kcal · ${st.onTarget}/${st.logged} days on target ·
+      ${wb.left < 0 ? `<span class="over">${fmt(-wb.left)} over</span>` : `${fmt(wb.left)} under`} budget · ${used}/${cap} treats</span>${ic('chevron')}</button>
+    <button class="icon-btn" data-act="dismiss-review" aria-label="Dismiss last week summary">${ICON_X}</button></div>`;
 }
 
 /* ---------- Rendering ---------- */
@@ -603,10 +643,10 @@ function renderDay() {
   const insights = [];
   if (isToday) {
     const streak = onTargetStreak(), wb = weekBudget(mondayOf(d));
-    if (streak >= 2) insights.push(`🔥 <b>${streak}</b> days on target in a row`);
-    const rest = wb.left < 0 ? `<b class="over">${fmt(-wb.left)}</b> over` : `<b>${fmt(wb.left)}</b> left`;
-    insights.push(wb.balanced > 0 ? `📅 Balanced target today: about <b>${fmt(wb.balanced)}</b> kcal · week budget ${rest}`
-      : `📅 Week budget was used up before today · ${rest}`);
+    if (streak >= 2) insights.push(`${ic('flame')}<span><b>${streak}</b> days on target in a row</span>`);
+    // Only mention the weekly budget when it changes what today should look like.
+    if (wb.balanced <= 0) insights.push(`${ic('calendar')}<span>This week's budget was already used up before today.</span>`);
+    else if (Math.abs(wb.balanced - goal) >= 25) insights.push(`${ic('calendar')}<span>To stay within this week's budget, aim for about <b>${fmt(wb.balanced)}</b> kcal today.</span>`);
   }
 
   html += `<section class="card summary">
@@ -622,12 +662,14 @@ function renderDay() {
     </div>
     <div class="legend num">
       <span><i class="dot m"></i>Meals <b>${fmt(t.meals)}</b></span>
-      <span><i class="dot x"></i>Extras <b>${fmt(t.extras)}</b></span>
+      <span><i class="dot x"></i>Treats <b>${fmt(t.extras)}</b></span>
     </div>
-    ${insights.length ? `<div class="insights num">${insights.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
-    <button class="wallet-chip" data-act="nav" data-view="week"><span>🍬 Treat tokens this week</span><span class="num"><b>${left}</b> / ${totalTok} left ›</span></button>
-    <div class="chip-row"><button class="wallet-chip" data-act="copy-day">⧉ Copy a day</button>
-      <button class="wallet-chip share-day" data-act="share-day" ${dayEntries(k).some(e => e.kind !== 'token') ? '' : 'disabled'} aria-label="Share dishes from this day">📤 Share day</button></div>
+    ${insights.length ? `<div class="insights num">${insights.map(x => `<div>${x}</div>`).join('')}</div>` : ''}
+    <div class="day-actions">
+      <button class="wallet-chip" data-act="nav" data-view="week" aria-label="Treats this week: ${left} of ${totalTok} left"><span class="wc-label">${ic('gift')}Treats</span><span class="wc-count num"><b>${left}</b>&nbsp;/ ${totalTok} left${ic('chevron')}</span></button>
+      <button class="sq-btn" data-act="copy-day" aria-label="Copy entries from another day" title="Copy from another day">${ic('copy')}<span>Copy day</span></button>
+      <button class="sq-btn" data-act="share-day" ${dayEntries(k).some(e => e.kind !== 'token') ? '' : 'disabled'} aria-label="Share this day's dishes" title="Share this day's dishes">${ic('share')}<span>Share</span></button>
+    </div>
   </section>`;
 
   for (const s of SLOTS) {
@@ -640,10 +682,11 @@ function renderDay() {
         <button class="add-btn" data-act="add" data-slot="${s.id}" aria-label="Add to ${s.name}">+ Add</button>
       </div>`;
     if (entries.length) {
-      html += `<ul class="entries">` + entries.map(e => `<li class="entry ${e.kind === 'token' ? 'extra' : ''}">
-          <button class="name" data-act="edit-entry" data-id="${esc(e.id)}" title="Edit ${esc(e.name)}">${esc(e.name)}</button>
-          ${e.kind === 'token' ? '<span class="tag extra">Extra</span>' : e.kind === 'adhoc' ? '<span class="tag adhoc">Ad hoc</span>' : ''}
-          <span class="kcal num">${fmt(e.kcal)} kcal</span>
+      html += `<ul class="entries">` + entries.map(e => `<li class="entry ${e.kind === 'token' ? 'treat' : ''}">
+          <button class="entry-main" data-act="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.name)}, ${fmt(e.kcal)} kcal">
+            <span class="name-wrap"><span class="name">${esc(e.name)}</span>${e.kind === 'token' ? '<span class="tag treat">Treat</span>' : e.kind === 'adhoc' ? '<span class="tag oneoff">One-off</span>' : ''}</span>
+            <span class="kcal num">${fmt(e.kcal)} kcal</span>${ic('chevron', 'chev')}
+          </button>
           <button class="icon-btn" data-act="del" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">${ICON_X}</button>
         </li>`).join('') + `</ul>`;
     }
@@ -665,7 +708,7 @@ function renderBanners() {
   if (loadIssue.msg) html += `<div class="banner warn"><span>${esc(loadIssue.msg)}</span><button class="btn" data-act="dismiss-issue">OK</button></div>`;
   if (backupDue()) {
     const since = daysSince(state.settings.lastExport);
-    html += `<div class="banner"><span>💾 ${since === null ? 'You have never exported a backup.' : `Last backup was ${since} days ago.`} Data lives only in this browser.</span>
+    html += `<div class="banner">${ic('download')}<span>${since === null ? 'You have never exported a backup.' : `Last backup was ${since} days ago.`} Data lives only in this browser.</span>
       <button class="btn primary" data-act="export">Export</button><button class="btn" data-act="snooze-backup">Later</button></div>`;
   }
   return html;
@@ -685,7 +728,7 @@ function renderWeek() {
     <div class="stat"><small>Total</small><strong>${fmt(st.total)}</strong></div>
     <div class="stat"><small>Daily average</small><strong class="${st.logged ? (st.avg > goal ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</strong></div>
     <div class="stat"><small>Days on target</small><strong>${st.onTarget}<span class="muted" style="font-size:14px"> / ${st.logged}</span></strong></div>
-    <div class="stat"><small>Extras</small><strong>${fmt(st.extras)}</strong></div>
+    <div class="stat"><small>Treats (kcal)</small><strong>${fmt(st.extras)}</strong></div>
   </div>`;
   const wb = weekBudget(mon), bscale = Math.max(wb.budget, wb.used) || 1;
   html += `<section class="card"><h2>Weekly budget <small>${fmt(goal)} × 7 days</small></h2>
@@ -696,12 +739,12 @@ function renderWeek() {
     <p class="hint num" style="margin:0">${wb.isThis ? `Balanced target: about <b>${fmt(wb.balanced)}</b> kcal per day for the remaining ${wb.daysLeft} day${wb.daysLeft === 1 ? '' : 's'} (including today).`
       : wb.past ? `Week finished ${fmt(Math.abs(wb.left))} kcal ${wb.left < 0 ? 'over' : 'under'} budget.` : 'This week has not started yet.'}</p></section>`;
   html += `<section class="card chart"><h2>Daily calories <small>Tap a day to open it</small></h2>${weekChart(mon, keys, goal)}
-    <div class="legend" style="margin-top:8px"><span><i class="dot m"></i>Meals</span><span><i class="dot x"></i>Extras</span><span>– – Goal ${fmt(goal)}</span></div></section>`;
+    <div class="legend" style="margin-top:8px"><span><i class="dot m"></i>Meals</span><span><i class="dot x"></i>Treats</span><span>– – Goal ${fmt(goal)}</span></div></section>`;
   html += slotBreakdownCard(keys);
 
   const wallet = walletFor(mon);
-  html += `<section class="card"><h2>Treat tokens <small>Resets every Monday</small></h2>`;
-  if (!wallet.length) html += `<p class="hint">No token types configured. Add some in Settings.</p>`;
+  html += `<section class="card"><h2>Treats <small>Resets Monday</small></h2>`;
+  if (!wallet.length) html += `<p class="hint">No treats configured. Add some in Settings.</p>`;
   for (const w of wallet) {
     const pips = Array.from({ length: Math.max(w.perWeek, w.used) }, (_, i) => `<i class="pip ${i < w.used ? 'used' : 'free'}"></i>`).join('');
     html += `<div class="tok"><div class="t-name">${esc(w.name)}<small class="num">${fmt(w.kcal)} kcal each${w.used ? ` · used ${w.used}` : ''}</small></div>
@@ -711,14 +754,15 @@ function renderWeek() {
   return html;
 }
 
+function chartWidth() { return Math.max(240, Math.min(document.documentElement.clientWidth, 640) - 32 - 30); }
 function weekChart(mon, keys, goal) {
-  const W = 380, H = 230, top = 22, bottom = 40, side = 2;
+  const W = Math.round(chartWidth()), H = 230, top = 22, bottom = 42, side = 2;
   const totals = keys.map(dayTotals);
   const max = Math.max(goal * 1.15, ...totals.map(t => t.total * 1.12), 100);
   const plotH = H - top - bottom, col = (W - side * 2) / 7, bw = Math.min(34, col * 0.62);
   const y = v => top + plotH - v / max * plotH;
   const tk = keyOf(today());
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Calories per day this week">`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Calories per day this week">`;
   keys.forEach((k, i) => {
     const t = totals[i], cx = side + col * i + col / 2, d = addDays(mon, i);
     svg += `<rect class="hit" data-act="goto-day" data-key="${k}" x="${cx - col / 2 + 1}" y="0" width="${col - 2}" height="${H}" rx="8"><title>${dfmt(d, { weekday: 'long', day: 'numeric', month: 'short' })}: ${fmt(t.total)} kcal</title></rect>`;
@@ -766,7 +810,7 @@ function renderMonth() {
     const t = dayTotals(k), d = new Date(y, m, i + 1);
     const cls = ['cell', t.count ? (t.total > goal ? 'over' : 'ok') : '', k === keyOf(now) ? 'today' : '', k === keyOf(c) ? 'sel' : '', d > now ? 'future' : ''].join(' ');
     html += `<button class="${cls}" data-act="goto-day" data-key="${k}" aria-label="${dfmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${t.count ? `, ${fmt(t.total)} kcal` : ''}">
-      <span class="d">${i + 1}</span><span class="v num">${t.count ? fmt(t.total) : ''}</span></button>`;
+      <span class="d">${i + 1}</span><span class="v num">${t.count ? Math.round(t.total) : ''}</span></button>`;
   });
   html += `</div><div class="cal-legend"><span><i class="sq" style="background:var(--accent-soft)"></i>Within goal</span><span><i class="sq" style="background:var(--danger-soft)"></i>Over goal</span><span><i class="sq" style="border:2px solid var(--accent)"></i>Today</span></div></section>`;
   html += slotBreakdownCard(keys);
@@ -775,7 +819,7 @@ function renderMonth() {
   const weeks = [];
   for (let mon = mondayOf(first); mon <= new Date(y, m, days); mon = addDays(mon, 7)) weeks.push(mon);
   const cap = state.tokenTypes.reduce((a, t) => a + t.perWeek, 0);
-  html += `<section class="card"><h2>Treat tokens per week <small>${cap} per week</small></h2>` + weeks.map(mon => {
+  html += `<section class="card"><h2>Treats per week <small>${cap} per week</small></h2>` + weeks.map(mon => {
     const used = Object.values(tokensUsedInWeek(mon)).reduce((a, b) => a + b, 0);
     return `<div class="tok"><div class="t-name">Week ${isoWeek(mon)}<small>${dfmt(mon, { day: 'numeric', month: 'short' })} – ${dfmt(addDays(mon, 6), { day: 'numeric', month: 'short' })}</small></div>
       <div class="left num" style="min-width:auto"><b>${used}</b> used</div></div>`;
@@ -788,8 +832,8 @@ function renderSettings() {
   const dishes = state.dishes.filter(d => ui.dishFilter === 'all' || d.slots.includes(ui.dishFilter)).sort((a, b) => a.name.localeCompare(b.name));
   let html = `<section class="card"><h2>Daily goal</h2>
     <form id="goal-form" class="inline">
-      <input class="input num" id="goal-input" type="number" inputmode="numeric" min="100" max="20000" step="any" value="${s.dailyGoal}" aria-label="Daily calorie goal" style="max-width:140px">
-      <span class="muted">kcal per day</span>
+      <input class="input num" id="goal-input" type="number" inputmode="numeric" min="100" max="20000" step="any" value="${s.dailyGoal}" aria-label="Daily calorie goal" style="max-width:112px">
+      <span class="muted nowrap">kcal / day</span>
       <button class="btn primary" type="submit" style="margin-left:auto">Save</button>
     </form></section>`;
 
@@ -800,19 +844,20 @@ function renderSettings() {
   html += `<section class="card"><h2>Standard dishes <small>${state.dishes.length} total</small></h2>
     <div class="filter">${[['all', 'All'], ...SLOTS.map(x => [x.id, x.short])].map(([id, n]) =>
       `<button data-act="dish-filter" data-f="${id}" class="${ui.dishFilter === id ? 'on' : ''}">${n}</button>`).join('')}</div>
-    ${dishes.length ? dishes.map(d => `<div class="list-row"><div class="main"><div>${d.fav ? '<span class="fav-mark" title="Favourite">★</span> ' : ''}${esc(d.name)} <span class="muted num">· ${fmt(d.kcal)} kcal</span></div>
+    ${dishes.length ? (ui.showAllDishes || dishes.length <= 8 ? dishes : dishes.slice(0, 6)).map(d => `<div class="list-row"><div class="main"><div>${d.fav ? `<span class="fav-mark" title="Favourite">${ic('star', 'fill')}</span> ` : ''}${esc(d.name)} <span class="muted num">· ${fmt(d.kcal)} kcal</span></div>
       <div class="chips">${d.slots.map(x => `<span class="chip">${slotById(x).short}</span>`).join('')}</div></div>
-      <button class="edit-btn" data-act="edit-dish" data-id="${esc(d.id)}">Edit</button></div>`).join('') : `<p class="empty-note">No dishes here yet.</p>`}
+      <button class="edit-btn" data-act="edit-dish" data-id="${esc(d.id)}" aria-label="Edit ${esc(d.name)}">Edit</button></div>`).join('') : `<p class="empty-note">No dishes here yet.</p>`}
+    ${dishes.length > 8 ? `<button class="btn more-btn" data-act="toggle-all-dishes">${ui.showAllDishes ? 'Show fewer' : `Show all ${dishes.length} dishes`}</button>` : ''}
     <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-dish">+ New dish</button><button class="btn" data-act="share-dishes">Share dishes</button></div>
     <p class="hint" style="margin:14px 0 8px">Importing dishes adds them to your list. Dishes with the same name are merged.</p>
     <div class="btn-row"><button class="btn" data-act="paste-dishes">Paste shared dishes</button><button class="btn" data-act="import-dishes">Import dishes JSON</button><button class="btn" data-act="export-dishes">Export dishes JSON</button></div></section>`;
 
-  html += `<section class="card"><h2>Treat tokens <small>${state.tokenTypes.reduce((a, t) => a + t.perWeek, 0)} per week</small></h2>
-    <p class="hint">Tokens reset every Monday. Redeemed tokens count toward the day total as extras.</p>
+  html += `<section class="card"><h2>Treats <small>${state.tokenTypes.reduce((a, t) => a + t.perWeek, 0)} per week</small></h2>
+    <p class="hint">Your weekly treat allowance resets every Monday. Treats you add count toward the day total.</p>
     ${state.tokenTypes.map(t => `<div class="list-row"><div class="main"><div>${esc(t.name)}</div>
       <div class="muted num" style="font-size:13px">${fmt(t.kcal)} kcal · ${t.perWeek}× per week</div></div>
-      <button class="edit-btn" data-act="edit-token" data-id="${esc(t.id)}">Edit</button></div>`).join('')}
-    <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-token">+ New token</button><button class="btn" data-act="reset-tokens">Restore defaults</button></div></section>`;
+      <button class="edit-btn" data-act="edit-token" data-id="${esc(t.id)}" aria-label="Edit ${esc(t.name)}">Edit</button></div>`).join('')}
+    <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-token">+ New treat</button><button class="btn" data-act="reset-tokens">Restore defaults</button></div></section>`;
 
   html += `<section class="card"><h2>Data</h2>
     <p class="hint">Everything is stored only in this browser. Export a backup to move it to another device. Importing replaces all current data.</p>
@@ -861,7 +906,7 @@ function confirmDialog(title, msg, okLabel, danger = true) {
 function openAdd(slotId, tab = 'dishes') {
   const slot = slotById(slotId);
   sheetCtx = { type: 'add', slot: slotId, tab, all: false, q: '' };
-  const tabs = `<div class="seg sheet-tabs" role="tablist">${[['dishes', 'Dishes'], ['adhoc', 'Ad hoc'], ['treat', '🍬 Treat']].map(([id, n]) =>
+  const tabs = `<div class="seg sheet-tabs" role="tablist">${[['dishes', 'Dishes'], ['adhoc', 'One-off'], ['treat', 'Treat']].map(([id, n]) =>
     `<button role="tab" data-act="add-tab" data-tab="${id}" class="${tab === id ? 'on' : ''}" aria-selected="${tab === id}">${n}</button>`).join('')}</div>`;
   openSheet(`Add to ${slot.name}`, '', { tabs });
   renderAddBody();
@@ -888,11 +933,11 @@ function renderAddBody() {
     if (!matchMedia('(pointer:coarse)').matches) body.querySelector('#ah-name').focus();
   } else {
     const mon = mondayOf(ui.cursor), wallet = walletFor(mon);
-    body.innerHTML = `<p class="hint">Week of ${dfmt(mon, { day: 'numeric', month: 'short' })}. Redeemed treats count toward the day total, marked as extra.</p>
+    body.innerHTML = `<p class="hint">Week of ${dfmt(mon, { day: 'numeric', month: 'short' })}. Treats count toward the day total.</p>
       <ul class="pick-list">${wallet.length ? wallet.map(w => `<li><button class="pick treat" data-act="redeem" data-id="${esc(w.id)}" ${w.left ? '' : 'disabled'}>
         <span class="name">${esc(w.name)}<small class="num">${w.left ? `${w.left} of ${w.perWeek} left this week` : `None left this week`}</small></span>
         <span class="kcal num">${fmt(w.kcal)} kcal</span><span class="plus">+</span></button></li>`).join('')
-      : `<li class="empty-note">No token types configured. Add them in Settings.</li>`}</ul>`;
+      : `<li class="empty-note">No treats configured. Add them in Settings.</li>`}</ul>`;
   }
 }
 
@@ -926,17 +971,17 @@ function renderDishList() {
   const row = (d, sub) => `<li class="pick-row"><button class="pick" data-act="pick-dish" data-id="${esc(d.id)}">
     <span class="name">${esc(d.name)}${sub ? `<small>${esc(sub)}</small>` : c.all ? `<small>${esc(slotNames(d.slots))}</small>` : ''}</span>
     <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">+</span></button>
-    <button class="star ${d.fav ? 'on' : ''}" data-act="toggle-fav" data-id="${esc(d.id)}" aria-pressed="${!!d.fav}" aria-label="${d.fav ? 'Remove from favourites' : 'Add to favourites'}">${d.fav ? '★' : '☆'}</button></li>`;
+    <button class="star ${d.fav ? 'on' : ''}" data-act="toggle-fav" data-id="${esc(d.id)}" aria-pressed="${!!d.fav}" aria-label="${d.fav ? 'Remove from favourites' : 'Add to favourites'}">${ic('star', d.fav ? 'fill' : '')}</button></li>`;
   let html = '';
   if (!q) {
     const reps = repeatOptions(c.slot);
-    if (reps.length) html += `<li class="list-sec">Repeat a previous ${esc(slotById(c.slot).name.toLowerCase())}</li>` + reps.map(r => `<li><button class="pick repeat" data-act="repeat-slot" data-key="${r.key}">
+    if (reps.length) html += `<li class="list-sec">Copy a previous ${esc(slotById(c.slot).name.toLowerCase())}</li>` + reps.map(r => `<li><button class="pick repeat" data-act="repeat-slot" data-key="${r.key}">
       <span class="name">${esc(dayLabel(r.key))}<small>${esc(r.items.map(e => e.name).join(' + '))}</small></span>
-      <span class="kcal num">${fmt(r.items.reduce((a, e) => a + e.kcal, 0))} kcal</span><span class="plus" aria-hidden="true">⟳</span></button></li>`).join('');
+      <span class="kcal num">${fmt(r.items.reduce((a, e) => a + e.kcal, 0))} kcal</span><span class="plus" aria-hidden="true">${ic('copy')}</span></button></li>`).join('');
   }
   if (!list.length) {
     el.innerHTML = html + `<li class="empty-note">${q ? 'No matching dishes.' : 'No standard dishes for this slot.'}<br>
-      ${c.all ? '' : '<button class="edit-btn" data-act="show-all">Show all dishes</button>'}<button class="edit-btn" data-act="add-tab" data-tab="adhoc">Add ad hoc</button></li>`;
+      ${c.all ? '' : '<button class="edit-btn" data-act="show-all">Show all dishes</button>'}<button class="edit-btn" data-act="add-tab" data-tab="adhoc">Add one-off</button></li>`;
     return;
   }
   const inSlot = d => d.slots.includes(c.slot);
@@ -948,7 +993,7 @@ function renderDishList() {
     const recent = list.filter(d => !d.fav && usage[d.id]).sort((a, b) => usage[b.id] - usage[a.id] || alpha(a, b)).slice(0, 5);
     const shown = new Set([...favs, ...recent].map(d => d.id));
     const rest = list.filter(d => !shown.has(d.id)).sort((a, b) => (inSlot(b) - inSlot(a)) || alpha(a, b));
-    if (favs.length) html += `<li class="list-sec">★ Favourites</li>` + favs.map(d => row(d)).join('');
+    if (favs.length) html += `<li class="list-sec">${ic('star', 'fill')} Favourites</li>` + favs.map(d => row(d)).join('');
     if (recent.length) html += `<li class="list-sec">Recent</li>` + recent.map(d => row(d, `Used ${usage[d.id]}× in the last 60 days`)).join('');
     if (rest.length) html += (favs.length || recent.length ? `<li class="list-sec">All dishes</li>` : '') + rest.map(d => row(d)).join('');
   }
@@ -958,7 +1003,7 @@ function renderDishList() {
 // Copies non-token entries into the viewed day (optionally into one slot), with undo.
 function copyEntries(entries, slot) {
   const src = entries.filter(e => e.kind !== 'token');
-  if (!src.length) { toast('Nothing to copy (treat tokens are not copied).'); return; }
+  if (!src.length) { toast('Nothing to copy (treats are not copied).'); return; }
   const k = keyOf(ui.cursor), day = state.days[k] || (state.days[k] = { entries: [] });
   const added = src.map(e => {
     const n = { id: uid(), slot: slot || e.slot, kind: e.kind, name: e.name, kcal: e.kcal };
@@ -979,11 +1024,11 @@ function openCopyDaySheet() {
   const k = keyOf(ui.cursor);
   const days = Object.keys(state.days).filter(x => x !== k && dayEntries(x).some(e => e.kind !== 'token')).sort().reverse().slice(0, 21);
   sheetCtx = { type: 'copy-day' };
-  openSheet('Copy from another day', `<p class="hint">Adds all entries of the chosen day to ${esc(dfmt(ui.cursor, { weekday: 'long', day: 'numeric', month: 'long' }))}, in the same slots. Treat tokens are not copied.</p>` +
+  openSheet('Copy from another day', `<p class="hint">Adds all entries of the chosen day to ${esc(dfmt(ui.cursor, { weekday: 'long', day: 'numeric', month: 'long' }))}, in the same slots. Treats are not copied.</p>` +
     (days.length ? `<ul class="pick-list">${days.map(x => {
       const items = dayEntries(x).filter(e => e.kind !== 'token');
       return `<li><button class="pick repeat" data-act="copy-day-from" data-key="${x}"><span class="name">${esc(dayLabel(x))}<small>${esc(items.map(e => e.name).join(', '))}</small></span>
-        <span class="kcal num">${fmt(items.reduce((a, e) => a + e.kcal, 0))} kcal</span><span class="plus" aria-hidden="true">⧉</span></button></li>`;
+        <span class="kcal num">${fmt(items.reduce((a, e) => a + e.kcal, 0))} kcal</span><span class="plus" aria-hidden="true">${ic('copy')}</span></button></li>`;
     }).join('')}</ul>` : `<p class="empty-note">No other days logged yet.</p>`));
 }
 
@@ -1010,9 +1055,9 @@ function openEntryEditor(id) {
       <div class="field" style="flex:1.3"><label for="ef-slot">Slot</label><select class="input" id="ef-slot">${SLOTS.map(s =>
         `<option value="${s.id}" ${s.id === e.slot ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>
     </div>
-    <p class="hint">${isToken ? 'This is a redeemed treat token; it stays marked as extra.' : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : 'Ad hoc entry.'}</p>
+    <p class="hint">${isToken ? 'This is a treat from your weekly allowance.' : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : 'One-off entry.'}</p>
     ${e.kind === 'adhoc' ? `<div class="save-dish"><div class="lab">Save as standard dish</div>
-      <p class="hint" style="margin:0 0 8px">Uses the name and calories above. Other ad hoc entries named “${esc(e.name)}” on any day are linked too.</p>
+      <p class="hint" style="margin:0 0 8px">Uses the name and calories above. Other one-off entries named “${esc(e.name)}” on any day are linked too.</p>
       <div class="slot-checks">${SLOTS.map(s => `<label><input type="checkbox" name="sd-slot" value="${s.id}" ${s.id === e.slot ? 'checked' : ''}>${s.name}</label>`).join('')}</div>
       <button type="button" class="btn primary" data-act="save-entry-dish" style="width:100%;margin-top:10px">Save as standard dish</button></div>` : ''}
     <p class="err" id="ef-err"></p>
@@ -1208,7 +1253,7 @@ function openDishEditor(id) {
     <div class="field"><label for="df-kcal">Calories (1 portion)</label><input class="input num" id="df-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" value="${d ? d.kcal : ''}" required></div>
     <div class="field"><span class="lab">Available in</span><div class="slot-checks">${SLOTS.map(s =>
       `<label><input type="checkbox" name="slot" value="${s.id}" ${preset.includes(s.id) ? 'checked' : ''}>${s.name}</label>`).join('')}</div></div>
-    <label class="check"><input type="checkbox" id="df-fav" ${d && d.fav ? 'checked' : ''}> ★ Favourite (shown first when adding)</label>
+    <label class="check"><input type="checkbox" id="df-fav" ${d && d.fav ? 'checked' : ''}> Favourite (shown first when adding)</label>
     <p class="err" id="df-err"></p>
     <div class="btn-row">${d ? '<button type="button" class="btn danger" data-act="delete-dish">Delete</button>' : ''}<span style="flex:1"></span>
       <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
@@ -1217,7 +1262,7 @@ function openDishEditor(id) {
 function openTokenEditor(id) {
   const t = id ? state.tokenTypes.find(x => x.id === id) : null;
   sheetCtx = { type: 'token', id: t ? t.id : null };
-  openSheet(t ? 'Edit token' : 'New token', `<form id="token-form" autocomplete="off">
+  openSheet(t ? 'Edit treat' : 'New treat', `<form id="token-form" autocomplete="off">
     <div class="field"><label for="tf-name">Name</label><input class="input" id="tf-name" maxlength="120" value="${t ? esc(t.name) : ''}" required></div>
     <div class="inline" style="gap:12px;align-items:flex-start">
       <div class="field" style="flex:1"><label for="tf-kcal">Calories</label><input class="input num" id="tf-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" value="${t ? t.kcal : ''}" required></div>
@@ -1274,8 +1319,8 @@ const ACTIONS = {
   },
   redeem(el) {
     const w = walletFor(mondayOf(ui.cursor)).find(x => x.id === el.dataset.id);
-    if (!w) { toast('That token no longer exists. The list was refreshed.'); renderAddBody(); return; }
-    if (w.left <= 0) { toast(`No ${w.name} tokens left this week.`); return; }
+    if (!w) { toast('That treat no longer exists. The list was refreshed.'); renderAddBody(); return; }
+    if (w.left <= 0) { toast(`No ${w.name} left this week.`); return; }
     addEntry(sheetCtx.slot, { kind: 'token', tokenTypeId: w.id, name: w.name, kcal: w.kcal });
   },
   del(el) {
@@ -1288,7 +1333,7 @@ const ACTIONS = {
     toast(`Removed ${removed.name}`, { label: 'Undo', fn: () => {
       if (removed.kind === 'token') {
         const w = walletFor(mondayOf(parseKey(k))).find(x => x.id === removed.tokenTypeId);
-        if (w && w.left <= 0) { toast(`No ${w.name} tokens left this week.`); return; }
+        if (w && w.left <= 0) { toast(`No ${w.name} left this week.`); return; }
       }
       const d = state.days[k] || (state.days[k] = { entries: [] });
       d.entries.splice(Math.min(i, d.entries.length), 0, removed); save(); render();
@@ -1296,6 +1341,7 @@ const ACTIONS = {
   },
   theme(el) { state.settings.theme = el.dataset.theme; save(); applyTheme(); render(); },
   'dish-filter'(el) { ui.dishFilter = el.dataset.f; render(); },
+  'toggle-all-dishes'() { ui.showAllDishes = !ui.showAllDishes; render(); },
   'edit-dish'(el) { openDishEditor(el.dataset.id); },
   async 'delete-dish'() {
     const d = state.dishes.find(x => x.id === sheetCtx.id); if (!d) return;
@@ -1305,12 +1351,12 @@ const ACTIONS = {
   'edit-token'(el) { openTokenEditor(el.dataset.id); },
   async 'delete-token'() {
     const t = state.tokenTypes.find(x => x.id === sheetCtx.id); if (!t) return;
-    if (!await confirmDialog('Delete token?', `“${esc(t.name)}” will no longer be available. Treats already redeemed stay in your history.`, 'Delete')) return;
-    state.tokenTypes = state.tokenTypes.filter(x => x.id !== t.id); save(); render(); toast('Token deleted');
+    if (!await confirmDialog('Delete treat?', `“${esc(t.name)}” will no longer be available. Treats already redeemed stay in your history.`, 'Delete')) return;
+    state.tokenTypes = state.tokenTypes.filter(x => x.id !== t.id); save(); render(); toast('Treat deleted');
   },
   async 'reset-tokens'() {
-    if (!await confirmDialog('Restore default tokens?', 'Your token types will be replaced by the 11 default tokens. Redeemed treats stay in your history but no longer count against the new tokens.', 'Restore', false)) return;
-    state.tokenTypes = defaultTokens(); save(); render(); toast('Default tokens restored');
+    if (!await confirmDialog('Restore default treats?', 'Your treats will be replaced by the 11 defaults. Treats already logged stay in your history but no longer count against the new allowance.', 'Restore', false)) return;
+    state.tokenTypes = defaultTokens(); save(); render(); toast('Default treats restored');
   },
   export() {
     state.settings.lastExport = new Date().toISOString(); state.settings.backupSnooze = null;
@@ -1326,7 +1372,7 @@ const ACTIONS = {
     const d = state.dishes.find(x => x.id === el.dataset.id); if (!d) return;
     if (d.fav) delete d.fav; else d.fav = true;
     save(); renderDishList();
-    toast(d.fav ? `★ ${d.name} added to favourites` : `${d.name} removed from favourites`);
+    toast(d.fav ? `${d.name} added to favourites` : `${d.name} removed from favourites`);
   },
   'repeat-slot'(el) { if (sheetCtx) copyEntries(dayEntries(el.dataset.key).filter(e => e.slot === sheetCtx.slot), sheetCtx.slot); },
   'copy-day'() { openCopyDaySheet(); },
@@ -1337,7 +1383,7 @@ const ACTIONS = {
     const items = dayShareItems();
     if (!items.length) { toast('No dishes logged on this day.'); return; }
     openShareSheet(items, { preselect: true, title: 'Share dishes from this day',
-      intro: `${dfmt(ui.cursor, { weekday: 'long', day: 'numeric', month: 'long' })}. Treat tokens are not included. Calories are as logged.` });
+      intro: `${dfmt(ui.cursor, { weekday: 'long', day: 'numeric', month: 'long' })}. Treats are not included. Calories are as logged.` });
   },
   'save-entry-dish'() {
     const e = sheetCtx && sheetCtx.type === 'entry' && state.days[sheetCtx.key] && state.days[sheetCtx.key].entries.find(x => x.id === sheetCtx.id);
@@ -1377,7 +1423,7 @@ const ACTIONS = {
     toast(`Exported ${state.dishes.length} dishes`);
   },
   async 'reset-all'() {
-    if (!await confirmDialog('Delete all data?', 'All logged days, dishes, tokens and settings will be erased and replaced by the defaults. Export a backup first if you might need it.', 'Delete everything')) return;
+    if (!await confirmDialog('Delete all data?', 'All logged days, dishes, treats and settings will be erased and replaced by the defaults. Export a backup first if you might need it.', 'Delete everything')) return;
     state = defaultState(); loadIssue.msg = null; loadIssue.readOnly = false; save(); applyTheme(); ui.cursor = today(); render(); toast('All data deleted');
   },
   async install() {
@@ -1484,13 +1530,22 @@ document.addEventListener('submit', e => {
     const existing = state.tokenTypes.find(x => x.id === sheetCtx.id);
     if (existing) Object.assign(existing, { name: name.slice(0, 120), kcal, perWeek });
     else state.tokenTypes.push({ id: uid(), name: name.slice(0, 120), kcal, perWeek });
-    save(); closeSheet(); render(); toast(existing ? 'Token updated' : 'Token added');
+    save(); closeSheet(); render(); toast(existing ? 'Treat updated' : 'Treat added');
   }
 });
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $sheetRoot.innerHTML) closeSheet(); });
 
 // Keep "today" current when the app is reopened after midnight.
+let lastWidth = document.documentElement.clientWidth, resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const w = document.documentElement.clientWidth;
+    if (w !== lastWidth) { lastWidth = w; if (ui.view === 'week' && !sheetCtx) render(); }
+  }, 150);
+});
+
 function checkRollover() {
   const now = keyOf(today());
   if (now === ui.lastToday) return;
