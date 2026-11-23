@@ -52,7 +52,7 @@ button{cursor:pointer}
 
 /* Header */
 .topbar{
-  position:sticky; top:0; z-index:10; background:color-mix(in srgb,var(--bg) 88%,transparent);
+  position:sticky; top:0; z-index:10; background:var(--bg);
   backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
   border-bottom:1px solid var(--border);
   padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
@@ -107,7 +107,14 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .entries{list-style:none;margin:0;padding:0 0 4px;border-top:1px solid var(--border)}
 .entry{display:flex;align-items:center;gap:8px;padding:9px 6px 9px 14px;border-bottom:1px solid var(--border)}
 .entry:last-child{border-bottom:none}
-.entry .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:none;background:none;padding:4px 0;text-align:left;border-radius:6px}
+.entry .name:hover{text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
+body.locked{overflow:hidden}
+.banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--treat-soft);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13.5px}
+.banner span{flex:1;min-width:160px}
+.banner.warn{background:var(--danger-soft)}
+.banner .btn{padding:6px 10px;font-size:13px}
+select.input{appearance:auto}
 .entry .kcal{color:var(--muted);font-size:14px;white-space:nowrap}
 .entry.extra .kcal{color:var(--treat);font-weight:600}
 .tag{font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;border-radius:6px;padding:2px 6px;white-space:nowrap}
@@ -172,14 +179,19 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
 .field label,.field .lab{font-size:13px;color:var(--muted);font-weight:600}
 .input{width:100%;border:1px solid var(--border);background:var(--bg);border-radius:10px;padding:10px 12px;outline:none}
-.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .inline{display:flex;gap:8px;align-items:center}
 .seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px;gap:2px}
 .seg button{border:none;background:none;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:600;color:var(--muted)}
 .seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 .btn{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--border))}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+@supports (background:color-mix(in srgb,red 50%,blue)){
+  .topbar{background:color-mix(in srgb,var(--bg) 88%,transparent)}
+  .input:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+  .btn.danger{border-color:color-mix(in srgb,var(--danger) 40%,var(--border))}
+}
 .btn.danger.solid{background:var(--danger);border-color:var(--danger);color:#fff}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -316,12 +328,19 @@ const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const shiftMonth = (d, n) => { const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate(); return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last)); };
 const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
 const sameDay = (a, b) => keyOf(a) === keyOf(b);
 const fmt = n => Math.round(n).toLocaleString('en-GB');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dfmt = (d, o) => d.toLocaleDateString('en-GB', o);
-const toInt = (v, min, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : null; };
+// Accepts real numbers or numeric strings only (not null, "", true, ...); decimals are rounded.
+const toInt = (v, min, max) => {
+  if (typeof v === 'string') { v = v.trim().replace(',', '.'); if (!/^-?\d+(\.\d+)?$/.test(v)) return null; }
+  else if (typeof v !== 'number') return null;
+  const n = Math.round(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : null;
+};
+const isValidKey = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && keyOf(parseKey(k)) === k;
 const ICON_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const ICON_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
 const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -330,7 +349,7 @@ const ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function defaultDishes() { return DEFAULT_DISHES.map(([name, kcal, slots]) => ({ id: uid(), name, kcal, slots: [...slots] })); }
 function defaultTokens() { return DEFAULT_TOKENS.map(([name, kcal, perWeek]) => ({ id: uid(), name, kcal, perWeek })); }
 function defaultState() {
-  return { version: 1, settings: { dailyGoal: 1600, theme: 'system' }, dishes: defaultDishes(), tokenTypes: defaultTokens(), days: {} };
+  return { version: 1, settings: { dailyGoal: 1600, theme: 'system', lastExport: null, backupSnooze: null }, dishes: defaultDishes(), tokenTypes: defaultTokens(), days: {} };
 }
 
 // Validates and cleans any incoming data (from storage or an imported file).
@@ -344,6 +363,8 @@ function normalize(raw) {
     settings: {
       dailyGoal: toInt(s.dailyGoal, 100, 20000) || 1600,
       theme: ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system',
+      lastExport: typeof s.lastExport === 'string' && !isNaN(Date.parse(s.lastExport)) ? s.lastExport : null,
+      backupSnooze: typeof s.backupSnooze === 'string' && !isNaN(Date.parse(s.backupSnooze)) ? s.backupSnooze : null,
     },
     dishes: [], tokenTypes: [], days: {},
   };
@@ -358,7 +379,7 @@ function normalize(raw) {
   }
   const days = raw.days && typeof raw.days === 'object' ? raw.days : {};
   for (const k of Object.keys(days)) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+    if (!isValidKey(k)) continue;
     const entries = [];
     for (const e of Array.isArray(days[k] && days[k].entries) ? days[k].entries : []) {
       const name = str(e && e.name), kcal = toInt(e && e.kcal, 0, 20000);
@@ -374,20 +395,35 @@ function normalize(raw) {
   return out;
 }
 
+const loadIssue = { msg: null };
+// Loads saved data. Never silently discards it: if it can't be read it is
+// copied to a separate backup key before the app falls back to defaults.
 function load() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return normalize(JSON.parse(raw));
-  } catch (e) { console.warn('Could not load saved data', e); }
-  return defaultState();
+  let raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); }
+  catch (e) { loadIssue.msg = 'Browser storage is unavailable, so nothing you enter will be saved.'; return defaultState(); }
+  if (!raw) { const fresh = defaultState(); writeState(fresh); return fresh; }
+  try { return normalize(JSON.parse(raw)); }
+  catch (e) {
+    console.warn('Could not read saved data', e);
+    const backupKey = `${STORE_KEY}.unreadable-${new Date().toISOString()}`;
+    try { localStorage.setItem(backupKey, raw); loadIssue.msg = `Your saved data could not be read. It was kept in browser storage under "${backupKey}" and the app started fresh.`; }
+    catch (_) { loadIssue.msg = 'Your saved data could not be read and could not be backed up. Export anything important before making changes.'; loadIssue.readOnly = true; return defaultState(); }
+    const fresh = defaultState(); writeState(fresh); return fresh;
+  }
+}
+function writeState(st) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); return true; } catch (e) { return false; }
 }
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
-  catch (e) { toast('Could not save: browser storage is unavailable or full.'); }
+  if (loadIssue.readOnly) { toast('Not saved: your earlier data could not be backed up. Export or reload first.'); return; }
+  if (!writeState(state)) toast('Could not save: browser storage is unavailable or full.');
 }
 
 let state = load();
 const ui = { view: 'day', cursor: today(), dishFilter: 'all', lastToday: keyOf(today()) };
+const DAY_MS = 86400000;
+function daysSince(iso) { return iso ? Math.floor((Date.now() - Date.parse(iso)) / DAY_MS) : null; }
 
 /* ---------- Derived data ---------- */
 function dayEntries(k) { return (state.days[k] && state.days[k].entries) || []; }
@@ -450,7 +486,7 @@ function renderDay() {
   const wallet = walletFor(mondayOf(d));
   const left = wallet.reduce((a, w) => a + w.left, 0), totalTok = wallet.reduce((a, w) => a + w.perWeek, 0);
 
-  let html = periodBar('prev-day', 'next-day', rel, dfmt(d, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }),
+  let html = renderBanners() + periodBar('prev-day', 'next-day', rel, dfmt(d, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }),
     `<input type="date" id="date-pick" value="${k}" aria-label="Pick a date">`);
   if (!isToday) html += `<button class="jump" data-act="go-today">Jump to today</button>`;
 
@@ -483,13 +519,32 @@ function renderDay() {
       </div>`;
     if (entries.length) {
       html += `<ul class="entries">` + entries.map(e => `<li class="entry ${e.kind === 'token' ? 'extra' : ''}">
-          <span class="name" title="${esc(e.name)}">${esc(e.name)}</span>
+          <button class="name" data-act="edit-entry" data-id="${esc(e.id)}" title="Edit ${esc(e.name)}">${esc(e.name)}</button>
           ${e.kind === 'token' ? '<span class="tag extra">Extra</span>' : e.kind === 'adhoc' ? '<span class="tag adhoc">Ad hoc</span>' : ''}
           <span class="kcal num">${fmt(e.kcal)} kcal</span>
           <button class="icon-btn" data-act="del" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">${ICON_X}</button>
         </li>`).join('') + `</ul>`;
     }
     html += `</section>`;
+  }
+  return html;
+}
+
+function backupDue() {
+  const logged = Object.keys(state.days).length;
+  if (logged < 7) return false;
+  const snooze = state.settings.backupSnooze && Date.parse(state.settings.backupSnooze) > Date.now();
+  if (snooze) return false;
+  const since = daysSince(state.settings.lastExport);
+  return since === null || since >= 14;
+}
+function renderBanners() {
+  let html = '';
+  if (loadIssue.msg) html += `<div class="banner warn"><span>${esc(loadIssue.msg)}</span><button class="btn" data-act="dismiss-issue">OK</button></div>`;
+  if (backupDue()) {
+    const since = daysSince(state.settings.lastExport);
+    html += `<div class="banner"><span>💾 ${since === null ? 'You have never exported a backup.' : `Last backup was ${since} days ago.`} Data lives only in this browser.</span>
+      <button class="btn primary" data-act="export">Export</button><button class="btn" data-act="snooze-backup">Later</button></div>`;
   }
   return html;
 }
@@ -601,7 +656,7 @@ function renderSettings() {
   const dishes = state.dishes.filter(d => ui.dishFilter === 'all' || d.slots.includes(ui.dishFilter)).sort((a, b) => a.name.localeCompare(b.name));
   let html = `<section class="card"><h2>Daily goal</h2>
     <form id="goal-form" class="inline">
-      <input class="input num" id="goal-input" type="number" inputmode="numeric" min="100" max="20000" step="10" value="${s.dailyGoal}" aria-label="Daily calorie goal" style="max-width:140px">
+      <input class="input num" id="goal-input" type="number" inputmode="numeric" min="100" max="20000" step="any" value="${s.dailyGoal}" aria-label="Daily calorie goal" style="max-width:140px">
       <span class="muted">kcal per day</span>
       <button class="btn primary" type="submit" style="margin-left:auto">Save</button>
     </form></section>`;
@@ -627,6 +682,7 @@ function renderSettings() {
 
   html += `<section class="card"><h2>Data</h2>
     <p class="hint">Everything is stored only in this browser. Export a backup to move it to another device. Importing replaces all current data.</p>
+    <p class="hint"><b>Last backup:</b> ${state.settings.lastExport ? `${dfmt(new Date(state.settings.lastExport), { day: 'numeric', month: 'long', year: 'numeric' })} (${daysSince(state.settings.lastExport) === 0 ? 'today' : `${daysSince(state.settings.lastExport)} days ago`})` : 'never'}${storagePersisted === true ? ' · Storage is protected from automatic clearing.' : storagePersisted === false ? ' · The browser may clear this data if storage runs low or the site goes unused. Installing the app helps.' : ''}</p>
     <div class="btn-row"><button class="btn" data-act="export">Export JSON</button><button class="btn" data-act="import">Import JSON</button><button class="btn danger" data-act="reset-all">Delete all data</button></div></section>`;
 
   html += `<section class="card"><h2>Install</h2>
@@ -645,12 +701,16 @@ function openSheet(title, bodyHtml, opts = {}) {
   $sheetRoot.innerHTML = `<div class="backdrop" id="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="sheet-head"><h3>${esc(title)}</h3><button class="icon-btn" data-act="close-sheet" aria-label="Close">${ICON_X}</button></div>
     ${opts.tabs || ''}<div class="sheet-body" id="sheet-body">${bodyHtml}</div></div></div>`;
+  document.body.classList.add('locked');
   document.getElementById('backdrop').addEventListener('click', e => { if (e.target.id === 'backdrop') closeSheet(); });
   const f = $sheetRoot.querySelector(opts.focus || '.sheet-body input:not([type=checkbox]), .sheet-body button');
   if (f && !matchMedia('(pointer:coarse)').matches) f.focus();
 }
 function closeSheet() {
+  const ctx = sheetCtx;
   $sheetRoot.innerHTML = ''; sheetCtx = null;
+  document.body.classList.remove('locked');
+  if (ctx && ctx.resolve) ctx.resolve(false); // a dismissed confirm counts as Cancel
   if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
 }
 
@@ -658,9 +718,9 @@ function confirmDialog(title, msg, okLabel, danger = true) {
   return new Promise(resolve => {
     openSheet(title, `<p style="margin:0 0 16px">${msg}</p><div class="btn-row" style="justify-content:flex-end">
       <button class="btn" id="cf-no">Cancel</button><button class="btn ${danger ? 'danger solid' : 'primary'}" id="cf-yes">${esc(okLabel)}</button></div>`);
-    sheetCtx = { type: 'confirm' };
-    document.getElementById('cf-no').onclick = () => { closeSheet(); resolve(false); };
-    document.getElementById('cf-yes').onclick = () => { closeSheet(); resolve(true); };
+    sheetCtx = { type: 'confirm', resolve };
+    document.getElementById('cf-no').onclick = () => closeSheet();
+    document.getElementById('cf-yes').onclick = () => { sheetCtx.resolve = null; closeSheet(); resolve(true); };
   });
 }
 
@@ -687,7 +747,8 @@ function renderAddBody() {
   } else if (c.tab === 'adhoc') {
     body.innerHTML = `<form id="adhoc-form" autocomplete="off">
       <div class="field"><label for="ah-name">Name</label><input class="input" id="ah-name" maxlength="120" placeholder="e.g. Leftover lasagne" required></div>
-      <div class="field"><label for="ah-kcal">Calories</label><input class="input num" id="ah-kcal" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" required></div>
+      <div class="field"><label for="ah-kcal">Calories</label><input class="input num" id="ah-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" placeholder="kcal" required></div>
+      <label class="check"><input type="checkbox" id="ah-save"> Also save as a standard dish for ${esc(slotById(c.slot).name)}</label>
       <p class="err" id="ah-err"></p>
       <button class="btn primary" type="submit" style="width:100%">Add to ${esc(slotById(c.slot).name)}</button></form>`;
     if (!matchMedia('(pointer:coarse)').matches) body.querySelector('#ah-name').focus();
@@ -724,13 +785,34 @@ function addEntry(slot, entry) {
   toast(`${entry.kind === 'token' ? 'Redeemed' : 'Added'} ${entry.name} · ${fmt(entry.kcal)} kcal`);
 }
 
+function findEntry(id) {
+  const k = keyOf(ui.cursor), day = state.days[k];
+  return day ? day.entries.find(e => e.id === id) : null;
+}
+function openEntryEditor(id) {
+  const e = findEntry(id); if (!e) return;
+  sheetCtx = { type: 'entry', id, key: keyOf(ui.cursor) };
+  const isToken = e.kind === 'token';
+  openSheet('Edit entry', `<form id="entry-form" autocomplete="off">
+    <div class="field"><label for="ef-name">Name</label><input class="input" id="ef-name" maxlength="120" value="${esc(e.name)}" required></div>
+    <div class="inline" style="gap:12px;align-items:flex-start">
+      <div class="field" style="flex:1"><label for="ef-kcal">Calories</label><input class="input num" id="ef-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" value="${e.kcal}" required></div>
+      <div class="field" style="flex:1.3"><label for="ef-slot">Slot</label><select class="input" id="ef-slot">${SLOTS.map(s =>
+        `<option value="${s.id}" ${s.id === e.slot ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>
+    </div>
+    <p class="hint">${isToken ? 'This is a redeemed treat token; it stays marked as extra.' : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : 'Ad hoc entry.'}</p>
+    <p class="err" id="ef-err"></p>
+    <div class="btn-row"><button type="button" class="btn danger" data-act="del" data-id="${esc(e.id)}">Delete</button><span style="flex:1"></span>
+      <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
+}
+
 function openDishEditor(id) {
   const d = id ? state.dishes.find(x => x.id === id) : null;
   const preset = d ? d.slots : (ui.dishFilter !== 'all' ? [ui.dishFilter] : []);
   sheetCtx = { type: 'dish', id: d ? d.id : null };
   openSheet(d ? 'Edit dish' : 'New dish', `<form id="dish-form" autocomplete="off">
     <div class="field"><label for="df-name">Name</label><input class="input" id="df-name" maxlength="120" value="${d ? esc(d.name) : ''}" required></div>
-    <div class="field"><label for="df-kcal">Calories (1 portion)</label><input class="input num" id="df-kcal" type="number" inputmode="numeric" min="0" max="20000" value="${d ? d.kcal : ''}" required></div>
+    <div class="field"><label for="df-kcal">Calories (1 portion)</label><input class="input num" id="df-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" value="${d ? d.kcal : ''}" required></div>
     <div class="field"><span class="lab">Available in</span><div class="slot-checks">${SLOTS.map(s =>
       `<label><input type="checkbox" name="slot" value="${s.id}" ${preset.includes(s.id) ? 'checked' : ''}>${s.name}</label>`).join('')}</div></div>
     <p class="err" id="df-err"></p>
@@ -744,7 +826,7 @@ function openTokenEditor(id) {
   openSheet(t ? 'Edit token' : 'New token', `<form id="token-form" autocomplete="off">
     <div class="field"><label for="tf-name">Name</label><input class="input" id="tf-name" maxlength="120" value="${t ? esc(t.name) : ''}" required></div>
     <div class="inline" style="gap:12px;align-items:flex-start">
-      <div class="field" style="flex:1"><label for="tf-kcal">Calories</label><input class="input num" id="tf-kcal" type="number" inputmode="numeric" min="0" max="20000" value="${t ? t.kcal : ''}" required></div>
+      <div class="field" style="flex:1"><label for="tf-kcal">Calories</label><input class="input num" id="tf-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" value="${t ? t.kcal : ''}" required></div>
       <div class="field" style="flex:1"><label for="tf-week">Per week</label><input class="input num" id="tf-week" type="number" inputmode="numeric" min="0" max="99" value="${t ? t.perWeek : 1}" required></div>
     </div>
     <p class="hint">Already redeemed treats keep the name and calories they had when redeemed.</p>
@@ -780,8 +862,11 @@ const ACTIONS = {
   'next-day'() { ui.cursor = addDays(ui.cursor, 1); render(); },
   'prev-week'() { ui.cursor = addDays(ui.cursor, -7); render(); },
   'next-week'() { ui.cursor = addDays(ui.cursor, 7); render(); },
-  'prev-month'() { ui.cursor = new Date(ui.cursor.getFullYear(), ui.cursor.getMonth() - 1, 1); render(); },
-  'next-month'() { ui.cursor = new Date(ui.cursor.getFullYear(), ui.cursor.getMonth() + 1, 1); render(); },
+  'prev-month'() { ui.cursor = shiftMonth(ui.cursor, -1); render(); },
+  'next-month'() { ui.cursor = shiftMonth(ui.cursor, 1); render(); },
+  'edit-entry'(el) { openEntryEditor(el.dataset.id); },
+  'dismiss-issue'() { loadIssue.msg = null; render(); },
+  'snooze-backup'() { state.settings.backupSnooze = new Date(Date.now() + 3 * DAY_MS).toISOString(); save(); render(); },
   'go-today'() { ui.cursor = today(); render(); },
   'goto-day'(el) { ui.cursor = parseKey(el.dataset.key); ui.view = 'day'; render(); window.scrollTo(0, 0); },
   add(el) { openAdd(el.dataset.slot); },
@@ -789,17 +874,20 @@ const ACTIONS = {
   'show-all'() { sheetCtx.all = true; renderAddBody(); },
   'close-sheet'() { closeSheet(); },
   'pick-dish'(el) {
-    const d = state.dishes.find(x => x.id === el.dataset.id); if (!d) return;
+    const d = state.dishes.find(x => x.id === el.dataset.id);
+    if (!d) { toast('That dish no longer exists. The list was refreshed.'); renderAddBody(); return; }
     addEntry(sheetCtx.slot, { kind: 'dish', dishId: d.id, name: d.name, kcal: d.kcal });
   },
   redeem(el) {
-    const w = walletFor(mondayOf(ui.cursor)).find(x => x.id === el.dataset.id); if (!w) return;
+    const w = walletFor(mondayOf(ui.cursor)).find(x => x.id === el.dataset.id);
+    if (!w) { toast('That token no longer exists. The list was refreshed.'); renderAddBody(); return; }
     if (w.left <= 0) { toast(`No ${w.name} tokens left this week.`); return; }
     addEntry(sheetCtx.slot, { kind: 'token', tokenTypeId: w.id, name: w.name, kcal: w.kcal });
   },
   del(el) {
     const k = keyOf(ui.cursor), day = state.days[k]; if (!day) return;
     const i = day.entries.findIndex(e => e.id === el.dataset.id); if (i < 0) return;
+    if (sheetCtx) closeSheet();
     const [removed] = day.entries.splice(i, 1);
     if (!day.entries.length) delete state.days[k];
     save(); render();
@@ -831,17 +919,18 @@ const ACTIONS = {
     state.tokenTypes = defaultTokens(); save(); render(); toast('Default tokens restored');
   },
   export() {
+    state.settings.lastExport = new Date().toISOString(); state.settings.backupSnooze = null;
     const blob = new Blob([JSON.stringify({ app: 'calorie-tracker', exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `calorie-tracker-${keyOf(today())}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    toast('Exported');
+    save(); render(); toast('Exported');
   },
   import() { const f = document.getElementById('import-file'); f.value = ''; f.click(); },
   async 'reset-all'() {
     if (!await confirmDialog('Delete all data?', 'All logged days, dishes, tokens and settings will be erased and replaced by the defaults. Export a backup first if you might need it.', 'Delete everything')) return;
-    state = defaultState(); save(); applyTheme(); ui.cursor = today(); render(); toast('All data deleted');
+    state = defaultState(); loadIssue.msg = null; loadIssue.readOnly = false; save(); applyTheme(); ui.cursor = today(); render(); toast('All data deleted');
   },
   async install() {
     if (!deferredInstall) return;
@@ -871,7 +960,7 @@ document.getElementById('import-file').addEventListener('change', e => {
     catch (err) { toast(err instanceof SyntaxError ? 'That file is not valid JSON.' : err.message); return; }
     const n = Object.keys(next.days).length;
     if (!await confirmDialog('Replace all data?', `The file contains ${n} logged day${n === 1 ? '' : 's'}, ${next.dishes.length} dishes and ${next.tokenTypes.length} token types. Your current data will be replaced.`, 'Replace')) return;
-    state = next; save(); applyTheme(); render(); toast('Data imported');
+    state = next; loadIssue.msg = null; loadIssue.readOnly = false; save(); applyTheme(); render(); toast('Data imported');
   };
   reader.onerror = () => toast('Could not read that file.');
   reader.readAsText(file);
@@ -888,7 +977,25 @@ document.addEventListener('submit', e => {
     const name = document.getElementById('ah-name').value.trim();
     const kcal = toInt(document.getElementById('ah-kcal').value, 0, 20000);
     if (!name || kcal === null) { document.getElementById('ah-err').textContent = 'Enter a name and calories (0–20,000).'; return; }
+    if (document.getElementById('ah-save').checked) {
+      const existing = state.dishes.find(d => d.name.toLowerCase() === name.toLowerCase() && d.kcal === kcal);
+      if (existing) { if (!existing.slots.includes(sheetCtx.slot)) existing.slots.push(sheetCtx.slot); }
+      else state.dishes.push({ id: uid(), name: name.slice(0, 120), kcal, slots: [sheetCtx.slot] });
+      const dish = existing || state.dishes[state.dishes.length - 1];
+      addEntry(sheetCtx.slot, { kind: 'dish', dishId: dish.id, name: dish.name, kcal });
+      return;
+    }
     addEntry(sheetCtx.slot, { kind: 'adhoc', name: name.slice(0, 120), kcal });
+  } else if (f.id === 'entry-form') {
+    const name = document.getElementById('ef-name').value.trim();
+    const kcal = toInt(document.getElementById('ef-kcal').value, 0, 20000);
+    const slot = document.getElementById('ef-slot').value;
+    if (!name || kcal === null || !SLOT_IDS.includes(slot)) { document.getElementById('ef-err').textContent = 'Enter a name and calories (0–20,000).'; return; }
+    const day = state.days[sheetCtx.key], e = day && day.entries.find(x => x.id === sheetCtx.id);
+    if (!e) { closeSheet(); toast('That entry no longer exists.'); render(); return; }
+    if (e.kind === 'dish' && (e.name !== name.slice(0, 120) || e.kcal !== kcal)) { e.kind = 'adhoc'; delete e.dishId; }
+    Object.assign(e, { name: name.slice(0, 120), kcal, slot });
+    save(); closeSheet(); render(); toast('Entry updated');
   } else if (f.id === 'dish-form') {
     const name = document.getElementById('df-name').value.trim();
     const kcal = toInt(document.getElementById('df-kcal').value, 0, 20000);
@@ -915,17 +1022,24 @@ document.addEventListener('submit', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $sheetRoot.innerHTML) closeSheet(); });
 
 // Keep "today" current when the app is reopened after midnight.
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
+function checkRollover() {
   const now = keyOf(today());
-  if (now !== ui.lastToday) {
-    if (keyOf(ui.cursor) === ui.lastToday) ui.cursor = today();
-    if (!$sheetRoot.innerHTML) render();
-  }
-});
+  if (now === ui.lastToday) return;
+  if (keyOf(ui.cursor) === ui.lastToday) ui.cursor = today();
+  if (!$sheetRoot.innerHTML) render(); else ui.lastToday = now;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkRollover(); });
+setInterval(checkRollover, 60000);
 
 // Another tab changed the data: reload it.
-window.addEventListener('storage', e => { if (e.key === STORE_KEY) { state = load(); applyTheme(); if (!$sheetRoot.innerHTML) render(); } });
+window.addEventListener('storage', e => {
+  if (e.key !== STORE_KEY || e.newValue === null) return;
+  try { state = normalize(JSON.parse(e.newValue)); } catch (_) { return; }
+  applyTheme(); render();
+  if (!sheetCtx) return;
+  if (sheetCtx.type === 'add') renderAddBody();          // lists now match the shared data
+  else if (sheetCtx.type !== 'confirm') { closeSheet(); toast('Data changed in another window; the editor was closed.'); }
+});
 
 /* ---------- Install (PWA) ---------- */
 let deferredInstall = null;
@@ -935,6 +1049,13 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferr
 window.addEventListener('appinstalled', () => { deferredInstall = null; updateInstallUi(); toast('Installed'); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker registration failed', err)));
+}
+
+let storagePersisted = null;
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persisted().then(p => p || navigator.storage.persist()).then(p => {
+    storagePersisted = !!p; if (ui.view === 'settings' && !sheetCtx) render();
+  }).catch(() => {});
 }
 
 applyTheme();
