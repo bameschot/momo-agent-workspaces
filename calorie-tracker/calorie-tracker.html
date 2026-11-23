@@ -242,6 +242,21 @@ select.input{appearance:auto}
 .slot-checks label{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:14px}
 .slot-checks input{accent-color:var(--accent);width:16px;height:16px}
 .empty-note{color:var(--muted);text-align:center;padding:18px 8px;font-size:14px}
+.sheet-foot{position:sticky;bottom:-16px;background:var(--surface);padding:10px 0 16px;margin:6px 0 -16px;border-top:1px solid var(--border);z-index:1}
+.sel-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--border);cursor:pointer}
+.sel-row input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.sel-row .name{flex:1;min-width:0}
+.sel-row .name small{display:block;color:var(--muted);font-size:12px}
+.share-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.share-grid .btn{width:100%}
+.imp-sec{margin:12px 0 4px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.imp-row{padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
+.imp-row small{display:block;color:var(--muted);font-size:12.5px}
+.choice{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.choice label{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:9px;padding:6px 10px;font-size:13.5px;cursor:pointer}
+.choice input{accent-color:var(--accent)}
+.choice label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+textarea.input{min-height:130px;resize:vertical;font-size:14px}
 .err{color:var(--danger);font-size:13px;min-height:1em;margin:-4px 0 8px}
 
 /* Toast */
@@ -273,6 +288,7 @@ select.input{appearance:auto}
 </nav>
 
 <input type="file" id="import-file" accept="application/json,.json" hidden>
+<input type="file" id="import-dishes-file" accept="application/json,.json" hidden>
 <div id="sheet-root"></div>
 <div id="toast-root" aria-live="polite"></div>
 
@@ -671,7 +687,9 @@ function renderSettings() {
     ${dishes.length ? dishes.map(d => `<div class="list-row"><div class="main"><div>${esc(d.name)} <span class="muted num">· ${fmt(d.kcal)} kcal</span></div>
       <div class="chips">${d.slots.map(x => `<span class="chip">${slotById(x).short}</span>`).join('')}</div></div>
       <button class="edit-btn" data-act="edit-dish" data-id="${esc(d.id)}">Edit</button></div>`).join('') : `<p class="empty-note">No dishes here yet.</p>`}
-    <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-dish">+ New dish</button></div></section>`;
+    <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-dish">+ New dish</button><button class="btn" data-act="share-dishes">Share dishes</button></div>
+    <p class="hint" style="margin:14px 0 8px">Importing dishes adds them to your list. Dishes with the same name are merged.</p>
+    <div class="btn-row"><button class="btn" data-act="paste-dishes">Paste shared dishes</button><button class="btn" data-act="import-dishes">Import dishes JSON</button><button class="btn" data-act="export-dishes">Export dishes JSON</button></div></section>`;
 
   html += `<section class="card"><h2>Treat tokens <small>${state.tokenTypes.reduce((a, t) => a + t.perWeek, 0)} per week</small></h2>
     <p class="hint">Tokens reset every Monday. Redeemed tokens count toward the day total as extras.</p>
@@ -806,6 +824,153 @@ function openEntryEditor(id) {
       <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
 }
 
+/* ---------- Dish sharing & merge import ---------- */
+const nameKey = n => n.trim().replace(/\s+/g, ' ').toLowerCase();
+const slotNames = slots => SLOTS.filter(x => slots.includes(x.id)).map(x => x.short).join(', ');
+function b64urlEncode(str) {
+  let bin = ''; new TextEncoder().encode(str).forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecode(code) {
+  let b = code.replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+  const bin = atob(b); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+// Compact link payload: {v:1, d:[[name, kcal, slotBitmask], ...]}
+function encodeDishes(dishes) {
+  return b64urlEncode(JSON.stringify({ v: 1, d: dishes.map(d => [d.name, d.kcal, d.slots.reduce((m, x) => m | (1 << SLOT_IDS.indexOf(x)), 0)]) }));
+}
+function decodeDishes(code) {
+  const o = JSON.parse(b64urlDecode(code));
+  if (!o || !Array.isArray(o.d)) throw new Error('bad');
+  return o.d.map(r => Array.isArray(r) ? { name: r[0], kcal: r[1], slots: SLOT_IDS.filter((_, i) => (Number(r[2]) >> i) & 1) } : null);
+}
+// Validates incoming dishes and merges same-name duplicates within the batch.
+function cleanIncoming(list) {
+  const byKey = new Map();
+  for (const d of Array.isArray(list) ? list.slice(0, 1000) : []) {
+    if (!d || typeof d !== 'object') continue;
+    const name = typeof d.name === 'string' ? d.name.trim().replace(/\s+/g, ' ').slice(0, 120) : '';
+    const kcal = toInt(d.kcal, 0, 20000);
+    const slots = Array.isArray(d.slots) ? SLOT_IDS.filter(x => d.slots.includes(x)) : [];
+    if (!name || kcal === null || !slots.length) continue;
+    const k = nameKey(name), prev = byKey.get(k);
+    if (prev) prev.slots = SLOT_IDS.filter(x => prev.slots.includes(x) || slots.includes(x));
+    else byKey.set(k, { name, kcal, slots });
+  }
+  return [...byKey.values()];
+}
+function shareUrl(dishes) { return `${location.origin}${location.pathname}#import-dishes=${encodeDishes(dishes)}`; }
+function shareText(dishes) {
+  return `🍎 ${dishes.length} dish${dishes.length === 1 ? '' : 'es'} from my Calorie Tracker:\n` +
+    dishes.map(d => `• ${d.name} – ${d.kcal} kcal (${slotNames(d.slots)})`).join('\n') +
+    `\n\nAdd them to your Calorie Tracker: open this link, or copy this whole message and use "Paste shared dishes" in Settings:\n${shareUrl(dishes)}`;
+}
+
+function openShareSheet() {
+  const dishes = [...state.dishes].sort((a, b) => a.name.localeCompare(b.name));
+  sheetCtx = { type: 'share', sel: new Set() };
+  openSheet('Share dishes', `<label class="check" style="margin-top:0"><input type="checkbox" id="share-all"> Select all</label>
+    <div id="share-list">${dishes.map(d => `<label class="sel-row"><input type="checkbox" value="${esc(d.id)}">
+      <span class="name">${esc(d.name)}<small>${esc(slotNames(d.slots))}</small></span><span class="kcal num muted">${fmt(d.kcal)} kcal</span></label>`).join('')}</div>
+    <div class="sheet-foot"><p class="hint" id="share-count" style="margin:0 0 8px">Select the dishes to share.</p>
+      ${navigator.share ? '<button class="btn primary" data-act="share-native" style="width:100%;margin-bottom:8px">Share…</button>' : ''}
+      <div class="share-grid"><button class="btn" data-act="share-via" data-via="whatsapp">WhatsApp</button><button class="btn" data-act="share-via" data-via="sms">Text message</button>
+        <button class="btn" data-act="share-via" data-via="mail">Mail</button><button class="btn" data-act="share-via" data-via="copy">Copy</button></div></div>`, { focus: '#share-all' });
+  const update = () => {
+    const n = sheetCtx.sel.size;
+    document.getElementById('share-count').textContent = n ? `${n} dish${n === 1 ? '' : 'es'} selected.` : 'Select the dishes to share.';
+    $sheetRoot.querySelectorAll('[data-act=share-native],[data-act=share-via]').forEach(b => { b.disabled = !n; });
+    document.getElementById('share-all').checked = n === state.dishes.length && n > 0;
+  };
+  $sheetRoot.querySelector('#share-list').addEventListener('change', e => {
+    if (e.target.checked) sheetCtx.sel.add(e.target.value); else sheetCtx.sel.delete(e.target.value); update();
+  });
+  document.getElementById('share-all').addEventListener('change', e => {
+    $sheetRoot.querySelectorAll('#share-list input').forEach(i => { i.checked = e.target.checked; if (e.target.checked) sheetCtx.sel.add(i.value); else sheetCtx.sel.delete(i.value); });
+    update();
+  });
+  update();
+}
+function selectedDishes() { return state.dishes.filter(d => sheetCtx && sheetCtx.sel && sheetCtx.sel.has(d.id)); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (_) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); return ok;
+  }
+}
+
+function openPasteSheet() {
+  sheetCtx = { type: 'paste' };
+  openSheet('Paste shared dishes', `<form id="paste-form">
+    <p class="hint">Paste the whole message someone sent you (WhatsApp, text or mail), or the contents of a dishes JSON file.</p>
+    <textarea class="input" id="paste-text" placeholder="Paste here" required></textarea>
+    <p class="err" id="paste-err"></p>
+    <button class="btn primary" type="submit" style="width:100%">Preview import</button></form>`);
+}
+function parseSharedText(text) {
+  const m = text.match(/import-dishes=([A-Za-z0-9_-]+)/);
+  if (m) return cleanIncoming(decodeDishes(m[1]));
+  const o = JSON.parse(text.trim());
+  return cleanIncoming(Array.isArray(o) ? o : o && o.dishes);
+}
+
+// Builds the merge plan against the current dish list and shows the preview.
+function openImportPreview(incoming, source) {
+  if (!incoming.length) { toast('No valid dishes found to import.'); return; }
+  const mine = new Map(state.dishes.map(d => [nameKey(d.name), d]));
+  const plan = incoming.map(d => {
+    const ex = mine.get(nameKey(d.name));
+    if (!ex) return { kind: 'new', d };
+    const added = d.slots.filter(x => !ex.slots.includes(x));
+    if (ex.kcal !== d.kcal) return { kind: 'conflict', d, ex, added };
+    return { kind: added.length ? 'merge' : 'same', d, ex, added };
+  });
+  const by = k => plan.filter(x => x.kind === k);
+  const nNew = by('new').length, nMerge = by('merge').length, nConf = by('conflict').length, nSame = by('same').length;
+  sheetCtx = { type: 'dish-import', plan };
+  let body = `<p class="hint" style="margin-bottom:4px">${esc(source)}: <b>${incoming.length}</b> dish${incoming.length === 1 ? '' : 'es'}.
+    ${[nNew && `${nNew} new`, nMerge && `${nMerge} merged`, nConf && `${nConf} calorie conflict${nConf === 1 ? '' : 's'}`, nSame && `${nSame} already identical`].filter(Boolean).join(' · ')}</p>`;
+  if (nConf) body += `<div class="imp-sec">Calorie conflicts</div>` + by('conflict').map((x, i) => `<div class="imp-row">${esc(x.ex.name)}
+      <small>${x.added.length ? `Slots added: ${esc(slotNames(x.added))}` : 'Same slots'}</small>
+      <div class="choice"><label><input type="radio" name="c${plan.indexOf(x)}" value="mine" checked> Keep mine · ${fmt(x.ex.kcal)} kcal</label>
+        <label><input type="radio" name="c${plan.indexOf(x)}" value="theirs"> Use theirs · ${fmt(x.d.kcal)} kcal</label></div></div>`).join('');
+  if (nNew) body += `<div class="imp-sec">New</div>` + by('new').map(x => `<div class="imp-row">${esc(x.d.name)} <span class="muted num">· ${fmt(x.d.kcal)} kcal</span><small>${esc(slotNames(x.d.slots))}</small></div>`).join('');
+  if (nMerge) body += `<div class="imp-sec">Merged</div>` + by('merge').map(x => `<div class="imp-row">${esc(x.ex.name)}<small>Slots added: ${esc(slotNames(x.added))}</small></div>`).join('');
+  const changes = nNew + nMerge + nConf;
+  body += `<div class="sheet-foot"><div class="btn-row"><span style="flex:1"></span><button class="btn" data-act="close-sheet">Cancel</button>
+    <button class="btn primary" data-act="apply-dish-import" ${changes ? '' : 'disabled'}>${changes ? 'Import' : 'Nothing to import'}</button></div></div>`;
+  openSheet('Import dishes', body);
+}
+function applyDishImport() {
+  const plan = sheetCtx.plan; let added = 0, merged = 0;
+  plan.forEach((x, i) => {
+    if (x.kind === 'new') {
+      if (state.dishes.some(d => nameKey(d.name) === nameKey(x.d.name))) return;
+      state.dishes.push({ id: uid(), name: x.d.name, kcal: x.d.kcal, slots: [...x.d.slots] }); added++; return;
+    }
+    if (x.kind === 'same') return;
+    const ex = state.dishes.find(d => d.id === x.ex.id); if (!ex) return;
+    ex.slots = SLOT_IDS.filter(s => ex.slots.includes(s) || x.d.slots.includes(s));
+    if (x.kind === 'conflict') {
+      const r = $sheetRoot.querySelector(`input[name=c${i}]:checked`);
+      if (r && r.value === 'theirs') ex.kcal = x.d.kcal;
+    }
+    merged++;
+  });
+  save(); closeSheet(); render();
+  toast(`Dishes imported: ${added} new, ${merged} merged`);
+}
+function importDishesFromHash() {
+  const m = location.hash.match(/^#import-dishes=([A-Za-z0-9_-]+)/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  let incoming;
+  try { incoming = cleanIncoming(decodeDishes(m[1])); } catch (_) { toast('That dish link is damaged or incomplete.'); return; }
+  ui.view = 'settings'; render();
+  openImportPreview(incoming, 'Shared link');
+}
+
 function openDishEditor(id) {
   const d = id ? state.dishes.find(x => x.id === id) : null;
   const preset = d ? d.slots : (ui.dishFilter !== 'all' ? [ui.dishFilter] : []);
@@ -928,6 +1093,33 @@ const ACTIONS = {
     save(); render(); toast('Exported');
   },
   import() { const f = document.getElementById('import-file'); f.value = ''; f.click(); },
+  'share-dishes'() { if (!state.dishes.length) { toast('You have no dishes to share yet.'); return; } openShareSheet(); },
+  async 'share-native'() {
+    const list = selectedDishes(); if (!list.length) return;
+    try { await navigator.share({ title: 'Calorie Tracker dishes', text: shareText(list) }); closeSheet(); }
+    catch (e) { if (e && e.name !== 'AbortError') toast('Sharing failed. Try Copy instead.'); }
+  },
+  async 'share-via'(el) {
+    const list = selectedDishes(); if (!list.length) return;
+    const text = shareText(list), enc = encodeURIComponent(text);
+    const via = el.dataset.via;
+    if (via === 'copy') { toast(await copyText(text) ? 'Copied: paste it into any chat or mail' : 'Could not copy'); return; }
+    if (via === 'whatsapp') window.open(`https://wa.me/?text=${enc}`, '_blank', 'noopener');
+    else if (via === 'sms') location.href = `sms:?&body=${enc}`;
+    else location.href = `mailto:?subject=${encodeURIComponent('Dishes from my Calorie Tracker')}&body=${enc}`;
+  },
+  'paste-dishes'() { openPasteSheet(); },
+  'import-dishes'() { const f = document.getElementById('import-dishes-file'); f.value = ''; f.click(); },
+  'apply-dish-import'() { if (sheetCtx && sheetCtx.type === 'dish-import') applyDishImport(); },
+  'export-dishes'() {
+    if (!state.dishes.length) { toast('You have no dishes to export.'); return; }
+    const data = { app: 'calorie-tracker', type: 'dishes', exportedAt: new Date().toISOString(), dishes: state.dishes.map(({ name, kcal, slots }) => ({ name, kcal, slots })) };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = `calorie-tracker-dishes-${keyOf(today())}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(`Exported ${state.dishes.length} dishes`);
+  },
   async 'reset-all'() {
     if (!await confirmDialog('Delete all data?', 'All logged days, dishes, tokens and settings will be erased and replaced by the defaults. Export a backup first if you might need it.', 'Delete everything')) return;
     state = defaultState(); loadIssue.msg = null; loadIssue.readOnly = false; save(); applyTheme(); ui.cursor = today(); render(); toast('All data deleted');
@@ -949,6 +1141,19 @@ document.addEventListener('click', e => {
 
 document.addEventListener('change', e => {
   if (e.target.id === 'date-pick' && e.target.value) { ui.cursor = parseKey(e.target.value); render(); }
+});
+
+document.getElementById('import-dishes-file').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let o; try { o = JSON.parse(reader.result); } catch (_) { toast('That file is not valid JSON.'); return; }
+    const list = Array.isArray(o) ? o : o && o.dishes;
+    if (!Array.isArray(list)) { toast('No dishes found in that file.'); return; }
+    openImportPreview(cleanIncoming(list), file.name);
+  };
+  reader.onerror = () => toast('Could not read that file.');
+  reader.readAsText(file);
 });
 
 document.getElementById('import-file').addEventListener('change', e => {
@@ -986,6 +1191,12 @@ document.addEventListener('submit', e => {
       return;
     }
     addEntry(sheetCtx.slot, { kind: 'adhoc', name: name.slice(0, 120), kcal });
+  } else if (f.id === 'paste-form') {
+    let incoming;
+    try { incoming = parseSharedText(document.getElementById('paste-text').value); }
+    catch (_) { document.getElementById('paste-err').textContent = 'No shared dishes found. Paste the whole message, including the link.'; return; }
+    if (!incoming.length) { document.getElementById('paste-err').textContent = 'No valid dishes found in that text.'; return; }
+    openImportPreview(incoming, 'Pasted message');
   } else if (f.id === 'entry-form') {
     const name = document.getElementById('ef-name').value.trim();
     const kcal = toInt(document.getElementById('ef-kcal').value, 0, 20000);
@@ -1060,6 +1271,8 @@ if (navigator.storage && navigator.storage.persist) {
 
 applyTheme();
 render();
+importDishesFromHash();
+window.addEventListener('hashchange', importDishesFromHash);
 </script>
 </body>
 </html>
