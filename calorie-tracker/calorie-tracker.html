@@ -257,6 +257,7 @@ select.input{appearance:auto}
 .sel-row .name small{display:block;color:var(--muted);font-size:12px}
 .share-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .share-grid .btn{width:100%}
+.share-grid.single{grid-template-columns:1fr}
 .imp-sec{margin:12px 0 4px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .imp-row{padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
 .imp-row small{display:block;color:var(--muted);font-size:12.5px}
@@ -893,13 +894,11 @@ function openShareSheet(items, opts = {}) {
   openSheet(opts.title || 'Share dishes', `${opts.intro ? `<p class="hint">${esc(opts.intro)}</p>` : ''}<label class="check" style="margin-top:0"><input type="checkbox" id="share-all"> Select all</label>
     <div id="share-list">${rows}</div>
     <div class="sheet-foot"><p class="hint" id="share-count" style="margin:0 0 8px">Select the dishes to share.</p>
-      ${navigator.share ? '<button class="btn primary" data-act="share-native" style="width:100%;margin-bottom:8px">Share…</button>' : ''}
-      <div class="share-grid"><button class="btn" data-act="share-via" data-via="whatsapp">WhatsApp</button><button class="btn" data-act="share-via" data-via="sms">Text message</button>
-        <button class="btn" data-act="share-via" data-via="mail">Mail</button><button class="btn" data-act="share-via" data-via="copy">Copy</button></div></div>`, { focus: '#share-all' });
+      <div class="share-grid${navigator.share ? '' : ' single'}">${navigator.share ? '<button class="btn primary" data-act="share-native">Share…</button>' : ''}<button class="btn" data-act="share-copy">Copy</button></div></div>`, { focus: '#share-all' });
   const update = () => {
     const n = sheetCtx.sel.size;
     document.getElementById('share-count').textContent = n ? `${n} dish${n === 1 ? '' : 'es'} selected.` : 'Select the dishes to share.';
-    $sheetRoot.querySelectorAll('[data-act=share-native],[data-act=share-via]').forEach(b => { b.disabled = !n; });
+    $sheetRoot.querySelectorAll('[data-act=share-native],[data-act=share-copy]').forEach(b => { b.disabled = !n; });
     document.getElementById('share-all').checked = n === sheetCtx.items.length && n > 0;
   };
   $sheetRoot.querySelector('#share-list').addEventListener('change', e => {
@@ -1167,14 +1166,9 @@ const ACTIONS = {
     try { await navigator.share({ title: 'Calorie Tracker dishes', text: shareText(list) }); closeSheet(); }
     catch (e) { if (e && e.name !== 'AbortError') toast('Sharing failed. Try Copy instead.'); }
   },
-  async 'share-via'(el) {
+  async 'share-copy'() {
     const list = selectedDishes(); if (!list.length) return;
-    const text = shareText(list), enc = encodeURIComponent(text);
-    const via = el.dataset.via;
-    if (via === 'copy') { toast(await copyText(text) ? 'Copied: paste it into any chat or mail' : 'Could not copy'); return; }
-    if (via === 'whatsapp') window.open(`https://wa.me/?text=${enc}`, '_blank', 'noopener');
-    else if (via === 'sms') location.href = `sms:?&body=${enc}`;
-    else location.href = `mailto:?subject=${encodeURIComponent('Dishes from my Calorie Tracker')}&body=${enc}`;
+    toast(await copyText(shareText(list)) ? 'Copied: paste it into any chat or mail' : 'Could not copy');
   },
   'paste-dishes'() { openPasteSheet(); },
   'import-dishes'() { const f = document.getElementById('import-dishes-file'); f.value = ''; f.click(); },
