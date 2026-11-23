@@ -217,7 +217,7 @@ select.input{appearance:auto}
 .chart .goal-line{stroke:var(--muted);stroke-dasharray:5 5;stroke-width:1.5}
 .chart .tol-band{fill:var(--muted);opacity:.22}
 .chart .goal-txt{fill:var(--muted);font-size:12px}
-.chart .bm{fill:var(--accent)} .chart .bx{fill:var(--treat-bar)}
+.chart .bm{fill:var(--accent)} .chart .bs{fill:var(--snack)} .chart .bx{fill:var(--treat-bar)}
 .chart .hit{fill:transparent;cursor:pointer}
 .chart .hit:hover{fill:var(--surface-2);opacity:.6}
 
@@ -1127,7 +1127,7 @@ function renderWeek() {
       : wb.past ? `Week finished ${fmt(Math.abs(wb.left))} kcal ${wb.left < 0 ? 'over' : 'under'} budget${wb.left < 0 && !wb.over ? ', within tolerance' : ''}.` : 'This week has not started yet.'}</p>
     ${weekPointsLine(mon) ? `<div class="insights num">${'<div>' + weekPointsLine(mon) + '</div>'}</div>` : ''}</section>`;
   html += `<section class="card chart"><h2>Daily calories <small>Tap a day to open it</small></h2>${weekChart(mon, keys, goal)}
-    <div class="legend" style="margin-top:8px"><span><i class="dot m"></i>Meals</span><span><i class="dot x"></i>Treats</span>${keys.some(isUnfinished) ? '<span><i class="dot unf"></i>Unfinished</span>' : ''}<span>– – Goal ${fmt(goal)}${state.settings.tolerancePct ? ` (+${state.settings.tolerancePct}% tolerance shaded)` : ''}</span></div></section>`;
+    <div class="legend" style="margin-top:8px"><span><i class="dot m"></i>Meals</span><span><i class="dot s"></i>Snacks</span><span><i class="dot x"></i>Treats</span>${keys.some(isUnfinished) ? '<span><i class="dot unf"></i>Unfinished</span>' : ''}<span>– – Goal ${fmt(goal)}${state.settings.tolerancePct ? ` (+${state.settings.tolerancePct}% tolerance shaded)` : ''}</span></div></section>`;
   html += slotBreakdownCard(keys);
 
   const wallet = walletFor(mon);
@@ -1156,10 +1156,11 @@ function weekChart(mon, keys, goal) {
   keys.forEach((k, i) => {
     const t = totals[i], cx = side + col * i + col / 2, d = addDays(mon, i);
     const unf = isUnfinished(k);
-    svg += `<rect class="hit" data-act="goto-day" data-key="${k}" x="${cx - col / 2 + 1}" y="0" width="${col - 2}" height="${H}" rx="8"><title>${dfmt(d, { weekday: 'long', day: 'numeric', month: 'short' })}: ${fmt(t.total)} kcal${unf ? ` · unfinished (${missingText(k)})` : ''}</title></rect>`;
+    svg += `<rect class="hit" data-act="goto-day" data-key="${k}" x="${cx - col / 2 + 1}" y="0" width="${col - 2}" height="${H}" rx="8"><title>${dfmt(d, { weekday: 'long', day: 'numeric', month: 'short' })}: ${fmt(t.total)} kcal${t.total ? ` (meals ${fmt(t.main)}, snacks ${fmt(t.snacks)}, treats ${fmt(t.extras)})` : ''}${unf ? ` · unfinished (${missingText(k)})` : ''}</title></rect>`;
     if (t.total > 0) {
-      const ym = y(t.meals), yx = y(t.total);
-      if (t.meals > 0) svg += `<rect class="bm" x="${cx - bw / 2}" y="${ym}" width="${bw}" height="${top + plotH - ym}" rx="4" pointer-events="none"/>`;
+      const ymain = y(t.main), ym = y(t.meals), yx = y(t.total);
+      if (t.main > 0) svg += `<rect class="bm" x="${cx - bw / 2}" y="${ymain}" width="${bw}" height="${top + plotH - ymain}" rx="4" pointer-events="none"/>`;
+      if (t.snacks > 0) svg += `<rect class="bs" x="${cx - bw / 2}" y="${ym}" width="${bw}" height="${ymain - ym}" rx="4" pointer-events="none"/>`;
       if (t.extras > 0) svg += `<rect class="bx" x="${cx - bw / 2}" y="${yx}" width="${bw}" height="${ym - yx}" rx="5" pointer-events="none"/>`;
       if (unf) svg += `<rect class="unf-bar" x="${cx - bw / 2}" y="${yx}" width="${bw}" height="${top + plotH - yx}" rx="4" pointer-events="none"/>`;
       svg += `<text class="val" x="${cx}" y="${yx - 6}" text-anchor="middle" pointer-events="none">${fmt(t.total)}</text>`;
