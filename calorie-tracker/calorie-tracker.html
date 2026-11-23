@@ -214,7 +214,7 @@ select.input{appearance:auto}
 .chart .lbl.today{fill:var(--accent-strong);font-weight:700}
 .chart .val{fill:var(--text);font-size:12px;font-weight:650}
 .chart .goal-line{stroke:var(--muted);stroke-dasharray:5 5;stroke-width:1.5}
-.chart .tol-band{fill:var(--muted);opacity:.08}
+.chart .tol-band{fill:var(--muted);opacity:.22}
 .chart .goal-txt{fill:var(--muted);font-size:12px}
 .chart .bm{fill:var(--accent)} .chart .bx{fill:var(--treat-bar)}
 .chart .hit{fill:transparent;cursor:pointer}
@@ -1145,6 +1145,7 @@ function weekChart(mon, keys, goal) {
   const tk = keyOf(today());
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Calories per day this week">
     <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.5" height="6" style="fill:var(--surface);opacity:.6"/></pattern></defs>`;
+  if (lim > goal) svg += `<rect class="tol-band" x="${side}" y="${y(lim)}" width="${W - side * 2}" height="${y(goal) - y(lim)}" pointer-events="none"/>`;
   keys.forEach((k, i) => {
     const t = totals[i], cx = side + col * i + col / 2, d = addDays(mon, i);
     const unf = isUnfinished(k);
@@ -1161,7 +1162,6 @@ function weekChart(mon, keys, goal) {
     svg += `<text class="${cls}" x="${cx}" y="${H - 6}" text-anchor="middle" pointer-events="none">${d.getDate()}</text>`;
   });
   svg += `<line class="goal-line" x1="${side}" x2="${W - side}" y1="${y(goal)}" y2="${y(goal)}" pointer-events="none"/>`;
-  if (lim > goal) svg += `<rect class="tol-band" x="${side}" y="${y(lim)}" width="${W - side * 2}" height="${y(goal) - y(lim)}" pointer-events="none"/>`;
   svg += `<line x1="${side}" x2="${W - side}" y1="${top + plotH}" y2="${top + plotH}" stroke="var(--border)" stroke-width="1.5"/>`;
   return svg + `</svg>`;
 }
