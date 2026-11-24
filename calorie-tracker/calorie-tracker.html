@@ -119,7 +119,9 @@ button{cursor:pointer}
 .hist .min-pts{color:var(--danger);font-weight:700;white-space:nowrap}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
 .form-grid .field{margin-bottom:8px}
-.form-grid .field label{font-size:12.5px}
+.form-grid .field label{font-size:12.5px;flex:1 0 auto}
+/* A label that wraps grows upward, so inputs in a row stay level. */
+.form-grid .field{justify-content:flex-end}
 .extra-pick .plus{background:var(--treat-soft);color:var(--treat-bar)}
 
 main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
