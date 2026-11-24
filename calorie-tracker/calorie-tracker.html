@@ -309,6 +309,13 @@ select.input{appearance:auto}
 .list-sec{margin:12px 0 2px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;list-style:none}
 .pick.repeat .plus{background:var(--surface-2);color:var(--text)}
 .pick .plus .ic{width:15px;height:15px}
+.pick .plus.check{background:none;border:2px solid var(--border);border-radius:8px}
+.pick.on{background:var(--accent-soft)}
+.pick.on .plus.check{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pick .plus.check svg{width:16px;height:16px}
+.pick-foot{box-shadow:0 -8px 16px -12px rgba(0,0,0,.25)}
+.pick-foot[hidden]{display:none}
+.pick-sum{margin:0 0 8px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pick.repeat .name small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-bottom:12px}
 .mini-stats small{display:block;color:var(--muted);font-size:12px}
@@ -1432,7 +1439,7 @@ function confirmDialog(title, msg, okLabel, danger = true) {
 
 function openAdd(slotId, tab = 'dishes', opts = {}) {
   const slot = slotById(slotId);
-  sheetCtx = { type: 'add', slot: slotId, tab, all: false, q: '' };
+  sheetCtx = { type: 'add', slot: slotId, tab, all: false, q: '', sel: new Set() };
   // From the + Add button the slot is a guess, so it can be changed here.
   const pick = opts.pickSlot ? `<div class="slot-pick" role="group" aria-label="Meal slot">${SLOTS.map(x =>
     `<button data-act="add-slot" data-slot="${x.id}" class="${x.id === slotId ? 'on' : ''}" aria-pressed="${x.id === slotId}">${x.short}</button>`).join('')}</div>` : '';
@@ -1450,10 +1457,12 @@ function renderAddBody() {
   if (c.tab === 'dishes') {
     body.innerHTML = `<input class="input" id="dish-search" type="search" placeholder="Search dishes" value="${esc(c.q)}" autocomplete="off">
       <label class="check"><input type="checkbox" id="dish-all" ${c.all ? 'checked' : ''}> Show dishes from all slots</label>
-      <ul class="pick-list" id="dish-list"></ul>`;
+      <ul class="pick-list" id="dish-list"></ul>
+      <div class="sheet-foot pick-foot" id="pick-foot" hidden><p class="pick-sum" id="pick-sum"></p>
+        <div class="btn-row"><button class="btn" data-act="clear-picked">Clear</button><button class="btn primary" data-act="add-picked" id="pick-add" style="flex:1"></button></div></div>`;
     body.querySelector('#dish-search').addEventListener('input', e => { c.q = e.target.value; renderDishList(); });
     body.querySelector('#dish-all').addEventListener('change', e => { c.all = e.target.checked; renderDishList(); });
-    renderDishList();
+    renderDishList(); updatePickFoot();
     if (!matchMedia('(pointer:coarse)').matches) body.querySelector('#dish-search').focus();
   } else if (c.tab === 'adhoc') {
     body.innerHTML = `<form id="adhoc-form" autocomplete="off">
@@ -1504,10 +1513,10 @@ function renderDishList() {
   const list = state.dishes.filter(d => (c.all || d.slots.includes(c.slot)) && (!q || d.name.toLowerCase().includes(q)));
   const el = document.getElementById('dish-list');
   const usage = dishUsage(c.slot), alpha = (a, b) => a.name.localeCompare(b.name);
-  const row = (d, sub) => `<li class="pick-row"><button class="pick" data-act="pick-dish" data-id="${esc(d.id)}">
+  const row = (d, sub) => { const on = c.sel.has(d.id); return `<li class="pick-row"><button class="pick ${on ? 'on' : ''}" data-act="pick-dish" data-id="${esc(d.id)}" aria-pressed="${on}">
     <span class="name">${esc(d.name)}${sub ? `<small>${esc(sub)}</small>` : c.all ? `<small>${esc(slotNames(d.slots))}</small>` : ''}</span>
-    <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">+</span></button>
-    <button class="star ${d.fav ? 'on' : ''}" data-act="toggle-fav" data-id="${esc(d.id)}" aria-pressed="${!!d.fav}" aria-label="${d.fav ? 'Remove from favourites' : 'Add to favourites'}">${ic('star', d.fav ? 'fill' : '')}</button></li>`;
+    <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus check" aria-hidden="true">${on ? ICON_CHECK : ''}</span></button>
+    <button class="star ${d.fav ? 'on' : ''}" data-act="toggle-fav" data-id="${esc(d.id)}" aria-pressed="${!!d.fav}" aria-label="${d.fav ? 'Remove from favourites' : 'Add to favourites'}">${ic('star', d.fav ? 'fill' : '')}</button></li>`; };
   let html = '';
   if (!q) {
     const reps = repeatOptions(c.slot);
@@ -1534,6 +1543,17 @@ function renderDishList() {
     if (rest.length) html += (favs.length || recent.length ? `<li class="list-sec">All dishes</li>` : '') + rest.map(d => row(d)).join('');
   }
   el.innerHTML = html;
+}
+
+const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// Ticked dishes in the order they appear in the dish library (deleted dishes drop out).
+function pickedDishes() { return sheetCtx && sheetCtx.sel ? state.dishes.filter(d => sheetCtx.sel.has(d.id)) : []; }
+function updatePickFoot() {
+  const foot = document.getElementById('pick-foot'); if (!foot) return;
+  const picked = pickedDishes(); foot.hidden = !picked.length; if (!picked.length) return;
+  const kcal = picked.reduce((a, d) => a + d.kcal, 0);
+  document.getElementById('pick-sum').textContent = picked.map(d => d.name).join(', ');
+  document.getElementById('pick-add').textContent = `Add ${picked.length} dish${picked.length === 1 ? '' : 'es'} · ${fmt(kcal)} kcal`;
 }
 
 // Copies non-token entries into the viewed day (optionally into one slot), with undo.
@@ -1951,9 +1971,28 @@ const ACTIONS = {
   'show-all'() { sheetCtx.all = true; renderAddBody(); },
   'close-sheet'() { closeSheet(); },
   'pick-dish'(el) {
-    const d = state.dishes.find(x => x.id === el.dataset.id);
-    if (!d) { toast('That dish no longer exists. The list was refreshed.'); renderAddBody(); return; }
-    addEntry(sheetCtx.slot, { kind: 'dish', dishId: d.id, name: d.name, kcal: d.kcal });
+    const id = el.dataset.id, sel = sheetCtx.sel;
+    if (!state.dishes.some(x => x.id === id)) { sel.delete(id); toast('That dish no longer exists. The list was refreshed.'); renderAddBody(); return; }
+    if (sel.has(id)) sel.delete(id); else sel.add(id);
+    const on = sel.has(id); // toggle in place so the list keeps its scroll position
+    el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); el.querySelector('.check').innerHTML = on ? ICON_CHECK : '';
+    updatePickFoot();
+  },
+  'clear-picked'() { sheetCtx.sel.clear(); renderDishList(); updatePickFoot(); },
+  'add-picked'() {
+    const picked = pickedDishes(); if (!picked.length) return;
+    const k = keyOf(ui.cursor), slot = sheetCtx.slot, day = state.days[k] || (state.days[k] = { entries: [] });
+    const added = picked.map(d => ({ id: uid(), slot, kind: 'dish', dishId: d.id, name: d.name, kcal: d.kcal }));
+    day.entries.push(...added);
+    const ok = save(); closeSheet(); render();
+    if (!ok) return;
+    const ids = new Set(added.map(e => e.id)), kcal = added.reduce((a, e) => a + e.kcal, 0);
+    toast(added.length === 1 ? `Added ${added[0].name} · ${fmt(kcal)} kcal` : `Added ${added.length} dishes to ${slotById(slot).name.toLowerCase()} · ${fmt(kcal)} kcal`, { label: 'Undo', fn: () => {
+      const d = state.days[k]; if (!d) return;
+      d.entries = d.entries.filter(e => !ids.has(e.id));
+      if (!d.entries.length) delete state.days[k];
+      save(); render();
+    } });
   },
   redeem(el) {
     const w = walletFor(mondayOf(ui.cursor)).find(x => x.id === el.dataset.id);
