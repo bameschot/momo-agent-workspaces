@@ -446,6 +446,7 @@ main.has-fab{padding-bottom:84px}
 .hm button.unf{background:var(--treat-soft);border:1.5px dashed var(--treat-bar);color:var(--treat)}
 .hm button.fut{background:none;border:1.5px solid var(--surface-2);color:var(--muted);opacity:.7}
 .hm button.today{box-shadow:inset 0 0 0 2px var(--accent-strong)}
+.hm button.part span{background:var(--surface);color:var(--text);border-radius:999px;min-width:20px;padding:1px 4px;line-height:1.3}
 .hm button.sel{outline:2px solid var(--text);outline-offset:1px}
 .hm .blank{visibility:hidden}
 .hm-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:10px}
@@ -1323,11 +1324,14 @@ function renderMonth() {
   keys.forEach((k, i) => {
     const t = dayTotals(k), d = new Date(y, m, i + 1);
     // Shade: within goal, slightly over (up to 10% past the limit), well over; unfinished days are dashed.
-    const cls = k > tk ? 'fut' : !t.count ? '' : isUnfinished(k) ? 'unf' : t.goalKcal <= limit ? 'ok' : t.goalKcal <= limit * 1.1 ? 'ov1' : 'ov2';
-    html += `<button class="${cls} ${k === tk ? 'today' : ''} ${k === ui.monthSel ? 'sel' : ''}" data-act="month-sel" data-key="${k}"
-      aria-label="${dfmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${t.count ? `, ${fmt(t.total)} kcal` : ''}${isUnfinished(k) ? ', unfinished' : ''}" aria-pressed="${k === ui.monthSel}">${i + 1}</button>`;
+    // Today is still in progress: fill it by how much of the goal is used so far (same as the Today strip).
+    const part = k === tk && t.count > 0;
+    const cls = k > tk ? 'fut' : !t.count ? '' : part ? 'part' : isUnfinished(k) ? 'unf' : t.goalKcal <= limit ? 'ok' : t.goalKcal <= limit * 1.1 ? 'ov1' : 'ov2';
+    const style = part ? ` style="background:conic-gradient(${t.goalKcal > limit ? 'var(--danger)' : 'var(--accent)'} 0 ${Math.min(100, t.goalKcal / state.settings.dailyGoal * 100).toFixed(1)}%,var(--surface-2) 0)"` : '';
+    html += `<button class="${cls} ${k === tk ? 'today' : ''} ${k === ui.monthSel ? 'sel' : ''}"${style} data-act="month-sel" data-key="${k}"
+      aria-label="${dfmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${t.count ? `, ${fmt(t.total)} kcal${part ? ' so far' : ''}` : ''}${isUnfinished(k) ? ', unfinished' : ''}" aria-pressed="${k === ui.monthSel}"><span>${i + 1}</span></button>`;
   });
-  html += `</div><div class="hm-legend"><span><i style="background:var(--accent)"></i>Within goal</span><span><i style="background:var(--ov1)"></i>Slightly over</span><span><i style="background:var(--danger)"></i>Well over</span><span><i style="background:var(--treat-soft);border:1.5px dashed var(--treat-bar)"></i>Unfinished</span></div>`;
+  html += `</div><div class="hm-legend"><span><i style="background:var(--accent)"></i>Within goal</span><span><i style="background:var(--ov1)"></i>Slightly over</span><span><i style="background:var(--danger)"></i>Well over</span><span><i style="background:var(--treat-soft);border:1.5px dashed var(--treat-bar)"></i>Unfinished</span><span><i style="background:conic-gradient(var(--accent) 0 60%,var(--surface-2) 0)"></i>Today so far</span></div>`;
   if (ui.monthSel) {
     const k = ui.monthSel, t = dayTotals(k), stt = dayState(k);
     const what = stt === 'fut' ? 'upcoming' : !t.count ? 'nothing logged' : stt === 'unf' ? `<span style="color:var(--treat)">unfinished</span>` : stt === 'part' ? 'so far'
