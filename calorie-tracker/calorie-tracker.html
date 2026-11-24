@@ -212,7 +212,7 @@ select.input{appearance:auto}
 .card h2 small{font-weight:500;color:var(--muted);font-size:12.5px}
 
 /* Chart */
-.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart svg:not(.ic){width:100%;height:auto;display:block;overflow:visible}
 .chart .lbl{fill:var(--muted);font-size:12.5px}
 .chart .lbl.today{fill:var(--accent-strong);font-weight:700}
 .chart .val{fill:var(--text);font-size:12px;font-weight:650}
@@ -288,7 +288,7 @@ select.input{appearance:auto}
 
 /* Bottom nav */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
 .tab{border:none;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--muted)}
 .tab svg{width:22px;height:22px}
 .tab.on{color:var(--accent-strong)}
@@ -413,6 +413,113 @@ textarea.input{min-height:130px;resize:vertical;font-size:14px}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- Redesign: Today dashboard, Progress, Treats sheet ---------- */
+.periodbar .menu-btn{width:44px;height:44px;flex:none;border:none;background:none;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
+.periodbar .menu-btn svg{width:20px;height:20px}
+.dash{padding:16px}
+.dash-top{display:flex;align-items:center;gap:18px}
+.ring{position:relative;width:128px;height:128px;flex:none}
+.ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.ring .in b{font-size:27px;letter-spacing:-.02em}
+.ring .in b.over{color:var(--danger)}
+.ring .in small{color:var(--muted);font-size:12px;max-width:92px}
+.split{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.split div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.split b{font-weight:650}
+.split .of{color:var(--muted);font-size:12.5px;justify-content:flex-start}
+.dstrip{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.dstrip button{display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:none;padding:2px 0;min-width:40px;min-height:44px;font-size:11.5px;color:var(--muted);border-radius:10px}
+.dstrip i{width:24px;height:24px;border-radius:50%;background:var(--surface-2);display:block}
+.dstrip i.ok{background:var(--accent)}
+.dstrip i.ov{background:var(--danger)}
+.dstrip i.unf{background:var(--treat-soft);border:1.5px dashed var(--treat-bar)}
+.dstrip i.fut{background:none;border:1.5px solid var(--surface-2)}
+.dstrip button.cur span{color:var(--text);font-weight:700}
+.dstrip button.cur i{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--text)}
+.dash .insights{margin-top:12px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;min-height:96px;padding:10px;border:1px solid var(--border);background:var(--surface);border-radius:14px;box-shadow:var(--shadow);text-align:left}
+.tile .t-ico{font-size:19px;line-height:1;margin-bottom:5px}
+.tile b{font-size:17px;letter-spacing:-.01em}
+.tile .t-name{font-size:12.5px;font-weight:600}
+.tile small{display:block;max-width:100%;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.treat b{color:var(--treat)}
+.tile.empty{background:transparent;box-shadow:none;border:1.5px dashed var(--border);align-items:center;justify-content:center;color:var(--accent-strong);font-weight:650;font-size:13px}
+.tile.empty .t-ico{opacity:.6}
+.wide-chip{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--border);background:var(--surface);border-radius:14px;box-shadow:var(--shadow);font-size:14px;text-align:left}
+.wide-chip .ic{color:var(--treat-bar);width:18px;height:18px}
+.wide-chip .lbl{flex:1}
+.wide-chip .chev{width:16px;height:16px;color:var(--muted)}
+.fab{position:fixed;z-index:15;right:max(16px,calc(50vw - 304px));bottom:calc(78px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:6px;border:none;background:var(--primary);color:var(--primary-ink);font-weight:700;font-size:15px;border-radius:999px;padding:0 20px;min-height:52px;box-shadow:0 6px 18px rgba(21,128,61,.35)}
+.fab svg{width:18px;height:18px}
+main.has-fab{padding-bottom:84px}
+.prog-seg{display:flex;width:100%;margin-bottom:12px}
+.prog-seg button{flex:1;padding:8px 10px;min-height:40px}
+.chart-card .budget{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.budget .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;margin-bottom:6px}
+.budget .lbl .muted{font-size:12.5px}
+.bar{display:flex;height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%}
+.bar .m{background:var(--accent)} .bar .x{background:var(--treat-bar)} .bar .ov{background:var(--danger)}
+.chart-card .hint{margin:8px 0 0}
+.kpis{display:flex;padding:10px 4px}
+.kpis>div{flex:1;min-width:0;text-align:center;line-height:1.2;padding:0 4px}
+.kpis>div+div{border-left:1px solid var(--border)}
+.kpis b{display:block;font-size:18px}
+.kpis small{color:var(--muted);font-size:12px}
+.kpis .sub{display:block;color:var(--treat);font-size:11.5px;font-weight:600}
+.det{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);margin-bottom:8px}
+.det>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;font-size:14px;cursor:pointer}
+.det>summary::-webkit-details-marker{display:none}
+.det>summary .lbl{flex:1}
+.det>summary .muted{font-size:13px}
+.det>summary .chev{width:16px;height:16px;color:var(--muted);transition:transform .15s}
+.det[open]>summary .chev{transform:rotate(90deg)}
+.det>summary .ic:first-child{color:var(--treat-bar);width:17px;height:17px}
+.det .det-body{padding:0 14px 12px}
+.row-link{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--border);background:var(--surface);border-radius:14px;box-shadow:var(--shadow);margin-bottom:8px;font-size:13.5px;text-align:left;color:var(--muted)}
+.row-link span{flex:1}
+.row-link b{color:var(--text)}
+.row-link .chev{width:16px;height:16px}
+.hm{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.hm .wd{text-align:center;font-size:11.5px;color:var(--muted);font-weight:600;padding-bottom:2px}
+.hm button{aspect-ratio:1;border:none;border-radius:8px;background:var(--surface-2);padding:0;font-size:11px;font-weight:600;color:var(--muted);display:grid;place-items:center}
+.hm button.ok{background:var(--accent);color:#fff}
+:root{--ov1:#f4a9a9;--ov1-ink:#7f1d1d}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ov1:#6b2626;--ov1-ink:#fecaca}}
+:root[data-theme="dark"]{--ov1:#6b2626;--ov1-ink:#fecaca}
+.hm button.ov1{background:var(--ov1);color:var(--ov1-ink)}
+.hm button.ov2{background:var(--danger);color:#fff}
+.hm button.unf{background:var(--treat-soft);border:1.5px dashed var(--treat-bar);color:var(--treat)}
+.hm button.fut{background:none;border:1.5px solid var(--surface-2);color:var(--muted);opacity:.7}
+.hm button.today{box-shadow:inset 0 0 0 2px var(--accent-strong)}
+.hm button.sel{outline:2px solid var(--text);outline-offset:1px}
+.hm .blank{visibility:hidden}
+.hm-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:10px}
+.hm-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hm-sel{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:13.5px}
+.hm-sel span{flex:1;min-width:0}
+.hm-sel .btn{min-height:40px;padding:6px 12px;font-size:13.5px}
+.tsec{margin:4px 0 14px}
+.tsec .tok{padding:7px 0}
+.pts-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px}
+.pts-line .big{display:flex;align-items:baseline;gap:6px}
+.pts-line .big .ic{width:20px;height:20px;color:var(--treat-bar);align-self:center}
+.pts-line .big b{font-size:28px;letter-spacing:-.02em}
+.prog{margin:12px 0}
+.prog .lbl{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;margin-bottom:5px}
+.prog .lbl .muted{font-size:12.5px}
+.slot-pick{display:flex;gap:6px;overflow-x:auto;margin:0 16px 10px;padding-bottom:2px;scrollbar-width:none}
+.slot-pick button{flex:none;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;font-weight:600;color:var(--muted)}
+.slot-pick button.on{background:var(--accent-soft);border-color:transparent;color:var(--accent-strong)}
+.menu-list{list-style:none;margin:0;padding:0}
+.menu-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:none;background:none;border-bottom:1px solid var(--border);text-align:left;font-size:15px;padding:0 4px}
+.menu-list li:last-child button{border-bottom:none}
+.menu-list .ic{width:20px;height:20px;color:var(--muted)}
+.menu-list button:disabled{opacity:.45}
+.sheet .entries{border-top:none}
 </style>
 </head>
 <body>
@@ -429,9 +536,8 @@ textarea.input{min-height:130px;resize:vertical;font-size:14px}
 
 <nav class="tabbar" aria-label="Views">
   <div class="tabbar-inner">
-    <button class="tab" data-act="nav" data-view="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Day</button>
-    <button class="tab" data-act="nav" data-view="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V11M9.3 20V6M14.6 20v-8M20 20V9"/></svg>Week</button>
-    <button class="tab" data-act="nav" data-view="month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Month</button>
+    <button class="tab" data-act="nav" data-view="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Today</button>
+    <button class="tab" data-act="nav" data-view="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V11M9.3 20V6M14.6 20v-8M20 20V9"/></svg>Progress</button>
     <button class="tab" data-act="nav" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
   </div>
 </nav>
@@ -835,41 +941,52 @@ function guessSlot() {
   const h = new Date().getHours();
   return h < 10 ? 'breakfast' : h < 12 ? 'morning' : h < 14 ? 'lunch' : h < 17 ? 'afternoon' : h < 21 ? 'dinner' : 'evening';
 }
-function openPointsSheet() {
-  const pd = pointsData(); if (!pd) return;
-  const P = state.settings.points, mon = mondayOf(today()), tk = keyOf(today());
-  const keys = Array.from({ length: 7 }, (_, j) => keyOf(addDays(mon, j)));
-  const metSoFar = pd.events.filter(e => keys.includes(e.date) && e.label === 'Day within goal').length;
-  const logged = keys.filter(x => x < tk && dayEntries(x).length && !isUnfinished(x)).length;
-  let saving;
-  if (P.saving) {
-    const cost = pointsCostFor(P.saving.kcal), pct = Math.min(100, Math.max(0, pd.balance) / (cost || 1) * 100);
-    saving = `<div class="pts-box"><b>Saving for: ${esc(P.saving.name)}</b> <span class="muted num">· ${fmt(P.saving.kcal)} kcal · ${fmt(cost)} pts</span>
-      <div class="meter"><div class="fill" style="width:${pct}%"><i class="x" style="flex:1"></i></div></div>
-      <div class="btn-row">${pd.balance >= cost ? `<button class="btn primary" data-act="saving-redeem">Add it now</button>` : `<span class="muted num" style="flex:1">${fmt(cost - pd.balance)} pts (${fmt((cost - pd.balance) * P.kcalPerPoint)} kcal) to go</span>`}
-        <button class="btn" data-act="saving-clear">Clear goal</button></div></div>`;
+// Treats and points in one sheet: this week's allowance and points, achievements, history.
+function openPointsSheet(tab) {
+  const pd = pointsData(), P = state.settings.points, mon = mondayOf(today()), tk = keyOf(today());
+  tab = pd ? (tab || ui.treatTab || 'week') : 'week'; ui.treatTab = tab;
+  const wallet = walletFor(mon), left = wallet.reduce((a, w) => a + w.left, 0), cap = wallet.reduce((a, w) => a + w.perWeek, 0);
+  const tabs = pd ? `<div class="seg sheet-tabs" role="tablist">${[['week', 'This week'], ['ach', 'Achievements'], ['hist', 'History']].map(([id, n]) =>
+    `<button role="tab" data-act="treat-tab" data-tab="${id}" class="${tab === id ? 'on' : ''}" aria-selected="${tab === id}">${n}</button>`).join('')}</div>` : '';
+  let body = '';
+  if (tab === 'week') {
+    body += `<div class="tsec"><div class="list-sec" style="margin-top:0">Weekly treats · ${left} of ${cap} left</div>${walletList(wallet)}</div>`;
+    if (pd) {
+      const keys = Array.from({ length: 7 }, (_, j) => keyOf(addDays(mon, j)));
+      const metSoFar = pd.events.filter(e => keys.includes(e.date) && e.label === 'Day within goal').length;
+      const logged = keys.filter(x => x < tk && dayEntries(x).length && !isUnfinished(x)).length;
+      body += `<div style="border-top:1px solid var(--border);padding-top:12px">
+        <div class="pts-line num"><span class="big">${ic('star', 'fill')}<b>${fmt(pd.balance)}</b><span class="muted">points</span></span>
+          <span><b>${fmt(Math.max(0, pd.balance) * P.kcalPerPoint)} kcal</b> <span class="muted">to spend</span></span></div>
+        <div class="prog"><div class="lbl num"><span>Week bonus <b>+${P.perWeek}</b></span><span class="muted">${logged} of ${P.weekMinDays} complete days</span></div>
+          <div class="bar"><i class="x" style="width:${Math.min(100, logged / P.weekMinDays * 100)}%"></i></div></div>`;
+      if (P.saving) {
+        const cost = pointsCostFor(P.saving.kcal), ready = pd.balance >= cost, pct = Math.min(100, Math.max(0, pd.balance) / (cost || 1) * 100);
+        body += `<div class="prog"><div class="lbl num"><span>Saving for <b>${esc(P.saving.name)}</b></span><span class="muted">${ready ? `${fmt(cost)} pts · ready` : `${fmt(cost - pd.balance)} pts (${fmt((cost - pd.balance) * P.kcalPerPoint)} kcal) to go`}</span></div>
+          <div class="bar"><i class="x" style="width:${pct}%"></i></div>
+          <div class="btn-row" style="margin-top:8px">${ready ? `<button class="btn primary" data-act="saving-redeem">Add ${esc(P.saving.name)}</button>` : ''}<button class="btn" data-act="saving-clear">Clear goal</button></div></div>`;
+      } else {
+        body += `<details class="det" style="box-shadow:none"><summary><span class="lbl"><b>Save up for something bigger</b></span>${ic('chevron', 'chev')}</summary><div class="det-body">
+          <form id="saving-form" autocomplete="off"><div class="inline">
+          <input class="input" id="sv-name" maxlength="120" placeholder="e.g. Pizza night" required>
+          <input class="input num" id="sv-kcal" type="number" inputmode="numeric" min="1" max="20000" placeholder="kcal" required style="max-width:90px">
+          <button class="btn primary" type="submit">Set</button></div><p class="err" id="sv-err" style="margin:6px 0 0"></p></form></div></details>`;
+      }
+      body += `<p class="hint num" style="margin:4px 0 12px">This week: ${metSoFar} day${metSoFar === 1 ? '' : 's'} within goal (+${metSoFar * P.perDay}). Extra treats cost 1 point per ${fmt(P.kcalPerPoint)} kcal.</p>
+        <button class="btn primary" data-act="add-extra" style="width:100%">Add extra treat</button></div>`;
+    }
+  } else if (tab === 'ach') {
+    const ach = achievements(pd);
+    body += `<div class="list-sec" style="margin-top:0">${ach.filter(a => a[1] >= a[2]).length} of ${ach.length} unlocked</div>
+      <div class="ach">${ach.map(([name, cur, target]) => `<div class="${cur >= target ? 'on' : ''}">${ic('medal')}<span>${esc(name)}${cur >= target ? '' : `<small class="num">${fmt(Math.min(cur, target))} / ${fmt(target)}</small>`}</span></div>`).join('')}</div>`;
   } else {
-    saving = `<div class="pts-box"><b>Save up for something bigger</b>
-      <form id="saving-form" autocomplete="off" style="margin-top:8px"><div class="inline">
-        <input class="input" id="sv-name" maxlength="120" placeholder="e.g. Pizza night" required>
-        <input class="input num" id="sv-kcal" type="number" inputmode="numeric" min="1" max="20000" placeholder="kcal" required style="max-width:90px">
-        <button class="btn primary" type="submit">Set</button></div><p class="err" id="sv-err" style="margin:6px 0 0"></p></form></div>`;
+    body += `<p class="pts-sub num">${fmt(pd.earned)} earned (${fmt(pd.earned * P.kcalPerPoint)} kcal) · ${fmt(pd.spent)} spent (${fmt(pd.spent * P.kcalPerPoint)} kcal) · since ${esc(dfmt(parseKey(P.since), { day: 'numeric', month: 'short', year: 'numeric' }))}</p>
+      ${pd.events.length ? `<ul class="hist">${pd.events.slice(0, 60).map(e => `<li><span>${esc(e.label)}<small>${esc(dayLabel(e.date))}</small></span><span class="${e.pts > 0 ? 'plus-pts' : 'min-pts'} num">${e.pts > 0 ? '+' : '−'}${fmt(Math.abs(e.pts))}</span></li>`).join('')}</ul>`
+        : `<p class="empty-note">No points yet. Finished days within your goal earn ${P.perDay} pts each.</p>`}`;
   }
-  const ach = achievements(pd);
+  body += `<button class="btn" data-act="points-settings" style="width:100%;margin-top:12px">${pd ? 'Treat and points settings' : 'Treat settings'}</button>`;
   sheetCtx = { type: 'points' };
-  openSheet('Treat points', `<div class="pts-hero">${ic('star', 'fill')}<b class="num">${fmt(pd.balance)}</b><span>treat points</span>
-      <span class="kv num" title="Points × ${fmt(P.kcalPerPoint)} kcal per point"><strong>${fmt(Math.max(0, pd.balance) * P.kcalPerPoint)} kcal</strong>to spend on treats</span></div>
-    <p class="pts-sub num">${fmt(pd.earned)} earned (${fmt(pd.earned * P.kcalPerPoint)} kcal) · ${fmt(pd.spent)} spent (${fmt(pd.spent * P.kcalPerPoint)} kcal) · counting since ${esc(dfmt(parseKey(P.since), { day: 'numeric', month: 'short', year: 'numeric' }))}.
-      Extra treats cost 1 point per ${fmt(P.kcalPerPoint)} kcal, rounded up.</p>
-    <div class="pts-box num">This week: <b>${metSoFar}</b> finished day${metSoFar === 1 ? '' : 's'} within goal (+${metSoFar * P.perDay}).
-      Week bonus <b>+${P.perWeek}</b> if you finish within budget with ${P.weekMinDays}+ complete days (breakfast, lunch and dinner logged; ${logged} so far).</div>
-    ${saving}
-    <div class="list-sec">Achievements · ${ach.filter(a => a[1] >= a[2]).length}/${ach.length}</div>
-    <div class="ach">${ach.map(([name, cur, target]) => `<div class="${cur >= target ? 'on' : ''}">${ic('medal')}<span>${esc(name)}${cur >= target ? '' : `<small class="num">${fmt(Math.min(cur, target))} / ${fmt(target)}</small>`}</span></div>`).join('')}</div>
-    <div class="list-sec">History</div>
-    ${pd.events.length ? `<ul class="hist">${pd.events.slice(0, 60).map(e => `<li><span>${esc(e.label)}<small>${esc(dayLabel(e.date))}</small></span><span class="${e.pts > 0 ? 'plus-pts' : 'min-pts'} num">${e.pts > 0 ? '+' : '−'}${fmt(Math.abs(e.pts))}</span></li>`).join('')}</ul>`
-      : `<p class="empty-note">No points yet. Finished days within your goal earn ${P.perDay} pts each.</p>`}
-    <button class="btn" data-act="points-settings" style="width:100%;margin-top:12px">Points settings</button>`);
+  openSheet('Treats', body, { tabs });
 }
 function renderExtraDetails(body, c) {
   const pd = pointsData();
@@ -930,7 +1047,7 @@ function dayLabel(k) {
   const diff = Math.round((today() - parseKey(k)) / DAY_MS);
   return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : diff === -1 ? 'Tomorrow' : dfmt(parseKey(k), { weekday: 'short', day: 'numeric', month: 'short', year: parseKey(k).getFullYear() === today().getFullYear() ? undefined : 'numeric' });
 }
-function slotBreakdownCard(keys) {
+function slotBreakdown(keys) {
   const by = Object.fromEntries(SLOT_IDS.map(x => [x, 0]));
   let total = 0, extras = 0, logged = 0;
   for (const k of keys) {
@@ -945,20 +1062,20 @@ function slotBreakdownCard(keys) {
       <span class="sb-lab">${sl.short}</span><span class="sb-bar"><i style="width:${max ? v / max * 100 : 0}%"></i></span>
       <span class="sb-val num">${fmt(v)} <small>${pct}%</small></span></div>`;
   }).join('');
-  return `<section class="card"><h2>Where calories come from <small>by meal slot</small></h2>${rows}
-    <p class="hint" style="margin:8px 0 0">${extras ? `Includes ${fmt(extras)} kcal (${Math.round(extras / total * 100)}%) from treats.` : 'No treats this period.'}</p></section>`;
+  return details('Where calories come from', 'by meal slot', `${rows}
+    <p class="hint" style="margin:8px 0 0">${extras ? `Includes ${fmt(extras)} kcal (${Math.round(extras / total * 100)}%) from treats.` : 'No treats this period.'}</p>`);
 }
-function weekReviewCard() {
-  const thisMon = mondayOf(today()), mon = addDays(thisMon, -7);
-  if (state.settings.summarySeen === keyOf(thisMon)) return '';
+// A collapsed row that opens in place.
+function details(label, aside, body, icon = '') {
+  return `<details class="det"><summary>${icon ? ic(icon) : ''}<span class="lbl"><b>${label}</b></span><span class="muted num">${aside}</span>${ic('chevron', 'chev')}</summary><div class="det-body">${body}</div></details>`;
+}
+function lastWeekRow() {
+  const mon = addDays(mondayOf(today()), -7);
   const keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(mon, i)));
   const st = periodStats(keys); if (!st.logged) return '';
-  const goal = state.settings.dailyGoal, wb = weekBudget(mon);
-  const used = Object.values(tokensUsedInWeek(mon)).reduce((a, b) => a + b, 0), cap = state.tokenTypes.reduce((a, t) => a + t.perWeek, 0);
-  return `<div class="review-line"><button class="review-main num" data-act="view-last-week" aria-label="Open last week">${ic('chart')}
-      <span><b>Last week:</b> avg <span class="${st.avg > goalLimit() ? 'over' : ''}">${fmt(st.avg)}</span> kcal · ${st.onTarget}/${st.logged} days on target ·
-      ${wb.over ? `<span class="over">${fmt(-wb.left)} over</span>` : wb.left < 0 ? `${fmt(-wb.left)} over (within tolerance)` : `${fmt(wb.left)} under`} budget · ${used}/${cap} treats</span>${ic('chevron')}</button>
-    <button class="icon-btn" data-act="dismiss-review" aria-label="Dismiss last week summary">${ICON_X}</button></div>`;
+  const wb = weekBudget(mon);
+  return `<button class="row-link num" data-act="view-last-week"><span><b>Last week</b> · avg <span class="${st.avg > goalLimit() ? 'over' : ''}">${fmt(st.avg)}</span> · ${st.onTarget}/${st.logged} within goal ·
+    ${wb.over ? `<span class="over">${fmt(-wb.left)} over</span>` : wb.left < 0 ? `${fmt(-wb.left)} over (tolerance)` : `${fmt(wb.left)} under`} budget</span>${ic('chevron', 'chev')}</button>`;
 }
 
 /* ---------- Rendering ---------- */
@@ -973,7 +1090,8 @@ function render() {
     if (keyOf(ui.cursor) === ui.lastToday) ui.cursor = today();
     ui.lastToday = now;
   }
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === ui.view));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === ui.view || (t.dataset.view === 'progress' && (ui.view === 'week' || ui.view === 'month'))));
+  $view.classList.toggle('has-fab', ui.view === 'day');
   const unf = unfinishedThisWeek(), upill = document.getElementById('unf-pill');
   upill.hidden = !unf.length;
   if (unf.length) { upill.innerHTML = `${ic('alert')}<span class="num">${unf.length}</span><span class="wide">unfinished</span>`; upill.setAttribute('aria-label', `${unf.length} unfinished day${unf.length === 1 ? '' : 's'} this week. Open the most recent`); upill.title = 'Unfinished days this week'; }
@@ -988,31 +1106,31 @@ function render() {
   if (pts) checkCelebration(pts);
 }
 
-function periodBar(prevAct, nextAct, title, sub, extra = '') {
+function periodBar(prevAct, nextAct, title, sub, extra = '', menu = '') {
   return `<div class="periodbar">
     <button class="navbtn" data-act="${prevAct}" aria-label="Previous">${ICON_L}</button>
     <div class="period-label"><strong>${title}</strong><small>${sub}</small>${extra}</div>
-    <button class="navbtn" data-act="${nextAct}" aria-label="Next">${ICON_R}</button>
+    <button class="navbtn" data-act="${nextAct}" aria-label="Next">${ICON_R}</button>${menu}
   </div>`;
 }
+const ICON_MORE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+const ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 
 function renderDay() {
   const d = ui.cursor, k = keyOf(d), isToday = sameDay(d, today());
   const goal = state.settings.dailyGoal;
   const t = dayTotals(k);
-  const scale = Math.max(goal, t.total) || 1;
-  const diff = goal - t.total;
   const rel = isToday ? 'Today' : sameDay(d, addDays(today(), -1)) ? 'Yesterday' : sameDay(d, addDays(today(), 1)) ? 'Tomorrow' : dfmt(d, { weekday: 'long' });
   const wallet = walletFor(mondayOf(d));
   const left = wallet.reduce((a, w) => a + w.left, 0), totalTok = wallet.reduce((a, w) => a + w.perWeek, 0);
 
   let html = renderBanners() + periodBar('prev-day', 'next-day', rel, dfmt(d, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }),
-    `<input type="date" id="date-pick" value="${k}" aria-label="Pick a date">`);
+    `<input type="date" id="date-pick" value="${k}" aria-label="Pick a date">`,
+    `<button class="menu-btn" data-act="day-menu" aria-label="More: copy or share this day">${ICON_MORE}</button>`);
   if (!isToday) html += `<button class="jump" data-act="go-today">Jump to today</button>`;
   if (isUnfinished(k)) html += `<div class="unf-badge" role="status">${ic('alert')}<div><b>Unfinished</b> · ${esc(missingText(k))}.
       This day doesn't count as within goal until breakfast, lunch and dinner are logged.
       <div class="unf-actions">${missingMeals(k).map(m => `<button class="btn" data-act="add" data-slot="${m}">+ Add ${slotById(m).name.toLowerCase()}</button>`).join('')}</div></div></div>`;
-  if (isToday) html += weekReviewCard();
   const insights = [];
   let restoreKey = null;
   if (!isToday && keyOf(d) < keyOf(today()) && (!dayTotals(k).count || isUnfinished(k))) {
@@ -1038,52 +1156,94 @@ function renderDay() {
     else if (Math.abs(wb.balanced - goal) >= 25) insights.push(`${ic('calendar')}<span>To stay within this week's budget, aim for about <b>${fmt(wb.balanced)}</b> kcal today.</span>`);
   }
 
-  html += `<section class="card summary">
-    <div class="row">
-      <div class="big num">${fmt(t.total)} <span>/ ${fmt(goal)} kcal</span></div>
-      <div class="status num ${t.total > goalLimit() ? 'over' : 'ok'}">${diff < 0 ? `${fmt(-diff)} over goal${withinTol(t.total) ? ' · within tolerance' : ''}` : `${fmt(diff)} left`}</div>
-    </div>
-    <div class="meter" role="img" aria-label="${fmt(t.total)} of ${fmt(goal)} kcal">
-      <div class="fill" style="width:${Math.min(100, t.total / scale * 100)}%">
-        <i class="m" style="flex:${t.main}"></i><i class="s" style="flex:${t.snacks}"></i><i class="x" style="flex:${t.extras}"></i>
+  const over = t.total > goal, overLimit = t.total > goalLimit();
+  html += `<section class="card dash">
+    <div class="dash-top">
+      <div class="ring" role="img" aria-label="${fmt(t.total)} of ${fmt(goal)} kcal">${ringSvg(t, goal)}
+        <div class="in num">${over ? `<b class="${overLimit ? 'over' : ''}">${fmt(t.total - goal)}</b><small>${overLimit ? 'kcal over' : 'over · within tolerance'}</small>`
+          : `<b>${fmt(goal - t.total)}</b><small>kcal left</small>`}</div></div>
+      <div class="split num">
+        <div><span><i class="dot m"></i>Meals</span><b>${fmt(t.main)}</b></div>
+        <div><span><i class="dot s"></i>Snacks</span><b>${fmt(t.snacks)}</b></div>
+        <div><span><i class="dot x"></i>Treats</span><b>${fmt(t.extras)}</b></div>
+        <div class="of">${fmt(t.total)} of ${fmt(goal)} kcal</div>
       </div>
-      <span class="goal" style="left:calc(${goal / scale * 100}% - 1px)"></span>
     </div>
-    <div class="legend num">
-      <span><i class="dot m"></i>Meals <b>${fmt(t.main)}</b></span>
-      <span><i class="dot s"></i>Snacks <b>${fmt(t.snacks)}</b></span>
-      <span><i class="dot x"></i>Treats <b>${fmt(t.extras)}</b></span>
-    </div>
+    ${weekStrip(d)}
     ${insights.length ? `<div class="insights num">${insights.map(x => `<div>${x}</div>`).join('')}</div>` : ''}
     ${restoreKey ? `<button class="btn restore-btn" data-act="goto-day" data-key="${restoreKey}">Log ${esc(dayLabel(restoreKey))}${ic('chevron')}</button>` : ''}
-    <div class="day-actions">
-      <button class="wallet-chip" data-act="nav" data-view="week" aria-label="Treats this week: ${left} of ${totalTok} left"><span class="wc-label">${ic('gift')}Treats</span><span class="wc-count num"><b>${left}</b>&nbsp;/ ${totalTok} left${ic('chevron')}</span></button>
-      <button class="sq-btn" data-act="copy-day" aria-label="Copy entries from another day" title="Copy from another day">${ic('copy')}<span>Copy day</span></button>
-      <button class="sq-btn" data-act="share-day" ${dayEntries(k).some(e => e.kind !== 'token') ? '' : 'disabled'} aria-label="Share this day's dishes" title="Share this day's dishes">${ic('share')}<span>Share</span></button>
-    </div>
   </section>`;
 
-  for (const s of SLOTS) {
-    const entries = dayEntries(k).filter(e => e.slot === s.id);
-    const sub = entries.reduce((a, e) => a + e.kcal, 0);
-    html += `<section class="card slot">
-      <div class="slot-head">
-        <div class="slot-ico" aria-hidden="true">${s.ico}</div>
-        <div class="slot-title"><h3>${s.name}</h3><small class="num">${entries.length ? `${fmt(sub)} kcal` : 'Nothing logged'}</small></div>
-        <button class="add-btn" data-act="add" data-slot="${s.id}" aria-label="Add to ${s.name}">+ Add</button>
-      </div>`;
-    if (entries.length) {
-      html += `<ul class="entries">` + entries.map(e => `<li class="entry ${e.kind === 'token' ? 'treat' : ''}">
-          <button class="entry-main" data-act="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.name)}, ${fmt(e.kcal)} kcal">
-            <span class="name-wrap"><span class="name">${esc(e.name)}</span>${e.kind === 'token' ? `<span class="tag treat">${treatTag(e)}</span>` : e.kind === 'adhoc' ? '<span class="tag oneoff">One-off</span>' : ''}</span>
-            <span class="kcal num">${fmt(e.kcal)} kcal</span>${ic('chevron', 'chev')}
-          </button>
-          <button class="icon-btn" data-act="del" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">${ICON_X}</button>
-        </li>`).join('') + `</ul>`;
-    }
-    html += `</section>`;
-  }
+  html += `<div class="tiles">` + SLOTS.map(s => {
+    const es = dayEntries(k).filter(e => e.slot === s.id);
+    if (!es.length) return `<button class="tile empty" data-act="add" data-slot="${s.id}" aria-label="Add to ${s.name}"><span class="t-ico" aria-hidden="true">${s.ico}</span>+ ${s.short}</button>`;
+    const sub = es.reduce((a, e) => a + e.kcal, 0), allTreat = es.every(e => e.kind === 'token');
+    return `<button class="tile ${allTreat ? 'treat' : ''}" data-act="open-slot" data-slot="${s.id}" aria-label="${s.name}: ${fmt(sub)} kcal, ${es.length} item${es.length === 1 ? '' : 's'}">
+      <span class="t-ico" aria-hidden="true">${s.ico}</span><b class="num">${fmt(sub)}</b><span class="t-name">${s.short}</span><small>${esc(es.map(e => e.name).join(', '))}</small></button>`;
+  }).join('') + `</div>`;
+  html += `<button class="wide-chip" data-act="open-points" aria-label="Treats this week: ${left} of ${totalTok} left. Open treats">${ic('gift')}<span class="lbl">Treats this week</span><span class="num"><b>${left}</b> / ${totalTok} left</span>${ic('chevron', 'chev')}</button>`;
+  html += `<button class="fab" data-act="fab-add" aria-label="Add food">${ICON_PLUS}Add</button>`;
   return html;
+}
+// Day ring: meals, snacks and treats as arcs; the full circle is the goal (or the total when over).
+function ringSvg(t, goal) {
+  const R = 52, C = 2 * Math.PI * R, scale = Math.max(goal, t.total) || 1;
+  let off = 0;
+  const arc = (v, color) => { if (v <= 0) return ''; const len = v / scale * C;
+    const el = `<circle cx="64" cy="64" r="${R}" fill="none" style="stroke:${color}" stroke-width="13" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`; off += len; return el; };
+  const tick = t.total > goal ? (() => { const a = goal / scale * 2 * Math.PI, x = 64 + Math.cos(a) * R, y = 64 + Math.sin(a) * R, dx = Math.cos(a) * 9, dy = Math.sin(a) * 9;
+    return `<line x1="${(x - dx).toFixed(1)}" y1="${(y - dy).toFixed(1)}" x2="${(x + dx).toFixed(1)}" y2="${(y + dy).toFixed(1)}" style="stroke:var(--text)" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>`; })() : '';
+  return `<svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="${R}" fill="none" style="stroke:var(--surface-2)" stroke-width="13"/>
+    ${arc(t.main, 'var(--accent)')}${arc(t.snacks, 'var(--snack)')}${arc(t.extras, 'var(--treat-bar)')}${tick}</svg>`;
+}
+// Mon–Sun of the shown day's week: one dot per day (green within goal, red over, dashed unfinished, partly filled for today).
+function dayState(k) {
+  const tk = keyOf(today()), t = dayTotals(k);
+  if (k > tk) return 'fut';
+  if (!t.count) return 'none';
+  if (k === tk) return 'part';
+  if (isUnfinished(k)) return 'unf';
+  return t.total > goalLimit() ? 'ov' : 'ok';
+}
+function weekStrip(d) {
+  const mon = mondayOf(d), cur = keyOf(d);
+  return `<div class="dstrip">` + Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(mon, i), k = keyOf(day), st = dayState(k), t = dayTotals(k);
+    let style = '';
+    if (st === 'part') { const pct = Math.min(100, t.total / state.settings.dailyGoal * 100), col = t.total > goalLimit() ? 'var(--danger)' : 'var(--accent)';
+      style = ` style="background:conic-gradient(${col} 0 ${pct.toFixed(1)}%,var(--surface-2) 0)"`; }
+    const what = { fut: 'upcoming', none: 'nothing logged', part: `${fmt(t.total)} kcal so far`, unf: 'unfinished', ov: `${fmt(t.total)} kcal, over goal`, ok: `${fmt(t.total)} kcal, within goal` }[st];
+    return `<button class="${k === cur ? 'cur' : ''}" data-act="goto-day" data-key="${k}" aria-label="${dfmt(day, { weekday: 'long', day: 'numeric', month: 'short' })}: ${what}"${k === cur ? ' aria-current="date"' : ''}>
+      <i class="${st === 'part' ? '' : st}"${style}></i><span>${dfmt(day, { weekday: 'narrow' })}</span></button>`;
+  }).join('') + `</div>`;
+}
+// Slot for the + Add button: the time of day for today, otherwise the first missing main meal.
+function fabSlot() {
+  if (sameDay(ui.cursor, today())) return guessSlot();
+  const have = new Set(dayEntries(keyOf(ui.cursor)).map(e => e.slot));
+  return MAIN_MEALS.find(m => !have.has(m)) || 'dinner';
+}
+function openSlotSheet(slotId) {
+  const s = slotById(slotId), es = dayEntries(keyOf(ui.cursor)).filter(e => e.slot === slotId);
+  if (!es.length) { openAdd(slotId); return; }
+  const sub = es.reduce((a, e) => a + e.kcal, 0);
+  openSheet(`${s.name} · ${fmt(sub)} kcal`, `<ul class="entries">` + es.map(e => `<li class="entry ${e.kind === 'token' ? 'treat' : ''}">
+      <button class="entry-main" data-act="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.name)}, ${fmt(e.kcal)} kcal">
+        <span class="name-wrap"><span class="name">${esc(e.name)}</span>${e.kind === 'token' ? `<span class="tag treat">${treatTag(e)}</span>` : ''}</span>
+        <span class="kcal num">${fmt(e.kcal)} kcal</span>${ic('chevron', 'chev')}
+      </button>
+      <button class="icon-btn" data-act="del" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">${ICON_X}</button>
+    </li>`).join('') + `</ul>
+    <button class="btn primary" data-act="add" data-slot="${slotId}" style="width:100%;margin-top:12px">+ Add to ${esc(s.name)}</button>`);
+  sheetCtx = { type: 'slot', slot: slotId };
+}
+function openDayMenu() {
+  const k = keyOf(ui.cursor), canShare = dayEntries(k).some(e => e.kind !== 'token');
+  openSheet(dayLabel(k), `<ul class="menu-list">
+    <li><button data-act="copy-day">${ic('copy')}Copy entries from another day</button></li>
+    <li><button data-act="share-day" ${canShare ? '' : 'disabled'}>${ic('share')}Share this day's dishes</button></li>
+  </ul>`);
+  sheetCtx = { type: 'menu' };
 }
 
 function backupDue() {
@@ -1105,45 +1265,51 @@ function renderBanners() {
   return html;
 }
 
+function progSeg(mode) {
+  return `<div class="seg prog-seg" role="tablist">${[['week', 'Week'], ['month', 'Month']].map(([id, n]) =>
+    `<button role="tab" data-act="prog" data-mode="${id}" class="${mode === id ? 'on' : ''}" aria-selected="${mode === id}">${n}</button>`).join('')}</div>`;
+}
 function renderWeek() {
   const mon = mondayOf(ui.cursor), sun = addDays(mon, 6);
   const goal = state.settings.dailyGoal;
   const keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(mon, i)));
   const st = periodStats(keys);
   const isThis = sameDay(mon, mondayOf(today()));
-  const sub = `${dfmt(mon, { day: 'numeric', month: 'short' })} – ${dfmt(sun, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const sub = isThis ? 'This week' : `Week ${isoWeek(mon)}`;
 
-  let html = periodBar('prev-week', 'next-week', isThis ? 'This week' : `Week ${isoWeek(mon)}`, sub);
+  let html = progSeg('week') + periodBar('prev-week', 'next-week', `${dfmt(mon, { day: 'numeric', month: 'short' })} – ${dfmt(sun, { day: 'numeric', month: 'short' })}`, sub);
   if (!isThis) html += `<button class="jump" data-act="go-today">Jump to this week</button>`;
-  html += `<div class="stats num">
-    <div class="stat"><small>Total</small><strong>${fmt(st.total)}</strong></div>
-    <div class="stat"><small>Daily average</small><strong class="${st.logged ? (st.avg > goalLimit() ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</strong></div>
-    <div class="stat"><small>Within goal</small><strong>${st.onTarget}<span class="muted" style="font-size:14px"> / ${st.logged}</span></strong>${st.unfinished ? `<span class="sub">${st.unfinished} unfinished</span>` : ''}</div>
-    <div class="stat"><small>Treats (kcal)</small><strong>${fmt(st.extras)}</strong></div>
-  </div>`;
-  const wb = weekBudget(mon), bscale = Math.max(wb.budget, wb.used) || 1;
-  html += `<section class="card"><h2>Weekly budget <small>${fmt(goal)} × 7 days</small></h2>
-    <div class="budget-row"><div class="amt num">${fmt(wb.used)} <span>/ ${fmt(wb.budget)} kcal</span></div>
-      <div class="status num ${wb.over ? 'over' : 'ok'}">${wb.left < 0 ? `${fmt(-wb.left)} over${wb.over ? '' : ' · within tolerance'}` : `${fmt(wb.left)} left`}</div></div>
-    <div class="meter" role="img" aria-label="${fmt(wb.used)} of ${fmt(wb.budget)} kcal weekly budget"><div class="fill" style="width:${Math.min(100, wb.used / bscale * 100)}%"><i class="m" style="flex:1"></i></div>
-      <span class="goal" style="left:calc(${wb.budget / bscale * 100}% - 1px)"></span></div>
-    <p class="hint num" style="margin:0">${wb.isThis ? `Balanced target: about <b>${fmt(wb.balanced)}</b> kcal per day for the remaining ${wb.daysLeft} day${wb.daysLeft === 1 ? '' : 's'} (including today).`
-      : wb.past ? `Week finished ${fmt(Math.abs(wb.left))} kcal ${wb.left < 0 ? 'over' : 'under'} budget${wb.left < 0 && !wb.over ? ', within tolerance' : ''}.` : 'This week has not started yet.'}</p>
-    ${weekPointsLine(mon) ? `<div class="insights num">${'<div>' + weekPointsLine(mon) + '</div>'}</div>` : ''}</section>`;
-  html += `<section class="card chart"><h2>Daily calories <small>Tap a day to open it</small></h2>${weekChart(mon, keys, goal)}
-    <div class="legend" style="margin-top:8px"><span><i class="dot m"></i>Meals</span><span><i class="dot s"></i>Snacks</span><span><i class="dot x"></i>Treats</span>${keys.some(isUnfinished) ? '<span><i class="dot unf"></i>Unfinished</span>' : ''}<span>– – Goal ${fmt(goal)}${state.settings.tolerancePct ? ` (+${state.settings.tolerancePct}% tolerance shaded)` : ''}</span></div></section>`;
-  html += slotBreakdownCard(keys);
-
-  const wallet = walletFor(mon);
-  html += `<section class="card"><h2>Treats <small>Resets Monday</small></h2>`;
-  if (!wallet.length) html += `<p class="hint">No treats configured. Add some in Settings.</p>`;
-  for (const w of wallet) {
-    const pips = Array.from({ length: Math.max(w.perWeek, w.used) }, (_, i) => `<i class="pip ${i < w.used ? 'used' : 'free'}"></i>`).join('');
-    html += `<div class="tok"><div class="t-name">${esc(w.name)}<small class="num">${fmt(w.kcal)} kcal each${w.used ? ` · used ${w.used}` : ''}</small></div>
-      <div class="pips" aria-hidden="true">${pips}</div><div class="left num"><b>${w.left}</b> left</div></div>`;
-  }
-  html += `</section>`;
+  const wb = weekBudget(mon), pct = Math.min(100, wb.used / (Math.max(wb.budget, wb.used) || 1) * 100);
+  const pl = weekPointsLine(mon);
+  html += `<section class="card chart chart-card">${weekChart(mon, keys, goal)}
+    <div class="legend" style="margin-top:6px"><span><i class="dot m"></i>Meals</span><span><i class="dot s"></i>Snacks</span><span><i class="dot x"></i>Treats</span>${keys.some(isUnfinished) ? '<span><i class="dot unf"></i>Unfinished</span>' : ''}<span>– – Goal ${fmt(goal)}</span></div>
+    <div class="budget">
+      <div class="lbl num"><span><b>${fmt(wb.used)}</b> <span class="muted">of ${fmt(wb.budget)} budget</span></span>
+        <span class="status ${wb.over ? 'over' : 'ok'}">${wb.left < 0 ? `${fmt(-wb.left)} over${wb.over ? '' : ' · tolerance'}` : `${fmt(wb.left)} left`}</span></div>
+      <div class="bar" role="img" aria-label="${fmt(wb.used)} of ${fmt(wb.budget)} kcal weekly budget"><i class="${wb.over ? 'ov' : 'm'}" style="width:${pct}%"></i></div>
+      ${!isThis && !wb.past ? '<p class="hint num">This week has not started yet.</p>' : ''}
+    </div>
+    ${pl ? `<div class="insights num">${'<div>' + pl + '</div>'}</div>` : ''}</section>`;
+  const third = isThis && wb.balanced !== null
+    ? `<div><b>${wb.balanced > 0 ? `~${fmt(wb.balanced)}` : '0'}</b><small>per day to go</small></div>`
+    : `<div><b>${st.tokens}</b><small>treat${st.tokens === 1 ? '' : 's'} used</small></div>`;
+  html += `<div class="card kpis num">
+    <div><b class="${st.logged ? (st.avg > goalLimit() ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</b><small>avg / day</small></div>
+    <div><b>${st.onTarget} / ${st.logged}</b><small>within goal</small>${st.unfinished ? `<span class="sub">${st.unfinished} unfinished</span>` : ''}</div>
+    ${third}</div>`;
+  html += slotBreakdown(keys);
+  const wallet = walletFor(mon), left = wallet.reduce((a, w) => a + w.left, 0), cap = wallet.reduce((a, w) => a + w.perWeek, 0);
+  html += details('Treats', `${left} of ${cap} left`, walletList(wallet), 'gift');
+  if (isThis) html += lastWeekRow();
   return html;
+}
+function walletList(wallet) {
+  if (!wallet.length) return `<p class="hint">No treats configured. Add some in Settings.</p>`;
+  return wallet.map(w => {
+    const pips = Array.from({ length: Math.max(w.perWeek, w.used) }, (_, i) => `<i class="pip ${i < w.used ? 'used' : 'free'}"></i>`).join('');
+    return `<div class="tok"><div class="t-name">${esc(w.name)}<small class="num">${fmt(w.kcal)} kcal each${w.used ? ` · used ${w.used}` : ''}</small></div>
+      <div class="pips" aria-hidden="true">${pips}</div><div class="left num"><b>${w.left}</b> left</div></div>`;
+  }).join('');
 }
 
 function chartWidth() { return Math.max(240, Math.min(document.documentElement.clientWidth, 640) - 32 - 30); }
@@ -1188,39 +1354,46 @@ function isoWeek(d) {
 function renderMonth() {
   const c = ui.cursor, y = c.getFullYear(), m = c.getMonth();
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
-  const offset = (first.getDay() + 6) % 7, goal = state.settings.dailyGoal;
+  const offset = (first.getDay() + 6) % 7, limit = goalLimit();
   const keys = Array.from({ length: days }, (_, i) => keyOf(new Date(y, m, i + 1)));
   const st = periodStats(keys);
-  const now = today(), isThis = now.getFullYear() === y && now.getMonth() === m;
+  const now = today(), tk = keyOf(now), isThis = now.getFullYear() === y && now.getMonth() === m;
+  if (!keys.includes(ui.monthSel)) ui.monthSel = isThis ? tk : null;
 
-  let html = periodBar('prev-month', 'next-month', dfmt(first, { month: 'long', year: 'numeric' }), isThis ? 'This month' : `${st.logged} day${st.logged === 1 ? '' : 's'} logged`);
+  let html = progSeg('month') + periodBar('prev-month', 'next-month', dfmt(first, { month: 'long', year: 'numeric' }), isThis ? 'This month' : `${st.logged} day${st.logged === 1 ? '' : 's'} logged`);
   if (!isThis) html += `<button class="jump" data-act="go-today">Jump to this month</button>`;
-  html += `<div class="stats num">
-    <div class="stat"><small>Total</small><strong>${fmt(st.total)}</strong></div>
-    <div class="stat"><small>Daily average</small><strong class="${st.logged ? (st.avg > goalLimit() ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</strong></div>
-    <div class="stat"><small>Within goal / over</small><strong><span class="ok" style="color:var(--accent-strong)">${st.onTarget}</span> / <span style="color:var(--danger)">${st.over}</span></strong>${st.unfinished ? `<span class="sub">${st.unfinished} unfinished</span>` : ''}</div>
-    <div class="stat"><small>Treats used</small><strong>${st.tokens}</strong></div>
-  </div>`;
-  html += `<section class="card"><div class="cal">` + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => `<div class="wd">${w}</div>`).join('');
-  for (let i = 0; i < offset; i++) html += `<div class="cell blank"></div>`;
+  html += `<section class="card"><div class="hm">` + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(w => `<span class="wd" aria-hidden="true">${w}</span>`).join('');
+  for (let i = 0; i < offset; i++) html += `<span class="blank"></span>`;
   keys.forEach((k, i) => {
     const t = dayTotals(k), d = new Date(y, m, i + 1);
-    const cls = ['cell', t.count ? (t.total > goalLimit() ? 'over' : isUnfinished(k) ? 'unf' : 'ok') : '', k === keyOf(now) ? 'today' : '', k === keyOf(c) ? 'sel' : '', d > now ? 'future' : ''].join(' ');
-    html += `<button class="${cls}" data-act="goto-day" data-key="${k}" aria-label="${dfmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${t.count ? `, ${fmt(t.total)} kcal` : ''}${isUnfinished(k) ? ', unfinished' : ''}">
-      <span class="d">${i + 1}</span><span class="v num">${t.count ? Math.round(t.total) : ''}</span></button>`;
+    // Shade: within goal, slightly over (up to 10% past the limit), well over; unfinished days are dashed.
+    const cls = k > tk ? 'fut' : !t.count ? '' : isUnfinished(k) ? 'unf' : t.total <= limit ? 'ok' : t.total <= limit * 1.1 ? 'ov1' : 'ov2';
+    html += `<button class="${cls} ${k === tk ? 'today' : ''} ${k === ui.monthSel ? 'sel' : ''}" data-act="month-sel" data-key="${k}"
+      aria-label="${dfmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${t.count ? `, ${fmt(t.total)} kcal` : ''}${isUnfinished(k) ? ', unfinished' : ''}" aria-pressed="${k === ui.monthSel}">${i + 1}</button>`;
   });
-  html += `</div><div class="cal-legend"><span><i class="sq" style="background:var(--accent-soft)"></i>Within goal</span><span><i class="sq" style="background:var(--danger-soft)"></i>Over goal</span><span><i class="sq" style="background:var(--treat-soft);border:1.5px dashed var(--treat-bar)"></i>Unfinished</span><span><i class="sq" style="border:2px solid var(--accent)"></i>Today</span></div></section>`;
-  html += slotBreakdownCard(keys);
+  html += `</div><div class="hm-legend"><span><i style="background:var(--accent)"></i>Within goal</span><span><i style="background:var(--ov1)"></i>Slightly over</span><span><i style="background:var(--danger)"></i>Well over</span><span><i style="background:var(--treat-soft);border:1.5px dashed var(--treat-bar)"></i>Unfinished</span></div>`;
+  if (ui.monthSel) {
+    const k = ui.monthSel, t = dayTotals(k), stt = dayState(k);
+    const what = stt === 'fut' ? 'upcoming' : !t.count ? 'nothing logged' : stt === 'unf' ? `<span style="color:var(--treat)">unfinished</span>` : stt === 'part' ? 'so far'
+      : t.total <= limit ? '<span class="ok">within goal</span>' : '<span class="over">over goal</span>';
+    html += `<div class="hm-sel num"><span><b>${dfmt(parseKey(k), { weekday: 'short', day: 'numeric', month: 'short' })}</b>${t.count ? ` · ${fmt(t.total)} kcal` : ''} · ${what}</span>
+      <button class="btn" data-act="goto-day" data-key="${k}">Open ${ic('chevron')}</button></div>`;
+  }
+  html += `</section>`;
+  html += `<div class="card kpis num">
+    <div><b class="${st.logged ? (st.avg > limit ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</b><small>avg / day</small></div>
+    <div><b><span class="ok">${st.onTarget}</span> / <span class="over">${st.over}</span></b><small>within / over</small>${st.unfinished ? `<span class="sub">${st.unfinished} unfinished</span>` : ''}</div>
+    <div><b>${st.tokens}</b><small>treats used</small></div></div>`;
+  html += slotBreakdown(keys);
 
-  // Per-week token usage overlapping this month
   const weeks = [];
   for (let mon = mondayOf(first); mon <= new Date(y, m, days); mon = addDays(mon, 7)) weeks.push(mon);
   const cap = state.tokenTypes.reduce((a, t) => a + t.perWeek, 0);
-  html += `<section class="card"><h2>Treats per week <small>${cap} per week</small></h2>` + weeks.map(mon => {
+  html += details('Treats per week', `${cap} per week`, weeks.map(mon => {
     const used = Object.values(tokensUsedInWeek(mon)).reduce((a, b) => a + b, 0);
     return `<div class="tok"><div class="t-name">Week ${isoWeek(mon)}<small>${dfmt(mon, { day: 'numeric', month: 'short' })} – ${dfmt(addDays(mon, 6), { day: 'numeric', month: 'short' })}</small></div>
       <div class="left num" style="min-width:auto"><b>${used}</b> used</div></div>`;
-  }).join('') + `</section>`;
+  }).join(''), 'gift');
   return html;
 }
 
@@ -1322,10 +1495,13 @@ function confirmDialog(title, msg, okLabel, danger = true) {
   });
 }
 
-function openAdd(slotId, tab = 'dishes') {
+function openAdd(slotId, tab = 'dishes', opts = {}) {
   const slot = slotById(slotId);
   sheetCtx = { type: 'add', slot: slotId, tab, all: false, q: '' };
-  const tabs = `<div class="seg sheet-tabs" role="tablist">${[['dishes', 'Dishes'], ['adhoc', 'One-off'], ['treat', 'Treat']].map(([id, n]) =>
+  // From the + Add button the slot is a guess, so it can be changed here.
+  const pick = opts.pickSlot ? `<div class="slot-pick" role="group" aria-label="Meal slot">${SLOTS.map(x =>
+    `<button data-act="add-slot" data-slot="${x.id}" class="${x.id === slotId ? 'on' : ''}" aria-pressed="${x.id === slotId}">${x.short}</button>`).join('')}</div>` : '';
+  const tabs = pick + `<div class="seg sheet-tabs" role="tablist">${[['dishes', 'Dishes'], ['adhoc', 'One-off'], ['treat', 'Treat']].map(([id, n]) =>
     `<button role="tab" data-act="add-tab" data-tab="${id}" class="${tab === id ? 'on' : ''}" aria-selected="${tab === id}">${n}</button>`).join('')}</div>`;
   openSheet(`Add to ${slot.name}`, '', { tabs });
   renderAddBody();
@@ -1786,7 +1962,16 @@ darkMQ.addEventListener && darkMQ.addEventListener('change', applyTheme);
 
 /* ---------- Actions ---------- */
 const ACTIONS = {
-  nav(el) { ui.view = el.dataset.view; render(); window.scrollTo(0, 0); },
+  nav(el) { const v = el.dataset.view; ui.view = v === 'progress' ? (ui.progView || 'week') : v; render(); window.scrollTo(0, 0); },
+  prog(el) { ui.view = ui.progView = el.dataset.mode; render(); },
+  'open-slot'(el) { openSlotSheet(el.dataset.slot); },
+  'fab-add'() { openAdd(fabSlot(), 'dishes', { pickSlot: true }); },
+  'add-slot'(el) { if (!sheetCtx || sheetCtx.type !== 'add') return; sheetCtx.slot = el.dataset.slot; $sheetRoot.querySelector('.sheet-head h3').textContent = `Add to ${slotById(el.dataset.slot).name}`;
+    $sheetRoot.querySelectorAll('[data-act="add-slot"]').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); renderAddBody(); },
+  'day-menu'() { openDayMenu(); },
+  'month-sel'(el) { ui.monthSel = el.dataset.key; render(); },
+  'treat-tab'(el) { openPointsSheet(el.dataset.tab); },
+  'add-extra'() { closeSheet(); ui.view = 'day'; ui.cursor = today(); render(); openAdd(guessSlot(), 'treat'); sheetCtx.treatId = '__extra'; renderAddBody(); },
   'prev-day'() { ui.cursor = addDays(ui.cursor, -1); render(); },
   'next-day'() { ui.cursor = addDays(ui.cursor, 1); render(); },
   'prev-week'() { ui.cursor = addDays(ui.cursor, -7); render(); },
@@ -1840,10 +2025,12 @@ const ACTIONS = {
   del(el) {
     const k = keyOf(ui.cursor), day = state.days[k]; if (!day) return;
     const i = day.entries.findIndex(e => e.id === el.dataset.id); if (i < 0) return;
+    const backTo = sheetCtx && sheetCtx.type === 'slot' ? sheetCtx.slot : null;
     if (sheetCtx) closeSheet();
     const [removed] = day.entries.splice(i, 1);
     if (!day.entries.length) delete state.days[k];
     save(); render();
+    if (backTo && dayEntries(k).some(e => e.slot === backTo)) openSlotSheet(backTo);
     toast(`Removed ${removed.name}`, { label: 'Undo', fn: () => {
       if (removed.extra) {
         const pd = pointsData();
@@ -1892,7 +2079,7 @@ const ACTIONS = {
     toast(d.fav ? `${d.name} added to favourites` : `${d.name} removed from favourites`);
   },
   'repeat-slot'(el) { if (sheetCtx) copyEntries(dayEntries(el.dataset.key).filter(e => e.slot === sheetCtx.slot), sheetCtx.slot); },
-  'copy-day'() { openCopyDaySheet(); },
+  'copy-day'() { if (sheetCtx) closeSheet(); openCopyDaySheet(); },
   'copy-day-from'(el) { copyEntries(dayEntries(el.dataset.key)); },
   'dismiss-review'() { state.settings.summarySeen = keyOf(mondayOf(today())); save(); render(); },
   'view-last-week'() { ui.cursor = addDays(mondayOf(today()), -7); ui.view = 'week'; render(); window.scrollTo(0, 0); },
