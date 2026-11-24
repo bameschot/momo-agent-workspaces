@@ -457,6 +457,11 @@ main.has-fab{padding-bottom:84px}
 .menu-list .ic{width:20px;height:20px;color:var(--muted)}
 .menu-list button:disabled{opacity:.45}
 .sheet .entries{border-top:none}
+/* Header rows keep their height when the list below is long; only the body scrolls. */
+.sheet-head,.sheet-tabs,.slot-pick{flex:none}
+.sheet-body{flex:1 1 auto;min-height:0}
+/* Fixed-height sheet, so switching tabs does not resize it. */
+.sheet.fixed{height:min(88vh,760px)}
 </style>
 </head>
 <body>
@@ -923,7 +928,7 @@ function openPointsSheet(tab) {
   }
   body += `<button class="btn" data-act="points-settings" style="width:100%;margin-top:12px">${pd ? 'Treat and points settings' : 'Treat settings'}</button>`;
   sheetCtx = { type: 'points' };
-  openSheet('Treats', body, { tabs });
+  openSheet('Treats', body, { tabs, fixed: !!pd });
 }
 function renderExtraDetails(body, c) {
   const pd = pointsData();
@@ -1405,7 +1410,7 @@ let lastFocus = null;
 
 function openSheet(title, bodyHtml, opts = {}) {
   if (!$sheetRoot.innerHTML) lastFocus = document.activeElement; // sheet-to-sheet: keep returning to what opened the first
-  $sheetRoot.innerHTML = `<div class="backdrop" id="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+  $sheetRoot.innerHTML = `<div class="backdrop" id="backdrop"><div class="sheet ${opts.fixed ? 'fixed' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="sheet-head"><h3>${esc(title)}</h3><button class="icon-btn" data-act="close-sheet" aria-label="Close">${ICON_X}</button></div>
     ${opts.tabs || ''}<div class="sheet-body" id="sheet-body">${bodyHtml}</div></div></div>`;
   document.body.classList.add('locked');
@@ -1441,6 +1446,8 @@ function openAdd(slotId, tab = 'dishes', opts = {}) {
   const tabs = pick + `<div class="seg sheet-tabs" role="tablist">${[['dishes', 'Dishes'], ['adhoc', 'One-off'], ['treat', 'Treat']].map(([id, n]) =>
     `<button role="tab" data-act="add-tab" data-tab="${id}" class="${tab === id ? 'on' : ''}" aria-selected="${tab === id}">${n}</button>`).join('')}</div>`;
   openSheet(`Add to ${slot.name}`, '', { tabs });
+  const onChip = $sheetRoot.querySelector('.slot-pick .on');
+  if (onChip) onChip.parentNode.scrollLeft = onChip.offsetLeft - 16; // a guessed slot further right starts in view
   renderAddBody();
 }
 
