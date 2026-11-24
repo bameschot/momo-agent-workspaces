@@ -353,8 +353,6 @@ textarea.input{min-height:130px;resize:vertical;font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 /* ---------- Redesign: Today dashboard, Progress, Treats sheet ---------- */
-.periodbar .menu-btn{width:44px;height:44px;flex:none;border:none;background:none;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
-.periodbar .menu-btn svg{width:20px;height:20px}
 .dash{padding:16px}
 .dash-top{display:flex;align-items:center;gap:18px}
 .ring{position:relative;width:128px;height:128px;flex:none}
@@ -393,6 +391,11 @@ textarea.input{min-height:130px;resize:vertical;font-size:14px}
 .fab{position:fixed;z-index:15;right:max(16px,calc(50vw - 304px));bottom:calc(78px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:6px;border:none;background:var(--primary);color:var(--primary-ink);font-weight:700;font-size:15px;border-radius:999px;padding:0 20px;min-height:52px;box-shadow:0 6px 18px rgba(21,128,61,.35)}
 .fab svg{width:18px;height:18px}
 main.has-fab{padding-bottom:84px}
+.day-tools{display:flex;gap:4px;margin:6px 0 0 -6px}
+.tool-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:none;background:none;border-radius:10px;color:var(--muted);font-size:13.5px;font-weight:600}
+.tool-btn .ic{width:17px;height:17px}
+.tool-btn:hover{background:var(--surface-2);color:var(--text)}
+.tool-btn:disabled{opacity:.45;cursor:not-allowed}
 .prog-seg{display:flex;width:100%;margin-bottom:12px}
 .prog-seg button{flex:1;padding:8px 10px;min-height:40px}
 .chart-card .budget{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
@@ -453,11 +456,6 @@ main.has-fab{padding-bottom:84px}
 .slot-pick{display:flex;gap:6px;overflow-x:auto;margin:0 16px 10px;padding-bottom:2px;scrollbar-width:none}
 .slot-pick button{flex:none;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;font-weight:600;color:var(--muted)}
 .slot-pick button.on{background:var(--accent-soft);border-color:transparent;color:var(--accent-strong)}
-.menu-list{list-style:none;margin:0;padding:0}
-.menu-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:none;background:none;border-bottom:1px solid var(--border);text-align:left;font-size:15px;padding:0 4px}
-.menu-list li:last-child button{border-bottom:none}
-.menu-list .ic{width:20px;height:20px;color:var(--muted)}
-.menu-list button:disabled{opacity:.45}
 .sheet .entries{border-top:none}
 /* Header rows keep their height when the list below is long; only the body scrolls. */
 .sheet-head,.sheet-tabs,.slot-pick{flex:none}
@@ -1050,14 +1048,13 @@ function render() {
   if (pts) checkCelebration(pts);
 }
 
-function periodBar(prevAct, nextAct, title, sub, extra = '', menu = '') {
+function periodBar(prevAct, nextAct, title, sub, extra = '') {
   return `<div class="periodbar">
     <button class="navbtn" data-act="${prevAct}" aria-label="Previous">${ICON_L}</button>
     <div class="period-label"><strong>${title}</strong><small>${sub}</small>${extra}</div>
-    <button class="navbtn" data-act="${nextAct}" aria-label="Next">${ICON_R}</button>${menu}
+    <button class="navbtn" data-act="${nextAct}" aria-label="Next">${ICON_R}</button>
   </div>`;
 }
-const ICON_MORE = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 const ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 
 function renderDay() {
@@ -1069,8 +1066,7 @@ function renderDay() {
   const left = wallet.reduce((a, w) => a + w.left, 0), totalTok = wallet.reduce((a, w) => a + w.perWeek, 0);
 
   let html = renderBanners() + periodBar('prev-day', 'next-day', rel, dfmt(d, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
-    `<input type="date" id="date-pick" value="${k}" aria-label="Pick a date">`,
-    `<button class="menu-btn" data-act="day-menu" aria-label="More: copy or share this day">${ICON_MORE}</button>`);
+    `<input type="date" id="date-pick" value="${k}" aria-label="Pick a date">`);
   if (!isToday) html += `<button class="jump" data-act="go-today">Jump to today</button>`;
   if (isUnfinished(k)) html += `<div class="unf-badge" role="status">${ic('alert')}<div><b>Unfinished</b> · ${esc(missingText(k))}.
       This day doesn't count as within goal until breakfast, lunch and dinner are logged.
@@ -1126,6 +1122,9 @@ function renderDay() {
       <span class="t-ico" aria-hidden="true">${s.ico}</span><b class="num">${fmt(sub)}</b><span class="t-name">${s.short}</span><small>${esc(es.map(e => e.name).join(', '))}</small></button>`;
   }).join('') + `</div>`;
   html += `<button class="wide-chip" data-act="open-points" aria-label="Treats this week: ${left} of ${totalTok} left. Open treats">${ic('gift')}<span class="lbl">Treats this week</span><span class="num"><b>${left}</b> / ${totalTok} left</span>${ic('chevron', 'chev')}</button>`;
+  // Day tools sit left-aligned under the treats row, clear of the + Add button on the right.
+  html += `<div class="day-tools"><button class="tool-btn" data-act="copy-day">${ic('copy')}Copy day</button>
+    <button class="tool-btn" data-act="share-day" ${dayEntries(k).some(e => e.kind !== 'token') ? '' : 'disabled'}>${ic('share')}Share</button></div>`;
   html += `<button class="fab" data-act="fab-add" aria-label="Add food">${ICON_PLUS}Add</button>`;
   return html;
 }
@@ -1180,14 +1179,6 @@ function openSlotSheet(slotId) {
     </li>`).join('') + `</ul>
     <button class="btn primary" data-act="add" data-slot="${slotId}" style="width:100%;margin-top:12px">+ Add to ${esc(s.name)}</button>`);
   sheetCtx = { type: 'slot', slot: slotId };
-}
-function openDayMenu() {
-  const k = keyOf(ui.cursor), canShare = dayEntries(k).some(e => e.kind !== 'token');
-  openSheet(dayLabel(k), `<ul class="menu-list">
-    <li><button data-act="copy-day">${ic('copy')}Copy entries from another day</button></li>
-    <li><button data-act="share-day" ${canShare ? '' : 'disabled'}>${ic('share')}Share this day's dishes</button></li>
-  </ul>`);
-  sheetCtx = { type: 'menu' };
 }
 
 function backupDue() {
@@ -1918,7 +1909,6 @@ const ACTIONS = {
     renderAddBody();
     for (const [id, v] of kept) { const i = document.getElementById(id); if (!i) continue;
       if (i.type === 'checkbox') i.checked = v; else if (i.value !== v) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } },
-  'day-menu'() { openDayMenu(); },
   'month-sel'(el) { ui.monthSel = el.dataset.key; render(); },
   'treat-tab'(el) { openPointsSheet(el.dataset.tab); },
   'add-extra'() { closeSheet(); ui.view = 'day'; ui.cursor = today(); render(); openAdd(guessSlot(), 'treat'); sheetCtx.treatId = '__extra'; renderAddBody(); },
