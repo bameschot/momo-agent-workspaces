@@ -412,6 +412,8 @@ main.has-fab{padding-bottom:84px}
 .bar i{display:block;height:100%}
 .bar .m{background:var(--accent)} .bar .x{background:var(--treat-bar)} .bar .ov{background:var(--danger)}
 .chart-card .hint{margin:8px 0 0}
+.month-budget .budget .hint{margin:8px 0 0}
+.month-budget h2{margin-bottom:8px}
 .kpis{display:flex;padding:10px 4px}
 .kpis>div{flex:1;min-width:0;text-align:center;line-height:1.2;padding:0 4px}
 .kpis>div+div{border-left:1px solid var(--border)}
@@ -731,16 +733,24 @@ function unfinishedThisWeek() {
   return out;
 }
 
+// Average = everything eaten (treats included) over finished days only: today and unfinished days
+// would pull it down. goalAvg is the same days without treats, used to colour it against the goal.
 function periodStats(keys) {
-  const limit = goalLimit();
-  let total = 0, extras = 0, logged = 0, over = 0, onTarget = 0, unfinished = 0, tokens = 0;
+  const limit = goalLimit(), tk = keyOf(today());
+  let total = 0, extras = 0, logged = 0, over = 0, onTarget = 0, unfinished = 0, tokens = 0, avgDays = 0, avgSum = 0, goalSum = 0;
   for (const k of keys) {
     const t = dayTotals(k);
     if (!t.count) continue;
-    logged++; total += t.goalKcal; extras += t.extras; tokens += t.tokens; // averages exclude treats
+    logged++; total += t.total; extras += t.extras; tokens += t.tokens;
     if (t.goalKcal > limit) over++; else if (isUnfinished(k)) unfinished++; else onTarget++;
+    if (k < tk && !isUnfinished(k)) { avgDays++; avgSum += t.total; goalSum += t.goalKcal; }
   }
-  return { total, extras, logged, over, onTarget, unfinished, tokens, avg: logged ? total / logged : 0 };
+  return { total, extras, logged, over, onTarget, unfinished, tokens, avgDays,
+    avg: avgDays ? avgSum / avgDays : 0, goalAvg: avgDays ? goalSum / avgDays : 0 };
+}
+// The average figure for the key-number rows: '–' when no finished day yet.
+function avgKpi(st) {
+  return `<div><b class="${st.avgDays ? (st.goalAvg > goalLimit() ? 'over' : 'ok') : ''}">${st.avgDays ? fmt(st.avg) : '–'}</b><small>avg / day${st.avgDays ? ` · ${st.avgDays} day${st.avgDays === 1 ? '' : 's'}` : ''}</small></div>`;
 }
 
 // Streak details incl. whether it can be restored: the run ending yesterday ('current'); and if
@@ -980,17 +990,26 @@ function renderExtraDetails(body, c) {
 // Consecutive finished days (ending yesterday) that were logged and within the goal.
 function onTargetStreak() { return streakInfo().current; }
 // Weekly budget = daily goal × 7. "balanced" spreads what is left over the remaining days (incl. today).
-function weekBudget(mon) {
-  const budget = state.settings.dailyGoal * 7, tk = keyOf(today());
+// Budget for a run of days = daily goal × days; treats excluded, tolerance applied to 'over'.
+// 'balanced' spreads what is left over the remaining days (incl. today) of the current period.
+function periodBudget(keys) {
+  const budget = state.settings.dailyGoal * keys.length, tk = keyOf(today());
   let used = 0, usedBefore = 0, daysLeft = 0;
-  for (let i = 0; i < 7; i++) {
-    const k = keyOf(addDays(mon, i)), t = dayTotals(k).goalKcal; // weekly budget excludes treats
+  for (const k of keys) {
+    const t = dayTotals(k).goalKcal;
     used += t; if (k < tk) usedBefore += t; else daysLeft++;
   }
-  const isThis = sameDay(mon, mondayOf(today()));
-  const limit = goalLimit() * 7;
+  const isThis = keys.includes(tk), limit = goalLimit() * keys.length;
   return { budget, used, left: budget - used, limit, over: used > limit, isThis, daysLeft, past: daysLeft === 0,
-    balanced: isThis ? Math.max(0, (budget - usedBefore) / daysLeft) : null };
+    future: keys[0] > tk, balanced: isThis ? Math.max(0, (budget - usedBefore) / daysLeft) : null };
+}
+function weekBudget(mon) { return periodBudget(Array.from({ length: 7 }, (_, i) => keyOf(addDays(mon, i)))); }
+function budgetBlock(b, what) {
+  const pct = Math.min(100, b.used / (Math.max(b.budget, b.used) || 1) * 100);
+  return `<div class="lbl num"><span><b>${fmt(b.used)}</b> <span class="muted">of ${fmt(b.budget)} budget</span></span>
+      <span class="status ${b.over ? 'over' : 'ok'}">${b.left < 0 ? `${fmt(-b.left)} over${b.over ? '' : ' · within tolerance'}` : `${fmt(b.left)} left`}</span></div>
+    <div class="bar" role="img" aria-label="${fmt(b.used)} of ${fmt(b.budget)} kcal ${what} budget"><i class="${b.over ? 'ov' : 'm'}" style="width:${pct}%"></i></div>
+    ${b.future ? `<p class="hint num">This ${what} has not started yet.</p>` : ''}`;
 }
 function dayLabel(k) {
   const diff = Math.round((today() - parseKey(k)) / DAY_MS);
@@ -1023,7 +1042,7 @@ function lastWeekRow() {
   const keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(mon, i)));
   const st = periodStats(keys); if (!st.logged) return '';
   const wb = weekBudget(mon);
-  return `<button class="row-link num" data-act="view-last-week"><span><b>Last week</b> · avg <span class="${st.avg > goalLimit() ? 'over' : ''}">${fmt(st.avg)}</span> · ${st.onTarget}/${st.logged} within goal ·
+  return `<button class="row-link num" data-act="view-last-week"><span><b>Last week</b> · avg <span class="${st.goalAvg > goalLimit() ? 'over' : ''}">${st.avgDays ? fmt(st.avg) : '–'}</span> · ${st.onTarget}/${st.logged} within goal ·
     ${wb.over ? `<span class="over">${fmt(-wb.left)} over</span>` : wb.left < 0 ? `${fmt(-wb.left)} over (within tolerance)` : `${fmt(wb.left)} under`} budget</span>${ic('chevron', 'chev')}</button>`;
 }
 
@@ -1221,22 +1240,17 @@ function renderWeek() {
 
   let html = progSeg('week') + periodBar('prev-week', 'next-week', `${dfmt(mon, { day: 'numeric', month: 'short' })} – ${dfmt(sun, { day: 'numeric', month: 'short' })}`, sub);
   if (!isThis) html += `<button class="jump" data-act="go-today">Jump to this week</button>`;
-  const wb = weekBudget(mon), pct = Math.min(100, wb.used / (Math.max(wb.budget, wb.used) || 1) * 100);
+  const wb = weekBudget(mon);
   const pl = weekPointsLine(mon);
   html += `<section class="card chart chart-card">${weekChart(mon, keys, goal)}
     <div class="legend" style="margin-top:6px"><span><i class="dot m"></i>Meals</span><span><i class="dot s"></i>Snacks</span><span><i class="dot x"></i>Treats</span>${keys.some(isUnfinished) ? '<span><i class="dot unf"></i>Unfinished</span>' : ''}<span>– – Goal ${fmt(goal)}${state.settings.tolerancePct ? ` (+${state.settings.tolerancePct}% tolerance shaded)` : ''}</span></div>
-    <div class="budget">
-      <div class="lbl num"><span><b>${fmt(wb.used)}</b> <span class="muted">of ${fmt(wb.budget)} budget</span></span>
-        <span class="status ${wb.over ? 'over' : 'ok'}">${wb.left < 0 ? `${fmt(-wb.left)} over${wb.over ? '' : ' · within tolerance'}` : `${fmt(wb.left)} left`}</span></div>
-      <div class="bar" role="img" aria-label="${fmt(wb.used)} of ${fmt(wb.budget)} kcal weekly budget"><i class="${wb.over ? 'ov' : 'm'}" style="width:${pct}%"></i></div>
-      ${!isThis && !wb.past ? '<p class="hint num">This week has not started yet.</p>' : ''}
-    </div>
+    <div class="budget">${budgetBlock(wb, 'week')}</div>
     ${pl ? `<div class="insights num">${'<div>' + pl + '</div>'}</div>` : ''}</section>`;
   const third = isThis && wb.balanced !== null
     ? `<div><b>${wb.balanced > 0 ? `~${fmt(wb.balanced)}` : '0'}</b><small>per day to go</small></div>`
     : `<div><b>${st.tokens}</b><small>treat${st.tokens === 1 ? '' : 's'} used</small></div>`;
   html += `<div class="card kpis num">
-    <div><b class="${st.logged ? (st.avg > goalLimit() ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</b><small>avg / day</small></div>
+    ${avgKpi(st)}
     <div><b>${st.onTarget} / ${st.logged}</b><small>within goal</small>${st.unfinished ? `<span class="sub">${st.unfinished} unfinished</span>` : ''}</div>
     ${third}</div>`;
   html += slotBreakdown(keys);
@@ -1322,8 +1336,12 @@ function renderMonth() {
       <button class="btn" data-act="goto-day" data-key="${k}">Open ${ic('chevron')}</button></div>`;
   }
   html += `</section>`;
+  const mb = periodBudget(keys);
+  html += `<section class="card month-budget"><h2>Monthly budget <small class="num">${fmt(state.settings.dailyGoal)} × ${days} days</small></h2>
+    <div class="budget">${budgetBlock(mb, 'month')}
+      ${mb.isThis ? `<p class="hint num">Aim for about <b>${fmt(mb.balanced)}</b> kcal a day for the remaining ${mb.daysLeft} day${mb.daysLeft === 1 ? '' : 's'} (including today).</p>` : ''}</div></section>`;
   html += `<div class="card kpis num">
-    <div><b class="${st.logged ? (st.avg > limit ? 'over' : 'ok') : ''}">${st.logged ? fmt(st.avg) : '–'}</b><small>avg / day</small></div>
+    ${avgKpi(st)}
     <div><b><span class="ok">${st.onTarget}</span> / <span class="over">${st.over}</span></b><small>within / over</small>${st.unfinished ? `<span class="sub">${st.unfinished} unfinished</span>` : ''}</div>
     <div><b>${st.tokens}</b><small>treats used</small></div></div>`;
   html += slotBreakdown(keys);
