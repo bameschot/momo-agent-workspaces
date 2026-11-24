@@ -724,7 +724,7 @@ const MAIN_MEALS = ['breakfast', 'lunch', 'dinner'];
 function missingMeals(k) { const have = new Set(dayEntries(k).map(e => e.slot)); return MAIN_MEALS.filter(m => !have.has(m)); }
 function isUnfinished(k) { return k < keyOf(today()) && dayEntries(k).length > 0 && missingMeals(k).length > 0; }
 function missingText(k) { return missingMeals(k).map(m => slotById(m).name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' missing'; }
-// Within goal = logged, at or under the goal, and not unfinished.
+// Within goal = logged, at or under the goal + tolerance (treats excluded), and not unfinished.
 // Highest daily total that still counts as within goal (goal + tolerance %).
 function goalLimit() { return state.settings.dailyGoal * (1 + state.settings.tolerancePct / 100); }
 function dayMet(k, limit = goalLimit()) { const t = dayTotals(k); return t.count > 0 && t.goalKcal <= limit && !isUnfinished(k); }
@@ -743,10 +743,13 @@ function periodStats(keys) {
     const t = dayTotals(k);
     if (!t.count) continue;
     logged++; total += t.total; extras += t.extras; tokens += t.tokens;
-    if (t.goalKcal > limit) over++; else if (isUnfinished(k)) unfinished++; else onTarget++;
-    if (k < tk && !isUnfinished(k)) { avgDays++; avgSum += t.total; goalSum += t.goalKcal; }
+    if (k >= tk) continue; // today is still in progress: not judged yet (same as the calendar and points)
+    if (isUnfinished(k)) { unfinished++; continue; }
+    if (t.goalKcal > limit) over++; else onTarget++;
+    avgDays++; avgSum += t.total; goalSum += t.goalKcal;
   }
-  return { total, extras, logged, over, onTarget, unfinished, tokens, avgDays,
+  // judged = finished days that were logged (within + over + unfinished); today is excluded.
+  return { total, extras, logged, judged: onTarget + over + unfinished, over, onTarget, unfinished, tokens, avgDays,
     avg: avgDays ? avgSum / avgDays : 0, goalAvg: avgDays ? goalSum / avgDays : 0 };
 }
 // The average figure for the key-number rows: '–' when no finished day yet.
@@ -808,7 +811,7 @@ function pointsData() {
       }
     }
   }
-  for (const [k, day] of Object.entries(state.days)) for (const e of day.entries) if (e.extra) {
+  for (const [k, day] of Object.entries(state.days)) for (const e of day.entries) if (e.extra && k >= P.since) { // same window as earning
     extras++;
     if (e.pointsCost) events.push({ date: k, pts: -e.pointsCost, label: `Extra treat: ${e.name}` });
   }
@@ -988,9 +991,6 @@ function renderExtraDetails(body, c) {
   renderList(); refresh();
 }
 
-// Consecutive finished days (ending yesterday) that were logged and within the goal.
-function onTargetStreak() { return streakInfo().current; }
-// Weekly budget = daily goal × 7. "balanced" spreads what is left over the remaining days (incl. today).
 // Budget for a run of days = daily goal × days; treats excluded, tolerance applied to 'over'.
 // 'balanced' spreads what is left over the remaining days (incl. today) of the current period.
 function periodBudget(keys) {
@@ -1043,7 +1043,7 @@ function lastWeekRow() {
   const keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(mon, i)));
   const st = periodStats(keys); if (!st.logged) return '';
   const wb = weekBudget(mon);
-  return `<button class="row-link num" data-act="view-last-week"><span><b>Last week</b> · avg <span class="${st.goalAvg > goalLimit() ? 'over' : ''}">${st.avgDays ? fmt(st.avg) : '–'}</span> · ${st.onTarget}/${st.logged} within goal ·
+  return `<button class="row-link num" data-act="view-last-week"><span><b>Last week</b> · avg <span class="${st.goalAvg > goalLimit() ? 'over' : ''}">${st.avgDays ? fmt(st.avg) : '–'}</span> · ${st.onTarget}/${st.judged} within goal ·
     ${wb.over ? `<span class="over">${fmt(-wb.left)} over</span>` : wb.left < 0 ? `${fmt(-wb.left)} over (within tolerance)` : `${fmt(wb.left)} under`} budget</span>${ic('chevron', 'chev')}</button>`;
 }
 
@@ -1155,13 +1155,14 @@ function renderDay() {
   html += `<button class="fab" data-act="fab-add" aria-label="Add food">${ICON_PLUS}Add</button>`;
   return html;
 }
-// Day ring: meals, snacks and treats as arcs; the full circle is the goal (or the total when over).
+// Day ring: meals, snacks and treats as arcs; the full circle is the goal, or the total when that is
+// higher, and then a tick marks where the goal is.
 function ringSvg(t, goal) {
   const R = 52, C = 2 * Math.PI * R, scale = Math.max(goal, t.total) || 1;
   let off = 0;
   const arc = (v, color) => { if (v <= 0) return ''; const len = v / scale * C;
     const el = `<circle cx="64" cy="64" r="${R}" fill="none" style="stroke:${color}" stroke-width="13" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`; off += len; return el; };
-  const tick = t.goalKcal > goal ? (() => { const a = goal / scale * 2 * Math.PI, x = 64 + Math.cos(a) * R, y = 64 + Math.sin(a) * R, dx = Math.cos(a) * 9, dy = Math.sin(a) * 9;
+  const tick = t.total > goal ? (() => { const a = goal / scale * 2 * Math.PI, x = 64 + Math.cos(a) * R, y = 64 + Math.sin(a) * R, dx = Math.cos(a) * 9, dy = Math.sin(a) * 9;
     return `<line x1="${(x - dx).toFixed(1)}" y1="${(y - dy).toFixed(1)}" x2="${(x + dx).toFixed(1)}" y2="${(y + dy).toFixed(1)}" style="stroke:var(--text)" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>`; })() : '';
   return `<svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="${R}" fill="none" style="stroke:var(--surface-2)" stroke-width="13"/>
     ${arc(t.main, 'var(--accent)')}${arc(t.snacks, 'var(--snack)')}${arc(t.extras, 'var(--treat-bar)')}${tick}</svg>`;
@@ -1252,7 +1253,7 @@ function renderWeek() {
     : `<div><b>${st.tokens}</b><small>treat${st.tokens === 1 ? '' : 's'} used</small></div>`;
   html += `<div class="card kpis num">
     ${avgKpi(st)}
-    <div><b>${st.onTarget} / ${st.logged}</b><small>within goal</small>${st.unfinished ? `<span class="sub">${st.unfinished} unfinished</span>` : ''}</div>
+    <div><b>${st.onTarget} / ${st.judged}</b><small>within goal</small>${st.unfinished ? `<span class="sub">${st.unfinished} unfinished</span>` : ''}</div>
     ${third}</div>`;
   html += slotBreakdown(keys);
   const wallet = walletFor(mon), left = wallet.reduce((a, w) => a + w.left, 0), cap = wallet.reduce((a, w) => a + w.perWeek, 0);
@@ -1277,7 +1278,7 @@ function weekChart(mon, keys, goal) {
   const plotH = H - top - bottom, col = (W - side * 2) / 7, bw = Math.min(34, col * 0.62);
   const y = v => top + plotH - v / max * plotH;
   const tk = keyOf(today());
-  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Calories per day this week">
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Calories per day, week of ${dfmt(mon, { day: 'numeric', month: 'long' })}">
     <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.5" height="6" style="fill:var(--surface);opacity:.6"/></pattern></defs>`;
   if (lim > goal) svg += `<rect class="tol-band" x="${side}" y="${y(lim)}" width="${W - side * 2}" height="${y(goal) - y(lim)}" pointer-events="none"/>`;
   keys.forEach((k, i) => {
@@ -1392,7 +1393,7 @@ function renderSettings() {
     <div class="btn-row"><button class="btn" data-act="paste-dishes">Paste shared dishes</button><button class="btn" data-act="import-dishes">Import dishes JSON</button><button class="btn" data-act="export-dishes">Export dishes JSON</button></div></section>`;
 
   html += `<section class="card"><h2>Treats <small>${state.tokenTypes.reduce((a, t) => a + t.perWeek, 0)} per week</small></h2>
-    <p class="hint">Your weekly treat allowance resets every Monday. Treats you add count toward the day total.</p>
+    <p class="hint">Your weekly treat allowance resets every Monday. Treats show in the day total but don't count toward your goal.</p>
     ${state.tokenTypes.map(t => `<div class="list-row"><div class="main"><div>${esc(t.name)}</div>
       <div class="muted num" style="font-size:13px">${fmt(t.kcal)} kcal · ${t.perWeek}× per week</div></div>
       <button class="edit-btn" data-act="edit-token" data-id="${esc(t.id)}" aria-label="Edit ${esc(t.name)}">Edit</button></div>`).join('')}
@@ -1500,7 +1501,7 @@ function renderAddBody() {
     renderTreatDetails(body, c);
   } else {
     const mon = mondayOf(ui.cursor), wallet = walletFor(mon);
-    body.innerHTML = `<p class="hint">Week of ${dfmt(mon, { day: 'numeric', month: 'short' })}. Pick a treat, then enter its calories or choose a dish. Treats count toward the day total.</p>
+    body.innerHTML = `<p class="hint">Week of ${dfmt(mon, { day: 'numeric', month: 'short' })}. Pick a treat, then enter its calories or choose a dish. Treats show in the day total but don't count toward your goal.</p>
       <ul class="pick-list">${ui.pts ? `<li><button class="pick treat extra-pick" data-act="extra-treat"><span class="name">Extra treat<small class="num">Pay with treat points · you have ${fmt(pointsData().balance)}</small></span><span class="plus">${ic('star', 'fill')}</span></button></li><li class="list-sec">Weekly allowance</li>` : ''}${wallet.length ? wallet.map(w => `<li><button class="pick treat" data-act="redeem" data-id="${esc(w.id)}" ${w.left ? '' : 'disabled'}>
         <span class="name">${esc(w.name)}<small class="num">${w.left ? `${w.left} of ${w.perWeek} left this week` : `None left this week`}</small></span>
         <span class="kcal num">${fmt(w.kcal)} kcal</span><span class="plus">${ic('chevron')}</span></button></li>`).join('')
@@ -2060,7 +2061,7 @@ const ACTIONS = {
     state.tokenTypes = state.tokenTypes.filter(x => x.id !== t.id); save(); render(); toast('Treat deleted');
   },
   async 'reset-tokens'() {
-    if (!await confirmDialog('Restore default treats?', 'Your treats will be replaced by the 11 defaults. Treats already logged stay in your history but no longer count against the new allowance.', 'Restore', false)) return;
+    if (!await confirmDialog('Restore default treats?', `Your treats will be replaced by the ${DEFAULT_TOKENS.length} defaults. Treats already logged stay in your history but no longer count against the new allowance.`, 'Restore', false)) return;
     state.tokenTypes = defaultTokens(); save(); render(); toast('Default treats restored');
   },
   export() {
