@@ -646,7 +646,7 @@ function normalize(raw) {
     for (const e of Array.isArray(days[k] && days[k].entries) ? days[k].entries : []) {
       const name = str(e && e.name), kcal = toInt(e && e.kcal, 0, 20000);
       if (!name || kcal === null || !SLOT_IDS.includes(e.slot)) continue;
-      const kind = ['dish', 'adhoc', 'token'].includes(e.kind) ? e.kind : 'adhoc';
+      const kind = ['dish', 'adhoc', 'token'].includes(e.kind) ? e.kind : (e.tokenTypeId || e.extra === true) ? 'token' : 'adhoc';
       const entry = { id: str(e.id) || uid(), slot: e.slot, kind, name, kcal };
       if (kind === 'dish' && e.dishId) entry.dishId = str(e.dishId);
       if (kind === 'token') { entry.tokenTypeId = str(e.tokenTypeId); if (str(e.tokenName)) entry.tokenName = str(e.tokenName);
@@ -701,7 +701,8 @@ function dayTotals(k) {
     else { meals += e.kcal; if (SNACK_SLOTS.includes(e.slot)) snacks += e.kcal; }
   }
   // meals = everything that isn't a treat; split into main meals and snacks for the day meter.
-  return { meals, main: meals - snacks, snacks, extras, total: meals + extras, tokens, count: entries.length };
+  // goalKcal is what is judged against the goal: treats (allowance and extra) never count toward it.
+  return { meals, main: meals - snacks, snacks, extras, total: meals + extras, goalKcal: meals, tokens, count: entries.length };
 }
 function tokensUsedInWeek(monday) {
   const used = {};
@@ -723,8 +724,7 @@ function missingText(k) { return missingMeals(k).map(m => slotById(m).name.toLow
 // Within goal = logged, at or under the goal, and not unfinished.
 // Highest daily total that still counts as within goal (goal + tolerance %).
 function goalLimit() { return state.settings.dailyGoal * (1 + state.settings.tolerancePct / 100); }
-const withinTol = total => total > state.settings.dailyGoal && total <= goalLimit();
-function dayMet(k, limit = goalLimit()) { const t = dayTotals(k); return t.count > 0 && t.total <= limit && !isUnfinished(k); }
+function dayMet(k, limit = goalLimit()) { const t = dayTotals(k); return t.count > 0 && t.goalKcal <= limit && !isUnfinished(k); }
 function unfinishedThisWeek() {
   const tk = keyOf(today()), out = [];
   for (let i = 0; i < 7; i++) { const k = keyOf(addDays(mondayOf(today()), i)); if (k < tk && isUnfinished(k)) out.push(k); }
@@ -737,8 +737,8 @@ function periodStats(keys) {
   for (const k of keys) {
     const t = dayTotals(k);
     if (!t.count) continue;
-    logged++; total += t.total; extras += t.extras; tokens += t.tokens;
-    if (t.total > limit) over++; else if (isUnfinished(k)) unfinished++; else onTarget++;
+    logged++; total += t.goalKcal; extras += t.extras; tokens += t.tokens; // averages exclude treats
+    if (t.goalKcal > limit) over++; else if (isUnfinished(k)) unfinished++; else onTarget++;
   }
   return { total, extras, logged, over, onTarget, unfinished, tokens, avg: logged ? total / logged : 0 };
 }
@@ -748,7 +748,7 @@ function periodStats(keys) {
 // with an on-target run before them, those days and the streak that completing them would give.
 function streakInfo() {
   const limit = goalLimit(), onTarget = k => dayMet(k);
-  const fixable = k => { const t = dayTotals(k); return t.count === 0 || (isUnfinished(k) && t.total <= limit); };
+  const fixable = k => { const t = dayTotals(k); return t.count === 0 || (isUnfinished(k) && t.goalKcal <= limit); };
   let d = addDays(today(), -1), current = 0;
   while (current < 3660 && onTarget(keyOf(d))) { current++; d = addDays(d, -1); }
   const none = { current, missing: [], potential: current };
@@ -786,7 +786,7 @@ function pointsData() {
       if (keyOf(mon) >= P.since) {
         const keys = Array.from({ length: 7 }, (_, j) => keyOf(addDays(mon, j)));
         if (keys.filter(x => dayEntries(x).length && !isUnfinished(x)).length >= P.weekMinDays) {
-          const total = keys.reduce((a, x) => a + dayTotals(x).total, 0);
+          const total = keys.reduce((a, x) => a + dayTotals(x).goalKcal, 0);
           if (P.perWeek && total <= limit * 7) { weeksMet++; events.push({ date: k, pts: P.perWeek, label: `Week ${isoWeek(mon)} within budget`, week: true }); }
           if (P.convertPct) {
             const raw = walletFor(mon).reduce((a, w) => a + w.left * Math.ceil(w.kcal / P.kcalPerPoint), 0);
@@ -984,7 +984,7 @@ function weekBudget(mon) {
   const budget = state.settings.dailyGoal * 7, tk = keyOf(today());
   let used = 0, usedBefore = 0, daysLeft = 0;
   for (let i = 0; i < 7; i++) {
-    const k = keyOf(addDays(mon, i)), t = dayTotals(k).total;
+    const k = keyOf(addDays(mon, i)), t = dayTotals(k).goalKcal; // weekly budget excludes treats
     used += t; if (k < tk) usedBefore += t; else daysLeft++;
   }
   const isThis = sameDay(mon, mondayOf(today()));
@@ -1103,17 +1103,17 @@ function renderDay() {
     else if (Math.abs(wb.balanced - goal) >= 25) insights.push(`${ic('calendar')}<span>To stay within this week's budget, aim for about <b>${fmt(wb.balanced)}</b> kcal today.</span>`);
   }
 
-  const over = t.total > goal, overLimit = t.total > goalLimit();
+  const g = t.goalKcal, over = g > goal, overLimit = g > goalLimit();
   html += `<section class="card dash">
     <div class="dash-top">
-      <div class="ring" role="img" aria-label="${fmt(t.total)} of ${fmt(goal)} kcal">${ringSvg(t, goal)}
-        <div class="in num">${over ? `<b class="${overLimit ? 'over' : ''}">${fmt(t.total - goal)}</b><small>${overLimit ? 'kcal over' : 'over · within tolerance'}</small>`
-          : `<b>${fmt(goal - t.total)}</b><small>kcal left</small>`}</div></div>
+      <div class="ring" role="img" aria-label="${fmt(g)} of ${fmt(goal)} kcal${t.extras ? `, plus ${fmt(t.extras)} kcal treats` : ''}">${ringSvg(t, goal)}
+        <div class="in num">${over ? `<b class="${overLimit ? 'over' : ''}">${fmt(g - goal)}</b><small>${overLimit ? 'kcal over' : 'over · within tolerance'}</small>`
+          : `<b>${fmt(goal - g)}</b><small>kcal left</small>`}</div></div>
       <div class="split num">
         <div><span><i class="dot m"></i>Meals</span><b>${fmt(t.main)}</b></div>
         <div><span><i class="dot s"></i>Snacks</span><b>${fmt(t.snacks)}</b></div>
         <div><span><i class="dot x"></i>Treats</span><b>${fmt(t.extras)}</b></div>
-        <div class="of">${fmt(t.total)} of ${fmt(goal)} kcal</div>
+        <div class="of">${fmt(g)} of ${fmt(goal)} kcal${t.extras ? ` · +${fmt(t.extras)} treats` : ''}</div>
       </div>
     </div>
     ${weekStrip(d)}
@@ -1141,7 +1141,7 @@ function ringSvg(t, goal) {
   let off = 0;
   const arc = (v, color) => { if (v <= 0) return ''; const len = v / scale * C;
     const el = `<circle cx="64" cy="64" r="${R}" fill="none" style="stroke:${color}" stroke-width="13" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`; off += len; return el; };
-  const tick = t.total > goal ? (() => { const a = goal / scale * 2 * Math.PI, x = 64 + Math.cos(a) * R, y = 64 + Math.sin(a) * R, dx = Math.cos(a) * 9, dy = Math.sin(a) * 9;
+  const tick = t.goalKcal > goal ? (() => { const a = goal / scale * 2 * Math.PI, x = 64 + Math.cos(a) * R, y = 64 + Math.sin(a) * R, dx = Math.cos(a) * 9, dy = Math.sin(a) * 9;
     return `<line x1="${(x - dx).toFixed(1)}" y1="${(y - dy).toFixed(1)}" x2="${(x + dx).toFixed(1)}" y2="${(y + dy).toFixed(1)}" style="stroke:var(--text)" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>`; })() : '';
   return `<svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="${R}" fill="none" style="stroke:var(--surface-2)" stroke-width="13"/>
     ${arc(t.main, 'var(--accent)')}${arc(t.snacks, 'var(--snack)')}${arc(t.extras, 'var(--treat-bar)')}${tick}</svg>`;
@@ -1153,14 +1153,14 @@ function dayState(k) {
   if (!t.count) return 'none';
   if (k === tk) return 'part';
   if (isUnfinished(k)) return 'unf';
-  return t.total > goalLimit() ? 'ov' : 'ok';
+  return t.goalKcal > goalLimit() ? 'ov' : 'ok';
 }
 function weekStrip(d) {
   const mon = mondayOf(d), cur = keyOf(d);
   return `<div class="dstrip">` + Array.from({ length: 7 }, (_, i) => {
     const day = addDays(mon, i), k = keyOf(day), st = dayState(k), t = dayTotals(k);
     let style = '';
-    if (st === 'part') { const pct = Math.min(100, t.total / state.settings.dailyGoal * 100), col = t.total > goalLimit() ? 'var(--danger)' : 'var(--accent)';
+    if (st === 'part') { const pct = Math.min(100, t.goalKcal / state.settings.dailyGoal * 100), col = t.goalKcal > goalLimit() ? 'var(--danger)' : 'var(--accent)';
       style = ` style="background:conic-gradient(${col} 0 ${pct.toFixed(1)}%,var(--surface-2) 0)"`; }
     const what = { fut: 'upcoming', none: 'nothing logged', part: `${fmt(t.total)} kcal so far`, unf: 'unfinished', ov: `${fmt(t.total)} kcal, over goal`, ok: `${fmt(t.total)} kcal, within goal` }[st];
     return `<button class="${k === cur ? 'cur' : ''}" data-act="goto-day" data-key="${k}" aria-label="${dfmt(day, { weekday: 'long', day: 'numeric', month: 'short' })}: ${what}"${k === cur ? ' aria-current="date"' : ''}>
@@ -1309,7 +1309,7 @@ function renderMonth() {
   keys.forEach((k, i) => {
     const t = dayTotals(k), d = new Date(y, m, i + 1);
     // Shade: within goal, slightly over (up to 10% past the limit), well over; unfinished days are dashed.
-    const cls = k > tk ? 'fut' : !t.count ? '' : isUnfinished(k) ? 'unf' : t.total <= limit ? 'ok' : t.total <= limit * 1.1 ? 'ov1' : 'ov2';
+    const cls = k > tk ? 'fut' : !t.count ? '' : isUnfinished(k) ? 'unf' : t.goalKcal <= limit ? 'ok' : t.goalKcal <= limit * 1.1 ? 'ov1' : 'ov2';
     html += `<button class="${cls} ${k === tk ? 'today' : ''} ${k === ui.monthSel ? 'sel' : ''}" data-act="month-sel" data-key="${k}"
       aria-label="${dfmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${t.count ? `, ${fmt(t.total)} kcal` : ''}${isUnfinished(k) ? ', unfinished' : ''}" aria-pressed="${k === ui.monthSel}">${i + 1}</button>`;
   });
@@ -1317,8 +1317,8 @@ function renderMonth() {
   if (ui.monthSel) {
     const k = ui.monthSel, t = dayTotals(k), stt = dayState(k);
     const what = stt === 'fut' ? 'upcoming' : !t.count ? 'nothing logged' : stt === 'unf' ? `<span style="color:var(--treat)">unfinished</span>` : stt === 'part' ? 'so far'
-      : t.total <= limit ? '<span class="ok">within goal</span>' : '<span class="over">over goal</span>';
-    html += `<div class="hm-sel num"><span><b>${dfmt(parseKey(k), { weekday: 'short', day: 'numeric', month: 'short' })}</b>${t.count ? ` · ${fmt(t.total)} kcal` : ''} · ${what}</span>
+      : t.goalKcal <= limit ? '<span class="ok">within goal</span>' : '<span class="over">over goal</span>';
+    html += `<div class="hm-sel num"><span><b>${dfmt(parseKey(k), { weekday: 'short', day: 'numeric', month: 'short' })}</b>${t.count ? ` · ${fmt(t.total)} kcal${t.extras ? ` (${fmt(t.extras)} treats)` : ''}` : ''} · ${what}</span>
       <button class="btn" data-act="goto-day" data-key="${k}">Open ${ic('chevron')}</button></div>`;
   }
   html += `</section>`;
@@ -1352,7 +1352,7 @@ function renderSettings() {
       <input class="input num" id="tol-input" form="goal-form" type="number" inputmode="numeric" min="0" max="50" step="1" value="${s.tolerancePct}" aria-label="Tolerance over goal in percent" style="max-width:112px">
       <span class="muted">% tolerance over goal</span>
     </div>
-    <p class="hint" style="margin:8px 0 0">Days up to ${fmt(goalLimit())} kcal${s.tolerancePct ? ` (${s.tolerancePct}% over ${fmt(s.dailyGoal)})` : ''} count as within goal everywhere: overviews, streaks and points.</p></section>`;
+    <p class="hint" style="margin:8px 0 0">Days up to ${fmt(goalLimit())} kcal${s.tolerancePct ? ` (${s.tolerancePct}% over ${fmt(s.dailyGoal)})` : ''} count as within goal everywhere: overviews, streaks and points. Treats don't count toward the goal.</p></section>`;
 
   html += `<section class="card"><h2>Appearance</h2>
     <div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t =>
