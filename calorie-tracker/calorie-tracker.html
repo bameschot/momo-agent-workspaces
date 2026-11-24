@@ -528,7 +528,7 @@ function defaultDishes() { return DEFAULT_DISHES.map(([name, kcal, slots]) => ({
 function defaultTokens() { return DEFAULT_TOKENS.map(([name, kcal, perWeek]) => ({ id: uid(), name, kcal, perWeek })); }
 // Treat points settings (exported/imported with the rest of the settings).
 function defaultPoints() {
-  return { enabled: true, since: keyOf(today()), perDay: 2, perWeek: 6, weekMinDays: 6, kcalPerPoint: 50,
+  return { enabled: true, since: keyOf(today()), perDay: 2, perWeek: 6, weekMinDays: 6, kcalPerPoint: 25, ppv: 2,
     logBonus: 1, convertPct: 25, milestones: true, celebrate: true, saving: null, seenEarned: null, seenBig: null, seenAch: null };
 }
 function normPoints(P) {
@@ -540,7 +540,8 @@ function normPoints(P) {
   return {
     enabled: P.enabled !== false, since: isValidKey(P.since) ? P.since : d.since,
     perDay: n(P.perDay, 0, 100, d.perDay), perWeek: n(P.perWeek, 0, 100, d.perWeek), weekMinDays: n(P.weekMinDays, 1, 7, d.weekMinDays),
-    kcalPerPoint: n(P.kcalPerPoint, 1, 2000, d.kcalPerPoint),
+    // The default dropped from 50 to 25 kcal per point (ppv 2); data still on the old default moves to the new one.
+    kcalPerPoint: !(P.ppv >= 2) && toInt(P.kcalPerPoint, 1, 2000) === 50 ? d.kcalPerPoint : n(P.kcalPerPoint, 1, 2000, d.kcalPerPoint), ppv: 2,
     logBonus: n(P.logBonus, 0, 20, d.logBonus), convertPct: n(P.convertPct, 0, 100, d.convertPct), milestones: P.milestones !== false,
     celebrate: P.celebrate !== false,
     saving: sv, seenEarned: P.seenEarned == null ? null : n(P.seenEarned, 0, 1e9, null),
