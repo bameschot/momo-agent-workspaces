@@ -2738,7 +2738,7 @@ const SEARCH_SYN = { breast: ['fillet'], mince: ['minced'], ground: ['minced', '
   custard: ['vla'], sole: ['plaice'], cream: ['cream'], lunchmeat: ['processed meat'], bologna: ['luncheon'], frankfurter: ['frankfurter', 'hot dog'] };
 // Everyday basics shown first when the search fits them equally well ("egg" → Egg before Egg noodles).
 const COMMON_ING = new Set(['n83', 'n84', 'n286', 'n279', 'n294', 'n879', 'n310', 'n513', 'n248', 'n246', 'n236', 'n1634', 'n1392', 'n1405', 'n278', 'n301', 'n305',
-  'n1587', 'n348', 'n2923', 'n1421', 'n1420', 'n784', 'n1590', 'n820', 'n299', 'n1808', 'n654']);
+  'n1587', 'n348', 'n2923', 'n1421', 'n1420', 'n784', 'n1590', 'n820', 'n299', 'n1808', 'n654', 'n467', 'n1311', 'n443', 'n445']);
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // Every word must appear in the name ("eggs" also finds "Egg"); names starting with the first word come first.
 function searchIngredients(q, cat) {
@@ -2755,7 +2755,7 @@ function searchIngredients(q, cat) {
     let score = nm.length / 200;
     if (lead.test(nm) || (nl && lead.test(nl))) score -= 10; else if (nm.startsWith(words[0]) || nl.startsWith(words[0])) score -= 5;
     for (const re of starts) if (re.test(n)) score -= 3;
-    for (const re of whole) if (re.test(n)) score -= 4; // "egg" before "eggnog"
+    for (const re of whole) if (re.test(n)) score -= 6; // "egg" before "eggnog", "mars" before "marzipan"
     if (x.custom || x.edited) score -= 1;
     if (COMMON_ING.has(x.id)) score -= 6;
     out.push([score, x]);
