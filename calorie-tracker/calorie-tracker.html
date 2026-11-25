@@ -3197,7 +3197,7 @@ function amountPickerHtml(x, c, prefix) {
   return `<div class="field"><span class="lab">Portion</span><div class="por-chips" role="group" aria-label="Portion">${opts.map(([id, n]) =>
       `<button type="button" data-act="por" data-p="${id}" class="${sel === id ? 'on' : ''}" aria-pressed="${sel === id}">${esc(n)}</button>`).join('')}</div></div>
     <div class="field amt-field">${sel === 'g'
-      ? `<label for="${prefix}-g">Amount (${u})</label><div class="amt"><input class="input num" id="${prefix}-g" type="number" inputmode="decimal" min="1" max="5000" step="any" value="${c.amt.g}" required><span class="muted">${u}</span></div>`
+      ? `<label for="${prefix}-g">Amount (${u})</label><div class="amt"><input class="input num" id="${prefix}-g" type="number" inputmode="decimal" min="0.1" max="5000" step="any" value="${c.amt.g}" required><span class="muted">${u}</span></div>`
       : `<label for="${prefix}-n">Number of portions</label><div class="amt"><input class="input num" id="${prefix}-n" type="number" inputmode="decimal" min="0.25" max="50" step="any" value="${c.amt.n}" required><span class="muted">× ${esc(x.portions[+sel].l)}</span></div>`}</div>
     <div class="cost num" id="${prefix}-sum"></div>`;
 }
@@ -3536,17 +3536,20 @@ function dayLabel(k) {
   return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : diff === -1 ? 'Tomorrow' : dfmt(parseKey(k), { weekday: 'short', day: 'numeric', month: 'short', year: parseKey(k).getFullYear() === today().getFullYear() ? undefined : 'numeric' });
 }
 function slotBreakdown(keys) {
-  const by = Object.fromEntries(SLOT_IDS.map(x => [x, 0]));
-  let total = 0, extras = 0, logged = 0;
+  const by = Object.fromEntries(SLOT_IDS.map(x => [x, 0])), full = Object.fromEntries(SLOT_IDS.map(x => [x, 0]));
+  const tk = keyOf(today());
+  let total = 0, extras = 0, fullDays = 0;
   for (const k of keys) {
-    const es = dayEntries(k); if (es.length) logged++;
-    for (const e of es) { by[e.slot] += e.kcal; total += e.kcal; if (e.kind === 'token') extras += e.kcal; }
+    const es = dayEntries(k);
+    // Per-day figures use the same days as the average: finished days with all main meals logged.
+    const counts = es.length && k < tk && !isUnfinished(k); if (counts) fullDays++;
+    for (const e of es) { by[e.slot] += e.kcal; total += e.kcal; if (e.kind === 'token') extras += e.kcal; if (counts) full[e.slot] += e.kcal; }
   }
   if (!total) return '';
   const max = Math.max(...Object.values(by));
   const rows = SLOTS.map(sl => {
     const v = by[sl.id], pct = Math.round(v / total * 100);
-    return `<div class="sb-row" title="${sl.name}: ${fmt(v)} kcal (${pct}%) · about ${fmt(v / logged)} kcal per logged day">
+    return `<div class="sb-row" title="${sl.name}: ${fmt(v)} kcal (${pct}%)${fullDays ? ` · about ${fmt(full[sl.id] / fullDays)} kcal per day` : ''}">
       <span class="sb-lab">${sl.short}</span><span class="sb-bar"><i style="width:${max ? v / max * 100 : 0}%"></i></span>
       <span class="sb-val num">${fmt(v)} <small>${pct}%</small></span></div>`;
   }).join('');
@@ -4294,7 +4297,7 @@ function openEntryEditor(id) {
       <div class="field" style="flex:1.3"><label for="ef-slot">Slot</label><select class="input" id="ef-slot">${SLOTS.map(s =>
         `<option value="${s.id}" ${s.id === e.slot ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>
     </div>
-    ${e.kind === 'adhoc' && e.ing ? `<div class="field"><label for="ef-g">Amount (${e.ml ? 'ml' : 'g'})</label><div class="amt"><input class="input num" id="ef-g" type="number" inputmode="decimal" min="0.1" max="10000" step="any" value="${e.g}"><span class="muted">${e.ml ? 'ml' : 'g'} · ${fmt(e.per)} kcal per 100</span></div></div>` : ''}
+    ${e.kind === 'adhoc' && e.ing ? `<div class="field"><label for="ef-g">Amount (${e.ml ? 'ml' : 'g'})</label><div class="amt"><input class="input num" id="ef-g" type="number" inputmode="decimal" min="0.1" max="10000" step="any" value="${e.g}"><span class="muted">${e.ml ? 'ml' : 'g'} · ${fmt(e.per)} kcal per 100 ${e.ml ? 'ml' : 'g'}</span></div></div>` : ''}
     ${isToken ? '<div class="warn" id="ef-warn" role="status" hidden></div>' : ''}
     ${e.extra ? `<div class="cost num" id="ef-cost"></div>` : ''}
     <p class="hint">${e.extra ? 'Extra treat paid with treat points. Changing the calories changes the cost; deleting it refunds the points.' : isToken ? `Treat from your weekly allowance${tType ? `: ${esc(tType.name)}, ${fmt(tType.kcal)} kcal` : ''}.` : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the saved dish.' : e.ing ? 'Logged from an ingredient. Changing the amount updates the calories.' : 'One-off entry.'}</p>
@@ -4530,7 +4533,7 @@ function openDishEditor(id) {
       <p class="hint" id="df-kcal-hint" style="margin:0" hidden></p></div>
     <div class="field"><span class="lab">Available in</span><div class="slot-checks">${SLOTS.map(s =>
       `<label><input type="checkbox" name="slot" value="${s.id}" ${preset.includes(s.id) ? 'checked' : ''}>${s.name}</label>`).join('')}</div></div>
-    <label class="check"><input type="checkbox" id="df-fav" ${d && d.fav ? 'checked' : ''}> Favourite (shown first when adding)</label>
+    <label class="check"><input type="checkbox" id="df-fav" ${d && d.fav ? 'checked' : ''}> Favourite (shown first in lists)</label>
     <p class="err" id="df-err"></p>
     <div class="btn-row">${d ? '<button type="button" class="btn danger" data-act="delete-dish">Delete</button>' : ''}<span style="flex:1"></span>
       <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
