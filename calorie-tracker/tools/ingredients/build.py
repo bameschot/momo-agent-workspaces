@@ -128,6 +128,18 @@ NEVO_DUPLICATES = {
   # same USDA food listed twice under another name
   'Cherry tomatoes', 'Chinese, fried rice',
 }
+# Liquids are measured in ml: USDA gives kcal per 100 g, converted with a typical density (g/ml).
+def usda_density(cat, name):
+    n = name.lower()
+    if cat == 'fat' and ' oil' in f' {n}' and not n.startswith(('mayonnaise', 'salad')): return 0.92
+    if n.startswith('soy sauce'): return 1.15
+    if n.startswith('fish sauce'): return 1.20
+    if n.startswith('vinegar'): return 1.01
+    if n.startswith(('soup', 'eggnog')): return 1.02 if n.startswith('soup') else 1.03
+    if n.startswith('stock /'): return 1.00
+    k = drink_kind(name)
+    return {'beer': 1.01, 'wine': 0.99, 'spirit': 0.95, 'liqueur': 1.08, 'cocktail': 1.03, 'coffee': 1.00, 'espresso': 1.00, 'tea': 1.00,
+            'juice': 1.04, 'milk': 1.03, 'soup': 1.02}.get(k, 1.00 if re.search(r'water|diet|sugar-free|zero', n) else 1.04)
 rows = []
 for cat, name, h in out:
     if (cat in NEVO_CATS and name not in KEEP) or name in NEVO_DUPLICATES: continue
@@ -140,7 +152,9 @@ for cat, name, h in out:
     if not por: por = default_portions(cat, name)
     if name.lower().startswith(('soy sauce', 'vinegar', 'fish sauce')): por = [('1 tbsp', 16 if 'soy' in name.lower() else 15)]
     if 'milk powder' in name.lower() or 'hot chocolate powder' in name.lower(): ml = False
-    rows.append([h['id'], name, CATS.index(cat), round(h['k']), 1 if ml else 0, '|'.join(f'{l}:{g}' for l, g in por)])
+    if cat == 'fat' and usda_density(cat, name) == 0.92: ml, por = True, [('1 tbsp (15 ml)', 15)]  # oils
+    kcal = round(h['k'] * usda_density(cat, name)) if ml else round(h['k'])
+    rows.append([h['id'], name, CATS.index(cat), kcal, 1 if ml else 0, '|'.join(f'{l}:{g}' for l, g in por)])
 json.dump(rows, open('rows.json', 'w'), ensure_ascii=False)
 s = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
 print(len(rows), 'rows', len(s), 'bytes', sum(1 for r in rows if not r[5]), 'without portions')
