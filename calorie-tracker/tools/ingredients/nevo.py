@@ -1,7 +1,7 @@
 # Extracts foods from the NEVO-online dataset (RIVM) and writes them into
 # calorie-tracker.html as NEVO_DATA: mixed dishes, soups and savoury snacks, plus meat,
-# cold cuts, fish, milk products, cheese, eggs, butter, bread, and cakes and biscuits
-# (these replace the USDA foods in the meat, fish, dairy and bakery categories).
+# cold cuts, fish, milk products, cheese, eggs, butter, bread, cakes and biscuits, and sugar,
+# sweets and sweet spreads (the first groups replace the USDA foods in the meat, fish, dairy and bakery categories).
 #
 #   python3 nevo.py <path to NEVO2025_v9.0.csv> [../../calorie-tracker.html]
 #
@@ -13,7 +13,9 @@ import csv, json, re, sys
 
 GROUPS = {'Samengestelde gerechten': 'meal', 'Soepen': 'meal', 'Hartige snacks en zoutjes': 'snack',
           'Vlees en gevogelte': 'meat', 'Vleeswaren': 'meat', 'Vis, schaal- en schelpdieren': 'fish',
-          'Melk en melkproducten': 'dairy', 'Kaas': 'dairy', 'Eieren': 'dairy', 'Brood': 'bread', 'Gebak en koek': 'bread'}
+          'Melk en melkproducten': 'dairy', 'Kaas': 'dairy', 'Eieren': 'dairy', 'Brood': 'bread', 'Gebak en koek': 'bread',
+          'Suiker, snoep, zoet beleg en zoete sauzen': 'sweet'}  # 'sweet' splits into spreads ('fat') and sweets ('snack')
+SWEET_SPREAD = re.compile(r'^Sugar|Syrup|Honey|^Jam|Spread|[Ss]pread|sprinkles|flakes|Marmalade|^Sauce|Icing|Cane sugar|Fructose|glucose|Sweetener|Aniseed comfits|Ginger stem|Chocolate butter')
 SKIP = {372, 1278, 1279, 1770, 2054}  # baby and toddler meals
 SKIP_NAMES = re.compile(r'^Milk human|Liga Baby|Liga 12-36|baby/toddler|Pyjamapapje')
 EXTRA = {467: 'bread', 2581: 'bread', 2359: 'bread', 2312: 'bread', 5589: 'bread', 5597: 'bread'}  # pancakes, wrap, roti, poffertjes
@@ -95,6 +97,16 @@ RULES = {
     (r'tinned|canned|glass', ('1 tin, drained (≈100 g)', 100)), (r'Mussels', ('1 portion (≈150 g)', 150)),
     (r'smoked|Smoked|Kipper|Bloater', ('1 portion (≈75 g)', 75)), (r'raw', ('1 fillet (≈125 g)', 125)), (r'', ('1 portion (≈100 g)', 100)),
   ],
+  'sweet': [
+    (r'^Sugar|Cane sugar|Fructose|glucose powder|Sweetener|Icing', ('1 tsp (≈4 g)', 4)), (r'Syrup|^Sauce', ('1 tbsp (≈20 g)', 20)),
+    (r'sprinkles|flakes|Aniseed comfits', ('1 slice of bread\'s worth (≈15 g)', 15)),
+    (r'Honey|^Jam|[Ss]pread|Marmalade|Chocolate butter|Ginger stem', ('1 portion on bread (≈15 g)', 15), ('1 tbsp (≈20 g)', 20)),
+    (r'Candybar|Lion|KitKat|Chocolate bar filled Kinder', ('1 bar (≈50 g)', 50)), (r"M&M's|Maltesers", ('1 bag (≈45 g)', 45)),
+    (r'Ice lolly', ('1 ice lolly (≈60 g)', 60)), (r'Sorbet', ('1 scoop (≈50 g)', 50)), (r'Chewing gum|Peppermint|Mentos|Dextrose', ('1 piece (≈3 g)', 3)),
+    (r'After eight', ('1 mint (≈8 g)', 8)), (r'Coconut bread', ('1 slice (≈15 g)', 15)), (r'Marzipan|Turkish Delight', ('1 piece (≈20 g)', 20)),
+    (r'^Chocolate|Chocolates|Nougat|Toffee', ('1 piece (≈10 g)', 10), ('1 bar (≈100 g)', 100)),
+    (r'', ('1 piece (≈5 g)', 5), ('1 handful (≈25 g)', 25)),
+  ],
   'dairy': [
     (r'^Egg whole', ('1 egg (≈55 g)', 55)), (r'^Egg yolk', ('1 yolk (≈18 g)', 18)), (r'^Egg white', ('1 egg white (≈33 g)', 33)), (r'^Egg powder', ('1 tbsp (≈7 g)', 7)),
     (r'^Butter', ('1 tsp, on bread (≈5 g)', 5), ('1 tbsp (≈15 g)', 15)), (r'Coffee creamer', ('1 cup portion (≈7 g)', 7)),
@@ -122,10 +134,12 @@ for r in rows:
     g, code, en = r['Voedingsmiddelgroep'].strip(), int(r['NEVO-code']), r['Engelse naam/Food name'].strip()
     if (not wanted(g, en) and code not in EXTRA) or code in SKIP: continue
     cat = EXTRA.get(code) or GROUPS.get(g, 'dairy')
+    rule_cat = cat
+    if cat == 'sweet': cat = 'fat' if SWEET_SPREAD.search(en) else 'snack'
     assert r['Hoeveelheid/Quantity'].strip() == 'per 100g', (code, r['Hoeveelheid/Quantity'])
     kcal = int(r['ENERCC (kcal)'])
     group = r['Voedingsmiddelgroep'].strip()
-    por = PORTIONS.get(code) or rule_portions(cat, en) or (BOWL if group == 'Soepen' else PLATE if cat == 'meal' else BAG)
+    por = PORTIONS.get(code) or rule_portions(rule_cat, en) or (BOWL if group == 'Soepen' else PLATE if cat == 'meal' else BAG)
     out.append([code, en, r['Voedingsmiddelnaam/Dutch food name'].strip(), r['Synoniem'].strip(), CATS.index(cat), kcal, por])
 out.sort(key=lambda x: x[1].lower())
 lines = ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in out)
