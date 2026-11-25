@@ -1,7 +1,8 @@
 # Extracts foods from the NEVO-online dataset (RIVM) and writes them into
 # calorie-tracker.html as NEVO_DATA: mixed dishes, soups and savoury snacks, plus meat,
-# cold cuts, fish, milk products, cheese, eggs, butter, bread, cakes and biscuits, and sugar,
-# sweets and sweet spreads (the first groups replace the USDA foods in the meat, fish, dairy and bakery categories).
+# cold cuts, fish, milk products, cheese, eggs, butter, bread, cakes and biscuits, sugar,
+# sweets and sweet spreads, savoury sauces and spreads, meat and dairy substitutes, fats,
+# drinks, potatoes, and grains and cereals (the first groups replace the USDA foods in the meat, fish, dairy and bakery categories).
 #
 #   python3 nevo.py <path to NEVO2025_v9.0.csv> [../../calorie-tracker.html]
 #
@@ -14,13 +15,15 @@ import csv, json, re, sys
 GROUPS = {'Samengestelde gerechten': 'meal', 'Soepen': 'meal', 'Hartige snacks en zoutjes': 'snack',
           'Vlees en gevogelte': 'meat', 'Vleeswaren': 'meat', 'Vis, schaal- en schelpdieren': 'fish',
           'Melk en melkproducten': 'dairy', 'Kaas': 'dairy', 'Eieren': 'dairy', 'Brood': 'bread', 'Gebak en koek': 'bread',
-          'Suiker, snoep, zoet beleg en zoete sauzen': 'sweet'}  # 'sweet' splits into spreads ('fat') and sweets ('snack')
+          'Suiker, snoep, zoet beleg en zoete sauzen': 'sweet', 'Hartige sauzen': 'sauce', 'Hartig broodbeleg': 'spread',
+          'Vleesvervangers en zuivelvervangers': 'plant', 'Vetten en oliën': 'fats', 'Niet-alcoholische dranken': 'drink',
+          'Alcoholische dranken': 'alcohol', 'Aardappelen en knolgewassen': 'potato', 'Graanproducten en meelsoorten': 'grain'}
+APP_CAT = {'sauce': 'fat', 'spread': 'fat', 'fats': 'fat', 'alcohol': 'drink', 'potato': 'veg'}  # rule group -> app category  # 'sweet' splits into spreads ('fat') and sweets ('snack')
 SWEET_SPREAD = re.compile(r'^Sugar|Syrup|Honey|^Jam|Spread|[Ss]pread|sprinkles|flakes|Marmalade|^Sauce|Icing|Cane sugar|Fructose|glucose|Sweetener|Aniseed comfits|Ginger stem|Chocolate butter')
 SKIP = {372, 1278, 1279, 1770, 2054}  # baby and toddler meals
-SKIP_NAMES = re.compile(r'^Milk human|Liga Baby|Liga 12-36|baby/toddler|Pyjamapapje')
+SKIP_NAMES = re.compile(r'^Milk human|Liga Baby|Liga 12-36|baby/toddler|Pyjamapapje|Olvarit|Groeidrink')
 EXTRA = {467: 'bread', 2581: 'bread', 2359: 'bread', 2312: 'bread', 5589: 'bread', 5597: 'bread'}  # pancakes, wrap, roti, poffertjes
 def wanted(group, name):
-    if group == 'Vetten en oliën': return name.startswith('Butter')  # butter sits with fats in NEVO; the app keeps it with dairy
     return group in GROUPS and not SKIP_NAMES.search(name)
 CATS = ['meat', 'fish', 'dairy', 'veg', 'fruit', 'grain', 'bread', 'nuts', 'fat', 'snack', 'drink', 'meal', 'plant']
 
@@ -107,6 +110,41 @@ RULES = {
     (r'^Chocolate|Chocolates|Nougat|Toffee', ('1 piece (≈10 g)', 10), ('1 bar (≈100 g)', 100)),
     (r'', ('1 piece (≈5 g)', 5), ('1 handful (≈25 g)', 25)),
   ],
+  'sauce': [
+    (r'^Gravy', ('1 ladle (≈50 g)', 50), ('1 tbsp (≈15 g)', 15)), (r'Peanut ?sauce (homemade|packet)|Sauce (based on roux|cheese|butter|w semi|mix|tomato ready|oriental|carbonara)|^Saus|Aardappel Anders', ('1 portion (≈75 g)', 75)),
+    (r'Mayonnaise|Sauce for chips|Joppie|Ketchup|Sauce cocktail|Sauce garlic|Aioli|Peanut sauce ready|Sauce barbecue|Sauce hot|Sauce chilli|Salad cream', ('1 tbsp (≈15 g)', 15), ('1 portion with fries (≈30 g)', 30)),
+    (r'', ('1 tbsp (≈15 g)', 15)),
+  ],
+  'spread': [(r'^Salad', ('1 portion on bread (≈30 g)', 30)), (r'', ('1 portion on bread (≈15 g)', 15), ('1 tbsp (≈15 g)', 15))],
+  'plant': [
+    (r'^Drink|Rice drink', ('1 glass (≈250 g)', 250), ('1 splash (≈30 g)', 30)), (r'yoghurt|Dessert', ('1 bowl (≈150 g)', 150)),
+    (r'cream|Coffee creamer|Santen', ('1 tbsp (≈15 g)', 15)), (r'icecream', ('1 scoop (≈50 g)', 50)), (r'Gouda', ('1 slice (≈20 g)', 20)),
+    (r'Pate|luncheon|Filet americain', ('1 portion on bread (≈15 g)', 15)), (r'Falafel', ('1 ball (≈20 g)', 20)), (r'Fish fingers', ('1 fish finger (≈30 g)', 30)),
+    (r'Coconut milk', ('1 portion (≈100 g)', 100)), (r'Schnitzel|burger|Burger|balls|Sausage', ('1 piece (≈100 g)', 100)), (r'', ('1 portion (≈100 g)', 100)),
+  ],
+  'fats': [(r'^Oil|Frying|Cooking fat|^Lard|^Fat|Beef fat|Smeltjus', ('1 tbsp (≈14 g)', 14)), (r'', ('1 portion on bread (≈5 g)', 5), ('1 tbsp (≈15 g)', 15))],
+  'drink': [
+    (r'concentrate undiluted|conc w|conc Albert|concentrate light|concentrate w|concentrate fruit|concentrate Roosvicee|concentrate Karvan|Fruit juice concentrated$', ('1 portion for a glass (≈30 g)', 30)),
+    (r'powder', ('1 tsp (≈3 g)', 3)), (r'Coffee|Tea', ('1 cup (≈125 g)', 125), ('1 mug (≈250 g)', 250)),
+    (r'Sports drink|Water', ('1 glass (≈250 g)', 250), ('1 bottle (≈500 g)', 500)), (r'Energy drink', ('1 can (≈250 g)', 250)),
+    (r'Juice|juice|Smoothie|Breakfast drink', ('1 glass (≈200 g)', 200), ('1 large glass (≈300 g)', 300)),
+    (r'', ('1 glass (≈200 g)', 200), ('1 can (≈330 g)', 330)),
+  ],
+  'alcohol': [
+    (r'^Beer|Radler|Shandy', ('1 glass (≈250 g)', 250), ('1 bottle (≈300 g)', 300)), (r'Cider|Breezer', ('1 bottle (≈275 g)', 275)),
+    (r'^Wine', ('1 glass (≈150 g)', 150)), (r'Port|Sherry|Vermouth|Madeira|Muscatel|Campari', ('1 glass (≈75 g)', 75)),
+    (r'Advocaat', ('1 glass (≈50 g)', 50)), (r'Irish coffee', ('1 glass (≈200 g)', 200)), (r'Fruit dried', ('1 portion (≈50 g)', 50)),
+    (r'', ('1 shot (≈35 g)', 35)),
+  ],
+  'potato': [
+    (r'Chips|fried|Potatoes sliced', ('1 portion (≈150 g)', 150)), (r'croquettes', ('1 croquette (≈25 g)', 25)), (r'Rosti|waffles', ('1 piece (≈50 g)', 50)),
+    (r'powder|starch', ('1 tbsp (≈15 g)', 15)), (r'', ('1 portion (≈200 g)', 200)),
+  ],
+  'grain': [
+    (r'Breakfast cereal|Muesli|flakes|Flakes', ('1 bowl (≈40 g)', 40)), (r'Flour|flour|starch|Starch|bran|germ|Binding|gum|powder|Semolina|Bread crumbs', ('1 tbsp (≈10 g)', 10)),
+    (r'boiled|cooked|prepared', ('1 portion (≈200 g)', 200)), (r'Vol -au-vent', ('1 shell (≈15 g)', 15)), (r'Puff pastry|Filo', ('1 sheet (≈45 g)', 45)),
+    (r'Dough', ('1 portion (≈125 g)', 125)), (r'', ('1 portion (≈75 g)', 75)),
+  ],
   'dairy': [
     (r'^Egg whole', ('1 egg (≈55 g)', 55)), (r'^Egg yolk', ('1 yolk (≈18 g)', 18)), (r'^Egg white', ('1 egg white (≈33 g)', 33)), (r'^Egg powder', ('1 tbsp (≈7 g)', 7)),
     (r'^Butter', ('1 tsp, on bread (≈5 g)', 5), ('1 tbsp (≈15 g)', 15)), (r'Coffee creamer', ('1 cup portion (≈7 g)', 7)),
@@ -133,8 +171,10 @@ out = []
 for r in rows:
     g, code, en = r['Voedingsmiddelgroep'].strip(), int(r['NEVO-code']), r['Engelse naam/Food name'].strip()
     if (not wanted(g, en) and code not in EXTRA) or code in SKIP: continue
-    cat = EXTRA.get(code) or GROUPS.get(g, 'dairy')
+    cat = EXTRA.get(code) or GROUPS[g]
+    if cat == 'fats' and en.startswith('Butter'): cat = 'dairy'  # the app keeps butter with dairy
     rule_cat = cat
+    cat = APP_CAT.get(cat, cat)
     if cat == 'sweet': cat = 'fat' if SWEET_SPREAD.search(en) else 'snack'
     assert r['Hoeveelheid/Quantity'].strip() == 'per 100g', (code, r['Hoeveelheid/Quantity'])
     kcal = int(r['ENERCC (kcal)'])

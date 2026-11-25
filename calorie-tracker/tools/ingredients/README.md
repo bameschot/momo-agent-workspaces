@@ -26,8 +26,10 @@ default such as "1 portion (125 g)".
 ## Dutch foods (NEVO)
 
 `NEVO_DATA` holds these NEVO groups: meat and poultry, cold cuts, fish, milk products, cheese,
-eggs, butter, bread, cakes and biscuits, mixed dishes, soups and savoury snacks (baby foods left
-out), plus pancakes, wraps, roti and poffertjes. For each food it keeps the code, English name,
+eggs, fats and oils, bread, cakes and biscuits, sugar and sweets, savoury sauces and spreads,
+meat and dairy substitutes, drinks, potatoes, grains and cereals, mixed dishes, soups and
+savoury snacks (baby and toddler foods left out). Not included: vegetables, fruit, nuts,
+legumes, herbs, miscellaneous and infant formula (USDA covers the first four). For each food it keeps the code, English name,
 Dutch name, synonym and kcal per 100 g, unchanged. Source: "Gebaseerd op gegevens van
 NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens". The portion sizes in
 `nevo.py` are estimates added by this app.
