@@ -240,7 +240,7 @@ select.input{appearance:auto}
 
 /* Bottom nav */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 .tab{border:none;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--muted)}
 .tab svg{width:22px;height:22px}
 .tab.on{color:var(--accent-strong)}
@@ -475,6 +475,12 @@ main.has-fab{padding-bottom:84px}
 .src-note{font-size:12px}
 .src-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.03em;background:var(--accent-soft);color:var(--accent-strong);border-radius:4px;padding:0 4px;vertical-align:1px}
 .src-credit{font-size:12px}
+.food-tools{display:flex;gap:8px;align-items:center}
+.food-tools .input{flex:1;min-width:0}
+.food-tools .btn{flex:none}
+.food-card .ing-cats{margin:10px -14px 4px;padding:0 14px 2px}
+.food-card .food-picker{margin-top:12px}
+.food-credit{margin:4px 4px 16px}
 .ing-item{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--border)}
 .ing-item .name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
 .ing-item .name small{display:block;color:var(--muted);font-size:12px}
@@ -517,6 +523,7 @@ main.has-fab{padding-bottom:84px}
 <nav class="tabbar" aria-label="Views">
   <div class="tabbar-inner">
     <button class="tab" data-act="nav" data-view="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Today</button>
+    <button class="tab" data-act="nav" data-view="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.8-3.5 7v4H17"/></svg>Food</button>
     <button class="tab" data-act="nav" data-view="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V11M9.3 20V6M14.6 20v-8M20 20V9"/></svg>Progress</button>
     <button class="tab" data-act="nav" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
   </div>
@@ -3344,7 +3351,7 @@ function ingRow(x, act, sub) {
   return `<li><button class="pick ing-pick" data-act="${act}" data-id="${esc(x.id)}"><span class="name">${esc(x.name)}<small>${x.src === 'nevo' ? '<span class="src-tag">NL</span> ' : ''}${esc(info)}${x.custom ? ' · yours' : x.edited ? ' · edited' : ''}</small></span>
     <span class="kcal num">${fmt(x.kcal)}<small> / 100 ${ingUnit(x)}</small></span><span class="plus">${ic('chevron')}</span></button></li>`;
 }
-// Search box, category chips and result list; used when adding, in the dish editor and in Settings.
+// Search box, category chips and result list; used when adding, in the dish editor and in the Food tab.
 function ingPickerHtml(c, prefix) {
   return `<input class="input" id="${prefix}-search" type="search" placeholder="Search ${fmt(allIngredients().length)} ingredients" value="${esc(c.iq || '')}" autocomplete="off" enterkeyhint="search">
     <div class="ing-cats" role="group" aria-label="Category">${[['', 'All'], ['nevo', 'Dutch'], ...ING_CATS.map(x => [x[0], x[2]])].map(([id, n]) =>
@@ -3356,14 +3363,16 @@ function renderIngResults(c, prefix, act) {
   const q = (c.iq || '').trim();
   if (!q && !c.icat) {
     const rec = act === 'ing-pick' ? recentIngredients() : [];
+    const own = act === 'ing-open' ? allIngredients().filter(x => x.custom || x.edited).sort((a, b) => a.name.localeCompare(b.name)) : [];
     el.innerHTML = (rec.length ? `<li class="list-sec">Recent</li>` + rec.map(x => ingRow(x, act)).join('') : '') +
+      (own.length ? `<li class="list-sec">Your ingredients</li>` + own.map(x => ingRow(x, act)).join('') : '') +
       `<li class="empty-note">Search, or pick a category above.<br><span class="src-note">Dutch foods (NL) from NEVO-online 2025/9.0 (RIVM); the others from USDA FoodData Central.</span></li>`;
     return;
   }
   const res = searchIngredients(q, c.icat || null), max = 80;
   el.innerHTML = res.length ? res.slice(0, max).map(x => ingRow(x, act)).join('') +
       (res.length > max ? `<li class="empty-note">${fmt(res.length - max)} more. Type more of the name to narrow it down.</li>` : '')
-    : `<li class="empty-note">No matching ingredients.${act === 'dish-ing-pick' ? '<br>You can add your own in Settings → Ingredients.' : `<br><button type="button" class="edit-btn" data-act="edit-ing" data-new="${esc(q.slice(0, 120))}">Add “${esc(q.slice(0, 40))}” as an ingredient</button>`}</li>`;
+    : `<li class="empty-note">No matching ingredients.${act === 'dish-ing-pick' ? '<br>You can add your own in Food → Ingredients.' : `<br><button type="button" class="edit-btn" data-act="edit-ing" data-new="${esc(q.slice(0, 120))}">Add “${esc(q.slice(0, 40))}” as an ingredient</button>`}</li>`;
 }
 function bindIngPicker(c, prefix, act) {
   const box = document.getElementById(`${prefix}-search`);
@@ -3392,7 +3401,7 @@ function amountGrams(x, c) {
 const defaultAmount = x => (x.portions.length ? { p: '0', n: 1, g: x.portions[0].g } : { p: 'g', n: 1, g: 100 });
 
 let state = load();
-const ui = { view: 'day', cursor: today(), dishFilter: 'all', lastToday: keyOf(today()) };
+const ui = { view: 'day', cursor: today(), dishFilter: 'all', lastToday: keyOf(today()), foodTab: 'dishes', dq: '', foodIng: { iq: '', icat: null } };
 const DAY_MS = 86400000;
 function daysSince(iso) { return iso ? Math.floor((Date.now() - Date.parse(iso)) / DAY_MS) : null; }
 
@@ -3772,6 +3781,7 @@ function render() {
   if (ui.view === 'day') $view.innerHTML = renderDay();
   else if (ui.view === 'week') $view.innerHTML = renderWeek();
   else if (ui.view === 'month') $view.innerHTML = renderMonth();
+  else if (ui.view === 'food') { $view.innerHTML = renderFood(); bindFood(); }
   else $view.innerHTML = renderSettings();
   // Celebrate newly earned points / big moments the first time they are seen (also after reopening).
   if (pts) checkCelebration(pts);
@@ -4064,9 +4074,51 @@ function renderMonth() {
   return html;
 }
 
+/* ---------- Food: dishes and ingredients ---------- */
+function renderFood() {
+  const seg = `<div class="seg prog-seg" role="tablist">${[['dishes', 'Dishes'], ['ing', 'Ingredients']].map(([id, n]) =>
+    `<button role="tab" data-act="food-tab" data-tab="${id}" class="${ui.foodTab === id ? 'on' : ''}" aria-selected="${ui.foodTab === id}">${n}</button>`).join('')}</div>`;
+  if (ui.foodTab === 'ing') {
+    const own = allIngredients().filter(x => x.custom || x.edited).length;
+    return seg + `<section class="card food-card"><h2>Ingredients <small>${fmt(allIngredients().length)}${own ? ` · ${own} yours` : ''}</small></h2>
+      <p class="hint">Build dishes from ingredients, or log one directly with <b>+ Add → Ingredients</b>. Values are calories per 100 g or 100 ml. Tap an ingredient to see or change it.</p>
+      <button class="btn primary" data-act="edit-ing">+ New ingredient</button>
+      <div class="food-picker">${ingPickerHtml(ui.foodIng, 'fb')}</div></section>
+      <p class="hint src-credit food-credit">${fmt(ING_DATA.length)} general foods from USDA FoodData Central (SR Legacy, public domain), generalised per type of food.<br>
+        ${fmt(NEVO_DATA.length)} Dutch foods (filter <b>Dutch</b>), the only source for meat, fish, dairy and bakery: ${NEVO_CREDIT}. Their portion sizes are estimates added by this app.</p>`;
+  }
+  return seg + `<section class="card food-card"><h2>Dishes <small>${state.dishes.length} total</small></h2>
+    <div class="food-tools"><input class="input" id="food-dq" type="search" placeholder="Search dishes" value="${esc(ui.dq)}" autocomplete="off" enterkeyhint="search">
+      <button class="btn primary" data-act="edit-dish">+ New dish</button></div>
+    <div class="ing-cats" role="group" aria-label="Slot">${[['all', 'All'], ...SLOTS.map(x => [x.id, x.short])].map(([id, n]) =>
+      `<button data-act="dish-filter" data-f="${id}" class="${ui.dishFilter === id ? 'on' : ''}" aria-pressed="${ui.dishFilter === id}">${n}</button>`).join('')}</div>
+    <ul class="pick-list" id="food-dishes"></ul></section>
+    <section class="card"><h2>Share and import</h2>
+      <p class="hint">Importing dishes adds them to your list. Dishes with the same name are merged.</p>
+      <div class="btn-row"><button class="btn" data-act="share-dishes">Share dishes</button><button class="btn" data-act="paste-dishes">Paste shared dishes</button>
+        <button class="btn" data-act="import-dishes">Import JSON</button><button class="btn" data-act="export-dishes">Export JSON</button></div></section>`;
+}
+function renderFoodDishes() {
+  const el = document.getElementById('food-dishes'); if (!el) return;
+  const words = fold(ui.dq).split(/\s+/).filter(Boolean);
+  const list = state.dishes.filter(d => (ui.dishFilter === 'all' || d.slots.includes(ui.dishFilter)) && words.every(w => fold(d.name).includes(w)))
+    .sort((a, b) => (!!b.fav - !!a.fav) || a.name.localeCompare(b.name));
+  el.innerHTML = list.length ? list.map(d => `<li class="pick-row"><button class="pick" data-act="edit-dish" data-id="${esc(d.id)}" aria-label="Edit ${esc(d.name)}">
+      <span class="name">${esc(d.name)}<small>${esc(slotNames(d.slots))}${d.items ? ` · ${d.items.length} ingredient${d.items.length === 1 ? '' : 's'}${d.servings > 1 ? `, ${d.servings} portions` : ''}` : ''}</small></span>
+      <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">${ic('chevron')}</span></button>
+      <button class="star ${d.fav ? 'on' : ''}" data-act="toggle-fav" data-id="${esc(d.id)}" aria-pressed="${!!d.fav}" aria-label="${d.fav ? 'Remove from favourites' : 'Add to favourites'}">${ic('star', d.fav ? 'fill' : '')}</button></li>`).join('')
+    : `<li class="empty-note">${state.dishes.length ? 'No matching dishes.' : 'No dishes yet.'}<br><button class="edit-btn" data-act="edit-dish">+ New dish</button></li>`;
+}
+function bindFood() {
+  if (ui.foodTab === 'ing') { bindIngPicker(ui.foodIng, 'fb', 'ing-open'); return; }
+  const box = document.getElementById('food-dq');
+  box.addEventListener('input', e => { ui.dq = e.target.value; renderFoodDishes(); });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); box.blur(); } });
+  renderFoodDishes();
+}
+
 function renderSettings() {
   const s = state.settings;
-  const dishes = state.dishes.filter(d => ui.dishFilter === 'all' || d.slots.includes(ui.dishFilter)).sort((a, b) => a.name.localeCompare(b.name));
   let html = `<section class="card"><h2>Daily goal</h2>
     <form id="goal-form" class="inline">
       <input class="input num" id="goal-input" type="number" inputmode="numeric" min="100" max="20000" step="any" value="${s.dailyGoal}" aria-label="Daily calorie goal" style="max-width:112px">
@@ -4082,27 +4134,6 @@ function renderSettings() {
   html += `<section class="card"><h2>Appearance</h2>
     <div class="seg" role="group" aria-label="Theme">${['system', 'light', 'dark'].map(t =>
       `<button data-act="theme" data-theme="${t}" class="${s.theme === t ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></section>`;
-
-  html += `<section class="card"><h2>Standard dishes <small>${state.dishes.length} total</small></h2>
-    <div class="filter">${[['all', 'All'], ...SLOTS.map(x => [x.id, x.short])].map(([id, n]) =>
-      `<button data-act="dish-filter" data-f="${id}" class="${ui.dishFilter === id ? 'on' : ''}">${n}</button>`).join('')}</div>
-    ${dishes.length ? (ui.showAllDishes || dishes.length <= 8 ? dishes : dishes.slice(0, 6)).map(d => `<div class="list-row"><div class="main"><div>${d.fav ? `<span class="fav-mark" title="Favourite">${ic('star', 'fill')}</span> ` : ''}${esc(d.name)} <span class="muted num">· ${fmt(d.kcal)} kcal</span></div>
-      <div class="chips">${d.slots.map(x => `<span class="chip">${slotById(x).short}</span>`).join('')}${d.items ? `<span class="chip">${d.items.length} ingredient${d.items.length === 1 ? '' : 's'}</span>` : ''}</div></div>
-      <button class="edit-btn" data-act="edit-dish" data-id="${esc(d.id)}" aria-label="Edit ${esc(d.name)}">Edit</button></div>`).join('') : `<p class="empty-note">No dishes here yet.</p>`}
-    ${dishes.length > 8 ? `<button class="btn more-btn" data-act="toggle-all-dishes">${ui.showAllDishes ? 'Show fewer' : `Show all ${dishes.length} dishes`}</button>` : ''}
-    <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-dish">+ New dish</button><button class="btn" data-act="share-dishes">Share dishes</button></div>
-    <p class="hint" style="margin:14px 0 8px">Importing dishes adds them to your list. Dishes with the same name are merged.</p>
-    <div class="btn-row"><button class="btn" data-act="paste-dishes">Paste shared dishes</button><button class="btn" data-act="import-dishes">Import dishes JSON</button><button class="btn" data-act="export-dishes">Export dishes JSON</button></div></section>`;
-
-  const ownIng = allIngredients().filter(x => x.custom || x.edited).sort((a, b) => a.name.localeCompare(b.name));
-  html += `<section class="card"><h2>Ingredients <small>${fmt(builtinIngredients().length)} built in${ownIng.length ? ` · ${ownIng.length} yours` : ''}</small></h2>
-    <p class="hint">Build dishes from ingredients, or log one directly with <b>+ Add → Ingredients</b>. Values are calories per 100 g or 100 ml.</p>
-    <p class="hint src-credit">${fmt(ING_DATA.length)} general foods from USDA FoodData Central (SR Legacy, public domain), generalised per type of food.<br>
-      ${fmt(NEVO_DATA.length)} Dutch foods (filter <b>Dutch</b>), the only source for meat, fish, dairy and bakery: ${NEVO_CREDIT}. Their portion sizes are estimates added by this app.</p>
-    ${ownIng.map(x => `<div class="list-row"><div class="main"><div>${esc(x.name)} <span class="muted num">· ${fmt(x.kcal)} kcal / 100 ${ingUnit(x)}</span></div>
-      <div class="chips"><span class="chip">${esc(ING_CATS.find(c => c[0] === x.cat)[2])}</span><span class="chip">${x.custom ? 'Yours' : 'Edited'}</span></div></div>
-      <button class="edit-btn" data-act="edit-ing" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}">Edit</button></div>`).join('')}
-    <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-ing">+ New ingredient</button><button class="btn" data-act="browse-ing">Browse ingredients</button></div></section>`;
 
   html += `<section class="card"><h2>Treats <small>${state.tokenTypes.reduce((a, t) => a + t.perWeek, 0)} per week</small></h2>
     <p class="hint">Your weekly treat allowance resets every Monday. Treats show in the day total but don't count toward your goal.</p>
@@ -4520,7 +4551,7 @@ function shareUrl(dishes) { return `${location.origin}${location.pathname}#impor
 function shareText(dishes) {
   return `🍎 ${dishes.length} dish${dishes.length === 1 ? '' : 'es'} from my Calorie Tracker:\n` +
     dishes.map(d => `• ${d.name} – ${d.kcal} kcal (${slotNames(d.slots)})`).join('\n') +
-    `\n\nAdd them to your Calorie Tracker: open this link, or copy this whole message and use "Paste shared dishes" in Settings:\n${shareUrl(dishes)}`;
+    `\n\nAdd them to your Calorie Tracker: open this link, or copy this whole message and use "Paste shared dishes" in the Food tab:\n${shareUrl(dishes)}`;
 }
 
 // items: [{id, name, kcal, slots, group?}]. Without items, shares from the standard dish list.
@@ -4662,7 +4693,7 @@ function importDishesFromHash() {
   history.replaceState(null, '', location.pathname + location.search);
   let incoming;
   try { incoming = cleanIncoming(decodeDishes(m[1])); } catch (_) { toast('That dish link is damaged or incomplete.'); return; }
-  ui.view = 'settings'; render();
+  ui.view = 'food'; ui.foodTab = 'dishes'; render();
   openImportPreview(incoming, 'Shared link');
 }
 
@@ -4728,7 +4759,7 @@ function toggleDishPicker(open) {
   if (!matchMedia('(pointer:coarse)').matches) document.getElementById('dp-search').focus();
 }
 
-/* ---------- Ingredient library (Settings) ---------- */
+/* ---------- Ingredient library ---------- */
 function openIngBrowser(q = '', cat = null) {
   sheetCtx = { type: 'ing-browse', iq: q, icat: cat };
   openSheet('Ingredients', ingPickerHtml(sheetCtx, 'ib') + `<div class="sheet-foot"><button class="btn primary" data-act="edit-ing" style="width:100%">+ New ingredient</button></div>`, { fixed: true, focus: '#ib-search' });
@@ -4808,6 +4839,7 @@ darkMQ.addEventListener && darkMQ.addEventListener('change', applyTheme);
 const ACTIONS = {
   nav(el) { const v = el.dataset.view; if (v === 'day') ui.cursor = today(); ui.view = v === 'progress' ? (ui.progView || 'week') : v; render(); window.scrollTo(0, 0); },
   prog(el) { ui.view = ui.progView = el.dataset.mode; render(); },
+  'food-tab'(el) { ui.foodTab = el.dataset.tab; render(); },
   'open-slot'(el) { openSlotSheet(el.dataset.slot); },
   'fab-add'() { openAdd(fabSlot(), 'dishes', { pickSlot: true }); },
   'add-slot'(el) { if (!sheetCtx || sheetCtx.type !== 'add') return; sheetCtx.slot = el.dataset.slot; $sheetRoot.querySelector('.sheet-head h3').textContent = `Add to ${slotById(el.dataset.slot).name}`;
@@ -4833,10 +4865,10 @@ const ACTIONS = {
   add(el) { openAdd(el.dataset.slot); },
   'add-tab'(el) { sheetCtx.tab = el.dataset.tab; sheetCtx.treatId = null; sheetCtx.ingId = null; renderAddBody(); },
   'ing-cat'(el) {
-    const c = sheetCtx; if (!c) return;
+    const inView = $view.contains(el), c = inView ? ui.foodIng : sheetCtx; if (!c) return;
     c.icat = el.dataset.cat || null;
     el.parentNode.querySelectorAll('button').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    const [prefix, act] = { add: ['ai', 'ing-pick'], dish: ['dp', 'dish-ing-pick'], 'ing-browse': ['ib', 'ing-open'] }[c.type] || [];
+    const [prefix, act] = inView ? ['fb', 'ing-open'] : { add: ['ai', 'ing-pick'], dish: ['dp', 'dish-ing-pick'], 'ing-browse': ['ib', 'ing-open'] }[c.type] || [];
     if (prefix) renderIngResults(c, prefix, act);
   },
   'ing-pick'(el) {
@@ -4866,7 +4898,7 @@ const ACTIONS = {
   },
   'dish-rm-ing'(el) { const c = sheetCtx; if (!c || c.type !== 'dish') return; c.items.splice(+el.dataset.i, 1); renderDishItems(); },
   'browse-ing'() { openIngBrowser(); },
-  'ing-open'(el) { const c = sheetCtx; openIngEditor(el.dataset.id, { kind: 'browse', q: c.iq, cat: c.icat }); },
+  'ing-open'(el) { const c = sheetCtx; openIngEditor(el.dataset.id, c && c.type === 'ing-browse' ? { kind: 'browse', q: c.iq, cat: c.icat } : null); },
   'edit-ing'(el) {
     const c = sheetCtx, t = c && c.type;
     const back = t === 'ing-browse' ? { kind: 'browse', q: c.iq, cat: c.icat }
@@ -4964,7 +4996,6 @@ const ACTIONS = {
   },
   theme(el) { state.settings.theme = el.dataset.theme; save(); applyTheme(); render(); },
   'dish-filter'(el) { ui.dishFilter = el.dataset.f; render(); },
-  'toggle-all-dishes'() { ui.showAllDishes = !ui.showAllDishes; render(); },
   'edit-dish'(el) { openDishEditor(el.dataset.id); },
   async 'delete-dish'() {
     const d = state.dishes.find(x => x.id === sheetCtx.id); if (!d) return;
@@ -4994,7 +5025,7 @@ const ACTIONS = {
   'toggle-fav'(el) {
     const d = state.dishes.find(x => x.id === el.dataset.id); if (!d) return;
     if (d.fav) delete d.fav; else d.fav = true;
-    save(); renderDishList();
+    save(); if (sheetCtx && sheetCtx.type === 'add') renderDishList(); else renderFoodDishes();
     toast(d.fav ? `${d.name} added to favourites` : `${d.name} removed from favourites`);
   },
   'repeat-slot'(el) { if (sheetCtx) copyEntries(dayEntries(el.dataset.key).filter(e => e.slot === sheetCtx.slot), sheetCtx.slot); },
