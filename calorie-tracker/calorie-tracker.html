@@ -473,6 +473,8 @@ main.has-fab{padding-bottom:84px}
 .amt .input{max-width:120px;flex:none}
 .pick .kcal small{font-size:11.5px}
 .src-note{font-size:12px}
+.src-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.03em;background:var(--accent-soft);color:var(--accent-strong);border-radius:4px;padding:0 4px;vertical-align:1px}
+.src-credit{font-size:12px}
 .ing-item{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--border)}
 .ing-item .name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
 .ing-item .name small{display:block;color:var(--muted);font-size:12px}
@@ -1617,6 +1619,192 @@ const ING_DATA = [
 ];
 </script>
 <script>
+// Dutch mixed dishes, soups and savoury snacks: [NEVO code, English name, Dutch name, synonym, category index, kcal per 100 g, "portion:grams|…"].
+// Names and energy values: "Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens".
+// The portion sizes are estimates added by this app and are not NEVO data.
+const NEVO_DATA = [
+[5317,"Baked chicory w cheese and ham","Witlof m ham en kaas uit de oven","",11,101,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[264,"Biscuit salted","Biscuit zoute","Tuc e.d. zout koekje",9,472,"1 biscuit (≈5 g):5|1 bag (≈25 g):25"],
+[2527,"Biscuit savoury Sultana Crunchers","Biscuit hartig Sultana Crunchers","",9,413,"1 biscuit (≈5 g):5|1 bag (≈25 g):25"],
+[1699,"Biscuits & snacks cheesy","Koekje kaas-","Kaaskoekje/Kaaszoutje/Kaas-krakeling/stengel/bolletje",9,495,"1 biscuit (≈5 g):5|1 bag (≈25 g):25"],
+[5325,"Bobotie wo rice","Bobotie z rijst","",11,129,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[2617,"Bread stuffed Bapao meat","Broodje bapao vlees","",9,252,"1 bapao (≈100 g):100"],
+[2317,"Brown beans w rice Surinam","Bruine bonen m rijst Surinaams","Surinaamse BB+R",11,147,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5457,"Burrito w minced meat","Burrito m gehakt","Enchilada m gehakt",11,205,"1 burrito (≈250 g):250"],
+[2706,"Cassave crackers","Chips/kroepoek cassave","",9,474,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2320,"Casserol w tannia Pom Surinam","Ovenschotel m pomtajer Pom Surinaams","",11,119,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5244,"Cheese fondue homemade","Kaasfondue huishoudelijk bereid","",11,323,"1 portion (≈200 g):200"],
+[2553,"Cheese pastry w puff pastry","Broodje kaas- v bladerdeeg","Kaasbroodje v bladerdeeg",9,481,"1 piece (≈80 g):80"],
+[5460,"Cheeseburger ready-to-eat","Broodje cheeseburger kant-en-klaar","",11,240,"1 burger (≈120 g):120"],
+[1369,"Chick peas roasted leblebi Turkish","Kikkererwten geroosterd leblebi Turks","",9,400,"1 handful (≈25 g):25"],
+[1644,"Chicken nuggets prepared in frying fat","Kipnuggets bereid m frituurvet","Kipnuggets gefrituurd",9,277,"1 nugget (≈20 g):20"],
+[1643,"Chicken nuggets prepared in oven","Kipnuggets bereid in oven","",9,259,"1 nugget (≈20 g):20"],
+[5183,"Chicken sticks breaded deep-fried in liquid fat","Kipkorn bereid m vloeibaar vet","Kipkorn snackbar/Kipkorn gefrituurd",9,381,"1 piece (≈80 g):80"],
+[2552,"Chicken sticks breaded frozen unprepared","Kipkorn diepvries onbereid","Kipkorn diepvries onbereid",9,293,"1 piece (≈80 g):80"],
+[1595,"Chilli con carne bean dish","Chili con carne","",11,134,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[610,"Chinese noodle ball deep-fried in vegetable oil","Bamibal gefrituurd in plantaardige olie","Bamischijf bereid",9,275,"1 piece (≈90 g):90"],
+[2547,"Chinese noodle ball frozen unprepared","Bamibal/bamischijf diepvries onbereid","",9,165,"1 piece (≈90 g):90"],
+[470,"Chinese noodle dish Bami goreng wo egg","Bami goreng z ei","",11,168,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[472,"Chop-suey Indonesian wo rice","Tjap tjoi z rijst","",11,61,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[2370,"Cocktail snacks based on corn","Zoutje luchtig maisbasis","Chipito's e.d./hamka's e.d./ringlings e.d.",9,518,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[3353,"Cocktail snacks based on corn Organix Goodies","Zoutje luchtig mais- Organix Goodies","",9,452,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[5473,"Cocktail snacks based on potatoes","Zoutje luchtig aardappelbasis","Zoutje luchtig Heartbreakers/Pom Bar e.d.",9,514,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[618,"Cocktail snacks based on potatoes Nibb-it","Zoutje luchtig aardappelbasis Nibb-it","Cheetos Nibb-it sticks",9,482,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[619,"Cocktail snacks Wokkels","Zoutje aardappel- Wokkels","",9,493,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2173,"Crisps based on potato dough","Chips op basis v aardappelvlokken","Pringles e.d.",9,522,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2163,"Crisps maize Bugles","Zoutje mais- Bugles","",9,537,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[122,"Crisps potato av","Chips gem","",9,538,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2924,"Crisps potato flavoured","Chips paprika ea smaken","",9,536,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2929,"Crisps potato Lays Sensations flavoured","Chips Lays Sensations diverse smaken","",9,511,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2926,"Crisps potato light flavoured","Chips light paprika ea smaken","",9,481,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[1505,"Crisps potato light unflavoured","Chips light naturel","",9,490,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[620,"Crisps potato straws av","Fritessticks gem","",9,522,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2928,"Crisps potato straws flavoured","Fritessticks paprika","",9,529,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2927,"Crisps potato straws natural","Fritessticks naturel","",9,515,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2923,"Crisps potato unflavoured","Chips naturel","",9,541,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[3253,"Crisps tortilla several flavours","Chips tortilla overige smaken","Maischips/mais-chips/tortillachips",9,487,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[1937,"Crisps tortilla unflavoured","Chips tortilla naturel","Maischips/mais-chips/tacoschelp/tortillachips",9,480,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[5560,"Croquette Dutch Bitterbal deep-fried in liquid fat","Bitterbal bereid m vloeibaar frituurvet","Bitterbal snackbar/Bitterbal gefrituurd",9,362,"1 bitterbal (≈20 g):20"],
+[3371,"Croquette Dutch Bitterbal oven frozen unprepared","Bitterbal oven- diepvries onbereid","Ovenbitterbal diepvries onbereid",9,246,"1 bitterbal (≈20 g):20"],
+[943,"Croquette Dutch Bitterbal prepared in oven","Bitterbal bereid in oven","",9,302,"1 bitterbal (≈20 g):20"],
+[326,"Croquette meat ragout deep-fried in liquid fat","Kroket vlees- bereid m vloeibaar frituurvet","Kroket snackbar/Kroket gefrituurd",9,272,"1 kroket (≈70 g):70"],
+[2548,"Croquette meat ragout frozen unprep","Kroket vlees- diepvries onbereid","",9,187,"1 kroket (≈70 g):70"],
+[944,"Croquette meat ragout prepared in oven","Kroket vlees- bereid in oven","",9,204,"1 kroket (≈70 g):70"],
+[3367,"Croquette oven meat frozen unprepared","Kroket oven- vlees diepvries onbereid","Ovenkroket vlees- diepvries onbereid",9,247,"1 kroket (≈70 g):70"],
+[5557,"Croquette oven vegetarian frozen unprepared","Kroket oven- vegetarisch diepvries onbereid","Ovenkroket vegetarisch diepvries onbereid",9,261,"1 kroket (≈70 g):70"],
+[3072,"Deep fried legumes Bara Surinam","Gefrituurde peulvruchtensnack Bara Surinaams","",9,284,"1 piece (≈40 g):40"],
+[2321,"Dish w veg and meat Moksi-alesi Surinam","Groente-vlees schotel Moksi-alesi Surinaams","",11,123,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[1506,"Eclair cheese cream filled","Soesje kaas-","Kaassoesje",9,317,"1 piece (≈15 g):15"],
+[1531,"Endive raw w mashed potatoes wo meat prepared","Stamppot rauwe andijvie z vlees bereid","Andijviestamppot z vlees bereid",11,65,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5402,"Endive raw w mashed potatoes, minced meat ball and bacon","Stamppot rauwe andijvie m gehaktbal en spekjes","Andijviestamppot met gehaktbal en spekjes",11,101,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[473,"Foe jung hai filled omelet wo rice","Foe yong hai z rijst","",11,96,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5394,"French fries w sauce and onion","Frites speciaal","Patat/friet speciaal met saus en uitjes",11,249,"1 portion (≈250 g):250"],
+[5395,"French fries w sauces and onions","Frites m sauzen en uitjes","Patatje oorlog/friet oorlog met saus en uitjes",11,255,"1 portion (≈250 g):250"],
+[5396,"French fries w shoarma, cheese and sauce","Frites kapsalon","Friet/patat kapsalon",11,216,"1 tray (≈450 g):450"],
+[5378,"French toast made w white wheat bread","Wentelteefje v wit tarwebrood","",11,199,"1 slice (≈70 g):70"],
+[471,"Fried rice Nasi goreng w egg","Nasi goreng m ei","",11,144,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[853,"Gado gado wo rice and wo egg","Gado gado z rijst en z ei","",11,103,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[788,"Goulash","Goulash","",11,112,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5358,"Greek salad wo dressing","Salade Griekse z dressing","",11,81,"1 bowl (≈250 g):250"],
+[5355,"Hamburger (with roll) vegetables and sauce homemade","Broodje hamburger huishoudelijk bereid","",11,213,"1 burger (≈220 g):220"],
+[1485,"Hotchpotch carrots/onions wo meat prepared","Stamppot wortel/ui z vlees bereid","Hutspot z vlees bereid",11,63,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[1943,"Japanese rice cracker mix w peanuts","Zoutjes Japanse mix m pinda's","",9,421,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2147,"Japanese rice cracker mix wo peanuts","Zoutjes Japanse mix z pinda's","",9,387,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[5401,"Kale curly w marhed potatoes, smoked sausage and bacon","Stamppot boerenkool m rookworst en spekjes","Boerenkoolstamppot met rookworst en spekjes",11,137,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[1483,"Kale curly w mashed potato wo meat prepared","Stamppot boerenkool z vlees bereid","Boerenkoolstamppot z vlees bereid",11,82,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[1491,"Lasagna bolognese ready to eat","Lasagne bolognese koelverse maaltijd","Lasagne met vlees en saus koelverse maaltijd",11,162,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5458,"Lasagna w vegetables ready-to-eat","Lasagne groenten- koelverse maaltijd","",11,112,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5319,"Legumes dish w vegetables in tomato sauce canned","Bonenschotel m groente in tomatensaus blik/glas/zak","",11,71,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[3202,"Manti stuffed pasta cooked Turkish","Manti gevulde pasta gekookt Turks","",11,145,"1 plate (≈300 g):300"],
+[5329,"Meat-onion stew","Hachee","Stoofvlees met uien",11,98,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5182,"Meatball Berenklauw deep-fried in liquid fat","Berenklauw bereid m vloeibaar frituurvet","Berenklauw snackbar/Berenklauw gefrituurd",9,213,"1 piece (≈100 g):100"],
+[2619,"Meatball Berenklauw unprepared","Berenklauw rauw","",9,154,"1 piece (≈100 g):100"],
+[5555,"Nuggets vegetarian based on wheat/pea frozen unprepared","Nuggets vegetarisch obv tarwe/erwt diepvries onbereid","",9,288,"1 nugget (≈20 g):20"],
+[5322,"Omelette w ham and cheese","Omelet ham-kaas","Omelet kaas-ham",11,209,"1 omelette (≈150 g):150"],
+[5323,"Omelette w potatoes Spanish tortilla","Omelet m aardappel Spaanse tortilla","",11,137,"1 slice (≈150 g):150"],
+[5324,"Omelette w potatoes, vegetables and bacon Spanish tortilla","Omelet m aardappel, groente en spek Spaanse tortilla","Boerenomelet",11,126,"1 slice (≈150 g):150"],
+[5321,"Omelette/scrambled eggs","Omelet/roerei","",11,161,"1 omelette, 2 eggs (≈120 g):120"],
+[5382,"Pancake bacon chilled","Pannenkoek spek- koelvers","Spekpannenkoek kant-en-klaar supermarkt",11,210,"1 pancake (≈150 g):150"],
+[2862,"Pancake w apple and raisin homemade","Pannenkoek appel-rozijnen- huishoudelijk bereid","",11,200,"1 pancake (≈150 g):150"],
+[2859,"Pancake w cheese homemade","Pannenkoek kaas- huishoudelijk bereid","",11,239,"1 pancake (≈150 g):150"],
+[5393,"Pasta dish carbonara homemade","Pastagerecht carbonara huishoudelijk bereid","",11,182,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[3075,"Pastry puff cheese filled deep-fried in liquid fat","Kaassouffle bereid m vlb frituurvet","Kaassouffle snackbar/Kaassouffle gefrituurd",9,359,"1 piece (≈75 g):75"],
+[1488,"Pastry puff cheese filled frozen unprepared","Kaassouffle diepvries onbereid","",9,304,"1 piece (≈75 g):75"],
+[5437,"Pizza quattro formaggi","Pizza quattro formaggi","Pizza 4 kazen",11,233,"1 pizza (≈400 g):400|1 slice (≈65 g):65"],
+[2945,"Pizza salami frozen unprepared","Pizza salami diepvries onbereid","",11,259,"1 pizza (≈350 g):350|½ pizza (≈175 g):175"],
+[3042,"Pizza Turkish wo extras","Pizza Turkse z toevoegingen","",11,204,"1 Turkish pizza (≈150 g):150"],
+[2942,"Pizza w cheese and vegetables frozen unprepared","Pizza m kaas en groenten diepvries onbereid","",11,232,"1 pizza (≈350 g):350|½ pizza (≈175 g):175"],
+[2944,"Pizza w fish frozen unprepared","Pizza m vis diepvries onbereid","",11,225,"1 pizza (≈350 g):350|½ pizza (≈175 g):175"],
+[2946,"Pizza w ham and pineapple frozen unprep","Pizza hawaii diepvries onbereid","Pizza m ham en ananas diepvries onbereid",11,221,"1 pizza (≈350 g):350|½ pizza (≈175 g):175"],
+[2943,"Pizza w meat frozen unprepared","Pizza m vlees diepvries onbereid","",11,228,"1 pizza (≈350 g):350|½ pizza (≈175 g):175"],
+[5432,"Pizza w mozzarella Margherita","Pizza m mozzarella Margherita","Pizza Margherita/Pizza caprese/Pizza mozzarella",11,203,"1 pizza (≈400 g):400|1 slice (≈65 g):65"],
+[630,"Popcorn plain popped wo oil","Popcorn naturel gepoft z olie","",9,386,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[5249,"Popcorn salted popped w oil","Popcorn zoute kant-en-klaar (gepoft m olie)","",9,505,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[3235,"Popcorn salted popped wo oil","Popcorn zoute gepoft z olie","",9,377,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[5251,"Popcorn sweet popped w oil","Popcorn zoete kant-en-klaar (gepoft m olie)","",9,419,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[2387,"Popcorn sweet popped wo oil","Popcorn zoete gepoft z olie","",9,389,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[469,"Pork Chinese style Babi pangang wo rice","Babi pangang z rijst","",11,131,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[2529,"Potato crisps oven baked","Chips oven-","Ovenchips Lay's e.d.",9,411,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[269,"Prawn crackers natural","Kroepoek naturel","",9,516,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[267,"Pretzel sticks","Pepsels","Zoute sticks/stokjes",9,382,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[5398,"Quiche Lorraine","Quiche Lorraine","Taart hartige met ui en spek",11,296,"1 slice (≈150 g):150"],
+[1533,"Quiche w vegetables/cheese/egg","Taart hartige v bladerdeeg m groente/kaas/ei","Quiche v bladerdeeg  m groente/kaas/ei",11,215,"1 slice (≈150 g):150"],
+[787,"Ragout w meat all types","Ragout m vlees","",11,101,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5318,"Ratatouille prepared wo meat","Ratatouille bereid z vlees","",11,56,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5559,"Rempejek peanut biscuit","Rempejek pindakoekje","Koek pinda- rempejek",9,579,"1 piece (≈15 g):15"],
+[609,"Rice ball spiced frozen deep fried in vegetable oil","Nasischijf diepvries gefrituurd in plantaardige olie","Nasibal bereid",9,298,"1 piece (≈90 g):90"],
+[3363,"Rice ball spiced frozen unprepared","Nasischijf diepvries onbereid","Nasibal diepvries onbereid",9,197,"1 piece (≈90 g):90"],
+[5359,"Risotto prepared","Risotto bereid","",11,196,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[5352,"Roll white hard w cheese, ham, egg and vegetables","Broodje gezond v witbrood","",11,218,"1 roll (≈200 g):200"],
+[2318,"Roti w white flour and potato","Roti v bloem en aardappel","Surinaams gerecht roti met aardappelvulling",11,218,"1 roti (≈250 g):250"],
+[5532,"Salad dish w chicken, pasta and dressing","Salade maaltijd- m kip, pasta en dressing","Maaltijdsalade kip m pasta en dressing",11,127,"1 bowl (≈300 g):300"],
+[2948,"Salad egg w potato","Salade ei- maaltijd","Maaltijdsalade Russisch ei m aardappel",11,193,"1 tub (≈250 g):250"],
+[2950,"Salad meat w potato","Salade vlees- maaltijd","Vleessalade maaltijd-/maaltijdsalade vlees-",11,168,"1 tub (≈250 g):250"],
+[5386,"Salad nicoise w fish and dressing","Salade nicoise m dressing","Salade met vis, ei en slasaus (nicoise)",11,75,"1 bowl (≈300 g):300"],
+[5533,"Salad potato","Salade aardappel-","Aardappelsalade",11,180,"1 portion (≈150 g):150"],
+[577,"Salad Russian","Salade huzaren-","Huzarensalade",11,149,"1 portion (≈150 g):150"],
+[2949,"Salad salmon w potato","Salade zalm- maaltijd","Zalmsalade maaltijd-/maaltijdsalade zalm-",11,199,"1 tub (≈250 g):250"],
+[3375,"Salty puff pastry cocktail snacks","Zoutje bladerdeeg-","Zoute bladerdeegstengel/Bladerdeegzoutje",9,501,"1 bag (≈25 g):25|1 handful (≈15 g):15"],
+[865,"Satay chicken w peanut sauce prepared","Sate kip- m saus bereid","Kipsate m saus bereid",11,175,"1 portion (≈250 g):250"],
+[893,"Satay pork w peanut sauce prepared","Sate varkens- m saus bereid","Varkenssate m saus bereid",11,158,"1 portion (≈250 g):250"],
+[5530,"Sauce bolognese homemade","Saus bolognese- huishoudelijk bereid","",11,126,"1 portion (≈150 g):150"],
+[3349,"Sauce bolognese ready-to-eat jar","Saus bolognese- kant-en-klaar glas","Pastasaus bolognesesaus kant-en-klaar",11,101,"1 portion (≈150 g):150"],
+[2319,"Sauce w yellow split peas Dahl Surinam","Saus m gele spilterwten Dahl Surinaams","",11,151,"1 portion (≈150 g):150"],
+[1486,"Sauerkraut w mashed potato wo meat prep","Stamppot zuurkool z vlees bereid","Zuurkoolstamppot z vlees bereid",11,68,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[322,"Sausage Dutch Frikandel deep-fried in liquid fat","Frikandel bereid m vloeibaar frituurvet","Frikandel snackbar/Frikandel gefrituurd",9,251,"1 frikandel (≈70 g):70"],
+[2362,"Sausage Dutch Frikandel frozen unprep","Frikandel diepvries onbereid","",9,235,"1 frikandel (≈70 g):70"],
+[5356,"Sausage Dutch Frikandel w sauce and onion","Frikandel speciaal","",9,230,"1 portion (≈120 g):120"],
+[5498,"Seroendeng","Seroendeng","",9,609,"1 tbsp (≈10 g):10"],
+[5341,"Shashlik skewer pork w vegetables prepared","Shaslick spies varkensvlees m groente bereid","Sjaslik/schaschlik varkensspies met groente bereid",11,75,"1 skewer (≈150 g):150"],
+[3373,"Snack roll puff pastry w Dutch sausage Frikandel","Broodje frikandel- bladerdeegbasis","Frikandelbroodje bladerdeegbasis",9,327,"1 roll (≈100 g):100"],
+[266,"Snack sausage roll puff pastry","Broodje saucijzen-","Saucijzenbroodje bladerdeegbasis",9,356,"1 roll (≈80 g):80"],
+[843,"Snack sausage roll w bread dough frozen prepared in oven","Broodje worsten- diepvries bereid in oven","Worstenbroodje diepvries bereid in oven",9,369,"1 roll (≈100 g):100"],
+[901,"Snack sausage roll w bread dough pastry","Broodje worsten-","Worstenbroodje",9,382,"1 roll (≈100 g):100"],
+[758,"Soup clear w meat (beef/chicken)","Soep heldere m vlees (rund/kip)","",11,39,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[760,"Soup clear w meat (beef/chicken) and noodles","Soep heldere m vlees (rund/kip) en vermicelli","",11,46,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[761,"Soup clear w meat (beef/chicken) and vegetables","Soep heldere m vlees (rund/kip) en soepgroente","",11,36,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[762,"Soup clear w meat (beef/chicken) vegetables and noodles","Soep heldere m vlees (rund/kip), soepgroente en vermicelli","",11,42,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[791,"Soup clear w noodles","Soep heldere m vermicelli","",11,15,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[759,"Soup clear w vegetables","Soep heldere m soepgroente","",11,10,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[757,"Soup clear w vegetables and noodles","Soep heldere m soepgroente en vermicelli","",11,17,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[799,"Soup legume based dried packet prepared","Soep op peulvruchtenbasis bereid pakje","Erwtensoep/bonensoep pakje bereid",11,45,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[802,"Soup legume based ready-to-eat","Soep op peulvruchtenbasis kant-en-klaar blik/zak/pak","Erwtensoep/bonensoep blik/zak/pak kant-en-klaar",11,80,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[766,"Soup main course w legumes and meat","Soep maaltijd- m peulvruchten en vlees","Erwtensoep/bonensoep m vlees en m groente",11,99,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[765,"Soup main course w legumes wo meat","Soep maaltijd- m peulvruchten z vlees","Erwtensoep/bonensoep z vlees en m groente",11,58,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[798,"Soup meat based dried packet prepared","Soep op vleesbasis bereid pakje","Kippensoep/rundvleessoep pakje bereid",11,13,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[801,"Soup meat based ready-to-eat","Soep op vleesbasis kant-en-klaar blik/zak/pak","Kippensoep blik/zak/pak kant-en-klaar",11,25,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[2540,"Soup noodle prepared","Soep noodle- bereid","Noedelsoep bereid",11,86,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[2932,"Soup portion prepared","Soep 1-kops bereid","Soep Cup-a-Soup e.d. bereid",11,40,"1 cup (≈175 g):175"],
+[5177,"Soup split pea w meat","Soep erwten- m vlees","Erwtensoep met vlees",11,77,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[2561,"Soup thickened no filling","Soep gebonden z vulling","Kerriesoep/mosterdsoep ongevuld",11,41,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[764,"Soup thickened w meat (beef/chicken)","Soep gebonden m vlees (rund/kip)","",11,64,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[792,"Soup thickened w meat (beef/chicken) and vegetables","Soep gebonden m vlees (rund/kip) en soepgroente","",11,55,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[763,"Soup thickened w vegetables","Soep gebonden m soepgroente","",11,36,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[5062,"Soup tomato w noodles","Soep tomaten- m vermicelli","Tomatensoep met vermicelli",11,24,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[2487,"Soup veg & meat based ready-to-eat","Soep op groente- en vleesbasis kant-en-klaar blik/zak/pak","Groentesoep blik/zak/pak m vlees kant-en-klaar",11,41,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[2488,"Soup vegetable & meat based prepared pack","Soep op groente- en vleesbasis bereid pakje","Groentesoep pakje m vlees",11,18,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[797,"Soup vegetable based dried packet prep","Soep op groentebasis bereid pakje","Groentesoep pakje bereid",11,23,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[995,"Soup vegetable based low sodium prepared","Soep op groentebasis natriumarm bereid","Groentesoep natriumarm",11,22,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[800,"Soup vegetable based ready-to-eat","Soep op groentebasis kant-en-klaar blik/zak/pak","Groentesoep blik/zak/pak kant-en-klaar",11,47,"1 bowl (≈250 g):250|1 cup (≈150 g):150"],
+[5531,"Spaghetti bolgonese w cheese homemade","Spaghetti bolognese m kaas huishoudelijk bereid","Pasta bolognese m kaas huishoudelijk bereid",11,149,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[369,"Spring roll deep-fried in vegetable oil","Loempia gefrituurd in plantaardige olie","Maaltijdloempia bereid",9,181,"1 spring roll (≈150 g):150"],
+[2549,"Spring roll frozen unprepared","Loempia diepvries onbereid","Maaltijdloempia diepvries onbereid",9,152,"1 spring roll (≈150 g):150"],
+[5499,"Stock concentrated w vegetables or meat pot","Bouillon geconcentreerd m groente of vlees pot","",11,53,"1 tbsp (≈15 g):15"],
+[1528,"Stock from cube prepared","Bouillon v blokje bereid","",11,5,"1 cup (≈200 g):200"],
+[3192,"Stock portion prepared","Bouillon 1-kops bereid","Bouillon Cup-a-Soup e.d. bereid",11,6,"1 cup (≈200 g):200"],
+[5360,"Sushi stuffed w salmon and cucumber","Sushi m zalm en komkommer","",11,133,"1 piece (≈30 g):30|8 pieces (≈240 g):240"],
+[5257,"Sweet pepper stuffed w cream cheese","Peper zoete gevuld m roomkaas","",9,161,"1 piece (≈20 g):20"],
+[5337,"Sweet pepper stuffed w minced meat","Paprika gevuld m gehakt","",11,145,"1 pepper (≈250 g):250"],
+[5456,"Taco w minced meat and beans","Taco m gehakt en bonen","",11,152,"1 taco (≈100 g):100"],
+[1493,"Tart w bread base w veg/egg/cheese","Taart hartige v brooddeeg m groente/kaas/ei","Quiche v brooddeeg m groente/kaas/ei",11,159,"1 slice (≈150 g):150"],
+[5534,"Toasted ham-cheese sandwich w brown/wholemeal bread","Tosti ham-kaas v bruin/volkoren brood","",11,246,"1 tosti (≈110 g):110"],
+[5354,"Toasted ham-cheese sandwich w white bread","Tosti ham-kaas v witbrood","",11,253,"1 tosti (≈110 g):110"],
+[1377,"Vegetable dish w meat turlu Turkish prep","Groenteschotel m vlees turlu Turks bereid","",11,74,"1 plate (≈350 g):350|1 small plate (≈250 g):250"],
+[2555,"Viandel unprepared Mora","Viandel onbereid Mora","",9,300,"1 viandel (≈75 g):75"],
+[5363,"Wrap w chicken","Wrap m kip","",11,166,"1 wrap (≈200 g):200"]
+];
+</script>
+<script>
 'use strict';
 
 /* ---------- Constants & defaults ---------- */
@@ -1750,12 +1938,12 @@ function normalize(raw) {
     },
     dishes: [], tokenTypes: [], ingredients: [], days: {},
   };
-  // Own ingredients: 'c…' ids are added by the user, 'u…' ids replace a built-in (USDA) ingredient.
+  // Own ingredients: 'c…' ids are added by the user, 'u…' (USDA) and 'n…' (NEVO) ids replace a built-in ingredient.
   const num = (v, min, max) => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v.replace(',', '.')) : NaN; return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 10) / 10 : null; };
   const seenIng = new Set();
   for (const x of Array.isArray(raw.ingredients) ? raw.ingredients.slice(0, 2000) : []) {
     const id = str(x && x.id), name = str(x && x.name), kcal = num(x && x.kcal, 0, 9000);
-    if (!/^[cu][\w-]{1,40}$/.test(id) || seenIng.has(id) || !name || kcal === null) continue;
+    if (!/^[cun][\w-]{1,40}$/.test(id) || seenIng.has(id) || !name || kcal === null) continue;
     seenIng.add(id);
     const portions = (Array.isArray(x.portions) ? x.portions : []).map(q => ({ l: str(q && q.l).slice(0, 40), g: num(q && q.g, 0.1, 5000) })).filter(q => q.l && q.g !== null).slice(0, 5);
     out.ingredients.push({ id, name, cat: ING_CAT_IDS.includes(x.cat) ? x.cat : 'meal', kcal, ml: x.ml === true, portions });
@@ -1832,17 +2020,22 @@ const ingCatName = id => (ING_CATS.find(c => c[0] === id) || ING_CATS[11])[1];
 const ingUnit = x => (x.ml ? 'ml' : 'g');
 const ingKcal = (x, g) => Math.round((x.kcal * g) / 100);
 let builtinIng = null, ingCache = null, ingCacheKey = null, ingById = new Map();
+const parsePortions = por => (por ? por.split('|').map(x => { const i = x.lastIndexOf(':'); return { l: x.slice(0, i), g: Number(x.slice(i + 1)) }; }) : []);
 function builtinIngredients() {
-  if (!builtinIng) builtinIng = ING_DATA.map(([fdc, name, c, kcal, ml, por]) => ({ id: 'u' + fdc, name, cat: ING_CATS[c][0], kcal, ml: ml === 1, builtin: true,
-    portions: por ? por.split('|').map(x => { const i = x.lastIndexOf(':'); return { l: x.slice(0, i), g: Number(x.slice(i + 1)) }; }) : [] }));
+  if (!builtinIng) builtinIng = [
+    ...ING_DATA.map(([fdc, name, c, kcal, ml, por]) => ({ id: 'u' + fdc, src: 'usda', name, cat: ING_CATS[c][0], kcal, ml: ml === 1, builtin: true, portions: parsePortions(por) })),
+    ...NEVO_DATA.map(([code, name, nl, syn, c, kcal, por]) => ({ id: 'n' + code, src: 'nevo', name, nl, syn, cat: ING_CATS[c][0], kcal, ml: false, builtin: true, portions: parsePortions(por) })),
+  ];
   return builtinIng;
 }
+const NEVO_CREDIT = 'Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens';
+const srcName = x => (x.src === 'nevo' ? 'NEVO-online 2025/9.0 (RIVM)' : 'USDA FoodData Central');
 // Built-in ingredients with the user's edits applied, followed by the user's own ingredients.
 function allIngredients() {
   const key = JSON.stringify(state.ingredients);
   if (ingCache && key === ingCacheKey) return ingCache;
   const own = new Map(state.ingredients.map(x => [x.id, x])), list = [];
-  for (const b of builtinIngredients()) { const o = own.get(b.id); list.push(o ? { ...o, builtin: true, edited: true } : b); own.delete(b.id); }
+  for (const b of builtinIngredients()) { const o = own.get(b.id); list.push(o ? { ...o, src: b.src, nl: b.nl, syn: b.syn, builtin: true, edited: true } : b); own.delete(b.id); }
   for (const x of own.values()) list.push({ ...x, custom: true });
   ingCache = list; ingCacheKey = key; ingById = new Map(list.map(x => [x.id, x]));
   return list;
@@ -1852,16 +2045,16 @@ const fold = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // Every word must appear in the name ("eggs" also finds "Egg"); names starting with the first word come first.
 function searchIngredients(q, cat) {
   const words = fold(q).split(/[^a-z0-9%]+/).filter(Boolean);
-  const list = allIngredients().filter(x => !cat || x.cat === cat);
+  const list = allIngredients().filter(x => !cat || (cat === 'nevo' ? x.src === 'nevo' : x.cat === cat));
   if (!words.length) return [...list].sort((a, b) => a.name.localeCompare(b.name));
   const forms = words.map(w => [...new Set([w, w.replace(/es$/, ''), w.replace(/s$/, '')].filter(f => f === w || f.length >= (w.endsWith('es') && f.length === w.length - 2 ? 4 : 3)))]);
   const starts = forms.map(f => new RegExp('(^|[^a-z0-9])(' + f.join('|') + ')')), whole = forms.map(f => new RegExp('(^|[^a-z0-9])(' + f.join('|') + ')($|[^a-z0-9])'));
   const lead = new RegExp('^(' + forms[0].join('|') + ')($|[^a-z0-9])'), out = [];
   for (const x of list) {
-    const n = fold(x.name);
+    const nm = fold(x.name), nl = x.nl ? fold(x.nl + ' / ' + x.syn) : '', n = nl ? `${nm} / ${nl}` : nm;
     if (!forms.every(f => f.some(w => n.includes(w)))) continue;
-    let score = n.length / 200;
-    if (lead.test(n)) score -= 10; else if (n.startsWith(words[0])) score -= 5;
+    let score = nm.length / 200;
+    if (lead.test(nm) || (nl && lead.test(nl))) score -= 10; else if (nm.startsWith(words[0]) || nl.startsWith(words[0])) score -= 5;
     for (const re of starts) if (re.test(n)) score -= 3;
     for (const re of whole) if (re.test(n)) score -= 4; // "egg" before "eggnog"
     if (x.custom || x.edited) score -= 1;
@@ -1878,13 +2071,14 @@ function recentIngredients() {
 const amountText = (g, ml) => `${fmt(g)} ${ml ? 'ml' : 'g'}`;
 function ingRow(x, act, sub) {
   const por = x.portions[0];
-  return `<li><button class="pick ing-pick" data-act="${act}" data-id="${esc(x.id)}"><span class="name">${esc(x.name)}<small>${esc(sub || (por ? `${por.l} · ${fmt(ingKcal(x, por.g))} kcal` : ingCatName(x.cat)))}${x.custom ? ' · yours' : x.edited ? ' · edited' : ''}</small></span>
+  const info = sub || (x.nl ? x.nl : por ? `${por.l} · ${fmt(ingKcal(x, por.g))} kcal` : ingCatName(x.cat));
+  return `<li><button class="pick ing-pick" data-act="${act}" data-id="${esc(x.id)}"><span class="name">${esc(x.name)}<small>${x.src === 'nevo' ? '<span class="src-tag">NL</span> ' : ''}${esc(info)}${x.custom ? ' · yours' : x.edited ? ' · edited' : ''}</small></span>
     <span class="kcal num">${fmt(x.kcal)}<small> / 100 ${ingUnit(x)}</small></span><span class="plus">${ic('chevron')}</span></button></li>`;
 }
 // Search box, category chips and result list; used when adding, in the dish editor and in Settings.
 function ingPickerHtml(c, prefix) {
   return `<input class="input" id="${prefix}-search" type="search" placeholder="Search ${fmt(allIngredients().length)} ingredients" value="${esc(c.iq || '')}" autocomplete="off" enterkeyhint="search">
-    <div class="ing-cats" role="group" aria-label="Category">${[['', 'All'], ...ING_CATS.map(x => [x[0], x[2]])].map(([id, n]) =>
+    <div class="ing-cats" role="group" aria-label="Category">${[['', 'All'], ['nevo', 'Dutch'], ...ING_CATS.map(x => [x[0], x[2]])].map(([id, n]) =>
       `<button type="button" data-act="ing-cat" data-cat="${id}" class="${(c.icat || '') === id ? 'on' : ''}" aria-pressed="${(c.icat || '') === id}">${n}</button>`).join('')}</div>
     <ul class="pick-list" id="${prefix}-list"></ul>`;
 }
@@ -1894,7 +2088,7 @@ function renderIngResults(c, prefix, act) {
   if (!q && !c.icat) {
     const rec = act === 'ing-pick' ? recentIngredients() : [];
     el.innerHTML = (rec.length ? `<li class="list-sec">Recent</li>` + rec.map(x => ingRow(x, act)).join('') : '') +
-      `<li class="empty-note">Search, or pick a category above.<br><span class="src-note">Values per 100 g or 100 ml from USDA FoodData Central.</span></li>`;
+      `<li class="empty-note">Search, or pick a category above.<br><span class="src-note">Values per 100 g or 100 ml from USDA FoodData Central, and Dutch dishes and snacks from NEVO-online 2025/9.0 (RIVM).</span></li>`;
     return;
   }
   const res = searchIngredients(q, c.icat || null), max = 80;
@@ -2633,7 +2827,9 @@ function renderSettings() {
 
   const ownIng = allIngredients().filter(x => x.custom || x.edited).sort((a, b) => a.name.localeCompare(b.name));
   html += `<section class="card"><h2>Ingredients <small>${fmt(builtinIngredients().length)} built in${ownIng.length ? ` · ${ownIng.length} yours` : ''}</small></h2>
-    <p class="hint">Build dishes from ingredients, or log one directly with <b>+ Add → Ingredients</b>. Built-in values are calories per 100 g or 100 ml from USDA FoodData Central (SR Legacy, public domain), generalised per type of food.</p>
+    <p class="hint">Build dishes from ingredients, or log one directly with <b>+ Add → Ingredients</b>. Values are calories per 100 g or 100 ml.</p>
+    <p class="hint src-credit">${fmt(ING_DATA.length)} general foods from USDA FoodData Central (SR Legacy, public domain), generalised per type of food.<br>
+      ${fmt(NEVO_DATA.length)} Dutch dishes, soups and snacks (filter <b>Dutch</b>): ${NEVO_CREDIT}. Their portion sizes are estimates added by this app.</p>
     ${ownIng.map(x => `<div class="list-row"><div class="main"><div>${esc(x.name)} <span class="muted num">· ${fmt(x.kcal)} kcal / 100 ${ingUnit(x)}</span></div>
       <div class="chips"><span class="chip">${esc(ING_CATS.find(c => c[0] === x.cat)[2])}</span><span class="chip">${x.custom ? 'Yours' : 'Edited'}</span></div></div>
       <button class="edit-btn" data-act="edit-ing" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}">Edit</button></div>`).join('')}
@@ -2768,8 +2964,9 @@ function renderAddBody() {
 function renderIngAmount(body, c, x) {
   if (!c.amt) c.amt = defaultAmount(x);
   body.innerHTML = `<button class="back-link" data-act="ing-back">${ic('chevron')} All ingredients</button>
-    <div class="treat-head"><b>${esc(x.name)}</b><small class="num">${fmt(x.kcal)} kcal per 100 ${ingUnit(x)} · ${esc(ingCatName(x.cat))}${x.custom ? ' · yours' : x.edited ? ' · edited' : ''}</small></div>
+    <div class="treat-head"><b>${esc(x.name)}</b>${x.nl ? `<small>${esc(x.nl)}</small>` : ''}<small class="num">${fmt(x.kcal)} kcal per 100 ${ingUnit(x)} · ${x.custom ? 'yours' : `${esc(srcName(x))}${x.edited ? ', edited' : ''}`}</small></div>
     <form id="ing-form" autocomplete="off">${amountPickerHtml(x, c, 'ia')}
+      ${x.src === 'nevo' && x.portions.length ? '<p class="hint" style="margin:-4px 0 10px">Portion sizes are estimates added by this app, not NEVO data.</p>' : ''}
       <p class="err" id="ia-err"></p>
       <button class="btn primary" type="submit" id="ia-submit" style="width:100%"></button>
       <button class="btn" type="button" data-act="ing-add-more" style="width:100%;margin-top:8px">Add and pick another</button></form>`;
@@ -3282,9 +3479,9 @@ function openIngEditor(id, back = null, preName = '') {
     </div>
     <div class="field"><label for="if-cat">Category</label><select class="input" id="if-cat">${ING_CATS.map(c => `<option value="${c[0]}" ${(x ? x.cat : 'meal') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></div>
     <div class="field"><span class="lab">Portions <span class="muted" style="font-weight:500">(optional)</span></span>${rows}</div>
-    <p class="hint">${x && x.builtin ? `Built-in value from USDA FoodData Central${x.edited ? ', changed by you' : ''}. Saving keeps your version. ` : ''}Dishes and entries you already saved keep their calories.</p>
+    <p class="hint">${x && x.builtin ? `Built-in value from ${esc(srcName(x))}${x.edited ? ', changed by you' : ''}. Saving keeps your version in this browser. ` : ''}Dishes and entries you already saved keep their calories.</p>
     <p class="err" id="if-err"></p>
-    <div class="btn-row">${x && x.custom ? '<button type="button" class="btn danger" data-act="delete-ing">Delete</button>' : x && x.edited ? '<button type="button" class="btn" data-act="reset-ing">Restore USDA value</button>' : ''}<span style="flex:1"></span>
+    <div class="btn-row">${x && x.custom ? '<button type="button" class="btn danger" data-act="delete-ing">Delete</button>' : x && x.edited ? '<button type="button" class="btn" data-act="reset-ing">Restore original</button>' : ''}<span style="flex:1"></span>
       <button type="button" class="btn" data-act="ing-edit-cancel">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
   document.getElementById('if-unit').addEventListener('change', e => $sheetRoot.querySelectorAll('.pu').forEach(el => { el.textContent = e.target.value; }));
 }
@@ -3417,7 +3614,7 @@ const ACTIONS = {
   },
   'reset-ing'() {
     const c = sheetCtx; if (!c) return;
-    state.ingredients = state.ingredients.filter(y => y.id !== c.id); save(); ingEditorBack(c.id); toast('USDA value restored');
+    state.ingredients = state.ingredients.filter(y => y.id !== c.id); save(); ingEditorBack(c.id); toast('Original value restored');
   },
   'treat-back'() { sheetCtx.treatId = null; renderAddBody(); },
   'extra-treat'() { sheetCtx.treatId = '__extra'; renderAddBody(); if (!matchMedia('(pointer:coarse)').matches) document.getElementById('tr-kcal').focus(); },

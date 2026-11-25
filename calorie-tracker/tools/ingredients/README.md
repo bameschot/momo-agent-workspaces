@@ -22,3 +22,17 @@ python3 inject.py                # writes rows.json into ../../calorie-tracker.h
 Portions come from the USDA portion table (cups and ounces are left out); drinks use
 standard glass, can and bottle sizes, and foods without a usable portion get a labelled
 default such as "1 portion (125 g)".
+
+## Dutch dishes, soups and snacks (NEVO)
+
+`NEVO_DATA` holds the NEVO groups *Samengestelde gerechten*, *Soepen* and *Hartige snacks
+en zoutjes* (baby meals left out): code, English name, Dutch name, synonym and kcal per 100 g,
+unchanged. Source: "Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven
+en andere gegevens". The portion sizes in `nevo.py` are estimates added by this app.
+
+The NEVO file is not kept in this repository. Download it from RIVM (accept their conditions
+of use), unzip it, and run:
+
+```sh
+python3 nevo.py path/to/NEVO2025_v9.0.csv
+```
