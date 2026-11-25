@@ -3179,6 +3179,14 @@ function defaultState() {
   return { version: 1, settings: { dailyGoal: 1600, tolerancePct: 0, theme: 'system', lastExport: null, backupSnooze: null, summarySeen: null, points: defaultPoints() }, dishes: defaultDishes(), tokenTypes: defaultTokens(), ingredients: [], days: {} };
 }
 
+// A dish's ingredients (with the values they had when added) and number of portions; {} when it has none.
+function cleanDishItems(d) {
+  const num = (v, min, max) => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v.replace(',', '.')) : NaN; return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 10) / 10 : null; };
+  const str = v => (typeof v === 'string' ? v.trim().slice(0, 120) : '');
+  const items = (d && Array.isArray(d.items) ? d.items : []).slice(0, 60).map(it => ({ ing: str(it && it.ing).slice(0, 44), name: str(it && it.name), kcal: num(it && it.kcal, 0, 9000), ml: !!(it && it.ml === true), g: num(it && it.g, 0.1, 10000) }))
+    .filter(it => it.name && it.kcal !== null && it.g !== null);
+  return items.length ? { items, servings: toInt(d.servings, 1, 50) || 1 } : {};
+}
 // Validates and cleans any incoming data (from storage or an imported file).
 function normalize(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('File is not a Calorie Tracker export.');
@@ -3215,9 +3223,7 @@ function normalize(raw) {
     if (!name || kcal === null || !slots.length) continue;
     const dish = { id: str(d.id) || uid(), name, kcal, slots, ...(d.fav === true ? { fav: true } : {}) };
     // A dish built from ingredients keeps them (with the values they had when added) and its number of portions.
-    const items = (Array.isArray(d.items) ? d.items : []).slice(0, 60).map(it => ({ ing: str(it && it.ing).slice(0, 44), name: str(it && it.name), kcal: num(it && it.kcal, 0, 9000), ml: !!(it && it.ml === true), g: num(it && it.g, 0.1, 10000) }))
-      .filter(it => it.name && it.kcal !== null && it.g !== null);
-    if (items.length) { dish.items = items; dish.servings = toInt(d.servings, 1, 50) || 1; }
+    Object.assign(dish, cleanDishItems(d));
     out.dishes.push(dish);
   }
   for (const t of Array.isArray(raw.tokenTypes) ? raw.tokenTypes : []) {
@@ -3315,7 +3321,7 @@ const SEARCH_SYN = { breast: ['fillet'], mince: ['minced'], ground: ['minced', '
 // Everyday basics shown first when the search fits them equally well ("egg" → Egg before Egg noodles).
 const COMMON_ING = new Set(['n83', 'n84', 'n286', 'n279', 'n294', 'n879', 'n310', 'n513', 'n248', 'n246', 'n236', 'n1634', 'n1392', 'n1405', 'n278', 'n301', 'n305',
   'n1587', 'n348', 'n2923', 'n1421', 'n1420', 'n784', 'n1590', 'n820', 'n299', 'n1808', 'n654', 'n467', 'n1311', 'n443', 'n445', 'n390', 'n644', 'n645', 'n422', 'n423', 'n410', 'n383', 'n658', 'n659', 'n982']);
-const fold = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // Every word must appear in the name ("eggs" also finds "Egg"); names starting with the first word come first.
 function searchIngredients(q, cat) {
   const words = fold(q).split(/[^a-z0-9%]+/).filter(Boolean);
@@ -3360,8 +3366,8 @@ function ingPickerHtml(c, prefix) {
 }
 function renderIngResults(c, prefix, act) {
   const el = document.getElementById(`${prefix}-list`); if (!el) return;
-  const q = (c.iq || '').trim();
-  if (!q && !c.icat) {
+  const q = (c.iq || '').trim(), hasWords = /[\p{L}\p{N}]/u.test(q);
+  if (!hasWords && !c.icat) {
     const rec = act === 'ing-pick' ? recentIngredients() : [];
     const own = act === 'ing-open' ? allIngredients().filter(x => x.custom || x.edited).sort((a, b) => a.name.localeCompare(b.name)) : [];
     el.innerHTML = (rec.length ? `<li class="list-sec">Recent</li>` + rec.map(x => ingRow(x, act)).join('') : '') +
@@ -3369,7 +3375,7 @@ function renderIngResults(c, prefix, act) {
       `<li class="empty-note">Search, or pick a category above.</li>`;
     return;
   }
-  const res = searchIngredients(q, c.icat || null), max = 80;
+  const res = searchIngredients(hasWords ? q : '', c.icat || null), max = 80;
   el.innerHTML = res.length ? res.slice(0, max).map(x => ingRow(x, act)).join('') +
       (res.length > max ? `<li class="empty-note">${fmt(res.length - max)} more. Type more of the name to narrow it down.</li>` : '')
     : `<li class="empty-note">No matching ingredients.${act === 'dish-ing-pick' ? '<br>You can add your own in Food → Ingredients.' : `<br><button type="button" class="edit-btn" data-act="edit-ing" data-new="${esc(q.slice(0, 120))}">Add “${esc(q.slice(0, 40))}” as an ingredient</button>`}</li>`;
@@ -4080,7 +4086,7 @@ function renderFood() {
     `<button role="tab" data-act="food-tab" data-tab="${id}" class="${ui.foodTab === id ? 'on' : ''}" aria-selected="${ui.foodTab === id}">${n}</button>`).join('')}</div>`;
   if (ui.foodTab === 'ing') {
     const own = allIngredients().filter(x => x.custom || x.edited).length;
-    return seg + `<section class="card food-card"><h2>Ingredients <small>${fmt(allIngredients().length)}${own ? ` · ${own} yours` : ''}</small></h2>
+    return seg + `<section class="card food-card"><h2>Ingredients <small>${fmt(allIngredients().length)}${own ? ` · ${own} added or edited by you` : ''}</small></h2>
       <p class="hint">Build dishes from ingredients, or log one directly with <b>+ Add → Ingredients</b>. Values are calories per 100 g or 100 ml. Tap an ingredient to see or change it.</p>
       <button class="btn primary" data-act="edit-ing">+ New ingredient</button>
       <div class="food-picker">${ingPickerHtml(ui.foodIng, 'fb')}</div>
@@ -4251,7 +4257,7 @@ function renderAddBody() {
     body.innerHTML = `<form id="adhoc-form" autocomplete="off">
       <div class="field"><label for="ah-name">Name</label><input class="input" id="ah-name" maxlength="120" placeholder="e.g. Leftover lasagne" required></div>
       <div class="field"><label for="ah-kcal">Calories</label><input class="input num" id="ah-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" placeholder="kcal" required></div>
-      <label class="check"><input type="checkbox" id="ah-save"> Also save as a standard dish for ${esc(slotById(c.slot).name)}</label>
+      <label class="check"><input type="checkbox" id="ah-save"> Also save to your dishes for ${esc(slotById(c.slot).name)}</label>
       <p class="err" id="ah-err"></p>
       <button class="btn primary" type="submit" style="width:100%">Add to ${esc(slotById(c.slot).name)}</button></form>`;
     if (!matchMedia('(pointer:coarse)').matches) body.querySelector('#ah-name').focus();
@@ -4351,7 +4357,7 @@ function renderDishList() {
       <span class="kcal num">${fmt(r.items.reduce((a, e) => a + e.kcal, 0))} kcal</span><span class="plus" aria-hidden="true">${ic('copy')}</span></button></li>`).join('');
   }
   if (!list.length) {
-    el.innerHTML = html + `<li class="empty-note">${q ? 'No matching dishes.' : 'No standard dishes for this slot.'}<br>
+    el.innerHTML = html + `<li class="empty-note">${q ? 'No matching dishes.' : 'No dishes for this slot yet.'}<br>
       ${c.all ? '' : '<button class="edit-btn" data-act="show-all">Show all dishes</button>'}<button class="edit-btn" data-act="add-tab" data-tab="adhoc">Add one-off</button></li>`;
     return;
   }
@@ -4489,11 +4495,11 @@ function openEntryEditor(id) {
     ${e.kind === 'adhoc' && e.ing ? `<div class="field"><label for="ef-g">Amount (${e.ml ? 'ml' : 'g'})</label><div class="amt"><input class="input num" id="ef-g" type="number" inputmode="decimal" min="0.1" max="10000" step="any" value="${e.g}"><span class="muted">${e.ml ? 'ml' : 'g'} · ${fmt(e.per)} kcal per 100</span></div></div>` : ''}
     ${isToken ? '<div class="warn" id="ef-warn" role="status" hidden></div>' : ''}
     ${e.extra ? `<div class="cost num" id="ef-cost"></div>` : ''}
-    <p class="hint">${e.extra ? 'Extra treat paid with treat points. Changing the calories changes the cost; deleting it refunds the points.' : isToken ? `Treat from your weekly allowance${tType ? `: ${esc(tType.name)}, ${fmt(tType.kcal)} kcal` : ''}.` : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : e.ing ? 'Logged from an ingredient. Changing the amount updates the calories.' : 'One-off entry.'}</p>
-    ${e.kind === 'adhoc' ? `<div class="save-dish"><div class="lab">Save as standard dish</div>
+    <p class="hint">${e.extra ? 'Extra treat paid with treat points. Changing the calories changes the cost; deleting it refunds the points.' : isToken ? `Treat from your weekly allowance${tType ? `: ${esc(tType.name)}, ${fmt(tType.kcal)} kcal` : ''}.` : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the saved dish.' : e.ing ? 'Logged from an ingredient. Changing the amount updates the calories.' : 'One-off entry.'}</p>
+    ${e.kind === 'adhoc' ? `<div class="save-dish"><div class="lab">Save to your dishes</div>
       <p class="hint" style="margin:0 0 8px">Uses the name and calories above. Other one-off entries named “${esc(e.name)}” on any day are linked too.</p>
       <div class="slot-checks">${SLOTS.map(s => `<label><input type="checkbox" name="sd-slot" value="${s.id}" ${s.id === e.slot ? 'checked' : ''}>${s.name}</label>`).join('')}</div>
-      <button type="button" class="btn primary" data-act="save-entry-dish" style="width:100%;margin-top:10px">Save as standard dish</button></div>` : ''}
+      <button type="button" class="btn primary" data-act="save-entry-dish" style="width:100%;margin-top:10px">Save to your dishes</button></div>` : ''}
     <p class="err" id="ef-err"></p>
     <div class="btn-row"><button type="button" class="btn danger" data-act="del" data-id="${esc(e.id)}">Delete</button><span style="flex:1"></span>
       <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
@@ -4552,7 +4558,7 @@ function cleanIncoming(list) {
     if (!name || kcal === null || !slots.length) continue;
     const k = nameKey(name), prev = byKey.get(k);
     if (prev) prev.slots = SLOT_IDS.filter(x => prev.slots.includes(x) || slots.includes(x));
-    else byKey.set(k, { name, kcal, slots });
+    else byKey.set(k, { name, kcal, slots, ...cleanDishItems(d) });
   }
   return [...byKey.values()];
 }
@@ -4682,14 +4688,17 @@ function applyDishImport() {
   plan.forEach((x, i) => {
     if (x.kind === 'new') {
       if (state.dishes.some(d => nameKey(d.name) === nameKey(x.d.name))) return;
-      state.dishes.push({ id: uid(), name: x.d.name, kcal: x.d.kcal, slots: [...x.d.slots] }); added++; return;
+      state.dishes.push({ id: uid(), name: x.d.name, kcal: x.d.kcal, slots: [...x.d.slots], ...(x.d.items ? { items: x.d.items, servings: x.d.servings } : {}) }); added++; return;
     }
     if (x.kind === 'same') return;
     const ex = state.dishes.find(d => d.id === x.ex.id); if (!ex) return;
     ex.slots = SLOT_IDS.filter(s => ex.slots.includes(s) || x.d.slots.includes(s));
     if (x.kind === 'conflict') {
       const r = $sheetRoot.querySelector(`input[name=c${i}]:checked`);
-      if (r && r.value === 'theirs') ex.kcal = x.d.kcal;
+      if (r && r.value === 'theirs') { // their calories, and their ingredients (or none), so the dish editor doesn't bring back the old value
+        ex.kcal = x.d.kcal; delete ex.items; delete ex.servings;
+        if (x.d.items) Object.assign(ex, { items: x.d.items, servings: x.d.servings });
+      }
     }
     merged++;
   });
@@ -4769,11 +4778,6 @@ function toggleDishPicker(open) {
 }
 
 /* ---------- Ingredient library ---------- */
-function openIngBrowser(q = '', cat = null) {
-  sheetCtx = { type: 'ing-browse', iq: q, icat: cat };
-  openSheet('Ingredients', ingPickerHtml(sheetCtx, 'ib') + `<div class="sheet-foot"><button class="btn primary" data-act="edit-ing" style="width:100%">+ New ingredient</button></div>`, { fixed: true, focus: '#ib-search' });
-  bindIngPicker(sheetCtx, 'ib', 'ing-open');
-}
 function openIngEditor(id, back = null, preName = '') {
   const x = id ? ingredientById(id) : null;
   sheetCtx = { type: 'ing', id: x ? x.id : null, back };
@@ -4783,7 +4787,7 @@ function openIngEditor(id, back = null, preName = '') {
   openSheet(x ? 'Edit ingredient' : 'New ingredient', `<form id="ing-edit-form" autocomplete="off">
     <div class="field"><label for="if-name">Name</label><input class="input" id="if-name" maxlength="120" value="${esc(x ? x.name : preName)}" required></div>
     <div class="inline" style="gap:12px;align-items:flex-start">
-      <div class="field" style="flex:1"><label for="if-kcal">Calories per 100</label><input class="input num" id="if-kcal" type="number" inputmode="decimal" min="0" max="9000" step="any" value="${x ? x.kcal : ''}" required></div>
+      <div class="field" style="flex:1"><label for="if-kcal">Calories per 100 <span class="pu">${u}</span></label><input class="input num" id="if-kcal" type="number" inputmode="decimal" min="0" max="9000" step="any" value="${x ? x.kcal : ''}" required></div>
       <div class="field" style="flex:1"><label for="if-unit">Measured in</label><select class="input" id="if-unit"><option value="g">Grams (g)</option><option value="ml" ${x && x.ml ? 'selected' : ''}>Millilitres (ml)</option></select></div>
     </div>
     <div class="field"><label for="if-cat">Category</label><select class="input" id="if-cat">${ING_CATS.map(c => `<option value="${c[0]}" ${(x ? x.cat : 'meal') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></div>
@@ -4794,12 +4798,11 @@ function openIngEditor(id, back = null, preName = '') {
       <button type="button" class="btn" data-act="ing-edit-cancel">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
   document.getElementById('if-unit').addEventListener('change', e => $sheetRoot.querySelectorAll('.pu').forEach(el => { el.textContent = e.target.value; }));
 }
-// Back to where the editor was opened from: the ingredient list, or the add sheet (with the saved ingredient picked).
+// Back to where the editor was opened from: the Food tab, or the add sheet (with the saved ingredient picked).
 function ingEditorBack(savedId) {
   const b = sheetCtx && sheetCtx.back;
   render();
   if (!b) { closeSheet(); return; }
-  if (b.kind === 'browse') { openIngBrowser(b.q, b.cat); return; }
   openAdd(b.slot, 'ing', { pickSlot: b.pickSlot });
   const x = savedId && ingredientById(savedId);
   if (x) { sheetCtx.ingId = x.id; sheetCtx.amt = defaultAmount(x); } else sheetCtx.iq = b.q || '';
@@ -4877,7 +4880,7 @@ const ACTIONS = {
     const inView = $view.contains(el), c = inView ? ui.foodIng : sheetCtx; if (!c) return;
     c.icat = el.dataset.cat || null;
     el.parentNode.querySelectorAll('button').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    const [prefix, act] = inView ? ['fb', 'ing-open'] : { add: ['ai', 'ing-pick'], dish: ['dp', 'dish-ing-pick'], 'ing-browse': ['ib', 'ing-open'] }[c.type] || [];
+    const [prefix, act] = inView ? ['fb', 'ing-open'] : { add: ['ai', 'ing-pick'], dish: ['dp', 'dish-ing-pick'] }[c.type] || [];
     if (prefix) renderIngResults(c, prefix, act);
   },
   'ing-pick'(el) {
@@ -4906,12 +4909,10 @@ const ACTIONS = {
     if (inp) { inp.scrollIntoView({ block: 'center' }); if (!matchMedia('(pointer:coarse)').matches) { inp.focus(); inp.select(); } }
   },
   'dish-rm-ing'(el) { const c = sheetCtx; if (!c || c.type !== 'dish') return; c.items.splice(+el.dataset.i, 1); renderDishItems(); },
-  'browse-ing'() { openIngBrowser(); },
-  'ing-open'(el) { const c = sheetCtx; openIngEditor(el.dataset.id, c && c.type === 'ing-browse' ? { kind: 'browse', q: c.iq, cat: c.icat } : null); },
+  'ing-open'(el) { openIngEditor(el.dataset.id); },
   'edit-ing'(el) {
     const c = sheetCtx, t = c && c.type;
-    const back = t === 'ing-browse' ? { kind: 'browse', q: c.iq, cat: c.icat }
-      : t === 'add' ? { kind: 'add', slot: c.slot, pickSlot: !!$sheetRoot.querySelector('.slot-pick'), q: c.iq } : null;
+    const back = t === 'add' ? { kind: 'add', slot: c.slot, pickSlot: !!$sheetRoot.querySelector('.slot-pick'), q: c.iq } : null;
     openIngEditor(el.dataset.id || null, back, el.dataset.new || '');
   },
   'ing-edit-cancel'() { ingEditorBack(null); },
@@ -5008,7 +5009,7 @@ const ACTIONS = {
   'edit-dish'(el) { openDishEditor(el.dataset.id); },
   async 'delete-dish'() {
     const d = state.dishes.find(x => x.id === sheetCtx.id); if (!d) return;
-    if (!await confirmDialog('Delete dish?', `“${esc(d.name)}” will be removed from your standard dishes. Days where you already logged it are not affected.`, 'Delete')) { openDishEditor(d.id); return; }
+    if (!await confirmDialog('Delete dish?', `“${esc(d.name)}” will be removed from your dishes. Days where you already logged it are not affected.`, 'Delete')) { openDishEditor(d.id); return; }
     state.dishes = state.dishes.filter(x => x.id !== d.id); save(); render(); toast('Dish deleted');
   },
   'edit-token'(el) { openTokenEditor(el.dataset.id); },
@@ -5056,11 +5057,11 @@ const ACTIONS = {
     const slots = [...$sheetRoot.querySelectorAll('input[name=sd-slot]:checked')].map(x => x.value);
     const err = document.getElementById('ef-err');
     if (!name || kcal === null) { err.textContent = 'Enter a name and calories (0–20,000).'; return; }
-    if (!slots.length) { err.textContent = 'Pick at least one slot for the standard dish.'; return; }
+    if (!slots.length) { err.textContent = 'Pick at least one slot for the dish.'; return; }
     Object.assign(e, { name, kcal, slot: SLOT_IDS.includes(slot) ? slot : e.slot });
     const r = saveEntryAsDish(e, name, kcal, slots);
     save(); closeSheet(); render();
-    toast(`${r.created ? 'Saved as standard dish' : `Linked to existing dish “${r.dish.name}”`}${r.linked ? ` · ${r.linked} other entr${r.linked === 1 ? 'y' : 'ies'} linked` : ''}`);
+    toast(`${r.created ? 'Saved to your dishes' : `Linked to existing dish “${r.dish.name}”`}${r.linked ? ` · ${r.linked} other entr${r.linked === 1 ? 'y' : 'ies'} linked` : ''}`);
   },
   'share-dishes'() { if (!state.dishes.length) { toast('You have no dishes to share yet.'); return; } openShareSheet(); },
   async 'share-native'() {
@@ -5077,7 +5078,7 @@ const ACTIONS = {
   'apply-dish-import'() { if (sheetCtx && sheetCtx.type === 'dish-import') applyDishImport(); },
   'export-dishes'() {
     if (!state.dishes.length) { toast('You have no dishes to export.'); return; }
-    const data = { app: 'calorie-tracker', type: 'dishes', exportedAt: new Date().toISOString(), dishes: state.dishes.map(({ name, kcal, slots }) => ({ name, kcal, slots })) };
+    const data = { app: 'calorie-tracker', type: 'dishes', exportedAt: new Date().toISOString(), dishes: state.dishes.map(({ name, kcal, slots, items, servings }) => ({ name, kcal, slots, ...(items ? { items, servings } : {}) })) };
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     a.download = `calorie-tracker-dishes-${keyOf(today())}.json`;
@@ -5150,14 +5151,14 @@ document.addEventListener('submit', e => {
     const kcal = toInt(document.getElementById('ah-kcal').value, 0, 20000);
     if (!name || kcal === null) { document.getElementById('ah-err').textContent = 'Enter a name and calories (0–20,000).'; return; }
     if (document.getElementById('ah-save').checked) {
-      // Same rule as 'Save as standard dish': reuse a same-name dish (adding this slot) instead of duplicating it.
+      // Same rule as 'Save to your dishes': reuse a same-name dish (adding this slot) instead of duplicating it.
       const clean = name.replace(/\s+/g, ' ').slice(0, 120), slot = sheetCtx.slot;
       const k = keyOf(ui.cursor), day = state.days[k] || (state.days[k] = { entries: [] });
       const entry = { id: uid(), slot, kind: 'adhoc', name: clean, kcal };
       day.entries.push(entry);
       const r = saveEntryAsDish(entry, clean, kcal, [slot]);
       const ok = save(); closeSheet(); render();
-      if (ok) toast(`Added ${clean} · ${fmt(kcal)} kcal · ${r.created ? 'saved as standard dish' : `linked to existing dish “${r.dish.name}”`}`);
+      if (ok) toast(`Added ${clean} · ${fmt(kcal)} kcal · ${r.created ? 'saved to your dishes' : `linked to existing dish “${r.dish.name}”`}`);
       return;
     }
     addEntry(sheetCtx.slot, { kind: 'adhoc', name: name.slice(0, 120), kcal });
@@ -5284,7 +5285,12 @@ document.addEventListener('submit', e => {
   }
 });
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $sheetRoot.innerHTML) closeSheet(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !$sheetRoot.innerHTML) return;
+  const pick = document.getElementById('dish-pick');
+  if (sheetCtx && sheetCtx.type === 'dish' && pick && !pick.hidden) { e.preventDefault(); toggleDishPicker(false); return; }
+  closeSheet();
+});
 
 // Keep "today" current when the app is reopened after midnight.
 let lastWidth = document.documentElement.clientWidth, resizeTimer = null;
@@ -5309,7 +5315,6 @@ window.addEventListener('storage', e => {
   applyTheme(); render();
   if (!sheetCtx) return;
   if (sheetCtx.type === 'add') { if (!(sheetCtx.tab === 'treat' && sheetCtx.treatId) && !(sheetCtx.tab === 'ing' && sheetCtx.ingId)) renderAddBody(); } // lists now match the shared data
-  else if (sheetCtx.type === 'ing-browse') renderIngResults(sheetCtx, 'ib', 'ing-open');
   else if (!['confirm', 'paste', 'share'].includes(sheetCtx.type)) { closeSheet(); toast('Data changed in another window; the editor was closed.'); }
 });
 
