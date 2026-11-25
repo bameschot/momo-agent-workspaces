@@ -36,6 +36,7 @@ NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens". The portion si
 
 For meat, fish, dairy and bakery the app uses NEVO instead of USDA: `build.py` leaves those
 USDA foods out, except the few NEVO has no equivalent for (`KEEP`), such as bagels and naan.
+In the other categories, USDA foods that NEVO also has are left out too (`NEVO_DUPLICATES`).
 
 The NEVO file is not kept in this repository. Download it from RIVM (accept their conditions
 of use), unzip it, and run:
