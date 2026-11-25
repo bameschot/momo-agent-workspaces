@@ -472,15 +472,15 @@ main.has-fab{padding-bottom:84px}
 .amt{display:flex;align-items:center;gap:10px}
 .amt .input{max-width:120px;flex:none}
 .pick .kcal small{font-size:11.5px}
-.src-note{font-size:12px}
 .src-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.03em;background:var(--accent-soft);color:var(--accent-strong);border-radius:4px;padding:0 4px;vertical-align:1px}
-.src-credit{font-size:12px}
+.src-list{display:flex;flex-direction:column;gap:10px}
+.src-list > div{font-size:14px}
+.src-list p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
 .food-tools{display:flex;gap:8px;align-items:center}
 .food-tools .input{flex:1;min-width:0}
 .food-tools .btn{flex:none}
 .food-card .ing-cats{margin:10px -14px 4px;padding:0 14px 2px}
 .food-card .food-picker{margin-top:12px}
-.food-credit{margin:4px 4px 16px}
 .ing-item{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--border)}
 .ing-item .name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
 .ing-item .name small{display:block;color:var(--muted);font-size:12px}
@@ -3366,7 +3366,7 @@ function renderIngResults(c, prefix, act) {
     const own = act === 'ing-open' ? allIngredients().filter(x => x.custom || x.edited).sort((a, b) => a.name.localeCompare(b.name)) : [];
     el.innerHTML = (rec.length ? `<li class="list-sec">Recent</li>` + rec.map(x => ingRow(x, act)).join('') : '') +
       (own.length ? `<li class="list-sec">Your ingredients</li>` + own.map(x => ingRow(x, act)).join('') : '') +
-      `<li class="empty-note">Search, or pick a category above.<br><span class="src-note">Dutch foods (NL) from NEVO-online 2025/9.0 (RIVM); the others from USDA FoodData Central.</span></li>`;
+      `<li class="empty-note">Search, or pick a category above.</li>`;
     return;
   }
   const res = searchIngredients(q, c.icat || null), max = 80;
@@ -4083,9 +4083,8 @@ function renderFood() {
     return seg + `<section class="card food-card"><h2>Ingredients <small>${fmt(allIngredients().length)}${own ? ` · ${own} yours` : ''}</small></h2>
       <p class="hint">Build dishes from ingredients, or log one directly with <b>+ Add → Ingredients</b>. Values are calories per 100 g or 100 ml. Tap an ingredient to see or change it.</p>
       <button class="btn primary" data-act="edit-ing">+ New ingredient</button>
-      <div class="food-picker">${ingPickerHtml(ui.foodIng, 'fb')}</div></section>
-      <p class="hint src-credit food-credit">${fmt(ING_DATA.length)} general foods from USDA FoodData Central (SR Legacy, public domain), generalised per type of food.<br>
-        ${fmt(NEVO_DATA.length)} Dutch foods (filter <b>Dutch</b>), the only source for meat, fish, dairy and bakery: ${NEVO_CREDIT}. Their portion sizes are estimates added by this app.</p>`;
+      <div class="food-picker">${ingPickerHtml(ui.foodIng, 'fb')}</div>
+      <p class="hint" style="margin:10px 0 0">Where the values come from: Settings → Sources and credits.</p></section>`;
   }
   return seg + `<section class="card food-card"><h2>Dishes <small>${state.dishes.length} total</small></h2>
     <div class="food-tools"><input class="input" id="food-dq" type="search" placeholder="Search dishes" value="${esc(ui.dq)}" autocomplete="off" enterkeyhint="search">
@@ -4163,6 +4162,16 @@ function renderSettings() {
     <p class="hint">Everything is stored only in this browser. Export a backup to move it to another device. Importing replaces all current data.</p>
     <p class="hint"><b>Last backup:</b> ${state.settings.lastExport ? `${dfmt(new Date(state.settings.lastExport), { day: 'numeric', month: 'long', year: 'numeric' })} (${daysSince(state.settings.lastExport) === 0 ? 'today' : `${daysSince(state.settings.lastExport)} days ago`})` : 'never'}${storagePersisted === true ? ' · Storage is protected from automatic clearing.' : storagePersisted === false ? ' · The browser may clear this data if storage runs low or the site goes unused. Installing the app helps.' : ''}</p>
     <div class="btn-row"><button class="btn" data-act="export">Export JSON</button><button class="btn" data-act="import">Import JSON</button><button class="btn danger" data-act="reset-all">Delete all data</button></div></section>`;
+
+  html += `<section class="card" id="sources-card"><h2>Sources and credits</h2>
+    <p class="hint"><b>Built-in ingredients</b> (${fmt(builtinIngredients().length)}). Values are calories per 100 g or 100 ml.</p>
+    <div class="src-list">
+      <div><b>NEVO-online 2025/9.0</b>, RIVM, Bilthoven <span class="muted">· ${fmt(NEVO_DATA.length)} Dutch foods, marked NL</span>
+        <p>${NEVO_CREDIT}. Names and calories are used unchanged. NEVO is the source for meat, fish, dairy, bread and bakery, sweets, sauces and spreads, meat and dairy substitutes, fats, drinks, potatoes, grains, mixed dishes, soups and savoury snacks.</p></div>
+      <div><b>USDA FoodData Central</b>, SR Legacy (2018), public domain <span class="muted">· ${fmt(ING_DATA.length)} foods</span>
+        <p>General foods such as vegetables, fruit, nuts, legumes and oils, with simplified names, generalised per type of food.</p></div>
+    </div>
+    <p class="hint" style="margin:10px 0 0">Portion sizes (such as 1 slice ≈ 35 g) are estimates added by this app and are not part of either source. Values are averages: real products can differ.</p></section>`;
 
   html += `<section class="card"><h2>Install</h2>
     ${deferredInstall ? `<button class="btn primary" data-act="install">Install app</button>`
