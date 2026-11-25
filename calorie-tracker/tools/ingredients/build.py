@@ -83,9 +83,55 @@ NEVO_CATS = {'meat', 'fish', 'dairy', 'bread'}
 KEEP = {'Pepperoni', 'Beef jerky', 'Ghee / clarified butter', 'Evaporated milk', 'Frozen yoghurt', 'Bagel, plain', 'Bagel, multigrain',
         'Bagel, cinnamon raisin', 'English muffin', 'Naan', 'Chapati / roti', 'Tortilla, corn', 'Taco shells', 'Scone / biscuit',
         'Muffin, blueberry', 'Muffin, plain', 'Cinnamon roll'}
+# USDA foods that NEVO also has: the NEVO version is kept, so each food appears once.
+NEVO_DUPLICATES = {
+  # drinks
+  'Water', 'Sparkling water / club soda', 'Coffee, black', 'Iced coffee with milk, sweetened', 'Tea, black', 'Iced tea, sweetened', 'Iced tea, diet',
+  'Cola', 'Cola, caffeine-free', 'Cola, diet / zero', 'Soft drink, diet (non-cola)', 'Energy drink', 'Energy drink, sugar-free',
+  'Sports drink / electrolyte drink', 'Fruit squash / cordial (prepared)', 'Orange juice', 'Orange juice, light', 'Apple juice', 'Grape juice', 'Pineapple juice',
+  'Grapefruit juice', 'Tomato juice', 'Vegetable juice', 'Fruit juice drink', 'Smoothie, fruit', 'Coconut water', 'Soy milk',
+  'Soy milk, unsweetened / light', 'Almond milk, unsweetened', 'Almond milk, sweetened', 'Rice milk', 'Beer, regular', 'Beer, strong / higher alcohol',
+  'Beer, alcohol-free', 'Hard lemonade / alcopop', 'Wine, red', 'Wine, white', 'Wine, rosé', 'Wine, alcohol-free', 'Spirits (vodka, gin, rum, whisky), 40%',
+  'Liqueur, cream',
+  # oils, fats, sauces, spreads, sugar
+  'Olive oil', 'Sunflower oil', 'Rapeseed / canola oil', 'Vegetable oil', 'Coconut oil', 'Sesame oil', 'Peanut oil', 'Flaxseed oil',
+  'Margarine, 80% fat', 'Margarine / spread, 40% fat', 'Margarine / spread, 35% fat (light)', 'Butter, light', 'Lard', 'Beef fat / dripping',
+  'Mayonnaise', 'Mayonnaise, light', 'Mayonnaise, low calorie', 'Salad cream / coleslaw dressing', 'Honey mustard dressing', 'Vinaigrette (oil and vinegar)',
+  'Ketchup', 'Barbecue sauce', 'Soy sauce', 'Teriyaki sauce', 'Sweet and sour sauce', 'Pesto', 'Pasta sauce, tomato / marinara', 'Cheese sauce',
+  'White sauce / béchamel', 'Peanut / satay sauce', 'Salsa', 'Stock / broth, chicken', 'Stock / broth, beef', 'Stock / broth, vegetable',
+  'Coconut milk, canned', 'Honey', 'Jam', 'Jam, reduced sugar', 'Marmalade', 'Sugar', 'Sugar, brown', 'Icing / powdered sugar', 'Maple syrup',
+  'Golden syrup / corn syrup', 'Caramel sauce', 'Marzipan / almond paste', 'Peanut butter, smooth', 'Peanut butter, crunchy', 'Peanut butter, reduced fat',
+  'Hummus', 'Chocolate hazelnut spread', 'Tahini',
+  # grains and potatoes
+  'Rice, white, dry', 'Rice, white, cooked', 'Rice, brown, dry', 'Rice, brown, cooked', 'Pasta, dry', 'Pasta, cooked', 'Pasta, wholewheat, dry',
+  'Pasta, wholewheat, cooked', 'Pasta, fresh, cooked', 'Egg noodles, cooked', 'Instant noodles, dry', 'Couscous, dry', 'Couscous, cooked', 'Bulgur, dry',
+  'Bulgur, cooked', 'Quinoa, dry', 'Quinoa, cooked', 'Pearl barley, dry', 'Buckwheat, dry', 'Millet, cooked', 'Semolina', 'Oats / rolled oats, dry',
+  'Oat bran', 'Wheat bran', 'Wheat germ', 'Corn flakes', 'Bran flakes', 'Granola', 'Muesli with fruit and nuts', 'Flour, wheat, plain',
+  'Flour, wheat, self-raising', 'Flour, wholewheat', 'Flour, rye', 'Flour, spelt', 'Flour, rice', 'Flour, corn / cornflour (starch)', 'Flour, buckwheat',
+  'Flour, oat', 'Breadcrumbs', 'Tapioca, dry', 'Potatoes, raw', 'Potatoes, boiled (peeled)', 'Potatoes, boiled in skin', 'Potatoes, mashed with milk and butter',
+  'Potatoes, mashed with milk', 'Mashed potato, instant (prepared)', 'Chips / French fries, oven-baked', 'Chips / French fries, frozen (unprepared)',
+  'Sweet potato, raw', 'French fries, fast food', 'French fries, restaurant',
+  # plant-based
+  'Tofu, firm', 'Tempeh', 'Veggie burger', 'Vegetarian sausage', 'Vegetarian meatballs', 'Vegetarian nuggets, breaded', 'Vegetarian bacon',
+  # snacks and sweets
+  'Crisps / potato chips', 'Crisps, lightly salted', 'Crisps, salt and vinegar / flavoured', 'Crisps, reduced fat', 'Crisps, baked', 'Potato sticks',
+  'Tortilla chips', 'Tortilla chips, nacho cheese', 'Popcorn, air-popped', 'Popcorn, oil-popped / salted', 'Pretzels', 'Prawn crackers',
+  'Chocolate, milk', 'Chocolate, dark (45-59%)', 'Chocolate, white', 'Chocolate, milk with nuts', 'Chocolate, milk with rice crisps',
+  'Chocolate bar, caramel and nougat', 'Chocolate bar, peanut caramel nougat', 'Chocolate bar, caramel biscuit', 'Chocolate bar, wafer',
+  'Chocolate bar, coconut', 'Chocolate candies, sugar-coated', 'Chocolate candies, peanut', 'Chocolate mousse', 'Fudge', 'Toffee', 'Nougat',
+  'Marshmallows', 'Gummy sweets / wine gums', 'Fruit chews (Skittles type)', 'Chewing gum', 'Chewing gum, sugar-free', 'Sorbet / sherbet',
+  'Ice lolly / water ice', 'Jelly / gelatin dessert',
+  # meals
+  'Pizza, cheese (margherita)', 'Pizza, frozen, pepperoni', 'Cheeseburger', 'Chicken nuggets / tenders, fast food', 'Coleslaw', 'Potato salad',
+  'Taco, beef, soft', 'Burrito, beef and bean', 'Lasagne with meat', 'Lasagne with meat, frozen', 'Lasagne, vegetable', 'Spaghetti bolognese',
+  'Chili con carne with beans', 'Chili con carne, restaurant', 'Spring roll / egg roll', 'Soup, pea with ham', 'Soup, vegetable', 'Soup, chicken noodle',
+  # same USDA food listed twice under another name
+  'Cherry tomatoes', 'Chinese, fried rice',
+}
 rows = []
 for cat, name, h in out:
-    if cat in NEVO_CATS and name not in KEEP: continue
+    if (cat in NEVO_CATS and name not in KEEP) or name in NEVO_DUPLICATES: continue
+    if any(r[0] == h['id'] for r in rows): continue  # one entry per USDA food
     ml = cat == 'drink' or bool(ML_NAMES.match(name))
     if ml and not name.lower().startswith(('soy sauce', 'vinegar', 'fish sauce', 'coconut milk', 'hot chocolate powder', 'milk powder')):
         por = DRINK[drink_kind(name)]
