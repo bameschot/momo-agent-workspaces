@@ -78,8 +78,14 @@ def default_portions(cat, name):
     if cat == 'meal': return [('1 portion (300 g)', 300)]
     if cat == 'dairy': return [('1 portion (125 g)', 125)]
     return []
+# Meat, fish, dairy and bakery come from NEVO (nevo.py); these USDA foods stay because NEVO has no equivalent.
+NEVO_CATS = {'meat', 'fish', 'dairy', 'bread'}
+KEEP = {'Pepperoni', 'Beef jerky', 'Ghee / clarified butter', 'Evaporated milk', 'Frozen yoghurt', 'Bagel, plain', 'Bagel, multigrain',
+        'Bagel, cinnamon raisin', 'English muffin', 'Naan', 'Chapati / roti', 'Tortilla, corn', 'Taco shells', 'Scone / biscuit',
+        'Muffin, blueberry', 'Muffin, plain', 'Cinnamon roll'}
 rows = []
 for cat, name, h in out:
+    if cat in NEVO_CATS and name not in KEEP: continue
     ml = cat == 'drink' or bool(ML_NAMES.match(name))
     if ml and not name.lower().startswith(('soy sauce', 'vinegar', 'fish sauce', 'coconut milk', 'hot chocolate powder', 'milk powder')):
         por = DRINK[drink_kind(name)]

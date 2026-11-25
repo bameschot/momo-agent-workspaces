@@ -23,12 +23,17 @@ Portions come from the USDA portion table (cups and ounces are left out); drinks
 standard glass, can and bottle sizes, and foods without a usable portion get a labelled
 default such as "1 portion (125 g)".
 
-## Dutch dishes, soups and snacks (NEVO)
+## Dutch foods (NEVO)
 
-`NEVO_DATA` holds the NEVO groups *Samengestelde gerechten*, *Soepen* and *Hartige snacks
-en zoutjes* (baby meals left out): code, English name, Dutch name, synonym and kcal per 100 g,
-unchanged. Source: "Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven
-en andere gegevens". The portion sizes in `nevo.py` are estimates added by this app.
+`NEVO_DATA` holds these NEVO groups: meat and poultry, cold cuts, fish, milk products, cheese,
+eggs, butter, bread, cakes and biscuits, mixed dishes, soups and savoury snacks (baby foods left
+out), plus pancakes, wraps, roti and poffertjes. For each food it keeps the code, English name,
+Dutch name, synonym and kcal per 100 g, unchanged. Source: "Gebaseerd op gegevens van
+NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens". The portion sizes in
+`nevo.py` are estimates added by this app.
+
+For meat, fish, dairy and bakery the app uses NEVO instead of USDA: `build.py` leaves those
+USDA foods out, except the few NEVO has no equivalent for (`KEEP`), such as bagels and naan.
 
 The NEVO file is not kept in this repository. Download it from RIVM (accept their conditions
 of use), unzip it, and run:
