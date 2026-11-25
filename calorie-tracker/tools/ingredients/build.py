@@ -1,0 +1,97 @@
+import pickle, re, json, sys
+out = pickle.load(open('res.pkl', 'rb'))
+CATS = ['meat','fish','dairy','veg','fruit','grain','bread','nuts','fat','snack','drink','meal','plant']
+ML_NAMES = re.compile(r'^(Milk|Buttermilk|Kefir|Chocolate milk|Hot chocolate, made|Milkshake|Soup|Stock / broth|Coconut milk|Eggnog|Soy sauce|Vinegar|Fish sauce)', re.I)
+DROP_UNIT = re.compile(r'\b(oz|cup|cups|fl oz|lb|pound|ounce|quart|pint|cubic inch|inch|NLEA|package \(.*oz\)|serving packet)\b', re.I)
+COUNT_OK = re.compile(r'\b(slice|medium|large|small|extra large|piece|pieces|tbsp|tsp|egg|fruit|cookie|bar|patty|link|fillet|breast|leg|wing|drumstick|thigh|sandwich|burger|taco|roll|bun|bagel|muffin|leaves|leaf|stalk|spear|clove|head|ear|nut|kernel|strip|container|pie|cake|doughnut|biscuit|cracker|wafer|candy|piece|item|whole|serving|chop|steak|sausage|frank|cone|tortilla|pita|croissant|pancake|waffle|bowl|pouch|stick|shell|crust|wedge|floweret|sprout|berry|olive|date|fig|prune|apricot|plum|cherry|grape|carrot|potato|tomato|onion|pepper|banana|apple|orange|pear|peach|kiwi|mango|avocado|lemon|lime|clementine|tangerine|nectarine|square|bite|truffle|scoop|sundae|order|nugget|tender|enchilada|burrito|quesadilla|empanada|tamale|dumpling|roll|packet|envelope)\b', re.I)
+def clean_portions(name, cat, p, ml):
+    res = []; seen = set()
+    for lab, g in p:
+        if g <= 0: continue
+        l = re.sub(r'\([^)]*\)', '', lab)            # parenthetical sizes
+        l = re.sub(r'\s+', ' ', l).strip(' ,')
+        l = l.replace('tablespoon', 'tbsp').replace('teaspoon', 'tsp')
+        if DROP_UNIT.search(l): continue
+        m = re.match(r'^([\d.]+)\s+(.*)$', l)
+        if not m: continue
+        amt, rest = float(m.group(1)), m.group(2).strip(' ,')
+        if amt <= 0: continue
+        if not rest or not COUNT_OK.search(rest): continue
+        if re.search(r'tbsp|tsp', rest):
+            if amt != 1: g = g / amt; amt = 1
+            rest = 'tbsp' if 'tbsp' in rest else 'tsp'
+        elif amt != 1:
+            g = g / amt; amt = 1
+        rest = re.sub(r'^(serving)\b.*', 'serving', rest)
+        rest = re.sub(r', (yields|without|with|excluding|including|refuse|edible|meat only|bone).*$', '', rest)
+        rest = re.sub(r'\b(without refuse|with refuse)\b', '', rest); rest = re.sub(r'^each ', '', rest)
+        rest = re.sub(r'\s+', ' ', rest)[:28].strip(' ,')
+        lab2 = f'1 {rest}'
+        k = lab2.lower()
+        if k in seen or g < 1 or g > 1500: continue
+        seen.add(k); res.append((lab2, round(g)))
+    # prefer the clearest labels first
+    pri = lambda x: (0 if re.search(r'\b(medium|slice|piece|serving|egg|fillet|breast|patty|link)\b', x[0]) else 1 if re.search(r'large|small', x[0]) else 2 if re.search('tbsp|tsp', x[0]) else 1)
+    res.sort(key=pri)
+    return res[:3]
+DRINK = {
+  'beer': [('1 glass (250 ml)',250),('1 can (330 ml)',330),('1 pint (500 ml)',500)],
+  'wine': [('1 glass (150 ml)',150),('1 bottle (750 ml)',750)],
+  'spirit': [('1 shot (35 ml)',35)],
+  'liqueur': [('1 shot (35 ml)',35)],
+  'cocktail': [('1 glass (200 ml)',200)],
+  'coffee': [('1 cup (200 ml)',200),('1 mug (300 ml)',300)],
+  'espresso': [('1 shot (30 ml)',30)],
+  'tea': [('1 cup (250 ml)',250)],
+  'soft': [('1 glass (250 ml)',250),('1 can (330 ml)',330),('1 bottle (500 ml)',500)],
+  'juice': [('1 glass (200 ml)',200),('1 small glass (150 ml)',150)],
+  'milk': [('1 glass (250 ml)',250),('1 splash (30 ml)',30)],
+  'soup': [('1 bowl (300 ml)',300),('1 cup (250 ml)',250)],
+}
+def drink_kind(n):
+    n = n.lower()
+    if n.startswith('beer') or 'malt liquor' in n or 'alcopop' in n: return 'beer'
+    if n.startswith(('wine', 'sparkling wine', 'sake')): return 'wine'
+    if n.startswith('spirits'): return 'spirit'
+    if n.startswith('liqueur'): return 'liqueur'
+    if n.startswith(('daiquiri', 'piña', 'whiskey sour', 'tequila', 'eggnog')): return 'cocktail'
+    if n.startswith('espresso'): return 'espresso'
+    if n.startswith(('coffee', 'iced coffee', 'iced mocha', 'hot chocolate, made')): return 'coffee'
+    if n.startswith(('tea,', 'iced tea')): return 'tea'
+    if 'juice' in n or n.startswith(('smoothie', 'coconut water')): return 'juice'
+    if re.match(r'(milk|buttermilk|kefir|chocolate milk|soy milk|almond milk|rice milk|milkshake)', n): return 'milk'
+    if n.startswith(('soup', 'stock')): return 'soup'
+    return 'soft'
+def default_portions(cat, name):
+    n = name.lower()
+    if cat in ('meat', 'fish', 'plant') and not re.search('bacon|salami|ham, sliced|deli|pepperoni|bits|jerky|pâté|caviar|roe', n): return [('1 portion (125 g)', 125)]
+    if cat == 'grain':
+        if re.search('cooked|fried rice', n): return [('1 portion (180 g)', 180)]
+        if re.search('flour|bran|germ|breadcrumbs|tapioca', n): return [('1 tbsp', 8)]
+        if re.search('flakes|cereal|granola|muesli|shredded|oats|porridge', n): return [('1 bowl (40 g)', 40)]
+        return [('1 portion (75 g)', 75)]
+    if cat == 'veg': return [('1 portion (100 g)', 100)]
+    if cat == 'fruit': return [('1 portion (100 g)', 100)]
+    if cat == 'nuts': return [('1 handful (25 g)', 25), ('1 tbsp', 15)]
+    if cat == 'snack': return [('1 bag (25 g)', 25)] if re.search('crisps|chips|popcorn|pretzel|crackers|mix|sticks|peas|scratchings', n) else [('1 piece (10 g)', 10)]
+    if cat == 'fat': return [('1 tbsp', 15)]
+    if cat == 'meal': return [('1 portion (300 g)', 300)]
+    if cat == 'dairy': return [('1 portion (125 g)', 125)]
+    return []
+rows = []
+for cat, name, h in out:
+    ml = cat == 'drink' or bool(ML_NAMES.match(name))
+    if ml and not name.lower().startswith(('soy sauce', 'vinegar', 'fish sauce', 'coconut milk', 'hot chocolate powder', 'milk powder')):
+        por = DRINK[drink_kind(name)]
+    else:
+        por = clean_portions(name, cat, h['p'], ml)
+    if not por: por = default_portions(cat, name)
+    if name.lower().startswith(('soy sauce', 'vinegar', 'fish sauce')): por = [('1 tbsp', 16 if 'soy' in name.lower() else 15)]
+    if 'milk powder' in name.lower() or 'hot chocolate powder' in name.lower(): ml = False
+    rows.append([h['id'], name, CATS.index(cat), round(h['k']), 1 if ml else 0, '|'.join(f'{l}:{g}' for l, g in por)])
+json.dump(rows, open('rows.json', 'w'), ensure_ascii=False)
+s = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
+print(len(rows), 'rows', len(s), 'bytes', sum(1 for r in rows if not r[5]), 'without portions')
+if '-s' in sys.argv:
+    import random; random.seed(3)
+    for r in random.sample(rows, 60): print(r[1][:34].ljust(34), r[3], r[5][:90])

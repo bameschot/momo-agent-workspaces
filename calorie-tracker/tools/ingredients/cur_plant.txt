@@ -1,0 +1,21 @@
+# plant
+Tofu, firm|@172448
+Tofu, extra firm|@174290
+Tofu, soft / silken|@172449
+Tofu, fried|@172451
+Tempeh|@174272
+Seitan / wheat gluten|@168147
+Veggie burger|@174287
+Vegetarian patty / loaf|@169888
+Vegetarian sausage|@174269
+Vegetarian hot dog|@169887
+Vegetarian meatballs|@169067
+Vegetarian chicken pieces|@169886
+Vegetarian nuggets, breaded|@167719
+Vegetarian fillets|@169068
+Vegetarian deli slices|@169066
+Vegetarian bacon|@172439
+Soybeans, roasted|@172440
+Miso|@172442
+Natto|@172443
+Edamame, frozen|@168410

@@ -1,0 +1,92 @@
+# bread
+Bread, white|@174924
+Bread, white, toasted|^Bread, white, commercially prepared, toasted$
+Bread, wholewheat / wholemeal|@172688
+Bread, wheat (brown)|@172686
+Bread, multigrain|@168013
+Bread, rye|@172684
+Bread, pumpernickel|@174918
+Bread, sourdough / French|@172675
+Bread, Italian / ciabatta|@174913
+Bread, raisin|@172680
+Bread, oatmeal|@172678
+Bread, potato|@167943
+Bread, cheese|@167944
+Bread, brioche / egg bread|@172673
+Baguette|@172675
+Bread roll, white|@172793
+Bread roll, wholewheat|@172794
+Bread roll, hard / kaiser|@175031
+Hamburger / hot dog bun|@172796
+Croissant|@174987
+Croissant, cheese|@174989
+Bagel, plain|^Bagels, plain, enriched, with calcium propionate|^Bagels, plain
+Bagel, multigrain|@171852
+Bagel, cinnamon raisin|@172664
+English muffin|@172828
+Pita bread, white|@174915
+Pita bread, wholewheat|@174916
+Naan|@171845
+Chapati / roti|@171844
+Tortilla / wrap, flour|@175037
+Tortilla / wrap, wholewheat|@174081
+Tortilla, corn|@175036
+Taco shells|@172800
+Focaccia|@167945
+Breadsticks|@174929
+Crispbread, rye|@172739
+Rice cakes|@168107
+Crackers, cream / water biscuits|@171856
+Crackers, saltine|@172746
+Crackers, wholewheat|@172749
+Crackers, cheese|@174975
+Rusk / Dutch crispbakes|@174981
+Melba toast|@174977
+Matzo|@172740
+Croutons|@172751
+Pancakes|^Pancakes, plain, prepared from recipe$|@167926
+Waffles|^Waffles, plain, prepared from recipe$|^Waffles, plain
+
+Scone / biscuit|@172667
+Muffin, blueberry|@172765
+Muffin, plain|@172764
+Doughnut, glazed|@172758
+Doughnut, jam filled|@172759
+Doughnut, cream filled|@172757
+Doughnut, chocolate coated|@174991
+Danish pastry|@172753
+Cinnamon roll|@175034
+Apple strudel|@175032
+Puff pastry, baked|@172738
+Filo / phyllo pastry|@172791
+Shortcrust pastry, baked|@167930
+Éclair / cream puff|@167534
+Cake, sponge|@172706
+Cake, chocolate with frosting|^Cake, chocolate, commercially prepared with chocolate frosting
+Cake, yellow / vanilla with frosting|@174945
+Cake, pound / butter cake|@174940
+
+Cake, fruit|@174939
+Cheesecake|@172711
+Brownie|@172713
+Apple pie|@175011
+Cherry pie|@172780
+Lemon meringue pie|@172785
+Pecan pie|@175021
+Pumpkin pie|@172787
+Cookie, chocolate chip|@172717
+Cookie, butter|@174950
+Cookie, oatmeal|@172725
+Cookie, oatmeal raisin|@174963
+Cookie, shortbread|@174967
+Cookie, sandwich with cream filling|@172718
+Cookie, ginger snap|@174956
+Cookie, Marie / tea biscuit|@171867
+Cookie, digestive / graham|@174957
+Cookie, chocolate-covered biscuit|@174080
+Cookie, coconut macaroon|@171847
+Cookie, fig bar|@172721
+Wafer, cream filled|@172736
+Speculaas / spiced biscuit|@172724
+Ladyfingers|@174959
+Ice cream cone / wafer|@175000

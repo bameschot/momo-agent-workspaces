@@ -1,0 +1,111 @@
+# fat
+Olive oil|@171413
+Sunflower oil|@171017
+Rapeseed / canola oil|@172336
+Vegetable oil|@172370
+Coconut oil|@171412
+Sesame oil|@171016
+Peanut oil|@171410
+Avocado oil|@173573
+Flaxseed oil|@167702
+Walnut oil|@171030
+Margarine, 80% fat|@172349
+Margarine / spread, 40% fat|@173589
+Margarine / spread, 35% fat (light)|@171415
+Butter, light|@172344
+Lard|@171401
+Beef fat / dripping|@171400
+Duck / goose fat|@173572
+Bacon fat|@172345
+Mayonnaise|@171009
+Mayonnaise, light|@171443
+Mayonnaise, low calorie|@168115
+Salad cream / coleslaw dressing|@169056
+Ranch dressing|@173592
+Ranch dressing, light|@173593
+Thousand island dressing|@171402
+Caesar dressing|@169055
+Italian dressing|@171019
+Italian dressing, light|@171405
+French dressing|@171414
+Honey mustard dressing|@171043
+Blue cheese dressing|@173562
+Vinaigrette (oil and vinegar)|@171417
+Sesame dressing|@171006
+Ketchup|@168556
+Mustard|@172234
+
+Barbecue sauce|@174523
+Soy sauce|@174277
+Soy sauce, low sodium|@172473
+Teriyaki sauce|@171167
+Hoisin sauce|@172886
+Oyster sauce|@174529
+Fish sauce|@174531
+Sweet and sour sauce|@174066
+Sweet chilli / plum sauce|@172879
+Sriracha / hot chilli sauce|@171186
+Hot pepper sauce (Tabasco type)|@174527
+Worcestershire sauce|@171610
+Pesto|@171579
+Pasta sauce, tomato / marinara|@171192
+Tomato sauce, canned|@170054
+Tomato paste|^Tomato products, canned, paste, without salt added|^Tomato products, canned, paste
+Tomato purée|^Tomato products, canned, puree, without salt added|^Tomato products, canned, puree
+Cheese sauce|@171191
+White sauce / béchamel|@174542
+Peanut / satay sauce|@171575
+Tartar sauce|@171826
+Gravy, beef|@171564
+Gravy, chicken|@171566
+Gravy, mushroom|@171170
+Gravy powder, dry|@171565
+Salsa|@174524
+Salsa verde|@171824
+Cheese dip (salsa con queso)|@174068
+Bean dip|@171832
+
+
+Pickle relish|@168561
+Horseradish|@173472
+Vinegar|@172237
+Vinegar, balsamic|@172241
+Vinegar, cider|@173469
+Stock cube / bouillon, dry|^Soup, bouillon cubes and granules, low sodium, dry|^Soup, bouillon cubes and granules
+Stock / broth, chicken|^Soup, chicken broth, ready-to-serve|^Soup, stock, chicken, home-prepared
+Stock / broth, beef|@171538
+Stock / broth, vegetable|^Soup, vegetable broth, ready to serve|^Soup, vegetable broth
+Coconut milk, canned|@170172
+
+Coconut cream|@170580
+Honey|^Honey$
+Jam|^Jams and preserves$
+Jam, reduced sugar|@167706
+Marmalade|@168819
+Jelly|^Jellies$
+Sugar|^Sugars, granulated$
+Sugar, brown|@168833
+Icing / powdered sugar|^Sugars, powdered$
+Maple syrup|^Syrups, maple$
+Pancake / table syrup|@168839
+Golden syrup / corn syrup|^Syrups, corn, light$|^Syrups, corn
+Molasses / treacle|@168820
+Agave syrup|^Syrups, .*agave|^Sweetener, syrup, agave
+Chocolate syrup|^Syrups, chocolate|^Toppings, chocolate|Syrup, chocolate
+Caramel sauce|^Toppings, caramel$|^Toppings, butterscotch or caramel
+Whipped topping, non-dairy|@167687
+Cocoa powder|@169593
+Curry powder|@170924
+Cinnamon, ground|@171320
+Black pepper|@170931
+Salt|@173468
+Paprika|^Spices, paprika$
+Garlic powder|^Spices, garlic powder$
+Basil, dried|^Spices, basil, dried$
+Oregano, dried|^Spices, oregano, dried$
+Basil, fresh|^Basil, fresh$
+Parsley, fresh|^Parsley, fresh$
+Mint, fresh|^Spearmint, fresh$|^Peppermint, fresh$
+Baking powder|@172804
+Yeast, dried|@175043
+Gelatin powder|^Gelatins, dry powder, unsweetened$

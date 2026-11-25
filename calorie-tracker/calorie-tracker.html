@@ -464,6 +464,32 @@ main.has-fab{padding-bottom:84px}
 .prog .lbl{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;margin-bottom:5px}
 .prog .lbl .muted{font-size:12.5px}
 .slot-pick{display:flex;gap:6px;overflow-x:auto;margin:0 16px 10px;padding-bottom:2px;scrollbar-width:none}
+.ing-cats{display:flex;gap:6px;overflow-x:auto;margin:10px -16px 4px;padding:0 16px 2px;scrollbar-width:none}
+.ing-cats::-webkit-scrollbar{display:none}
+.ing-cats button,.por-chips button{flex:none;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;font-weight:600;color:var(--muted)}
+.ing-cats button.on,.por-chips button.on{background:var(--accent-soft);border-color:transparent;color:var(--accent-strong)}
+.por-chips{display:flex;gap:6px;flex-wrap:wrap}
+.amt{display:flex;align-items:center;gap:10px}
+.amt .input{max-width:120px;flex:none}
+.pick .kcal small{font-size:11.5px}
+.src-note{font-size:12px}
+.ing-item{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--border)}
+.ing-item .name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.ing-item .name small{display:block;color:var(--muted);font-size:12px}
+.ing-item .input{width:72px;flex:none;padding:8px;text-align:right}
+.ing-item .unit{color:var(--muted);font-size:13px;width:20px}
+.ing-item .kcal{width:44px;text-align:right;color:var(--muted);font-size:13.5px;flex:none}
+.ing-item .icon-btn{width:36px;height:40px}
+.ing-total{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0 4px;font-size:14px}
+.ing-total .serv{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13.5px}
+.ing-total .serv .input{width:60px;padding:6px 8px;text-align:right}
+.add-ing-btn{align-self:flex-start;margin-top:8px}
+.por-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.por-row .input:first-child{flex:1;min-width:0}
+.por-row .input.num{width:84px;flex:none}
+.por-row .pu{width:22px}
+.input[readonly]{background:var(--surface-2);color:var(--muted)}
+.sheet-tabs.seg button[data-tab]{padding:8px 4px;font-size:13.5px}
 .slot-pick button{flex:none;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;font-weight:600;color:var(--muted)}
 .slot-pick button.on{background:var(--accent-soft);border-color:transparent;color:var(--accent-strong)}
 .sheet .entries{border-top:none}
@@ -499,6 +525,1097 @@ main.has-fab{padding-bottom:84px}
 <div id="sheet-root"></div>
 <div id="toast-root" aria-live="polite"></div>
 
+<script>
+// Built-in ingredients: [USDA FDC id, name, category index, kcal per 100 g (or 100 ml), 1 = measured in ml, "portion:grams|…"].
+// Values from USDA FoodData Central, SR Legacy (April 2018), public domain. Names are simplified and generalised.
+const ING_DATA = [
+[174924,"Bread, white",6,266,0,"1 slice:29|1 slice, large:30|1 slice crust not eaten:12"],
+[174925,"Bread, white, toasted",6,290,0,"1 slice, large:27|1 slice crust not eaten:11|1 slice, thin:17"],
+[172688,"Bread, wholewheat / wholemeal",6,252,0,"1 slice:32"],
+[172686,"Bread, wheat (brown)",6,274,0,"1 slice:29"],
+[168013,"Bread, multigrain",6,265,0,"1 slice regular:26|1 slice large:41"],
+[172684,"Bread, rye",6,259,0,"1 slice, regular:32|1 slice, snack-size:7|1 slice, thin:25"],
+[174918,"Bread, pumpernickel",6,250,0,"1 slice, regular:26|1 slice, snack-size:7|1 slice, thin:20"],
+[172675,"Bread, sourdough / French",6,272,0,"1 slice:139"],
+[174913,"Bread, Italian / ciabatta",6,259,0,"1 slice:29"],
+[172680,"Bread, raisin",6,274,0,"1 slice, large:32|1 slice:26|1 slice, thin:23"],
+[172678,"Bread, oatmeal",6,269,0,"1 slice:27"],
+[167943,"Bread, potato",6,266,0,"1 slice:32"],
+[167944,"Bread, cheese",6,408,0,"1 slice:48"],
+[172673,"Bread, brioche / egg bread",6,287,0,"1 slice:40"],
+[172675,"Baguette",6,272,0,"1 slice:139"],
+[172793,"Bread roll, white",6,310,0,"1 roll:28"],
+[172794,"Bread roll, wholewheat",6,266,0,"1 medium:36|1 roll medium submarine, hoagi:94|1 roll:28"],
+[175031,"Bread roll, hard / kaiser",6,293,0,"1 roll:57"],
+[172796,"Hamburger / hot dog bun",6,279,0,"1 roll 1 serving:44"],
+[174987,"Croissant",6,406,0,"1 croissant, medium:57|1 croissant, mini:28|1 croissant, small:42"],
+[174989,"Croissant, cheese",6,414,0,"1 croissant, medium:57|1 croissant, small:42|1 croissant, large:67"],
+[174899,"Bagel, plain",6,264,0,"1 medium bagel:105|1 bagel:99|1 mini bagel:26"],
+[171852,"Bagel, multigrain",6,241,0,"1 piece bagel:81"],
+[172664,"Bagel, cinnamon raisin",6,274,0,"1 medium bagel:105|1 mini bagel:26|1 small bagel:69"],
+[172828,"English muffin",6,235,0,"1 muffin:57"],
+[174915,"Pita bread, white",6,275,0,"1 pita, large:60|1 pita, small:28"],
+[174916,"Pita bread, wholewheat",6,262,0,"1 pita, large:64|1 pita, small:28"],
+[171845,"Naan",6,291,0,"1 piece:90"],
+[171844,"Chapati / roti",6,297,0,"1 piece:68"],
+[175037,"Tortilla / wrap, flour",6,306,0,"1 tortilla medium:30|1 tortilla:48"],
+[174081,"Tortilla / wrap, wholewheat",6,310,0,"1 tortilla 1 serving:41"],
+[175036,"Tortilla, corn",6,218,0,"1 enchilada:19|1 tortilla:24"],
+[172800,"Taco shells",6,476,0,"1 medium:13|1 shell:13|1 taco:13"],
+[167945,"Focaccia",6,249,0,"1 piece:57"],
+[174929,"Breadsticks",6,412,0,"1 stick, small:5|1 stick:10"],
+[172739,"Crispbread, rye",6,366,0,"1 wafer, thin:2|1 wafer:10|1 cracker, Norwegian flatbread:6"],
+[168107,"Rice cakes",6,392,0,""],
+[171856,"Crackers, cream / water biscuits",6,384,0,"1 cracker 1 serving:4"],
+[172746,"Crackers, saltine",6,418,0,"1 crackers square:3|1 cracker square:3|1 cracker, round large:10"],
+[172749,"Crackers, wholewheat",6,427,0,"1 serving:28|1 cracker:5"],
+[174975,"Crackers, cheese",6,489,0,"1 bag, single serving:28|1 snack stick:2|1 cracker:1"],
+[174981,"Rusk / Dutch crispbakes",6,407,0,""],
+[174977,"Melba toast",6,390,0,"1 piece:5"],
+[172740,"Matzo",6,395,0,""],
+[172751,"Croutons",6,407,0,""],
+[175009,"Pancakes",6,227,0,"1 pancake:38"],
+[175039,"Waffles",6,291,0,"1 waffle, round:75"],
+[172667,"Scone / biscuit",6,338,0,"1 medium:51|1 large:77|1 small:35"],
+[172765,"Muffin, blueberry",6,375,0,"1 medium:113|1 small:66|1 large:139"],
+[172764,"Muffin, plain",6,296,0,"1 muffin:57"],
+[172758,"Doughnut, glazed",6,421,0,"1 doughnut medium:64|1 doughnut, medium:60|1 doughnut hole:13"],
+[172759,"Doughnut, jam filled",6,340,0,"1 doughnut oval:85"],
+[172757,"Doughnut, cream filled",6,361,0,"1 doughnut oval:85"],
+[174991,"Doughnut, chocolate coated",6,452,0,"1 doughnut, medium:43|1 doughnut large:67"],
+[172753,"Danish pastry",6,403,0,"1 piece:53|1 large:142|1 small or frozen:35"],
+[175034,"Cinnamon roll",6,372,0,"1 large:83|1 roll:60"],
+[175032,"Apple strudel",6,274,0,"1 piece:71"],
+[172738,"Puff pastry, baked",6,558,0,"1 shell:40"],
+[172791,"Filo / phyllo pastry",6,299,0,""],
+[167930,"Shortcrust pastry, baked",6,506,0,"1 pie crust:198"],
+[167534,"Éclair / cream puff",6,334,0,""],
+[172706,"Cake, sponge",6,290,0,"1 piece:38"],
+[174934,"Cake, chocolate with frosting",6,389,0,"1 piece:138"],
+[174945,"Cake, yellow / vanilla with frosting",6,391,0,"1 serving:67"],
+[174940,"Cake, pound / butter cake",6,389,0,"1 piece:30|1 snack cake:71"],
+[174939,"Cake, fruit",6,324,0,"1 piece:43"],
+[172711,"Cheesecake",6,321,0,"1 piece:80"],
+[172713,"Brownie",6,405,0,"1 square, large:56"],
+[175011,"Apple pie",6,237,0,"1 piece:125"],
+[172780,"Cherry pie",6,260,0,"1 piece:125"],
+[172785,"Lemon meringue pie",6,268,0,"1 piece:113"],
+[175021,"Pecan pie",6,407,0,"1 slice:133|1 pie:833"],
+[172787,"Pumpkin pie",6,243,0,"1 slice:133|1 pie:995"],
+[172717,"Cookie, chocolate chip",6,444,0,"1 cookie:14"],
+[174950,"Cookie, butter",6,467,0,"1 cookie:5"],
+[172725,"Cookie, oatmeal",6,450,0,"1 cookie, big:25|1 large:18"],
+[174963,"Cookie, oatmeal raisin",6,441,0,"1 cookie:24"],
+[174967,"Cookie, shortbread",6,514,0,"1 cookie:12"],
+[172718,"Cookie, sandwich with cream filling",6,464,0,"1 cookie:12"],
+[174956,"Cookie, ginger snap",6,416,0,"1 cookie:7|1 large:32"],
+[171867,"Cookie, Marie / tea biscuit",6,406,0,"1 cookie:6"],
+[174957,"Cookie, digestive / graham",6,430,0,"1 large rectangular piece or 2:14|1 cracker:15"],
+[174080,"Cookie, chocolate-covered biscuit",6,507,0,""],
+[171847,"Cookie, coconut macaroon",6,460,0,"1 cookie 1 serving:18"],
+[172721,"Cookie, fig bar",6,348,0,"1 cookie:16"],
+[172736,"Wafer, cream filled",6,502,0,"1 cookie:10"],
+[172724,"Speculaas / spiced biscuit",6,430,0,"1 medium:15|1 large:32|1 cookie, Little Debbie:20"],
+[174959,"Ladyfingers",6,365,0,""],
+[175000,"Ice cream cone / wafer",6,417,0,"1 cone:4|1 large waffle cone:29"],
+[171287,"Egg, raw",2,143,0,"1 medium:44|1 large:50|1 extra large:56"],
+[173424,"Egg, boiled",2,155,0,"1 large:50|1 tbsp:8"],
+[173423,"Egg, fried",2,196,0,"1 large:46"],
+[172186,"Egg, poached",2,143,0,"1 large:50"],
+[172187,"Eggs, scrambled",2,149,0,"1 large:61|1 tbsp:14"],
+[172185,"Omelette, plain",2,154,0,"1 large:61|1 tbsp:15"],
+[172183,"Egg white, raw",2,52,0,"1 large:33"],
+[172184,"Egg yolk, raw",2,322,0,"1 large:17"],
+[172189,"Duck egg, raw",2,185,0,"1 egg:70"],
+[172191,"Quail egg, raw",2,158,0,"1 egg:9"],
+[171265,"Milk, whole (3.25%)",2,61,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[171267,"Milk, semi-skimmed (2%)",2,50,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[170872,"Milk, semi-skimmed (1%)",2,42,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[171269,"Milk, skimmed",2,34,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[171278,"Milk, goat",2,69,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[170874,"Buttermilk",2,40,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[170879,"Chocolate milk",2,83,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[170881,"Chocolate milk, low fat",2,64,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[171277,"Hot chocolate, made with milk",2,77,1,"1 cup (200 ml):200|1 mug (300 ml):300"],
+[170883,"Milkshake, chocolate",2,119,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[170884,"Milkshake, vanilla",2,112,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[171276,"Evaporated milk",2,134,0,"1 portion (125 g):125"],
+[171275,"Condensed milk, sweetened",2,321,0,"1 portion (125 g):125"],
+[170876,"Milk powder, whole",2,496,0,"1 portion (125 g):125"],
+[172195,"Milk powder, skimmed",2,362,0,"1 portion (125 g):125"],
+[170904,"Kefir, plain",2,43,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[171284,"Yoghurt, plain whole milk",2,61,0,"1 container:170"],
+[170886,"Yoghurt, plain low fat",2,63,0,"1 container:170"],
+[170887,"Yoghurt, plain fat-free",2,56,0,"1 container:170"],
+[171304,"Greek yoghurt, plain whole milk",2,97,0,"1 portion (125 g):125"],
+[170903,"Greek yoghurt, plain low fat",2,73,0,"1 container:200"],
+[170894,"Greek yoghurt, plain fat-free",2,59,0,"1 container:170"],
+[171285,"Yoghurt, fruit, low fat",2,102,0,"1 container:170|1 container, Dannon Sprinkl'in:116"],
+[169898,"Yoghurt, fruit, fat-free",2,95,0,"1 container:170"],
+[170888,"Yoghurt, vanilla, low fat",2,85,0,"1 container:170"],
+[170905,"Greek yoghurt, fruit",2,106,0,"1 portion (125 g):125"],
+[168105,"Frozen yoghurt",2,127,0,"1 portion (125 g):125"],
+[172179,"Cottage cheese",2,98,0,"1 portion (125 g):125"],
+[173417,"Cottage cheese, low fat (1%)",2,72,0,"1 portion (125 g):125"],
+[173418,"Cream cheese",2,350,0,"1 package, small:85|1 tbsp:14"],
+[169079,"Cream cheese, light",2,208,0,"1 tbsp:15"],
+[170857,"Cream, single / light",2,195,0,"1 container, individual:11|1 tbsp:15"],
+[170858,"Cream, whipping",2,292,0,"1 tbsp:15"],
+[170859,"Cream, double / heavy",2,340,0,"1 tbsp:15"],
+[170860,"Whipped cream (aerosol)",2,257,0,"1 tbsp:3"],
+[171255,"Half and half (coffee cream)",2,131,0,"1 container, individual:15|1 tbsp:15"],
+[171257,"Sour cream",2,198,0,"1 tbsp:12"],
+[173443,"Sour cream, light",2,136,0,"1 tbsp:12"],
+[171257,"Crème fraîche (sour cream, full fat)",2,198,0,"1 tbsp:12"],
+[171263,"Coffee creamer, powdered",2,529,0,"1 packet:3|1 tsp:2"],
+[168097,"Coffee creamer, liquid",2,71,0,"1 portion (125 g):125"],
+[173410,"Butter",2,717,0,"1 stick:113|1 tbsp:14"],
+[173430,"Butter, unsalted",2,717,0,"1 stick:113|1 tbsp:14"],
+[171314,"Ghee / clarified butter",2,900,0,"1 portion (125 g):125"],
+[173414,"Cheddar",2,403,0,"1 slice:28"],
+[171292,"Cheddar, reduced fat",2,316,0,"1 slice:21"],
+[171241,"Gouda",2,356,0,"1 portion (125 g):125"],
+[173419,"Edam",2,357,0,"1 portion (125 g):125"],
+[171251,"Emmental / Swiss cheese",2,393,0,"1 slice:28"],
+[171242,"Gruyère",2,413,0,"1 slice:28"],
+[170848,"Parmesan, hard",2,392,0,"1 portion (125 g):125"],
+[171247,"Parmesan, grated",2,420,0,"1 tbsp:5"],
+[171249,"Pecorino / Romano",2,387,0,"1 portion (125 g):125"],
+[170845,"Mozzarella, fresh",2,299,0,"1 portion (125 g):125"],
+[170900,"Mozzarella, grated (low moisture)",2,304,0,"1 portion (125 g):125"],
+[170847,"Mozzarella, light (part skim)",2,254,0,"1 portion (125 g):125"],
+[173420,"Feta",2,265,0,"1 wedge:38"],
+[173435,"Goat cheese, soft",2,264,0,"1 portion (125 g):125"],
+[172197,"Goat cheese, hard",2,452,0,"1 portion (125 g):125"],
+[172177,"Brie",2,334,0,"1 portion (125 g):125"],
+[172178,"Camembert",2,300,0,"1 wedge:38"],
+[172175,"Blue cheese",2,353,0,"1 portion (125 g):125"],
+[171250,"Roquefort",2,369,0,"1 portion (125 g):125"],
+[170850,"Provolone",2,351,0,"1 slice:28"],
+[170843,"Fontina",2,389,0,"1 slice:28"],
+[170844,"Monterey Jack",2,373,0,"1 slice:28"],
+[171245,"Muenster",2,368,0,"1 slice:28"],
+[170851,"Ricotta",2,150,0,"1 portion (125 g):125"],
+[171248,"Ricotta, light",2,138,0,"1 portion (125 g):125"],
+[172223,"Queso fresco",2,299,0,"1 portion (125 g):125"],
+[171290,"Processed cheese slices",2,371,0,"1 slice:21"],
+[171254,"Cheese spread",2,290,0,"1 slice:34|1 slice, thin:14"],
+[167575,"Ice cream, vanilla",2,207,0,"1 portion (125 g):125"],
+[168809,"Ice cream, chocolate",2,216,0,"1 portion (125 g):125"],
+[168810,"Ice cream, strawberry",2,192,0,"1 portion (125 g):125"],
+[167572,"Ice cream, light",2,180,0,"1 portion (125 g):125"],
+[167981,"Ice cream, soft serve",2,222,0,"1 portion (125 g):125"],
+[172226,"Ice cream sandwich",2,237,0,"1 serving:70"],
+[173466,"Ice cream bar, chocolate covered",2,331,0,"1 bar:50"],
+[172228,"Ice cream cone with nuts, chocolate covered",2,354,0,"1 portion (125 g):125"],
+[169595,"Custard",2,104,0,"1 portion (125 g):125"],
+[167574,"Crème caramel / flan",2,145,0,"1 portion (125 g):125"],
+[168778,"Chocolate pudding",2,142,0,"1 portion (125 g):125"],
+[169608,"Vanilla pudding",2,130,0,"1 portion (125 g):125"],
+[168782,"Rice pudding",2,108,0,"1 portion (125 g):125"],
+[169614,"Tapioca pudding",2,130,0,"1 container:97"],
+[174158,"Water",10,0,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[174842,"Sparkling water / club soda",10,0,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[171890,"Coffee, black",10,1,1,"1 cup (200 ml):200|1 mug (300 ml):300"],
+[171891,"Espresso",10,9,1,"1 shot (30 ml):30"],
+[174130,"Coffee, instant (prepared)",10,2,1,"1 cup (200 ml):200|1 mug (300 ml):300"],
+[171880,"Iced coffee with milk, sweetened",10,71,1,"1 cup (200 ml):200|1 mug (300 ml):300"],
+[174119,"Iced mocha, milk based",10,60,1,"1 cup (200 ml):200|1 mug (300 ml):300"],
+[173227,"Tea, black",10,1,1,"1 cup (250 ml):250"],
+[171917,"Tea, green",10,1,1,"1 cup (250 ml):250"],
+[173232,"Tea, herbal",10,1,1,"1 cup (250 ml):250"],
+[171888,"Iced tea, sweetened",10,45,1,"1 cup (250 ml):250"],
+[174128,"Iced tea, green, sweetened",10,27,1,"1 cup (250 ml):250"],
+[171892,"Iced tea, diet",10,1,1,"1 cup (250 ml):250"],
+[174852,"Cola",10,42,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[174851,"Cola, caffeine-free",10,41,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[175099,"Cola, diet / zero",10,2,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[173204,"Soft drink, diet (non-cola)",10,0,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[173205,"Lemon-lime soda",10,41,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[174854,"Orange soda",10,48,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[174846,"Ginger ale",10,34,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[171869,"Tonic water",10,34,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[171871,"Root beer",10,41,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[173199,"Cream soda",10,51,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[173217,"Lemonade",10,40,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[171935,"Energy drink",10,47,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[171870,"Energy drink, sugar-free",10,5,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[169883,"Sports drink / electrolyte drink",10,10,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[171915,"Fruit squash / cordial (prepared)",10,10,1,"1 glass (250 ml):250|1 can (330 ml):330|1 bottle (500 ml):500"],
+[169098,"Orange juice",10,45,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[173178,"Orange juice, light",10,21,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[173933,"Apple juice",10,46,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[173042,"Grape juice",10,60,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[169947,"Pineapple juice",10,53,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[174678,"Grapefruit juice",10,37,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[168117,"Cranberry juice",10,46,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[171903,"Cranberry juice drink",10,54,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[167787,"Pomegranate juice",10,54,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[167753,"Prune juice",10,71,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[170545,"Tomato juice",10,17,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[170063,"Vegetable juice",10,22,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[171947,"Fruit juice drink",10,46,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[167799,"Smoothie, fruit",10,52,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[174831,"Coconut water",10,18,1,"1 glass (200 ml):200|1 small glass (150 ml):150"],
+[172446,"Soy milk",10,54,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[173768,"Soy milk, unsweetened / light",10,34,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[174832,"Almond milk, unsweetened",10,15,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[168751,"Almond milk, sweetened",10,38,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[171942,"Rice milk",10,47,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[174123,"Hot chocolate, made with water (instant)",10,55,1,"1 cup (200 ml):200|1 mug (300 ml):300"],
+[174122,"Hot chocolate powder",10,398,0,"1 serving:28"],
+[171258,"Eggnog",10,88,1,"1 glass (200 ml):200"],
+[168746,"Beer, regular",10,43,1,"1 glass (250 ml):250|1 can (330 ml):330|1 pint (500 ml):500"],
+[168749,"Beer, light",10,29,1,"1 glass (250 ml):250|1 can (330 ml):330|1 pint (500 ml):500"],
+[171906,"Beer, strong / higher alcohol",10,58,1,"1 glass (250 ml):250|1 can (330 ml):330|1 pint (500 ml):500"],
+[174863,"Beer, alcohol-free",10,37,1,"1 glass (250 ml):250|1 can (330 ml):330|1 pint (500 ml):500"],
+[171907,"Malt liquor",10,40,1,"1 glass (250 ml):250|1 can (330 ml):330|1 pint (500 ml):500"],
+[174141,"Hard lemonade / alcopop",10,68,1,"1 glass (250 ml):250|1 can (330 ml):330|1 pint (500 ml):500"],
+[173190,"Wine, red",10,85,1,"1 glass (150 ml):150|1 bottle (750 ml):750"],
+[174837,"Wine, white",10,82,1,"1 glass (150 ml):150|1 bottle (750 ml):750"],
+[171908,"Wine, rosé",10,83,1,"1 glass (150 ml):150|1 bottle (750 ml):750"],
+[173176,"Wine, dessert / sweet",10,160,1,"1 glass (150 ml):150|1 bottle (750 ml):750"],
+[169071,"Wine, light",10,49,1,"1 glass (150 ml):150|1 bottle (750 ml):750"],
+[174157,"Wine, alcohol-free",10,6,1,"1 glass (150 ml):150|1 bottle (750 ml):750"],
+[174837,"Sparkling wine / champagne",10,82,1,"1 glass (150 ml):150|1 bottle (750 ml):750"],
+[167723,"Sake",10,134,1,"1 glass (150 ml):150|1 bottle (750 ml):750"],
+[174815,"Spirits (vodka, gin, rum, whisky), 40%",10,231,1,"1 shot (35 ml):35"],
+[171919,"Spirits, 43%",10,250,1,"1 shot (35 ml):35"],
+[173664,"Spirits, 50%",10,295,1,"1 shot (35 ml):35"],
+[175097,"Liqueur, coffee",10,336,1,"1 shot (35 ml):35"],
+[175098,"Liqueur, cream",10,327,1,"1 shot (35 ml):35"],
+[173168,"Liqueur, mint (crème de menthe)",10,371,1,"1 shot (35 ml):35"],
+[169574,"Daiquiri",10,186,1,"1 glass (200 ml):200"],
+[168752,"Piña colada",10,174,1,"1 glass (200 ml):200"],
+[173662,"Whiskey sour",10,149,1,"1 glass (200 ml):200"],
+[168753,"Tequila sunrise",10,110,1,"1 glass (200 ml):200"],
+[171413,"Olive oil",8,884,0,"1 tbsp:14|1 tsp:4"],
+[171017,"Sunflower oil",8,884,0,"1 tbsp:14|1 tsp:4"],
+[172336,"Rapeseed / canola oil",8,884,0,"1 tbsp:14|1 tsp:4"],
+[172370,"Vegetable oil",8,884,0,"1 tbsp:14|1 tsp:4"],
+[171412,"Coconut oil",8,892,0,"1 tbsp:14|1 tsp:4"],
+[171016,"Sesame oil",8,884,0,"1 tbsp:14|1 tsp:4"],
+[171410,"Peanut oil",8,884,0,"1 tbsp:14|1 tsp:4"],
+[173573,"Avocado oil",8,884,0,"1 tbsp:14|1 tsp:4"],
+[167702,"Flaxseed oil",8,884,0,"1 tbsp:14"],
+[171030,"Walnut oil",8,884,0,"1 tbsp:14|1 tsp:4"],
+[172349,"Margarine, 80% fat",8,713,0,"1 tbsp:14"],
+[173589,"Margarine / spread, 40% fat",8,401,0,"1 tbsp:15"],
+[171415,"Margarine / spread, 35% fat (light)",8,349,0,"1 tsp:5"],
+[172344,"Butter, light",8,499,0,"1 tbsp:14"],
+[171401,"Lard",8,902,0,"1 tbsp:13"],
+[171400,"Beef fat / dripping",8,902,0,"1 tbsp:13"],
+[173572,"Duck / goose fat",8,900,0,"1 tbsp:13"],
+[172345,"Bacon fat",8,897,0,"1 tsp:4"],
+[171009,"Mayonnaise",8,680,0,"1 packet:10|1 tbsp:14"],
+[171443,"Mayonnaise, light",8,361,0,"1 tbsp:15"],
+[168115,"Mayonnaise, low calorie",8,231,0,"1 tbsp:14"],
+[169056,"Salad cream / coleslaw dressing",8,404,0,"1 tbsp:19"],
+[173592,"Ranch dressing",8,430,0,"1 serving:30|1 tbsp:15"],
+[173593,"Ranch dressing, light",8,196,0,"1 serving:30|1 tbsp:15"],
+[171402,"Thousand island dressing",8,379,0,"1 serving:30|1 tbsp:16"],
+[169055,"Caesar dressing",8,542,0,"1 serving:30|1 tbsp:15"],
+[171019,"Italian dressing",8,240,0,"1 tbsp:15"],
+[171405,"Italian dressing, light",8,102,0,"1 tbsp:15"],
+[171414,"French dressing",8,419,0,"1 individual packet:12|1 tbsp:16"],
+[171043,"Honey mustard dressing",8,464,0,"1 tbsp:15"],
+[173562,"Blue cheese dressing",8,484,0,"1 tbsp:15"],
+[171417,"Vinaigrette (oil and vinegar)",8,449,0,"1 tbsp:16"],
+[171006,"Sesame dressing",8,443,0,"1 tbsp:15"],
+[168556,"Ketchup",8,101,0,"1 packet:9|1 tbsp:17"],
+[172234,"Mustard",8,60,0,"1 tsp:5"],
+[174523,"Barbecue sauce",8,172,0,"1 tbsp:17"],
+[174277,"Soy sauce",8,53,1,"1 tbsp:16"],
+[172473,"Soy sauce, low sodium",8,57,1,"1 tbsp:16"],
+[171167,"Teriyaki sauce",8,89,0,"1 tbsp:18"],
+[172886,"Hoisin sauce",8,220,0,"1 tbsp:16"],
+[174529,"Oyster sauce",8,51,0,"1 tbsp:18"],
+[174531,"Fish sauce",8,35,1,"1 tbsp:15"],
+[174066,"Sweet and sour sauce",8,154,0,"1 Tbsp:18"],
+[172879,"Sweet chilli / plum sauce",8,184,0,"1 tbsp:19"],
+[171186,"Sriracha / hot chilli sauce",8,93,0,"1 tsp:6"],
+[174527,"Hot pepper sauce (Tabasco type)",8,11,0,"1 tsp:5"],
+[171610,"Worcestershire sauce",8,77,0,"1 tbsp:17"],
+[171579,"Pesto",8,418,0,"1 tbsp:15"],
+[171192,"Pasta sauce, tomato / marinara",8,50,0,"1 tbsp:15"],
+[170054,"Tomato sauce, canned",8,24,0,"1 tbsp:15"],
+[170459,"Tomato paste",8,82,0,"1 tbsp:16"],
+[170460,"Tomato purée",8,38,0,"1 tbsp:15"],
+[171191,"Cheese sauce",8,174,0,"1 tbsp:15"],
+[174542,"White sauce / béchamel",8,72,0,"1 tbsp:15"],
+[171575,"Peanut / satay sauce",8,179,0,"1 tbsp:17"],
+[171826,"Tartar sauce",8,211,0,"1 tbsp:15"],
+[171564,"Gravy, beef",8,53,0,"1 tbsp:15"],
+[171566,"Gravy, chicken",8,48,0,"1 tbsp:15"],
+[171170,"Gravy, mushroom",8,50,0,"1 tbsp:15"],
+[171565,"Gravy powder, dry",8,367,0,"1 tbsp:6"],
+[174524,"Salsa",8,29,0,"1 tbsp:18"],
+[171824,"Salsa verde",8,38,0,"1 Tbsp:15"],
+[174068,"Cheese dip (salsa con queso)",8,143,0,"1 tbsp:15"],
+[171832,"Bean dip",8,119,0,"1 container:259|1 tbsp:18"],
+[168561,"Pickle relish",8,130,0,"1 packet:10|1 tbsp:15"],
+[173472,"Horseradish",8,48,0,"1 tsp:5|1 tbsp:15"],
+[172237,"Vinegar",8,18,1,"1 tbsp:15"],
+[172241,"Vinegar, balsamic",8,88,1,"1 tbsp:15"],
+[173469,"Vinegar, cider",8,21,1,"1 tbsp:15"],
+[171613,"Stock cube / bouillon, dry",8,438,0,"1 tsp:3"],
+[174536,"Stock / broth, chicken",8,6,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[171538,"Stock / broth, beef",8,7,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[171583,"Stock / broth, vegetable",8,5,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[170172,"Coconut milk, canned",8,230,1,"1 tbsp:15"],
+[170580,"Coconut cream",8,330,0,"1 tbsp:15"],
+[169640,"Honey",8,304,0,"1 packet:14|1 tbsp:21"],
+[169641,"Jam",8,278,0,"1 packet:14|1 tbsp:20"],
+[167706,"Jam, reduced sugar",8,151,0,"1 tbsp:17"],
+[168819,"Marmalade",8,246,0,"1 serving:20|1 tbsp:20"],
+[169642,"Jelly",8,266,0,"1 packet:14|1 tbsp:21"],
+[169655,"Sugar",8,387,0,"1 serving:2|1 tsp:4"],
+[168833,"Sugar, brown",8,380,0,"1 tsp:3"],
+[169656,"Icing / powdered sugar",8,389,0,"1 tbsp:8|1 tsp:2"],
+[169661,"Maple syrup",8,260,0,"1 tbsp:20"],
+[168839,"Pancake / table syrup",8,319,0,"1 tbsp:20"],
+[168837,"Golden syrup / corn syrup",8,283,0,"1 tbsp:22"],
+[168820,"Molasses / treacle",8,290,0,"1 tbsp:20"],
+[170277,"Agave syrup",8,310,0,"1 tsp:7"],
+[168835,"Chocolate syrup",8,350,0,"1 tbsp:19"],
+[168841,"Caramel sauce",8,216,0,"1 tbsp:20"],
+[167687,"Whipped topping, non-dairy",8,224,0,"1 tbsp:15"],
+[169593,"Cocoa powder",8,228,0,"1 tbsp:5"],
+[170924,"Curry powder",8,325,0,"1 tsp:2|1 tbsp:6"],
+[171320,"Cinnamon, ground",8,247,0,"1 tsp:3|1 tbsp:8"],
+[170931,"Black pepper",8,251,0,"1 tsp:2|1 tbsp:7"],
+[173468,"Salt",8,0,0,"1 tsp:6|1 tbsp:18"],
+[171329,"Paprika",8,282,0,"1 tsp:2|1 tbsp:7"],
+[171325,"Garlic powder",8,331,0,"1 tsp:3|1 tbsp:10"],
+[171317,"Basil, dried",8,233,0,"1 tbsp:2|1 tsp:1"],
+[171328,"Oregano, dried",8,265,0,"1 tsp:1"],
+[172232,"Basil, fresh",8,23,0,"1 tbsp:3"],
+[170416,"Parsley, fresh",8,36,0,"1 tbsp:4"],
+[173475,"Mint, fresh",8,44,0,"1 tbsp:6"],
+[172804,"Baking powder",8,51,0,"1 tsp:5"],
+[175043,"Yeast, dried",8,325,0,"1 packet:7|1 tsp:4|1 tbsp:12"],
+[169599,"Gelatin powder",8,335,0,"1 envelope:7"],
+[175167,"Salmon, raw (farmed)",1,208,0,"1 fillet:396"],
+[175168,"Salmon, baked (farmed)",1,206,0,"1 fillet:356"],
+[173686,"Salmon, wild, raw",1,142,0,"1 fillet:396"],
+[171998,"Salmon, wild, baked",1,182,0,"1 fillet:308"],
+[173687,"Salmon, smoked",1,117,0,"1 portion (125 g):125"],
+[175175,"Salmon, canned",1,138,0,"1 portion (125 g):125"],
+[175159,"Tuna steak, raw",1,109,0,"1 portion (125 g):125"],
+[172006,"Tuna steak, grilled",1,130,0,"1 portion (125 g):125"],
+[175158,"Tuna, canned in water (drained)",1,128,0,"1 portion (125 g):125"],
+[173708,"Tuna, canned in oil (drained)",1,198,0,"1 portion (125 g):125"],
+[171955,"Cod, raw",1,82,0,"1 fillet:231"],
+[171956,"Cod, baked",1,105,0,"1 fillet:180"],
+[171964,"Haddock, raw",1,74,0,"1 fillet:193"],
+[174198,"Haddock, baked",1,90,0,"1 fillet:150"],
+[174199,"Haddock, smoked",1,116,0,"1 portion (125 g):125"],
+[175129,"Pollock / coley, raw",1,92,0,"1 fillet:386"],
+[174237,"Pollock / coley, baked",1,118,0,"1 fillet:302"],
+[173713,"Hake / whiting, raw",1,90,0,"1 fillet:92"],
+[175161,"Hake / whiting, baked",1,116,0,"1 fillet:72"],
+[174196,"Plaice / sole, raw",1,70,0,"1 fillet:163"],
+[174197,"Plaice / sole, baked",1,86,0,"1 fillet:127"],
+[174201,"Halibut, baked",1,111,0,"1 fillet:318"],
+[175142,"Sea bass, raw",1,97,0,"1 fillet:129"],
+[173694,"Sea bass, baked",1,124,0,"1 fillet:101"],
+[173699,"Sea bream / snapper, baked",1,128,0,"1 fillet:170"],
+[175176,"Tilapia, raw",1,96,0,"1 fillet:116"],
+[175177,"Tilapia, baked",1,128,0,"1 fillet:87"],
+[175166,"Pangasius / catfish, baked",1,144,0,"1 fillet:143"],
+[173717,"Trout, raw",1,141,0,"1 fillet:79"],
+[173718,"Trout, baked",1,168,0,"1 fillet:71"],
+[175119,"Mackerel, raw",1,205,0,"1 fillet:112"],
+[175120,"Mackerel, baked",1,262,0,"1 fillet:88"],
+[175121,"Mackerel, canned",1,156,0,"1 portion (125 g):125"],
+[175116,"Herring, raw",1,158,0,"1 fillet:184"],
+[175117,"Herring, grilled",1,203,0,"1 fillet:143"],
+[175118,"Herring, pickled",1,262,0,"1 piece:15"],
+[173668,"Herring, kippered (smoked)",1,217,0,"1 fillet, large:65|1 fillet, medium:40|1 fillet, small:20"],
+[175139,"Sardines, canned in oil",1,208,0,"1 small:12"],
+[175140,"Sardines in tomato sauce",1,185,0,"1 portion (125 g):125"],
+[174183,"Anchovies, canned in oil",1,210,0,"1 portion (125 g):125"],
+[174194,"Eel, cooked",1,236,0,"1 fillet:159"],
+[173704,"Swordfish, grilled",1,172,0,"1 piece:106"],
+[171996,"Monkfish, baked",1,97,0,"1 portion (125 g):125"],
+[174245,"Turbot, baked",1,122,0,"1 fillet:318"],
+[174195,"Fish fingers / fish sticks",1,277,0,"1 piece:57|1 stick:28"],
+[169846,"Fish fillet, battered and fried",1,219,0,"1 serving:226"],
+[174190,"Cod, dried and salted",1,290,0,"1 piece:80"],
+[175132,"Fish roe",1,143,0,"1 tbsp:14"],
+[174188,"Caviar",1,264,0,"1 tbsp:16"],
+[173702,"Surimi / crab sticks",1,99,0,"1 portion (125 g):125"],
+[174210,"Shrimp / prawns, raw",1,71,0,"1 medium:6|1 small:5|1 large:7"],
+[171971,"Shrimp / prawns, cooked",1,119,0,"1 large:6"],
+[171970,"Shrimp, breaded and fried",1,242,0,"1 large:8"],
+[174205,"Crab, cooked",1,83,0,"1 portion (125 g):125"],
+[171966,"Crab, canned",1,83,0,"1 portion (125 g):125"],
+[174209,"Lobster, cooked",1,89,0,"1 portion (125 g):125"],
+[174207,"Crayfish, cooked",1,82,0,"1 portion (125 g):125"],
+[174216,"Mussels, raw",1,86,0,"1 medium:16|1 large:20|1 small:10"],
+[174217,"Mussels, cooked",1,172,0,"1 portion (125 g):125"],
+[171975,"Clams, cooked",1,148,0,"1 small:10"],
+[174219,"Oysters, raw",1,81,0,"1 medium:50"],
+[167742,"Scallops, cooked",1,111,0,"1 portion (125 g):125"],
+[174223,"Squid, raw",1,92,0,"1 portion (125 g):125"],
+[171982,"Calamari, fried",1,175,0,"1 portion (125 g):125"],
+[174249,"Octopus, cooked",1,164,0,"1 portion (125 g):125"],
+[171688,"Apple",4,52,0,"1 medium:182|1 large:223|1 small:149"],
+[171689,"Apple, peeled",4,48,0,"1 medium:161|1 large:216|1 small:132"],
+[171696,"Apple sauce, sweetened",4,68,0,"1 portion (100 g):100"],
+[171695,"Apple sauce, unsweetened",4,42,0,"1 portion (100 g):100"],
+[171697,"Apricot",4,48,0,"1 apricot:35"],
+[173941,"Apricots, dried",4,241,0,"1 portion (100 g):100"],
+[173937,"Apricots, canned in juice",4,48,0,"1 apricot half with liquid:36"],
+[173944,"Banana",4,89,0,"1 medium:118|1 extra small:81|1 small:101"],
+[173946,"Blackberries",4,43,0,"1 portion (100 g):100"],
+[171711,"Blueberries",4,57,0,"1 portion (100 g):100"],
+[168158,"Blueberries, dried",4,317,0,"1 portion (100 g):100"],
+[171719,"Cherries",4,63,0,"1 cherry:8"],
+[173954,"Cherries, sour",4,50,0,"1 portion (100 g):100"],
+[173959,"Cherries, canned in syrup",4,67,0,"1 portion (100 g):100"],
+[168195,"Clementine",4,47,0,"1 fruit:74"],
+[171722,"Cranberries, fresh",4,46,0,"1 portion (100 g):100"],
+[171723,"Cranberries, dried (sweetened)",4,308,0,"1 portion (100 g):100"],
+[173961,"Cranberry sauce",4,159,0,"1 slice:57"],
+[173963,"Blackcurrants",4,63,0,"1 portion (100 g):100"],
+[173964,"Redcurrants",4,56,0,"1 portion (100 g):100"],
+[171724,"Currants, dried",4,290,0,"1 portion (100 g):100"],
+[171726,"Dates, dried",4,282,0,"1 date, pitted:7"],
+[168191,"Dates, medjool",4,277,0,"1 date, pitted:24"],
+[173021,"Figs, fresh",4,74,0,"1 medium:50|1 large:64|1 small:40"],
+[174665,"Figs, dried",4,249,0,"1 fig:8"],
+[173032,"Goji berries, dried",4,349,0,"1 tbsp:6"],
+[173030,"Gooseberries",4,44,0,"1 portion (100 g):100"],
+[173033,"Grapefruit",4,32,0,"1 medium:256|1 large:332|1 small:200"],
+[174683,"Grapes",4,69,0,"1 portion (100 g):100"],
+[173044,"Guava",4,68,0,"1 fruit:55"],
+[168153,"Kiwi",4,61,0,"1 fruit:69"],
+[168211,"Kiwi, gold",4,63,0,"1 fruit:81"],
+[168154,"Kumquat",4,71,0,"1 fruit:19"],
+[167746,"Lemon",4,29,0,"1 wedge or slice:7|1 fruit:58"],
+[167747,"Lemon juice",4,22,0,"1 lemon yields:48|1 wedge yields:6"],
+[168155,"Lime",4,30,0,"1 fruit:67"],
+[168156,"Lime juice",4,25,0,"1 lime yields:44"],
+[169086,"Lychees",4,66,0,"1 fruit:10"],
+[169910,"Mango",4,60,0,"1 fruit:336"],
+[169091,"Mango, dried",4,319,0,"1 portion (100 g):100"],
+[169092,"Cantaloupe melon",4,34,0,"1 melon, medium:552|1 wedge, medium:69|1 melon, large:814"],
+[169911,"Honeydew melon",4,36,0,"1 wedge:125"],
+[167765,"Watermelon",4,30,0,"1 wedge:286"],
+[169914,"Nectarine",4,44,0,"1 medium:142|1 small:129|1 large:156"],
+[169097,"Orange",4,47,0,"1 large:184|1 small:96|1 fruit:131"],
+[169105,"Mandarin / tangerine",4,53,0,"1 medium:88|1 small:76|1 large:120"],
+[168184,"Mandarins, canned in juice",4,38,0,"1 portion (100 g):100"],
+[169926,"Papaya",4,43,0,"1 fruit, small:157|1 fruit, large:781"],
+[169108,"Passion fruit",4,97,0,"1 fruit:18"],
+[169928,"Peach",4,39,0,"1 medium:150|1 small:130|1 large:175"],
+[169930,"Peaches, canned in juice",4,44,0,"1 portion (100 g):100"],
+[169111,"Peaches, canned in syrup",4,54,0,"1 portion (100 g):100"],
+[169118,"Pear",4,57,0,"1 medium:178|1 small:148|1 large:230"],
+[169936,"Pears, canned in juice",4,50,0,"1 portion (100 g):100"],
+[169941,"Persimmon / sharon fruit",4,70,0,"1 fruit:168"],
+[169124,"Pineapple",4,50,0,"1 slice:166|1 slice, thin:56|1 fruit:905"],
+[167767,"Pineapple, canned in juice",4,60,0,"1 spear:26"],
+[168216,"Plantain, cooked",4,121,0,"1 portion (100 g):100"],
+[168199,"Plantain, fried",4,309,0,"1 portion (100 g):100"],
+[169949,"Plum",4,46,0,"1 fruit:66"],
+[169134,"Pomegranate",4,83,0,"1 portion (100 g):100"],
+[168162,"Prunes, dried",4,240,0,"1 prune, pitted:10"],
+[168163,"Quince",4,57,0,"1 fruit:92"],
+[168165,"Raisins",4,299,0,"1 small box:43"],
+[167755,"Raspberries",4,52,0,"1 portion (100 g):100"],
+[167758,"Rhubarb",4,21,0,"1 stalk:51"],
+[171715,"Starfruit",4,31,0,"1 medium:91|1 large:124|1 small:70"],
+[167762,"Strawberries",4,32,0,"1 medium:12|1 extra large:27|1 large:18"],
+[174687,"Jackfruit",4,95,0,"1 portion (100 g):100"],
+[167781,"Candied fruit",4,322,0,"1 portion (100 g):100"],
+[167766,"Maraschino / cocktail cherries",4,165,0,"1 cherry:5"],
+[174668,"Fruit cocktail, canned in juice",4,46,0,"1 portion (100 g):100"],
+[174670,"Fruit salad, fresh",4,50,0,"1 portion (100 g):100"],
+[168877,"Rice, white, dry",5,365,0,"1 portion (75 g):75"],
+[168878,"Rice, white, cooked",5,130,0,"1 portion (180 g):180"],
+[169708,"Rice, parboiled, cooked",5,123,0,"1 portion (180 g):180"],
+[169710,"Rice, instant, cooked",5,124,0,"1 portion (180 g):180"],
+[169703,"Rice, brown, dry",5,367,0,"1 portion (75 g):75"],
+[169704,"Rice, brown, cooked",5,123,0,"1 portion (180 g):180"],
+[169711,"Rice, sticky / glutinous, cooked",5,97,0,"1 portion (180 g):180"],
+[168897,"Rice, wild, cooked",5,101,0,"1 portion (180 g):180"],
+[168882,"Sushi rice / short-grain, cooked",5,130,0,"1 portion (180 g):180"],
+[167668,"Fried rice",5,174,0,"1 portion (180 g):180"],
+[169736,"Pasta, dry",5,371,0,"1 portion (75 g):75"],
+[169737,"Pasta, cooked",5,158,0,"1 portion (180 g):180"],
+[169738,"Pasta, wholewheat, dry",5,352,0,"1 portion (75 g):75"],
+[168910,"Pasta, wholewheat, cooked",5,149,0,"1 portion (180 g):180"],
+[169728,"Pasta, fresh, cooked",5,131,0,"1 portion (180 g):180"],
+[169727,"Pasta, fresh, uncooked",5,288,0,"1 portion (180 g):180"],
+[169731,"Egg noodles, dry",5,384,0,"1 portion (75 g):75"],
+[168919,"Egg noodles, cooked",5,138,0,"1 portion (180 g):180"],
+[169742,"Rice noodles, dry",5,364,0,"1 portion (75 g):75"],
+[168914,"Rice noodles, cooked",5,108,0,"1 portion (180 g):180"],
+[168907,"Soba noodles, cooked",5,99,0,"1 portion (180 g):180"],
+[168909,"Udon / somen noodles, cooked",5,131,0,"1 portion (180 g):180"],
+[171177,"Instant noodles, dry",5,440,0,"1 package without flavor packe:81|1 packet:6"],
+[168905,"Chow mein noodles, crispy",5,471,0,"1 portion (75 g):75"],
+[169699,"Couscous, dry",5,376,0,"1 portion (75 g):75"],
+[169700,"Couscous, cooked",5,112,0,"1 portion (180 g):180"],
+[170688,"Bulgur, dry",5,342,0,"1 portion (75 g):75"],
+[170287,"Bulgur, cooked",5,83,0,"1 tbsp:8"],
+[168874,"Quinoa, dry",5,368,0,"1 portion (75 g):75"],
+[168917,"Quinoa, cooked",5,120,0,"1 portion (180 g):180"],
+[170284,"Pearl barley, dry",5,352,0,"1 portion (75 g):75"],
+[170285,"Pearl barley, cooked",5,123,0,"1 portion (180 g):180"],
+[170685,"Buckwheat, dry",5,346,0,"1 portion (75 g):75"],
+[170686,"Buckwheat, cooked",5,92,0,"1 portion (180 g):180"],
+[168871,"Millet, cooked",5,119,0,"1 portion (180 g):180"],
+[169746,"Spelt, cooked",5,127,0,"1 portion (180 g):180"],
+[169697,"Polenta / cornmeal, dry",5,362,0,"1 portion (75 g):75"],
+[169715,"Semolina",5,360,0,"1 portion (75 g):75"],
+[169705,"Oats / rolled oats, dry",5,389,0,"1 bowl (40 g):40"],
+[171675,"Porridge / oatmeal, made with water",5,71,0,"1 bowl (40 g):40"],
+[171661,"Instant oats, dry",5,362,0,"1 packet:28"],
+[168872,"Oat bran",5,246,0,"1 tbsp:8"],
+[169722,"Wheat bran",5,216,0,"1 tbsp:8"],
+[168892,"Wheat germ",5,360,0,"1 tbsp:8"],
+[174648,"Corn flakes",5,384,0,"1 bowl (40 g):40"],
+[173888,"Bran flakes",5,328,0,"1 tbsp:8"],
+[171650,"Raisin bran",5,324,0,"1 tbsp:8"],
+[171651,"Puffed rice cereal",5,383,0,"1 bowl (40 g):40"],
+[173910,"Shredded wheat",5,337,0,"1 bowl (40 g):40"],
+[171646,"Granola",5,489,0,"1 bowl (40 g):40"],
+[169077,"Muesli with fruit and nuts",5,385,0,"1 bowl (40 g):40"],
+[172973,"Chocolate cereal",5,405,0,"1 bowl (40 g):40"],
+[168894,"Flour, wheat, plain",5,364,0,"1 tbsp:8"],
+[168895,"Flour, wheat, self-raising",5,354,0,"1 tbsp:8"],
+[168893,"Flour, wholewheat",5,340,0,"1 tbsp:8"],
+[168896,"Flour, bread",5,361,0,"1 tbsp:8"],
+[168886,"Flour, rye",5,349,0,"1 tbsp:8"],
+[169745,"Flour, spelt",5,338,0,"1 tbsp:8"],
+[169714,"Flour, rice",5,366,0,"1 tbsp:8"],
+[169698,"Flour, corn / cornflour (starch)",5,381,0,"1 tbsp:8"],
+[170687,"Flour, buckwheat",5,335,0,"1 tbsp:8"],
+[169741,"Flour, oat",5,404,0,"1 tbsp:8"],
+[174928,"Breadcrumbs",5,395,0,"1 tbsp:8"],
+[169717,"Tapioca, dry",5,358,0,"1 tbsp:8"],
+[173292,"Pizza, cheese (margherita)",11,266,0,"1 slice:107"],
+[173294,"Pizza, cheese, thin crust",11,302,0,"1 slice:76"],
+[173293,"Pizza, cheese, thick crust",11,271,0,"1 slice:115"],
+[173295,"Pizza, pepperoni",11,282,0,"1 slice:111"],
+[170762,"Pizza, pepperoni, thin crust",11,331,0,"1 slice:79"],
+[172055,"Pizza, meat and vegetable",11,244,0,"1 slice:136|1 pie:1168"],
+[170367,"Pizza, sausage",11,280,0,"1 slice:116"],
+[170317,"Pizza, frozen, cheese",11,268,0,"1 portion (300 g):300"],
+[172096,"Pizza, frozen, pepperoni",11,274,0,"1 portion (300 g):300"],
+[170715,"Pizza, frozen, meat and vegetable",11,276,0,"1 portion (300 g):300"],
+[170694,"Hamburger",11,263,0,"1 sandwich:97"],
+[170710,"Hamburger, large",11,256,0,"1 item:171"],
+[170691,"Cheeseburger",11,270,0,"1 item:127"],
+[170692,"Cheeseburger, with salad",11,254,0,"1 sandwich:115"],
+[173319,"Cheeseburger, double",11,282,0,"1 sandwich:155"],
+[170318,"Chicken burger, crispy",11,276,0,"1 sandwich:152"],
+[170368,"Chicken burger, grilled",11,182,0,"1 sandwich:230"],
+[170296,"Fish burger / fish sandwich",11,257,0,"1 sandwich:220"],
+[170698,"French fries, fast food",11,312,0,"1 serving:71"],
+[169836,"French fries, restaurant",11,289,0,"1 serving:170"],
+[170697,"Onion rings",11,411,0,"1 portion (300 g):300"],
+[173321,"Chicken nuggets / tenders, fast food",11,271,0,"1 serving:184|1 strip:30"],
+[170718,"Chicken pieces, breaded, fried",11,307,0,"1 pieces:16"],
+[170757,"Fried chicken, drumstick",11,267,0,"1 drumstick:75"],
+[170359,"Fried chicken, thigh",11,274,0,"1 thigh with skin:136|1 thigh without skin:84|1 thigh bone and skin removed:66"],
+[170360,"Fried chicken, wing",11,310,0,"1 wing:58"],
+[170785,"Chicken wrap, crispy",11,275,0,"1 item:133"],
+[170786,"Chicken wrap, grilled",11,222,0,"1 item:123"],
+[173345,"Corn dog",11,250,0,"1 portion (300 g):300"],
+[170696,"Sub sandwich, cold cuts",11,213,0,"1 portion (300 g):300"],
+[170707,"Sub sandwich, ham",11,151,0,"1 portion (300 g):300"],
+[170299,"Sub sandwich, tuna",11,218,0,"1 portion (300 g):300"],
+[170706,"Sub sandwich, turkey",11,147,0,"1 portion (300 g):300"],
+[170709,"Sub sandwich, meatball",11,219,0,"1 portion (300 g):300"],
+[170313,"Sub sandwich, BLT",11,205,0,"1 portion (300 g):300"],
+[170695,"Roast beef sandwich",11,244,0,"1 sandwich:149"],
+[172033,"Breakfast muffin, egg and cheese",11,228,0,"1 sandwich:126"],
+[173269,"Breakfast croissant, egg, cheese and bacon",11,289,0,"1 item:128"],
+[170787,"Breakfast burrito",11,277,0,"1 burrito:109"],
+[173272,"Scrambled egg, fast food",11,212,0,"1 portion (300 g):300"],
+[173273,"Hash brown, fast food",11,272,0,"1 round piece:6|1 patty:53|1 serving:77"],
+[170699,"Mashed potato, fast food",11,89,0,"1 portion (300 g):300"],
+[170300,"Coleslaw",11,153,0,"1 portion (300 g):300"],
+[169269,"Potato salad",11,143,0,"1 portion (300 g):300"],
+[170291,"Nachos with cheese",11,343,0,"1 serving:80"],
+[170292,"Nachos with beef, beans and cheese",11,219,0,"1 serving:222"],
+[170689,"Taco, beef, hard shell",11,226,0,"1 taco:69"],
+[170763,"Taco, beef, soft",11,206,0,"1 taco:102"],
+[170764,"Taco, chicken, soft",11,189,0,"1 taco:98"],
+[172039,"Burrito, bean and cheese",11,205,0,"1 burrito:185"],
+[173277,"Burrito, beef and bean",11,191,0,"1 item:241"],
+[169035,"Quesadilla, cheese",11,368,0,"1 serving:205"],
+[170765,"Quesadilla, chicken",11,294,0,"1 quesadilla:180"],
+[169855,"Enchilada, cheese",11,273,0,"1 serving:244|1 enchilada:137"],
+[169015,"Mozzarella sticks, fried",11,325,0,"1 serving:245|1 piece:31"],
+[172037,"Shrimp, breaded and fried, fast food",11,308,0,"1 pieces shrimp:13"],
+[173276,"Sundae, hot fudge",11,180,0,"1 sundae:158"],
+[173275,"Sundae, caramel",11,196,0,"1 sundae:155"],
+[173274,"Soft serve cone",11,163,0,"1 item:120"],
+[175102,"Milkshake, strawberry, fast food",11,113,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[173226,"Milkshake, vanilla, fast food",11,148,1,"1 glass (250 ml):250|1 splash (30 ml):30"],
+[169850,"Lasagne with meat",11,185,0,"1 serving:457"],
+[172114,"Lasagne with meat, frozen",11,135,0,"1 piece side:123|1 piece corner:114|1 piece center:255"],
+[172106,"Lasagne, vegetable",11,139,0,"1 serving:227"],
+[167680,"Spaghetti bolognese",11,121,0,"1 serving:554"],
+[169033,"Spaghetti with tomato sauce",11,104,0,"1 serving:510"],
+[169029,"Spaghetti and meatballs",11,170,0,"1 serving:565"],
+[169770,"Macaroni and cheese",11,164,0,"1 portion (300 g):300"],
+[173342,"Macaroni and cheese, frozen",11,149,0,"1 container:283"],
+[169038,"Ravioli, cheese, with marinara",11,154,0,"1 serving:427"],
+[173329,"Ravioli, meat, canned",11,97,0,"1 portion (300 g):300"],
+[172094,"Tortellini, cheese, fresh",11,307,0,"1 portion (300 g):300"],
+[168062,"Chicken parmesan",11,204,0,"1 serving:301"],
+[172097,"Chili con carne with beans",11,107,0,"1 portion (300 g):300"],
+[169028,"Chili con carne, restaurant",11,157,0,"1 serving:182"],
+[173330,"Beef stew, canned",11,99,0,"1 portion (300 g):300"],
+[173332,"Corned beef hash",11,164,0,"1 portion (300 g):300"],
+[173331,"Chicken pot pie",11,204,0,"1 pie:302"],
+[172093,"Beef pot pie",11,220,0,"1 pie, cooked:268"],
+[168965,"Salisbury steak with gravy",11,149,0,"1 patty:63"],
+[173338,"Shepherd's pie / roast dinner, frozen",11,128,0,"1 serving:385"],
+[173344,"Pulled pork sandwich filling",11,168,0,"1 portion (300 g):300"],
+[167668,"Chinese, fried rice",11,174,0,"1 portion (300 g):300"],
+[168083,"Chinese, chow mein, chicken",11,85,0,"1 order:604"],
+[167677,"Chinese, lo mein, vegetable",11,121,0,"1 order:741"],
+[168081,"Chinese, sweet and sour chicken",11,250,0,"1 order:706|1 pieces:18"],
+[168082,"Chinese, sweet and sour pork",11,270,0,"1 order:609|1 pieces:14"],
+[167676,"Chinese, kung pao chicken",11,129,0,"1 order:604"],
+[167675,"Chinese, general tso's chicken",11,295,0,"1 order:535|1 pieces:18"],
+[167679,"Chinese, orange chicken",11,262,0,"1 order:648|1 pieces:21"],
+[168087,"Chinese, sesame chicken",11,293,0,"1 order:547"],
+[167674,"Chinese, lemon chicken",11,252,0,"1 order:623|1 pieces:24"],
+[168072,"Chinese, beef and vegetables",11,105,0,"1 order:574"],
+[167678,"Chinese, chicken and vegetables",11,95,0,"1 order:693"],
+[168080,"Chinese, shrimp and vegetables",11,78,0,"1 order:601"],
+[167667,"Spring roll / egg roll",11,250,0,"1 piece:89"],
+[172105,"Egg roll, vegetable",11,214,0,"1 egg roll:68"],
+[169773,"Dumplings / potstickers, pork",11,136,0,"1 pieces 1 serving:29"],
+[169779,"Dumplings / pierogi, potato or cheese",11,195,0,"1 pieces pierogies:38"],
+[169712,"Steamed rice, restaurant",11,151,0,"1 portion (300 g):300"],
+[167665,"Mexican / Spanish rice",11,185,0,"1 portion (300 g):300"],
+[168064,"Rice and beans",11,151,0,"1 serving:461"],
+[167659,"Chicken and rice",11,174,0,"1 portion (300 g):300"],
+[167660,"Empanada, beef",11,335,0,"1 piece:89"],
+[167664,"Tamale",11,186,0,"1 piece:166"],
+[169772,"Taquitos",11,287,0,"1 piece:42"],
+[169016,"Sirloin steak, restaurant",11,195,0,"1 serving:166"],
+[169846,"Fish and chips fish (battered)",11,219,0,"1 serving:226"],
+[171176,"Soup, tomato",11,32,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[172882,"Soup, tomato, condensed",11,66,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[172909,"Soup, chicken noodle",11,24,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[172921,"Soup, vegetable",11,33,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[172913,"Soup, minestrone",11,34,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[172915,"Soup, cream of mushroom",11,39,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[172916,"Soup, pea with ham",11,75,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[171549,"Soup, lentil with ham",11,56,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[172903,"Soup, black bean",11,46,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[174062,"Soup, clam chowder",11,79,1,"1 bowl (300 ml):300|1 cup (250 ml):250"],
+[171077,"Chicken breast, raw",0,120,0,"1 piece:272"],
+[171477,"Chicken breast, roasted",0,165,0,"1 breast:172"],
+[171078,"Chicken breast, fried",0,187,0,"1 breast:172"],
+[171075,"Chicken breast with skin, roasted",0,197,0,"1 breast:196"],
+[173627,"Chicken thigh, raw",0,121,0,"1 thigh without skin:149"],
+[172388,"Chicken thigh, roasted",0,179,0,"1 thigh without skin:116|1 thigh with skin:137"],
+[173625,"Chicken thigh with skin, roasted",0,232,0,"1 thigh with skin:137|1 thigh without skin:116"],
+[172376,"Chicken drumstick, roasted",0,155,0,"1 drumstick without skin:96|1 drumstick with skin:105"],
+[173612,"Chicken drumstick with skin, roasted",0,191,0,"1 drumstick with skin:105|1 drumstick without skin:96"],
+[173630,"Chicken wing with skin, roasted",0,254,0,"1 piece:85"],
+[173628,"Chicken wing, fried in batter",0,324,0,"1 wing:49"],
+[171123,"Chicken, rotisserie (meat and skin)",0,184,0,"1 serving:85|1 breast:343"],
+[171054,"Chicken, roasted (meat only, mixed)",0,190,0,"1 tbsp:9"],
+[171116,"Chicken mince, raw",0,143,0,"1 portion (125 g):125"],
+[171117,"Chicken mince, cooked",0,189,0,"1 portion (125 g):125"],
+[171061,"Chicken liver, cooked",0,167,0,"1 portion (125 g):125"],
+[171098,"Turkey breast, raw",0,114,0,"1 portion (125 g):125"],
+[171496,"Turkey breast, roasted",0,147,0,"1 breast:1413"],
+[171505,"Turkey mince, raw",0,148,0,"1 portion (125 g):125"],
+[171506,"Turkey mince, cooked",0,203,0,"1 patty:82"],
+[171494,"Turkey leg with skin, roasted",0,208,0,"1 leg:546"],
+[171511,"Duck breast, roasted (no skin)",0,140,0,"1 breast:190"],
+[172409,"Duck, roasted (meat and skin)",0,337,0,"1 portion (125 g):125"],
+[171790,"Beef mince 5% fat, raw",0,137,0,"1 portion (125 g):125"],
+[174028,"Beef mince 5% fat, cooked",0,193,0,"1 portion (125 g):125"],
+[174030,"Beef mince 10% fat, raw",0,176,0,"1 portion (125 g):125"],
+[171794,"Beef mince 10% fat, cooked",0,230,0,"1 portion (125 g):125"],
+[171796,"Beef mince 15% fat, raw",0,215,0,"1 portion (125 g):125"],
+[174034,"Beef mince 15% fat, cooked",0,256,0,"1 portion (125 g):125"],
+[174036,"Beef mince 20% fat, raw",0,254,0,"1 portion (125 g):125"],
+[171799,"Beef mince 20% fat, cooked",0,272,0,"1 portion (125 g):125"],
+[171797,"Beef burger patty, grilled",0,270,0,"1 portion (125 g):125"],
+[168726,"Beef steak, sirloin, raw",0,201,0,"1 steak:608"],
+[168727,"Beef steak, sirloin, grilled",0,243,0,"1 piece, cooked:306"],
+[169542,"Beef steak, tenderloin, raw",0,247,0,"1 steak:164"],
+[169543,"Beef steak, tenderloin, grilled",0,267,0,"1 steak:104"],
+[169509,"Beef steak, ribeye, raw",0,254,0,"1 portion (125 g):125"],
+[169510,"Beef steak, ribeye, grilled",0,291,0,"1 piece, cooked:268"],
+[169464,"Beef steak, T-bone, grilled",0,247,0,"1 portion (125 g):125"],
+[168733,"Beef steak, flank, grilled",0,192,0,"1 steak:383"],
+[171206,"Beef stewing meat, raw",0,128,0,"1 portion (125 g):125"],
+[171203,"Beef stew meat, braised",0,191,0,"1 portion (125 g):125"],
+[169524,"Beef roast, roasted",0,208,0,"1 piece, cooked:333"],
+[168665,"Beef brisket, braised",0,331,0,"1 piece, cooked:329"],
+[168613,"Beef short ribs, braised",0,471,0,"1 piece, cooked:225"],
+[174570,"Roast beef, sliced (deli)",0,115,0,"1 slice oval:9|1 slice rectangle:14"],
+[170602,"Corned beef, canned",0,250,0,"1 slice:21"],
+[167536,"Beef jerky",0,410,0,"1 piece, large:20"],
+[168627,"Beef liver, fried",0,175,0,"1 slice:81"],
+[168238,"Pork chop, raw",0,170,0,"1 chop:199"],
+[167827,"Pork chop, grilled",0,209,0,"1 chop:157"],
+[168240,"Pork chop, lean, grilled",0,180,0,"1 chop:146"],
+[168249,"Pork tenderloin, raw",0,109,0,"1 portion (125 g):125"],
+[168250,"Pork tenderloin, roasted",0,143,0,"1 piece, cooked:333"],
+[167902,"Pork mince, raw",0,263,0,"1 portion (125 g):125"],
+[167903,"Pork mince, cooked",0,297,0,"1 portion (125 g):125"],
+[167844,"Pork shoulder, roasted",0,292,0,"1 portion (125 g):125"],
+[167812,"Pork belly, raw",0,518,0,"1 portion (125 g):125"],
+[169178,"Pork spareribs, roasted",0,361,0,"1 portion (125 g):125"],
+[167821,"Pork loin roast, roasted",0,248,0,"1 chop:89"],
+[173344,"Pulled pork in BBQ sauce",0,168,0,"1 portion (125 g):125"],
+[168277,"Bacon, raw",0,393,0,"1 slice raw:28"],
+[168322,"Bacon, fried",0,468,0,"1 slice:12"],
+[168383,"Bacon, back (Canadian), grilled",0,146,0,"1 slice:14"],
+[169893,"Bacon bits",0,476,0,"1 tbsp:7"],
+[173864,"Ham, sliced (deli)",0,164,0,"1 grams 1 serving:1|1 slice:28"],
+[173863,"Ham, lean, sliced (deli)",0,107,0,"1 slice:13"],
+[167872,"Ham, roasted",0,178,0,"1 portion (125 g):125"],
+[167874,"Gammon / ham steak",0,122,0,"1 slice:57"],
+[174603,"Salami",0,425,0,""],
+[172935,"Salami, beef",0,261,0,"1 slice:26"],
+[174575,"Pepperoni",0,504,0,"1 piece:2"],
+[173859,"Chorizo",0,296,0,"1 link:60"],
+[172934,"Pork sausage, raw",0,288,0,"1 link:25"],
+[174578,"Pork sausage, cooked",0,325,0,"1 patty:27|1 link:23|1 serving:48"],
+[174584,"Smoked sausage",0,309,0,"1 link:68|1 link, little:16"],
+[171620,"Bratwurst",0,333,0,"1 link cooked:85"],
+[174614,"Frankfurter / hot dog sausage",0,322,0,"1 portion (125 g):125"],
+[174605,"Chicken sausage",0,216,0,"1 link:84"],
+[174617,"Turkey sausage",0,155,0,"1 serving:57"],
+[174596,"Liver sausage / liverwurst",0,305,0,"1 portion (125 g):125"],
+[171618,"Black pudding / blood sausage",0,379,0,"1 portion (125 g):125"],
+[172013,"Bologna / luncheon meat",0,308,0,"1 portion (125 g):125"],
+[174573,"Mortadella",0,311,0,"1 slice:15"],
+[172959,"Pastrami",0,95,0,"1 serving:57"],
+[172941,"Turkey breast, sliced (deli)",0,106,0,"1 slice:16"],
+[173874,"Chicken breast, sliced (deli)",0,98,0,"1 slice:12"],
+[172930,"Pâté, liver",0,319,0,"1 tbsp:13"],
+[171638,"Meatballs, beef",0,286,0,"1 pieces:19"],
+[174370,"Lamb mince, raw",0,282,0,"1 portion (125 g):125"],
+[172544,"Lamb mince, cooked",0,283,0,"1 portion (125 g):125"],
+[172489,"Lamb chop, grilled",0,316,0,"1 chop:64"],
+[174312,"Lamb leg, roasted",0,258,0,"1 piece, cooked:265"],
+[174325,"Lamb shoulder, roasted",0,276,0,"1 piece, cooked:269"],
+[172509,"Lamb stewing meat, cooked",0,223,0,"1 portion (125 g):125"],
+[175272,"Veal escalope / cutlet, fried",0,183,0,"1 piece, cooked:289"],
+[173821,"Veal, roasted",0,160,0,"1 portion (125 g):125"],
+[175291,"Veal mince, cooked",0,172,0,"1 portion (125 g):125"],
+[172522,"Rabbit, roasted",0,197,0,"1 piece, cooked:313"],
+[175085,"Venison, roasted",0,158,0,"1 piece, cooked:340"],
+[172414,"Goose, roasted",0,238,0,"1 portion (125 g):125"],
+[172111,"Chicken nuggets",0,268,0,"1 serving:87|1 piece:18"],
+[171475,"Chicken schnitzel / breaded cutlet",0,260,0,"1 portion (125 g):125"],
+[170756,"Fried chicken (pieces)",0,230,0,"1 breast:203"],
+[170567,"Almonds",7,579,0,"1 handful (25 g):25|1 tbsp:15"],
+[170158,"Almonds, roasted",7,598,0,"1 handful (25 g):25|1 tbsp:15"],
+[168592,"Almonds, honey roasted",7,594,0,"1 handful (25 g):25|1 tbsp:15"],
+[168588,"Almond butter",7,614,0,"1 tbsp:16"],
+[170160,"Marzipan / almond paste",7,458,0,"1 handful (25 g):25|1 tbsp:15"],
+[170569,"Brazil nuts",7,659,0,"1 kernel:5"],
+[170162,"Cashews, raw",7,553,0,"1 handful (25 g):25|1 tbsp:15"],
+[170571,"Cashews, roasted",7,574,0,"1 tbsp:9"],
+[170163,"Cashew butter",7,587,0,"1 tbsp:16"],
+[170190,"Chestnuts, roasted",7,245,0,"1 handful (25 g):25|1 tbsp:15"],
+[170169,"Coconut, fresh",7,354,0,"1 medium:397|1 piece:45"],
+[170170,"Coconut, desiccated",7,660,0,"1 handful (25 g):25|1 tbsp:15"],
+[168586,"Coconut, sweetened shredded",7,501,0,"1 handful (25 g):25|1 tbsp:15"],
+[170581,"Hazelnuts",7,628,0,"1 handful (25 g):25|1 tbsp:15"],
+[170583,"Hazelnuts, roasted",7,646,0,"1 handful (25 g):25|1 tbsp:15"],
+[170179,"Macadamia nuts",7,718,0,"1 handful (25 g):25|1 tbsp:15"],
+[170585,"Mixed nuts, roasted",7,607,0,"1 handful (25 g):25|1 tbsp:15"],
+[169427,"Mixed nuts, salted",7,607,0,"1 handful (25 g):25|1 tbsp:15"],
+[172430,"Peanuts, raw",7,567,0,"1 handful (25 g):25|1 tbsp:15"],
+[173806,"Peanuts, roasted",7,587,0,"1 handful (25 g):25|1 tbsp:15"],
+[174261,"Peanuts, salted",7,599,0,"1 handful (25 g):25|1 tbsp:15"],
+[174294,"Peanut butter, smooth",7,588,0,"1 tbsp:16"],
+[172460,"Peanut butter, crunchy",7,593,0,"1 tbsp:16"],
+[172458,"Peanut butter, reduced fat",7,520,0,"1 tbsp:18"],
+[170182,"Pecans",7,691,0,"1 handful (25 g):25|1 tbsp:15"],
+[170591,"Pine nuts",7,673,0,"1 handful (25 g):25|1 tbsp:15"],
+[170184,"Pistachios, raw",7,560,0,"1 handful (25 g):25|1 tbsp:15"],
+[170185,"Pistachios, roasted",7,572,0,"1 handful (25 g):25|1 tbsp:15"],
+[170187,"Walnuts",7,654,0,"1 handful (25 g):25|1 tbsp:15"],
+[170593,"Walnuts, glazed / candied",7,500,0,"1 handful (25 g):25|1 tbsp:15"],
+[170554,"Chia seeds",7,486,0,"1 handful (25 g):25|1 tbsp:15"],
+[169414,"Flaxseed / linseed",7,534,0,"1 tbsp:10|1 tsp:3"],
+[170148,"Hemp seeds",7,553,0,"1 tbsp:10"],
+[170556,"Pumpkin seeds",7,559,0,"1 handful (25 g):25|1 tbsp:15"],
+[170557,"Pumpkin seeds, roasted",7,574,0,"1 handful (25 g):25|1 tbsp:15"],
+[170150,"Sesame seeds",7,573,0,"1 tbsp:9"],
+[170562,"Sunflower seeds",7,584,0,"1 handful (25 g):25|1 tbsp:15"],
+[170563,"Sunflower seeds, roasted",7,582,0,"1 handful (25 g):25|1 tbsp:15"],
+[170189,"Tahini",7,595,0,"1 tbsp:15"],
+[174289,"Hummus",7,237,0,"1 tbsp:15"],
+[172454,"Hummus, homemade",7,177,0,"1 tbsp:15"],
+[168000,"Chocolate hazelnut spread",7,539,0,"1 serving:37"],
+[172448,"Tofu, firm",12,78,0,"1 portion (125 g):125"],
+[174290,"Tofu, extra firm",12,83,0,"1 portion (125 g):125"],
+[172449,"Tofu, soft / silken",12,61,0,"1 piece:120"],
+[172451,"Tofu, fried",12,270,0,"1 piece:13"],
+[174272,"Tempeh",12,192,0,"1 portion (125 g):125"],
+[168147,"Seitan / wheat gluten",12,370,0,"1 portion (125 g):125"],
+[174287,"Veggie burger",12,177,0,"1 portion (125 g):125"],
+[169888,"Vegetarian patty / loaf",12,197,0,"1 slice:56"],
+[174269,"Vegetarian sausage",12,255,0,"1 link:25|1 patty:38|1 slice:28"],
+[169887,"Vegetarian hot dog",12,233,0,"1 portion (125 g):125"],
+[169067,"Vegetarian meatballs",12,197,0,"1 portion (125 g):125"],
+[169886,"Vegetarian chicken pieces",12,224,0,"1 portion (125 g):125"],
+[167719,"Vegetarian nuggets, breaded",12,234,0,"1 piece:36"],
+[169068,"Vegetarian fillets",12,290,0,"1 fillet:85"],
+[169066,"Vegetarian deli slices",12,189,0,"1 slice, thin:14"],
+[172439,"Vegetarian bacon",12,309,0,"1 strip:5"],
+[172440,"Soybeans, roasted",12,469,0,"1 portion (125 g):125"],
+[172442,"Miso",12,198,0,"1 tbsp:17"],
+[172443,"Natto",12,211,0,"1 portion (125 g):125"],
+[168410,"Edamame, frozen",12,109,0,"1 portion (125 g):125"],
+[169677,"Crisps / potato chips",9,532,0,"1 bag (25 g):25"],
+[174805,"Crisps, lightly salted",9,560,0,"1 pieces:1"],
+[167963,"Crisps, salt and vinegar / flavoured",9,531,0,"1 bag (25 g):25"],
+[167962,"Crisps, barbecue",9,487,0,"1 bag (25 g):25"],
+[169682,"Crisps, cheese",9,496,0,"1 bag (25 g):25"],
+[169683,"Crisps, reduced fat",9,471,0,"1 bag (25 g):25"],
+[169046,"Crisps, baked",9,469,0,"1 bag (25 g):25"],
+[168853,"Stacked crisps (from dried potato)",9,545,0,"1 bag (25 g):25"],
+[168854,"Potato sticks",9,522,0,"1 bag (25 g):25"],
+[167558,"Tortilla chips",9,472,0,"1 bag (25 g):25"],
+[167559,"Tortilla chips, nacho cheese",9,519,0,"1 bag (25 g):25"],
+[167949,"Corn snacks / puffs, cheese",9,567,0,"1 piece (10 g):10"],
+[167537,"Corn chips",9,539,0,"1 bag (25 g):25"],
+[167959,"Popcorn, air-popped",9,387,0,"1 bag (25 g):25"],
+[170247,"Popcorn, oil-popped / salted",9,500,0,"1 bag (25 g):25"],
+[167549,"Popcorn, microwave",9,583,0,"1 bag (25 g):25"],
+[167552,"Popcorn, caramel",9,431,0,"1 bag (25 g):25"],
+[167960,"Popcorn, cheese",9,526,0,"1 bag (25 g):25"],
+[167555,"Pretzels",9,384,0,"1 bag (25 g):25"],
+[169064,"Pretzels, soft",9,338,0,"1 medium:115|1 large:143|1 small:62"],
+[173156,"Pretzels, chocolate coated",9,467,0,"1 serving:28"],
+[173161,"Rice crackers",9,416,0,"1 serving:30"],
+[173160,"Prawn crackers",9,426,0,"1 serving:28"],
+[173147,"Pita chips",9,457,0,"1 bag (25 g):25"],
+[173150,"Bagel chips",9,451,0,"1 piece chips:5"],
+[174796,"Vegetable crisps",9,473,0,"1 bag (25 g):25"],
+[168849,"Banana chips",9,519,0,"1 bag (25 g):25"],
+[167961,"Pork scratchings / rinds",9,544,0,"1 bag (25 g):25"],
+[168850,"Beef sticks / smoked meat snack",9,550,0,"1 stick:20"],
+[173157,"Wasabi peas",9,432,0,"1 serving:28"],
+[167561,"Trail mix",9,462,0,"1 bag (25 g):25"],
+[167969,"Trail mix with chocolate",9,484,0,"1 bag (25 g):25"],
+[167958,"Oriental / Bombay mix",9,506,0,"1 bag (25 g):25"],
+[167542,"Granola / muesli bar",9,471,0,"1 bar:21"],
+[169674,"Granola bar, chocolate chip",9,418,0,"1 bar:43"],
+[167545,"Granola bar, chocolate coated",9,466,0,"1 bar:35"],
+[169681,"Granola bar, peanut butter",9,483,0,"1 bar:24"],
+[167734,"Cereal bar, fruit-filled",9,376,0,"1 bar:37"],
+[169063,"Breakfast / oat bar",9,464,0,"1 bar:43"],
+[173149,"Fibre bar, oats and chocolate",9,389,0,"1 bar:40"],
+[167951,"Rice crispy bar",9,404,0,"1 bar:28"],
+[167541,"Fruit leather / fruit roll",9,371,0,"1 large:21|1 small:14"],
+[170279,"Fruit snacks / gummies",9,352,0,"1 serving:44"],
+[167587,"Chocolate, milk",9,535,0,"1 bar, miniature:7|1 bar:44"],
+[170271,"Chocolate, dark (45-59%)",9,546,0,"1 bar:162"],
+[170272,"Chocolate, dark (60-69%)",9,579,0,"1 bar:112"],
+[170273,"Chocolate, dark (70-85%)",9,598,0,"1 bar:101"],
+[171571,"Chocolate, white",9,377,0,"1 packet:74"],
+[167976,"Chocolate, semisweet / chips",9,480,0,"1 serving:14"],
+[168754,"Chocolate, milk with nuts",9,526,0,"1 bar:41"],
+[168755,"Chocolate, milk with rice crisps",9,511,0,"1 bar:40|1 bar, miniature:10"],
+[168756,"Chocolate bar, caramel and nougat",9,456,0,"1 piece miniature 5 pieces = s:8|1 bar fun size:17|1 bar king size:103"],
+[169589,"Chocolate bar, peanut caramel nougat",9,491,0,"1 bar:57|1 bar, fun size:15|1 bar, king size:113"],
+[168768,"Chocolate bar, caramel biscuit",9,502,0,"1 piece (10 g):10"],
+[167992,"Chocolate bar, wafer",9,518,0,"1 bar:42|1 bar, miniature:10"],
+[167562,"Chocolate bar, coconut",9,479,0,"1 bar snack size:19"],
+[167947,"Chocolate with honey and almond nougat",9,489,0,"1 bar:35"],
+[168763,"Chocolate peanut butter cups",9,515,0,"1 piece (10 g):10"],
+[169583,"Chocolate candies, sugar-coated",9,492,0,"1 serving:21"],
+[169582,"Chocolate candies, peanut",9,515,0,"1 serving:54|1 pieces:2"],
+[168001,"Chocolate covered peanuts",9,519,0,"1 pieces:4"],
+[169576,"Chocolate covered raisins",9,390,0,"1 pieces:1"],
+[169580,"Chocolate truffles",9,510,0,"1 piece:12|1 recipe yield, recipe makes 4:612"],
+[168777,"Chocolate mousse",9,225,0,"1 piece (10 g):10"],
+[167987,"Fudge",9,410,0,"1 piece:17"],
+[169671,"Toffee",9,560,0,"1 piece:12"],
+[167974,"Caramels",9,382,0,"1 piece:10"],
+[169060,"Nougat",9,398,0,"1 piece:14"],
+[167996,"Halva",9,469,0,"1 piece (10 g):10"],
+[169586,"Brittle, peanut",9,486,0,"1 piece (10 g):10"],
+[167995,"Marshmallows",9,318,0,"1 piece (10 g):10"],
+[167990,"Hard candy / boiled sweets",9,394,0,"1 piece:6|1 piece, small:3"],
+[167991,"Jelly beans",9,375,0,"1 small:1|1 large:3"],
+[167989,"Gummy sweets / wine gums",9,396,0,"1 gumdrop, medium:4|1 spice stick:10|1 gumdrop, small:3"],
+[168843,"Fruit chews (Skittles type)",9,405,0,"1 pieces:1"],
+[167972,"Butterscotch",9,391,0,"1 pieces:5"],
+[168771,"Chewing gum",9,360,0,"1 stick:3"],
+[169882,"Chewing gum, sugar-free",9,268,0,"1 piece:2"],
+[170656,"Sugared almonds",9,465,0,"1 piece:4"],
+[167577,"Sorbet / sherbet",9,144,0,"1 bar:66"],
+[168813,"Ice lolly / water ice",9,79,0,"1 piece (10 g):10"],
+[169632,"Fruit juice bar, frozen",9,87,0,"1 bar:77"],
+[169596,"Jelly / gelatin dessert",9,60,0,"1 serving:21"],
+[169601,"Apple crumble / crisp",9,161,0,"1 piece (10 g):10"],
+[169205,"Artichoke, raw",3,47,0,"1 artichoke, medium:128|1 artichoke, large:162"],
+[169387,"Rocket / arugula",3,25,0,"1 leaf:2"],
+[168389,"Asparagus, raw",3,20,0,"1 spear, medium:16|1 spear, small:12|1 spear, large:20"],
+[169209,"Asparagus, cooked",3,18,0,"1 portion (100 g):100"],
+[169210,"Bamboo shoots",3,27,0,"1 portion (100 g):100"],
+[169957,"Bean sprouts (mung)",3,30,0,"1 portion (100 g):100"],
+[169961,"Green beans, raw",3,31,0,"1 portion (100 g):100"],
+[169141,"Green beans, cooked",3,35,0,"1 portion (100 g):100"],
+[169143,"Green beans, canned",3,21,0,"1 portion (100 g):100"],
+[170377,"Broad beans / fava, raw",3,72,0,"1 portion (100 g):100"],
+[169145,"Beetroot, raw",3,43,0,"1 portion (100 g):100"],
+[169146,"Beetroot, cooked",3,44,0,"1 portion (100 g):100"],
+[170390,"Pak choi / bok choy, raw",3,13,0,"1 head:840|1 leaf:14"],
+[170391,"Pak choi / bok choy, cooked",3,12,0,"1 portion (100 g):100"],
+[170379,"Broccoli, raw",3,34,0,"1 spear:31|1 stalk:151"],
+[169967,"Broccoli, cooked",3,35,0,"1 stalk, medium:180|1 stalk, large:280|1 stalk, small:140"],
+[169969,"Broccoli, frozen, cooked",3,28,0,"1 portion (100 g):100"],
+[170383,"Brussels sprouts, raw",3,43,0,"1 sprout:19"],
+[169971,"Brussels sprouts, cooked",3,36,0,"1 sprout:21"],
+[169975,"Cabbage, white, raw",3,25,0,"1 head, medium:908|1 leaf, medium:23|1 head, large:1248"],
+[169976,"Cabbage, white, cooked",3,23,0,"1 head:1262"],
+[169977,"Cabbage, red, raw",3,31,0,"1 head, medium:839|1 head, large:1134|1 leaf:23"],
+[169978,"Cabbage, red, cooked",3,29,0,"1 leaf:22"],
+[170388,"Cabbage, savoy, raw",3,27,0,"1 portion (100 g):100"],
+[169979,"Chinese cabbage",3,16,0,"1 portion (100 g):100"],
+[170393,"Carrots, raw",3,41,0,"1 medium:61|1 slice:3|1 strip medium:4"],
+[170394,"Carrots, cooked",3,35,0,"1 carrot:46|1 tbsp:10"],
+[170396,"Carrots, canned",3,25,0,"1 slice:3"],
+[169986,"Cauliflower, raw",3,25,0,"1 head medium:588|1 floweret:13|1 head large:840"],
+[170397,"Cauliflower, cooked",3,23,0,"1 portion (100 g):100"],
+[170400,"Celeriac, raw",3,42,0,"1 portion (100 g):100"],
+[169987,"Celeriac, cooked",3,27,0,"1 portion (100 g):100"],
+[169988,"Celery, raw",3,14,0,"1 stalk, medium:40|1 stalk, large:64|1 stalk, small:17"],
+[169991,"Swiss chard, raw",3,19,0,"1 leaf:48"],
+[170404,"Chicory / endive (witloof)",3,17,0,"1 head:53"],
+[169994,"Chives",3,30,0,"1 tbsp:3|1 tsp:1"],
+[169997,"Coriander / cilantro, fresh",3,23,0,"1 portion (100 g):100"],
+[169998,"Sweetcorn, raw",3,86,0,"1 ear, medium yields:102|1 ear, large yields:143|1 ear, small:73"],
+[169999,"Sweetcorn, cooked",3,96,0,"1 ear medium:103|1 ear small:89|1 ear large:118"],
+[169214,"Sweetcorn, canned",3,67,0,"1 portion (100 g):100"],
+[168401,"Corn on the cob, cooked",3,94,0,"1 ear:63"],
+[168407,"Cress",3,32,0,"1 portion (100 g):100"],
+[168409,"Cucumber",3,15,0,"1 portion (100 g):100"],
+[169228,"Aubergine / eggplant, raw",3,25,0,"1 portion (100 g):100"],
+[169229,"Aubergine / eggplant, cooked",3,35,0,"1 portion (100 g):100"],
+[168412,"Endive / frisée",3,17,0,"1 head:513"],
+[169385,"Fennel, raw",3,31,0,"1 portion (100 g):100"],
+[169230,"Garlic",3,149,0,"1 clove:3|1 tsp:3"],
+[169231,"Ginger root",3,80,0,"1 tsp:2"],
+[168421,"Kale, raw",3,35,0,"1 portion (100 g):100"],
+[169238,"Kale, cooked",3,36,0,"1 portion (100 g):100"],
+[168424,"Kohlrabi, raw",3,27,0,"1 slice:16"],
+[169246,"Leek, raw",3,61,0,"1 slice:6"],
+[168426,"Leek, cooked",3,31,0,"1 portion (100 g):100"],
+[168429,"Lettuce, butterhead",3,13,0,"1 leaf, medium:8|1 head:163|1 leaf, large:15"],
+[169247,"Lettuce, romaine / cos",3,17,0,"1 leaf inner:6|1 leaf outer:28|1 head:626"],
+[169248,"Lettuce, iceberg",3,14,0,"1 head, medium:539|1 leaf, medium:8|1 head, large:755"],
+[169249,"Lettuce, green leaf",3,15,0,"1 head:360|1 leaf inner:5|1 leaf outer:24"],
+[169219,"Lamb's lettuce / corn salad",3,21,0,"1 portion (100 g):100"],
+[169251,"Mushrooms, white, raw",3,22,0,"1 medium:18|1 slice:6|1 large:23"],
+[169252,"Mushrooms, white, cooked",3,28,0,"1 tbsp:10"],
+[169253,"Mushrooms, stir-fried",3,26,0,"1 portion (100 g):100"],
+[168434,"Mushrooms, chestnut / crimini",3,22,0,"1 piece whole:20"],
+[169255,"Mushrooms, portobello",3,22,0,"1 piece whole:84"],
+[169242,"Mushrooms, shiitake",3,34,0,"1 piece whole:19"],
+[168580,"Mushrooms, oyster",3,33,0,"1 large:148|1 small:15"],
+[169254,"Mushrooms, canned",3,25,0,"1 medium:12|1 large:16|1 small:7"],
+[169260,"Okra, raw",3,33,0,"1 portion (100 g):100"],
+[170000,"Onion, raw",3,40,0,"1 slice, large:38|1 medium:110|1 slice, medium:14"],
+[170001,"Onion, cooked",3,44,0,"1 slice, large:32|1 medium:94|1 slice, medium:12"],
+[170004,"Onion, fried / sautéed",3,123,0,"1 portion (100 g):100"],
+[170005,"Spring onion / scallion",3,32,0,"1 medium:15|1 large:25|1 small:5"],
+[170499,"Shallots",3,72,0,"1 tbsp:10"],
+[170417,"Parsnip, raw",3,75,0,"1 portion (100 g):100"],
+[170009,"Parsnip, cooked",3,71,0,"1 portion (100 g):100"],
+[170010,"Mangetout / sugar snap peas",3,42,0,"1 portion (100 g):100"],
+[170419,"Peas, green, raw",3,81,0,"1 portion (100 g):100"],
+[170017,"Peas, frozen, cooked",3,78,0,"1 portion (100 g):100"],
+[170015,"Peas, canned",3,71,0,"1 portion (100 g):100"],
+[170108,"Pepper, red, raw",3,26,0,"1 medium:119|1 large:164|1 small:74"],
+[170427,"Pepper, green, raw",3,20,0,"1 medium:119|1 large:164|1 small:74"],
+[169383,"Pepper, yellow, raw",3,27,0,"1 pepper, large:186"],
+[170110,"Pepper, red, cooked",3,28,0,"1 tbsp:12"],
+[168550,"Pepper, sautéed",3,133,0,"1 portion (100 g):100"],
+[170106,"Chilli pepper, red",3,40,0,"1 pepper:45"],
+[168576,"Jalapeño",3,29,0,"1 pepper:14"],
+[170026,"Potatoes, raw",3,77,0,"1 Potato medium:213|1 Potato large:369|1 Potato small:170"],
+[170440,"Potatoes, boiled (peeled)",3,86,0,"1 medium:167|1 large:300|1 small:125"],
+[170438,"Potatoes, boiled in skin",3,87,0,"1 potato:136"],
+[170093,"Potatoes, baked",3,93,0,"1 potato medium:173|1 potato large:299|1 potato small:138"],
+[168555,"Potatoes, mashed with milk and butter",3,113,0,"1 portion (100 g):100"],
+[170493,"Potatoes, mashed with milk",3,83,0,"1 portion (100 g):100"],
+[170446,"Mashed potato, instant (prepared)",3,97,0,"1 portion (100 g):100"],
+[170031,"Roast potatoes",3,127,0,"1 portion (100 g):100"],
+[170118,"Chips / French fries, oven-baked",3,168,0,"1 strip:7"],
+[170523,"Chips / French fries, frozen (unprepared)",3,147,0,"1 portion (100 g):100"],
+[170044,"Hash browns",3,219,0,"1 patty, oval:29"],
+[169266,"Potato wedges, oven-baked",3,218,0,"1 portion (100 g):100"],
+[168448,"Pumpkin, raw",3,26,0,"1 portion (100 g):100"],
+[168449,"Pumpkin, cooked",3,20,0,"1 portion (100 g):100"],
+[168564,"Radicchio",3,23,0,"1 leaf:8"],
+[169276,"Radishes",3,16,0,"1 medium:4|1 slice:1|1 large:9"],
+[168451,"Daikon / white radish",3,18,0,"1 portion (100 g):100"],
+[168454,"Swede / rutabaga",3,37,0,"1 medium:386|1 large:772|1 small:192"],
+[168462,"Spinach, raw",3,23,0,"1 leaf:10"],
+[168463,"Spinach, cooked",3,23,0,"1 portion (100 g):100"],
+[169288,"Spinach, frozen, cooked",3,34,0,"1 portion (100 g):100"],
+[169291,"Courgette / zucchini, raw",3,17,0,"1 medium:196|1 slice:10|1 large:323"],
+[169292,"Courgette / zucchini, cooked",3,15,0,"1 portion (100 g):100"],
+[169295,"Butternut squash, raw",3,45,0,"1 portion (100 g):100"],
+[169296,"Butternut squash, baked",3,40,0,"1 portion (100 g):100"],
+[168482,"Sweet potato, raw",3,86,0,"1 portion (100 g):100"],
+[168483,"Sweet potato, baked",3,90,0,"1 medium:114|1 large:180|1 small:60"],
+[170457,"Tomatoes, raw",3,18,0,"1 medium whole:123|1 slice, medium:20|1 slice, thick/large:27"],
+[170457,"Cherry tomatoes",3,18,0,"1 medium whole:123|1 slice, medium:20|1 slice, thick/large:27"],
+[170051,"Tomatoes, canned",3,16,0,"1 medium:111|1 large:164|1 small:82"],
+[168567,"Tomatoes, sun-dried",3,258,0,"1 piece:2"],
+[169384,"Tomatoes, sun-dried in oil",3,213,0,"1 piece:3"],
+[170465,"Turnip, raw",3,28,0,"1 medium:122|1 slice:15|1 large:183"],
+[170068,"Watercress",3,11,0,"1 portion (100 g):100"],
+[170066,"Water chestnuts",3,97,0,"1 portion (100 g):100"],
+[170472,"Mixed vegetables, frozen, cooked",3,65,0,"1 portion (100 g):100"],
+[170065,"Stir-fry vegetables / mixed, canned",3,49,0,"1 portion (100 g):100"],
+[168458,"Seaweed, nori / laver",3,35,0,"1 tbsp:5"],
+[170496,"Seaweed, wakame",3,45,0,"1 tbsp:5"],
+[169279,"Sauerkraut",3,19,0,"1 portion (100 g):100"],
+[168558,"Pickled gherkins / dill pickles",3,12,0,"1 slice:7|1 spear, small:35|1 large:135"],
+[169094,"Olives, black",3,116,0,"1 large:4|1 small:3|1 tbsp:8"],
+[169096,"Olives, green",3,145,0,"1 olive:3"],
+[171705,"Avocado",3,160,0,"1 avocado, NS as to Florida or:201"],
+[168411,"Edamame, cooked",3,121,0,"1 portion (100 g):100"],
+[173757,"Chickpeas, cooked",3,164,0,"1 portion (100 g):100"],
+[173800,"Chickpeas, canned (drained)",3,139,0,"1 portion (100 g):100"],
+[172421,"Lentils, cooked",3,116,0,"1 tbsp:12"],
+[174284,"Lentils, red, dry",3,358,0,"1 portion (100 g):100"],
+[172420,"Lentils, dry",3,352,0,"1 tbsp:12"],
+[173740,"Kidney beans, cooked",3,127,0,"1 tbsp:11"],
+[173741,"Kidney beans, canned",3,84,0,"1 portion (100 g):100"],
+[173735,"Black beans, cooked",3,132,0,"1 portion (100 g):100"],
+[173746,"White / navy beans, cooked",3,140,0,"1 portion (100 g):100"],
+[173747,"White beans, canned",3,113,0,"1 portion (100 g):100"],
+[175200,"Pinto beans, cooked",3,143,0,"1 tbsp:11"],
+[174253,"Butter beans / lima beans, cooked",3,115,0,"1 tbsp:12"],
+[173736,"Brown beans, cooked",3,136,0,"1 portion (100 g):100"],
+[172429,"Split peas, cooked",3,118,0,"1 tbsp:12"],
+[175182,"Baked beans in tomato sauce",3,94,0,"1 portion (100 g):100"],
+[173733,"Baked beans with pork",3,94,0,"1 portion (100 g):100"],
+[172438,"Refried beans",3,90,0,"1 portion (100 g):100"],
+[172455,"Falafel",3,333,0,"1 patty:17"]
+];
+</script>
 <script>
 'use strict';
 
@@ -610,7 +1727,7 @@ function normPoints(P) {
   };
 }
 function defaultState() {
-  return { version: 1, settings: { dailyGoal: 1600, tolerancePct: 0, theme: 'system', lastExport: null, backupSnooze: null, summarySeen: null, points: defaultPoints() }, dishes: defaultDishes(), tokenTypes: defaultTokens(), days: {} };
+  return { version: 1, settings: { dailyGoal: 1600, tolerancePct: 0, theme: 'system', lastExport: null, backupSnooze: null, summarySeen: null, points: defaultPoints() }, dishes: defaultDishes(), tokenTypes: defaultTokens(), ingredients: [], days: {} };
 }
 
 // Validates and cleans any incoming data (from storage or an imported file).
@@ -631,12 +1748,28 @@ function normalize(raw) {
       summarySeen: isValidKey(s.summarySeen) ? s.summarySeen : null,
       points: normPoints(s.points),
     },
-    dishes: [], tokenTypes: [], days: {},
+    dishes: [], tokenTypes: [], ingredients: [], days: {},
   };
+  // Own ingredients: 'c…' ids are added by the user, 'u…' ids replace a built-in (USDA) ingredient.
+  const num = (v, min, max) => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v.replace(',', '.')) : NaN; return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 10) / 10 : null; };
+  const seenIng = new Set();
+  for (const x of Array.isArray(raw.ingredients) ? raw.ingredients.slice(0, 2000) : []) {
+    const id = str(x && x.id), name = str(x && x.name), kcal = num(x && x.kcal, 0, 9000);
+    if (!/^[cu][\w-]{1,40}$/.test(id) || seenIng.has(id) || !name || kcal === null) continue;
+    seenIng.add(id);
+    const portions = (Array.isArray(x.portions) ? x.portions : []).map(q => ({ l: str(q && q.l).slice(0, 40), g: num(q && q.g, 0.1, 5000) })).filter(q => q.l && q.g !== null).slice(0, 5);
+    out.ingredients.push({ id, name, cat: ING_CAT_IDS.includes(x.cat) ? x.cat : 'meal', kcal, ml: x.ml === true, portions });
+  }
   for (const d of Array.isArray(raw.dishes) ? raw.dishes : []) {
     const name = str(d && d.name), kcal = toInt(d && d.kcal, 0, 20000);
     const slots = Array.isArray(d && d.slots) ? [...new Set(d.slots.filter(x => SLOT_IDS.includes(x)))] : [];
-    if (name && kcal !== null && slots.length) out.dishes.push({ id: str(d.id) || uid(), name, kcal, slots, ...(d.fav === true ? { fav: true } : {}) });
+    if (!name || kcal === null || !slots.length) continue;
+    const dish = { id: str(d.id) || uid(), name, kcal, slots, ...(d.fav === true ? { fav: true } : {}) };
+    // A dish built from ingredients keeps them (with the values they had when added) and its number of portions.
+    const items = (Array.isArray(d.items) ? d.items : []).slice(0, 60).map(it => ({ ing: str(it && it.ing).slice(0, 44), name: str(it && it.name), kcal: num(it && it.kcal, 0, 9000), ml: !!(it && it.ml === true), g: num(it && it.g, 0.1, 10000) }))
+      .filter(it => it.name && it.kcal !== null && it.g !== null);
+    if (items.length) { dish.items = items; dish.servings = toInt(d.servings, 1, 50) || 1; }
+    out.dishes.push(dish);
   }
   for (const t of Array.isArray(raw.tokenTypes) ? raw.tokenTypes : []) {
     const name = str(t && t.name), kcal = toInt(t && t.kcal, 0, 20000), perWeek = toInt(t && t.perWeek, 0, 99);
@@ -652,6 +1785,7 @@ function normalize(raw) {
       const kind = ['dish', 'adhoc', 'token'].includes(e.kind) ? e.kind : (e.tokenTypeId || e.extra === true) ? 'token' : 'adhoc';
       const entry = { id: str(e.id) || uid(), slot: e.slot, kind, name, kcal };
       if (kind === 'dish' && e.dishId) entry.dishId = str(e.dishId);
+      if (kind === 'adhoc' && str(e.ing) && num(e.g, 0.1, 10000) !== null && num(e.per, 0, 9000) !== null) { entry.ing = str(e.ing).slice(0, 44); entry.g = num(e.g, 0.1, 10000); entry.per = num(e.per, 0, 9000); if (e.ml === true) entry.ml = true; }
       if (kind === 'token') { entry.tokenTypeId = str(e.tokenTypeId); if (str(e.tokenName)) entry.tokenName = str(e.tokenName);
         if (e.extra === true) { entry.extra = true; entry.pointsCost = toInt(e.pointsCost, 0, 1e6) || 0; } }
       entries.push(entry);
@@ -688,6 +1822,111 @@ function save() {
   if (!writeState(state)) { toast('Not saved: browser storage is unavailable or full. Export a backup and free up space.', null, { error: true }); return false; }
   return true;
 }
+
+/* ---------- Ingredients ---------- */
+const ING_CATS = [['meat', 'Meat & poultry', 'Meat'], ['fish', 'Fish & seafood', 'Fish'], ['dairy', 'Eggs & dairy', 'Dairy'], ['veg', 'Vegetables & legumes', 'Veg'],
+  ['fruit', 'Fruit', 'Fruit'], ['grain', 'Grains, pasta & cereals', 'Grains'], ['bread', 'Bread & bakery', 'Bakery'], ['nuts', 'Nuts & seeds', 'Nuts'],
+  ['fat', 'Oils, sauces & spreads', 'Sauces'], ['snack', 'Snacks & sweets', 'Snacks'], ['drink', 'Drinks', 'Drinks'], ['meal', 'Ready meals & fast food', 'Meals'], ['plant', 'Plant-based', 'Plant']];
+const ING_CAT_IDS = ING_CATS.map(c => c[0]);
+const ingCatName = id => (ING_CATS.find(c => c[0] === id) || ING_CATS[11])[1];
+const ingUnit = x => (x.ml ? 'ml' : 'g');
+const ingKcal = (x, g) => Math.round((x.kcal * g) / 100);
+let builtinIng = null, ingCache = null, ingCacheKey = null, ingById = new Map();
+function builtinIngredients() {
+  if (!builtinIng) builtinIng = ING_DATA.map(([fdc, name, c, kcal, ml, por]) => ({ id: 'u' + fdc, name, cat: ING_CATS[c][0], kcal, ml: ml === 1, builtin: true,
+    portions: por ? por.split('|').map(x => { const i = x.lastIndexOf(':'); return { l: x.slice(0, i), g: Number(x.slice(i + 1)) }; }) : [] }));
+  return builtinIng;
+}
+// Built-in ingredients with the user's edits applied, followed by the user's own ingredients.
+function allIngredients() {
+  const key = JSON.stringify(state.ingredients);
+  if (ingCache && key === ingCacheKey) return ingCache;
+  const own = new Map(state.ingredients.map(x => [x.id, x])), list = [];
+  for (const b of builtinIngredients()) { const o = own.get(b.id); list.push(o ? { ...o, builtin: true, edited: true } : b); own.delete(b.id); }
+  for (const x of own.values()) list.push({ ...x, custom: true });
+  ingCache = list; ingCacheKey = key; ingById = new Map(list.map(x => [x.id, x]));
+  return list;
+}
+const ingredientById = id => { allIngredients(); return ingById.get(id) || null; };
+const fold = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// Every word must appear in the name ("eggs" also finds "Egg"); names starting with the first word come first.
+function searchIngredients(q, cat) {
+  const words = fold(q).split(/[^a-z0-9%]+/).filter(Boolean);
+  const list = allIngredients().filter(x => !cat || x.cat === cat);
+  if (!words.length) return [...list].sort((a, b) => a.name.localeCompare(b.name));
+  const forms = words.map(w => [...new Set([w, w.replace(/es$/, ''), w.replace(/s$/, '')].filter(f => f === w || f.length >= (w.endsWith('es') && f.length === w.length - 2 ? 4 : 3)))]);
+  const starts = forms.map(f => new RegExp('(^|[^a-z0-9])(' + f.join('|') + ')')), whole = forms.map(f => new RegExp('(^|[^a-z0-9])(' + f.join('|') + ')($|[^a-z0-9])'));
+  const lead = new RegExp('^(' + forms[0].join('|') + ')($|[^a-z0-9])'), out = [];
+  for (const x of list) {
+    const n = fold(x.name);
+    if (!forms.every(f => f.some(w => n.includes(w)))) continue;
+    let score = n.length / 200;
+    if (lead.test(n)) score -= 10; else if (n.startsWith(words[0])) score -= 5;
+    for (const re of starts) if (re.test(n)) score -= 3;
+    for (const re of whole) if (re.test(n)) score -= 4; // "egg" before "eggnog"
+    if (x.custom || x.edited) score -= 1;
+    out.push([score, x]);
+  }
+  return out.sort((a, b) => a[0] - b[0]).map(o => o[1]);
+}
+// Ingredients logged directly in the last 60 days, most used first.
+function recentIngredients() {
+  const counts = new Map(), from = keyOf(addDays(today(), -60));
+  for (const [k, day] of Object.entries(state.days)) if (k >= from) for (const e of day.entries) if (e.ing) counts.set(e.ing, (counts.get(e.ing) || 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([id]) => ingredientById(id)).filter(Boolean).slice(0, 8);
+}
+const amountText = (g, ml) => `${fmt(g)} ${ml ? 'ml' : 'g'}`;
+function ingRow(x, act, sub) {
+  const por = x.portions[0];
+  return `<li><button class="pick ing-pick" data-act="${act}" data-id="${esc(x.id)}"><span class="name">${esc(x.name)}<small>${esc(sub || (por ? `${por.l} · ${fmt(ingKcal(x, por.g))} kcal` : ingCatName(x.cat)))}${x.custom ? ' · yours' : x.edited ? ' · edited' : ''}</small></span>
+    <span class="kcal num">${fmt(x.kcal)}<small> / 100 ${ingUnit(x)}</small></span><span class="plus">${ic('chevron')}</span></button></li>`;
+}
+// Search box, category chips and result list; used when adding, in the dish editor and in Settings.
+function ingPickerHtml(c, prefix) {
+  return `<input class="input" id="${prefix}-search" type="search" placeholder="Search ${fmt(allIngredients().length)} ingredients" value="${esc(c.iq || '')}" autocomplete="off" enterkeyhint="search">
+    <div class="ing-cats" role="group" aria-label="Category">${[['', 'All'], ...ING_CATS.map(x => [x[0], x[2]])].map(([id, n]) =>
+      `<button type="button" data-act="ing-cat" data-cat="${id}" class="${(c.icat || '') === id ? 'on' : ''}" aria-pressed="${(c.icat || '') === id}">${n}</button>`).join('')}</div>
+    <ul class="pick-list" id="${prefix}-list"></ul>`;
+}
+function renderIngResults(c, prefix, act) {
+  const el = document.getElementById(`${prefix}-list`); if (!el) return;
+  const q = (c.iq || '').trim();
+  if (!q && !c.icat) {
+    const rec = act === 'ing-pick' ? recentIngredients() : [];
+    el.innerHTML = (rec.length ? `<li class="list-sec">Recent</li>` + rec.map(x => ingRow(x, act)).join('') : '') +
+      `<li class="empty-note">Search, or pick a category above.<br><span class="src-note">Values per 100 g or 100 ml from USDA FoodData Central.</span></li>`;
+    return;
+  }
+  const res = searchIngredients(q, c.icat || null), max = 80;
+  el.innerHTML = res.length ? res.slice(0, max).map(x => ingRow(x, act)).join('') +
+      (res.length > max ? `<li class="empty-note">${fmt(res.length - max)} more. Type more of the name to narrow it down.</li>` : '')
+    : `<li class="empty-note">No matching ingredients.${act === 'dish-ing-pick' ? '<br>You can add your own in Settings → Ingredients.' : `<br><button type="button" class="edit-btn" data-act="edit-ing" data-new="${esc(q.slice(0, 120))}">Add “${esc(q.slice(0, 40))}” as an ingredient</button>`}</li>`;
+}
+function bindIngPicker(c, prefix, act) {
+  const box = document.getElementById(`${prefix}-search`);
+  box.addEventListener('input', e => { c.iq = e.target.value; renderIngResults(c, prefix, act); });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); box.blur(); } });
+  renderIngResults(c, prefix, act);
+  const on = box.parentNode.querySelector('.ing-cats .on');
+  if (on && on.offsetLeft > 40) on.parentNode.scrollLeft = on.offsetLeft - 16;
+}
+// Portion chips + amount for one ingredient. Returns the chosen grams via c.amt.
+function amountPickerHtml(x, c, prefix) {
+  const u = ingUnit(x), opts = [...x.portions.map((p, i) => [String(i), p.l.includes('(') ? p.l : `${p.l} · ${fmt(p.g)} ${u}`]), ['g', `In ${u}`]];
+  const sel = c.amt.p;
+  return `<div class="field"><span class="lab">Portion</span><div class="por-chips" role="group" aria-label="Portion">${opts.map(([id, n]) =>
+      `<button type="button" data-act="por" data-p="${id}" class="${sel === id ? 'on' : ''}" aria-pressed="${sel === id}">${esc(n)}</button>`).join('')}</div></div>
+    <div class="field amt-field">${sel === 'g'
+      ? `<label for="${prefix}-g">Amount (${u})</label><div class="amt"><input class="input num" id="${prefix}-g" type="number" inputmode="decimal" min="1" max="5000" step="any" value="${c.amt.g}" required><span class="muted">${u}</span></div>`
+      : `<label for="${prefix}-n">Number of portions</label><div class="amt"><input class="input num" id="${prefix}-n" type="number" inputmode="decimal" min="0.25" max="50" step="any" value="${c.amt.n}" required><span class="muted">× ${esc(x.portions[+sel].l)}</span></div>`}</div>
+    <div class="cost num" id="${prefix}-sum"></div>`;
+}
+function amountGrams(x, c) {
+  if (c.amt.p === 'g') { const g = Number(String(c.amt.g).replace(',', '.')); return g > 0 && g <= 5000 ? Math.round(g * 10) / 10 : null; }
+  const n = Number(String(c.amt.n).replace(',', '.')), p = x.portions[+c.amt.p];
+  return p && n > 0 && n <= 50 ? Math.round(p.g * n * 10) / 10 : null;
+}
+const defaultAmount = x => (x.portions.length ? { p: '0', n: 1, g: x.portions[0].g } : { p: 'g', n: 1, g: 100 });
 
 let state = load();
 const ui = { view: 'day', cursor: today(), dishFilter: 'all', lastToday: keyOf(today()) };
@@ -1385,12 +2624,20 @@ function renderSettings() {
     <div class="filter">${[['all', 'All'], ...SLOTS.map(x => [x.id, x.short])].map(([id, n]) =>
       `<button data-act="dish-filter" data-f="${id}" class="${ui.dishFilter === id ? 'on' : ''}">${n}</button>`).join('')}</div>
     ${dishes.length ? (ui.showAllDishes || dishes.length <= 8 ? dishes : dishes.slice(0, 6)).map(d => `<div class="list-row"><div class="main"><div>${d.fav ? `<span class="fav-mark" title="Favourite">${ic('star', 'fill')}</span> ` : ''}${esc(d.name)} <span class="muted num">· ${fmt(d.kcal)} kcal</span></div>
-      <div class="chips">${d.slots.map(x => `<span class="chip">${slotById(x).short}</span>`).join('')}</div></div>
+      <div class="chips">${d.slots.map(x => `<span class="chip">${slotById(x).short}</span>`).join('')}${d.items ? `<span class="chip">${d.items.length} ingredient${d.items.length === 1 ? '' : 's'}</span>` : ''}</div></div>
       <button class="edit-btn" data-act="edit-dish" data-id="${esc(d.id)}" aria-label="Edit ${esc(d.name)}">Edit</button></div>`).join('') : `<p class="empty-note">No dishes here yet.</p>`}
     ${dishes.length > 8 ? `<button class="btn more-btn" data-act="toggle-all-dishes">${ui.showAllDishes ? 'Show fewer' : `Show all ${dishes.length} dishes`}</button>` : ''}
     <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-dish">+ New dish</button><button class="btn" data-act="share-dishes">Share dishes</button></div>
     <p class="hint" style="margin:14px 0 8px">Importing dishes adds them to your list. Dishes with the same name are merged.</p>
     <div class="btn-row"><button class="btn" data-act="paste-dishes">Paste shared dishes</button><button class="btn" data-act="import-dishes">Import dishes JSON</button><button class="btn" data-act="export-dishes">Export dishes JSON</button></div></section>`;
+
+  const ownIng = allIngredients().filter(x => x.custom || x.edited).sort((a, b) => a.name.localeCompare(b.name));
+  html += `<section class="card"><h2>Ingredients <small>${fmt(builtinIngredients().length)} built in${ownIng.length ? ` · ${ownIng.length} yours` : ''}</small></h2>
+    <p class="hint">Build dishes from ingredients, or log one directly with <b>+ Add → Ingredients</b>. Built-in values are calories per 100 g or 100 ml from USDA FoodData Central (SR Legacy, public domain), generalised per type of food.</p>
+    ${ownIng.map(x => `<div class="list-row"><div class="main"><div>${esc(x.name)} <span class="muted num">· ${fmt(x.kcal)} kcal / 100 ${ingUnit(x)}</span></div>
+      <div class="chips"><span class="chip">${esc(ING_CATS.find(c => c[0] === x.cat)[2])}</span><span class="chip">${x.custom ? 'Yours' : 'Edited'}</span></div></div>
+      <button class="edit-btn" data-act="edit-ing" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}">Edit</button></div>`).join('')}
+    <div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="edit-ing">+ New ingredient</button><button class="btn" data-act="browse-ing">Browse ingredients</button></div></section>`;
 
   html += `<section class="card"><h2>Treats <small>${state.tokenTypes.reduce((a, t) => a + t.perWeek, 0)} per week</small></h2>
     <p class="hint">Your weekly treat allowance resets every Monday. Treats show in the day total but don't count toward your goal.</p>
@@ -1462,11 +2709,11 @@ function confirmDialog(title, msg, okLabel, danger = true) {
 
 function openAdd(slotId, tab = 'dishes', opts = {}) {
   const slot = slotById(slotId);
-  sheetCtx = { type: 'add', slot: slotId, tab, all: false, q: '', sel: new Set() };
+  sheetCtx = { type: 'add', slot: slotId, tab, all: false, q: '', sel: new Set(), iq: '', icat: null, ingId: null, amt: null };
   // From the + Add button the slot is a guess, so it can be changed here.
   const pick = opts.pickSlot ? `<div class="slot-pick" role="group" aria-label="Meal slot">${SLOTS.map(x =>
     `<button data-act="add-slot" data-slot="${x.id}" class="${x.id === slotId ? 'on' : ''}" aria-pressed="${x.id === slotId}">${x.short}</button>`).join('')}</div>` : '';
-  const tabs = pick + `<div class="seg sheet-tabs" role="tablist">${[['dishes', 'Dishes'], ['adhoc', 'One-off'], ['treat', 'Treat']].map(([id, n]) =>
+  const tabs = pick + `<div class="seg sheet-tabs" role="tablist">${[['dishes', 'Dishes'], ['ing', 'Ingredients'], ['adhoc', 'One-off'], ['treat', 'Treat']].map(([id, n]) =>
     `<button role="tab" data-act="add-tab" data-tab="${id}" class="${tab === id ? 'on' : ''}" aria-selected="${tab === id}">${n}</button>`).join('')}</div>`;
   openSheet(`Add to ${slot.name}`, '', { tabs });
   const onChip = $sheetRoot.querySelector('.slot-pick .on');
@@ -1477,7 +2724,15 @@ function openAdd(slotId, tab = 'dishes', opts = {}) {
 function renderAddBody() {
   const c = sheetCtx, body = document.getElementById('sheet-body');
   $sheetRoot.querySelectorAll('[data-act="add-tab"]').forEach(b => { const on = b.dataset.tab === c.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  if (c.tab === 'dishes') {
+  $sheetRoot.querySelector('.sheet').classList.toggle('fixed', c.tab === 'ing'); // the list changes a lot while typing
+  if (c.tab === 'ing') {
+    const x = c.ingId && ingredientById(c.ingId);
+    if (x) { renderIngAmount(body, c, x); return; }
+    c.ingId = null;
+    body.innerHTML = ingPickerHtml(c, 'ai');
+    bindIngPicker(c, 'ai', 'ing-pick');
+    if (!matchMedia('(pointer:coarse)').matches) body.querySelector('#ai-search').focus();
+  } else if (c.tab === 'dishes') {
     body.innerHTML = `<input class="input" id="dish-search" type="search" placeholder="Search dishes" value="${esc(c.q)}" autocomplete="off">
       <label class="check"><input type="checkbox" id="dish-all" ${c.all ? 'checked' : ''}> Show dishes from all slots</label>
       <ul class="pick-list" id="dish-list"></ul>
@@ -1507,6 +2762,48 @@ function renderAddBody() {
         <span class="kcal num">${fmt(w.kcal)} kcal</span><span class="plus">${ic('chevron')}</span></button></li>`).join('')
       : `<li class="empty-note">No treats configured. Add them in Settings.</li>`}</ul>`;
   }
+}
+
+// Amount step for one ingredient, then it is logged as a one-off entry that remembers the ingredient and amount.
+function renderIngAmount(body, c, x) {
+  if (!c.amt) c.amt = defaultAmount(x);
+  body.innerHTML = `<button class="back-link" data-act="ing-back">${ic('chevron')} All ingredients</button>
+    <div class="treat-head"><b>${esc(x.name)}</b><small class="num">${fmt(x.kcal)} kcal per 100 ${ingUnit(x)} · ${esc(ingCatName(x.cat))}${x.custom ? ' · yours' : x.edited ? ' · edited' : ''}</small></div>
+    <form id="ing-form" autocomplete="off">${amountPickerHtml(x, c, 'ia')}
+      <p class="err" id="ia-err"></p>
+      <button class="btn primary" type="submit" id="ia-submit" style="width:100%"></button>
+      <button class="btn" type="button" data-act="ing-add-more" style="width:100%;margin-top:8px">Add and pick another</button></form>`;
+  const sum = body.querySelector('#ia-sum'), btn = body.querySelector('#ia-submit');
+  const update = () => {
+    const g = amountGrams(x, c);
+    sum.innerHTML = g === null ? 'Enter an amount' : `${amountText(g, x.ml)} · <b>${fmt(ingKcal(x, g))}</b> kcal`;
+    btn.textContent = `Add to ${slotById(c.slot).name}${g === null ? '' : ` · ${fmt(ingKcal(x, g))} kcal`}`;
+  };
+  const gIn = body.querySelector('#ia-g'), nIn = body.querySelector('#ia-n');
+  if (gIn) gIn.addEventListener('input', () => { c.amt.g = gIn.value; update(); });
+  if (nIn) nIn.addEventListener('input', () => { c.amt.n = nIn.value; update(); });
+  update();
+}
+function addIngredientEntry(more) {
+  const c = sheetCtx, x = c && c.type === 'add' && ingredientById(c.ingId);
+  if (!x) { if (c && c.type === 'add') { c.ingId = null; renderAddBody(); } toast('That ingredient no longer exists.'); return; }
+  const g = amountGrams(x, c), err = document.getElementById('ia-err');
+  if (g === null) { err.textContent = 'Enter an amount.'; return; }
+  const kcal = ingKcal(x, g);
+  if (kcal > 20000) { err.textContent = 'That is more than 20,000 kcal. Check the amount.'; return; }
+  const k = keyOf(ui.cursor), day = state.days[k] || (state.days[k] = { entries: [] });
+  const entry = { id: uid(), slot: c.slot, kind: 'adhoc', name: `${x.name} (${amountText(g, x.ml)})`.slice(0, 120), kcal, ing: x.id, g, per: x.kcal, ...(x.ml ? { ml: true } : {}) };
+  day.entries.push(entry);
+  const ok = save();
+  const undo = { label: 'Undo', fn: () => {
+    const d = state.days[k]; if (!d) return;
+    d.entries = d.entries.filter(e => e.id !== entry.id);
+    if (!d.entries.length) delete state.days[k];
+    save(); render();
+  } };
+  if (more) { c.ingId = null; c.amt = null; render(); renderAddBody(); }
+  else { closeSheet(); render(); }
+  if (ok) toast(`Added ${entry.name} · ${fmt(kcal)} kcal`, undo);
 }
 
 function dishUsage(slot) {
@@ -1587,6 +2884,7 @@ function copyEntries(entries, slot) {
   const added = src.map(e => {
     const n = { id: uid(), slot: slot || e.slot, kind: e.kind, name: e.name, kcal: e.kcal };
     if (e.kind === 'dish' && e.dishId) n.dishId = e.dishId;
+    if (e.ing) Object.assign(n, { ing: e.ing, g: e.g, per: e.per, ...(e.ml ? { ml: true } : {}) });
     return n;
   });
   day.entries.push(...added);
@@ -1682,9 +2980,10 @@ function openEntryEditor(id) {
       <div class="field" style="flex:1.3"><label for="ef-slot">Slot</label><select class="input" id="ef-slot">${SLOTS.map(s =>
         `<option value="${s.id}" ${s.id === e.slot ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>
     </div>
+    ${e.kind === 'adhoc' && e.ing ? `<div class="field"><label for="ef-g">Amount (${e.ml ? 'ml' : 'g'})</label><div class="amt"><input class="input num" id="ef-g" type="number" inputmode="decimal" min="0.1" max="10000" step="any" value="${e.g}"><span class="muted">${e.ml ? 'ml' : 'g'} · ${fmt(e.per)} kcal per 100</span></div></div>` : ''}
     ${isToken ? '<div class="warn" id="ef-warn" role="status" hidden></div>' : ''}
     ${e.extra ? `<div class="cost num" id="ef-cost"></div>` : ''}
-    <p class="hint">${e.extra ? 'Extra treat paid with treat points. Changing the calories changes the cost; deleting it refunds the points.' : isToken ? `Treat from your weekly allowance${tType ? `: ${esc(tType.name)}, ${fmt(tType.kcal)} kcal` : ''}.` : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : 'One-off entry.'}</p>
+    <p class="hint">${e.extra ? 'Extra treat paid with treat points. Changing the calories changes the cost; deleting it refunds the points.' : isToken ? `Treat from your weekly allowance${tType ? `: ${esc(tType.name)}, ${fmt(tType.kcal)} kcal` : ''}.` : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the standard dish.' : e.ing ? 'Logged from an ingredient. Changing the amount updates the calories.' : 'One-off entry.'}</p>
     ${e.kind === 'adhoc' ? `<div class="save-dish"><div class="lab">Save as standard dish</div>
       <p class="hint" style="margin:0 0 8px">Uses the name and calories above. Other one-off entries named “${esc(e.name)}” on any day are linked too.</p>
       <div class="slot-checks">${SLOTS.map(s => `<label><input type="checkbox" name="sd-slot" value="${s.id}" ${s.id === e.slot ? 'checked' : ''}>${s.name}</label>`).join('')}</div>
@@ -1692,6 +2991,14 @@ function openEntryEditor(id) {
     <p class="err" id="ef-err"></p>
     <div class="btn-row"><button type="button" class="btn danger" data-act="del" data-id="${esc(e.id)}">Delete</button><span style="flex:1"></span>
       <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
+  const gIn = document.getElementById('ef-g');
+  if (gIn) gIn.addEventListener('input', () => {
+    const g = Number(gIn.value.replace(',', '.')); if (!(g > 0 && g <= 10000)) return;
+    const nameIn = document.getElementById('ef-name'), kcalIn = document.getElementById('ef-kcal');
+    const auto = new RegExp('^(.*) \\(' + fmt(e.g).replace(/[.,]/g, '\\$&') + ' (g|ml)\\)$').exec(nameIn.value);
+    if (auto) nameIn.value = `${auto[1]} (${amountText(g, e.ml)})`;
+    kcalIn.value = Math.round((e.per * g) / 100); kcalIn.dispatchEvent(new Event('input'));
+  });
   if (e.extra && pointsData()) {
     const kcalIn = document.getElementById('ef-kcal'), costEl = document.getElementById('ef-cost');
     const refresh = () => {
@@ -1801,7 +3108,13 @@ function saveEntryAsDish(entry, name, kcal, slots) {
   const k = nameKey(name);
   let dish = state.dishes.find(d => nameKey(d.name) === k), created = false;
   if (dish) dish.slots = SLOT_IDS.filter(x => dish.slots.includes(x) || slots.includes(x));
-  else { dish = { id: uid(), name, kcal, slots: SLOT_IDS.filter(x => slots.includes(x)) }; state.dishes.push(dish); created = true; }
+  else {
+    dish = { id: uid(), name, kcal, slots: SLOT_IDS.filter(x => slots.includes(x)) }; state.dishes.push(dish); created = true;
+    if (entry.ing && entry.per != null && Math.round((entry.per * entry.g) / 100) === kcal) {
+      const x = ingredientById(entry.ing);
+      dish.items = [{ ing: entry.ing, name: x ? x.name : name, kcal: entry.per, ml: !!entry.ml, g: entry.g }]; dish.servings = 1;
+    }
+  }
   let linked = 0;
   for (const day of Object.values(state.days)) for (const e of day.entries) {
     if (e === entry || (e.kind === 'adhoc' && nameKey(e.name) === k)) { e.kind = 'dish'; e.dishId = dish.id; if (e !== entry) linked++; }
@@ -1890,16 +3203,101 @@ function importDishesFromHash() {
 function openDishEditor(id) {
   const d = id ? state.dishes.find(x => x.id === id) : null;
   const preset = d ? d.slots : (ui.dishFilter !== 'all' ? [ui.dishFilter] : []);
-  sheetCtx = { type: 'dish', id: d ? d.id : null };
-  openSheet(d ? 'Edit dish' : 'New dish', `<form id="dish-form" autocomplete="off">
+  sheetCtx = { type: 'dish', id: d ? d.id : null, items: d && d.items ? d.items.map(it => ({ ...it })) : [], servings: (d && d.servings) || 1, iq: '', icat: null };
+  openSheet(d ? 'Edit dish' : 'New dish', `<div id="dish-pick" hidden></div><form id="dish-form" autocomplete="off">
     <div class="field"><label for="df-name">Name</label><input class="input" id="df-name" maxlength="120" value="${d ? esc(d.name) : ''}" required></div>
-    <div class="field"><label for="df-kcal">Calories (1 portion)</label><input class="input num" id="df-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" value="${d ? d.kcal : ''}" required></div>
+    <div class="field"><span class="lab">Ingredients <span class="muted" style="font-weight:500">(optional)</span></span>
+      <div id="df-items"></div>
+      <button type="button" class="btn add-ing-btn" data-act="dish-add-ing">+ Add ingredient</button></div>
+    <div class="field"><label for="df-kcal">Calories (1 portion)</label><input class="input num" id="df-kcal" type="number" inputmode="decimal" min="0" max="20000" step="any" value="${d ? d.kcal : ''}" required>
+      <p class="hint" id="df-kcal-hint" style="margin:0" hidden></p></div>
     <div class="field"><span class="lab">Available in</span><div class="slot-checks">${SLOTS.map(s =>
       `<label><input type="checkbox" name="slot" value="${s.id}" ${preset.includes(s.id) ? 'checked' : ''}>${s.name}</label>`).join('')}</div></div>
     <label class="check"><input type="checkbox" id="df-fav" ${d && d.fav ? 'checked' : ''}> Favourite (shown first when adding)</label>
     <p class="err" id="df-err"></p>
     <div class="btn-row">${d ? '<button type="button" class="btn danger" data-act="delete-dish">Delete</button>' : ''}<span style="flex:1"></span>
       <button type="button" class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
+  const items = document.getElementById('df-items');
+  items.addEventListener('input', e => {
+    const c = sheetCtx, t = e.target;
+    if (t.dataset.i != null) {
+      const it = c.items[+t.dataset.i], g = Number(t.value.replace(',', '.'));
+      if (it) { it.g = g > 0 && g <= 10000 ? Math.round(g * 10) / 10 : 0; document.getElementById(`df-ik${t.dataset.i}`).textContent = fmt((it.kcal * it.g) / 100); }
+    } else if (t.id === 'df-serv') c.servings = toInt(t.value, 1, 50) || 1;
+    updateDishKcal();
+  });
+  renderDishItems();
+}
+const dishItemsTotal = items => items.reduce((a, it) => a + (it.kcal * it.g) / 100, 0);
+function renderDishItems() {
+  const c = sheetCtx, el = document.getElementById('df-items'); if (!el) return;
+  el.innerHTML = c.items.length ? c.items.map((it, i) => { const u = it.ml ? 'ml' : 'g'; return `<div class="ing-item">
+      <span class="name">${esc(it.name)}<small class="num">${fmt(it.kcal)} kcal/100&nbsp;${u}</small></span>
+      <input class="input num" data-i="${i}" type="number" inputmode="decimal" min="0.1" max="10000" step="any" value="${it.g || ''}" aria-label="Amount of ${esc(it.name)} in ${u}"><span class="unit">${u}</span>
+      <span class="kcal num" id="df-ik${i}">${fmt((it.kcal * it.g) / 100)}</span>
+      <button type="button" class="icon-btn" data-act="dish-rm-ing" data-i="${i}" aria-label="Remove ${esc(it.name)}">${ICON_X}</button></div>`; }).join('') +
+    `<div class="ing-total"><span>Total <b class="num" id="df-total"></b> kcal</span>
+      <label class="serv">Makes <input class="input num" id="df-serv" type="number" inputmode="numeric" min="1" max="50" step="1" value="${c.servings}" aria-label="Number of portions"> portion${c.servings === 1 ? '' : 's'}</label></div>` : '';
+  updateDishKcal();
+}
+// With ingredients, the calories per portion are calculated and can't be typed.
+function updateDishKcal() {
+  const c = sheetCtx, kin = document.getElementById('df-kcal'), hint = document.getElementById('df-kcal-hint');
+  if (!kin) return;
+  if (!c.items.length) { if (kin.readOnly) { kin.readOnly = false; kin.value = ''; } hint.hidden = true; return; }
+  const total = dishItemsTotal(c.items), per = Math.round(total / c.servings);
+  document.getElementById('df-total').textContent = fmt(total);
+  const lab = document.querySelector('#df-items .serv'); if (lab) lab.lastChild.textContent = ` portion${c.servings === 1 ? '' : 's'}`;
+  kin.value = per; kin.readOnly = true; hint.hidden = false;
+  hint.textContent = c.servings > 1 ? `Calculated from the ingredients: ${fmt(total)} kcal ÷ ${c.servings} portions.` : 'Calculated from the ingredients.';
+}
+function toggleDishPicker(open) {
+  const c = sheetCtx, pick = document.getElementById('dish-pick'), form = document.getElementById('dish-form');
+  pick.hidden = !open; form.hidden = open;
+  $sheetRoot.querySelector('.sheet').classList.toggle('fixed', open);
+  if (!open) { pick.innerHTML = ''; return; }
+  pick.innerHTML = `<button type="button" class="back-link" data-act="dish-pick-back">${ic('chevron')} Back to the dish</button>` + ingPickerHtml(c, 'dp');
+  bindIngPicker(c, 'dp', 'dish-ing-pick');
+  document.getElementById('sheet-body').scrollTop = 0;
+  if (!matchMedia('(pointer:coarse)').matches) document.getElementById('dp-search').focus();
+}
+
+/* ---------- Ingredient library (Settings) ---------- */
+function openIngBrowser(q = '', cat = null) {
+  sheetCtx = { type: 'ing-browse', iq: q, icat: cat };
+  openSheet('Ingredients', ingPickerHtml(sheetCtx, 'ib') + `<div class="sheet-foot"><button class="btn primary" data-act="edit-ing" style="width:100%">+ New ingredient</button></div>`, { fixed: true, focus: '#ib-search' });
+  bindIngPicker(sheetCtx, 'ib', 'ing-open');
+}
+function openIngEditor(id, back = null, preName = '') {
+  const x = id ? ingredientById(id) : null;
+  sheetCtx = { type: 'ing', id: x ? x.id : null, back };
+  const por = x ? x.portions : [], u = x && x.ml ? 'ml' : 'g';
+  const rows = [0, 1, 2].map(i => `<div class="por-row"><input class="input" name="pl" maxlength="40" placeholder="${i ? 'Name' : 'e.g. 1 slice'}" value="${esc(por[i] ? por[i].l : '')}" aria-label="Portion ${i + 1} name">
+    <input class="input num" name="pg" type="number" inputmode="decimal" min="0.1" max="5000" step="any" value="${por[i] ? por[i].g : ''}" aria-label="Portion ${i + 1} amount"><span class="muted pu">${u}</span></div>`).join('');
+  openSheet(x ? 'Edit ingredient' : 'New ingredient', `<form id="ing-edit-form" autocomplete="off">
+    <div class="field"><label for="if-name">Name</label><input class="input" id="if-name" maxlength="120" value="${esc(x ? x.name : preName)}" required></div>
+    <div class="inline" style="gap:12px;align-items:flex-start">
+      <div class="field" style="flex:1"><label for="if-kcal">Calories per 100</label><input class="input num" id="if-kcal" type="number" inputmode="decimal" min="0" max="9000" step="any" value="${x ? x.kcal : ''}" required></div>
+      <div class="field" style="flex:1"><label for="if-unit">Measured in</label><select class="input" id="if-unit"><option value="g">Grams (g)</option><option value="ml" ${x && x.ml ? 'selected' : ''}>Millilitres (ml)</option></select></div>
+    </div>
+    <div class="field"><label for="if-cat">Category</label><select class="input" id="if-cat">${ING_CATS.map(c => `<option value="${c[0]}" ${(x ? x.cat : 'meal') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></div>
+    <div class="field"><span class="lab">Portions <span class="muted" style="font-weight:500">(optional)</span></span>${rows}</div>
+    <p class="hint">${x && x.builtin ? `Built-in value from USDA FoodData Central${x.edited ? ', changed by you' : ''}. Saving keeps your version. ` : ''}Dishes and entries you already saved keep their calories.</p>
+    <p class="err" id="if-err"></p>
+    <div class="btn-row">${x && x.custom ? '<button type="button" class="btn danger" data-act="delete-ing">Delete</button>' : x && x.edited ? '<button type="button" class="btn" data-act="reset-ing">Restore USDA value</button>' : ''}<span style="flex:1"></span>
+      <button type="button" class="btn" data-act="ing-edit-cancel">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);
+  document.getElementById('if-unit').addEventListener('change', e => $sheetRoot.querySelectorAll('.pu').forEach(el => { el.textContent = e.target.value; }));
+}
+// Back to where the editor was opened from: the ingredient list, or the add sheet (with the saved ingredient picked).
+function ingEditorBack(savedId) {
+  const b = sheetCtx && sheetCtx.back;
+  render();
+  if (!b) { closeSheet(); return; }
+  if (b.kind === 'browse') { openIngBrowser(b.q, b.cat); return; }
+  openAdd(b.slot, 'ing', { pickSlot: b.pickSlot });
+  const x = savedId && ingredientById(savedId);
+  if (x) { sheetCtx.ingId = x.id; sheetCtx.amt = defaultAmount(x); } else sheetCtx.iq = b.q || '';
+  renderAddBody();
 }
 
 function openTokenEditor(id) {
@@ -1967,7 +3365,60 @@ const ACTIONS = {
   'go-today'() { ui.cursor = today(); render(); },
   'goto-day'(el) { ui.cursor = parseKey(el.dataset.key); ui.view = 'day'; render(); window.scrollTo(0, 0); },
   add(el) { openAdd(el.dataset.slot); },
-  'add-tab'(el) { sheetCtx.tab = el.dataset.tab; sheetCtx.treatId = null; renderAddBody(); },
+  'add-tab'(el) { sheetCtx.tab = el.dataset.tab; sheetCtx.treatId = null; sheetCtx.ingId = null; renderAddBody(); },
+  'ing-cat'(el) {
+    const c = sheetCtx; if (!c) return;
+    c.icat = el.dataset.cat || null;
+    el.parentNode.querySelectorAll('button').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    const [prefix, act] = { add: ['ai', 'ing-pick'], dish: ['dp', 'dish-ing-pick'], 'ing-browse': ['ib', 'ing-open'] }[c.type] || [];
+    if (prefix) renderIngResults(c, prefix, act);
+  },
+  'ing-pick'(el) {
+    const x = ingredientById(el.dataset.id); if (!x || !sheetCtx) return;
+    sheetCtx.ingId = x.id; sheetCtx.amt = defaultAmount(x); renderAddBody();
+    const i = document.querySelector('#ia-n, #ia-g'); if (i && !matchMedia('(pointer:coarse)').matches) i.select();
+  },
+  'ing-back'() { sheetCtx.ingId = null; sheetCtx.amt = null; renderAddBody(); },
+  por(el) {
+    const c = sheetCtx, x = c && ingredientById(c.ingId); if (!x) return;
+    const g = amountGrams(x, c), p = el.dataset.p;
+    if (p === c.amt.p) return;
+    if (p === 'g') c.amt.g = g === null ? 100 : Math.round(g); // keep the amount when switching to grams
+    else c.amt.n = 1;
+    c.amt.p = p; renderAddBody();
+    const i = document.querySelector('#ia-n, #ia-g'); if (i && !matchMedia('(pointer:coarse)').matches) i.select();
+  },
+  'ing-add-more'() { addIngredientEntry(true); },
+  'dish-add-ing'() { if (sheetCtx && sheetCtx.type === 'dish') { if (sheetCtx.items.length >= 60) { toast('A dish can have up to 60 ingredients.'); return; } sheetCtx.iq = ''; sheetCtx.icat = null; toggleDishPicker(true); } },
+  'dish-pick-back'() { toggleDishPicker(false); },
+  'dish-ing-pick'(el) {
+    const c = sheetCtx, x = ingredientById(el.dataset.id); if (!x || !c || c.type !== 'dish') return;
+    c.items.push({ ing: x.id, name: x.name, kcal: x.kcal, ml: x.ml, g: x.portions[0] ? x.portions[0].g : 100 });
+    toggleDishPicker(false); renderDishItems();
+    const inp = document.querySelector(`#df-items input[data-i="${c.items.length - 1}"]`);
+    if (inp) { inp.scrollIntoView({ block: 'center' }); if (!matchMedia('(pointer:coarse)').matches) { inp.focus(); inp.select(); } }
+  },
+  'dish-rm-ing'(el) { const c = sheetCtx; if (!c || c.type !== 'dish') return; c.items.splice(+el.dataset.i, 1); renderDishItems(); },
+  'browse-ing'() { openIngBrowser(); },
+  'ing-open'(el) { const c = sheetCtx; openIngEditor(el.dataset.id, { kind: 'browse', q: c.iq, cat: c.icat }); },
+  'edit-ing'(el) {
+    const c = sheetCtx, t = c && c.type;
+    const back = t === 'ing-browse' ? { kind: 'browse', q: c.iq, cat: c.icat }
+      : t === 'add' ? { kind: 'add', slot: c.slot, pickSlot: !!$sheetRoot.querySelector('.slot-pick'), q: c.iq } : null;
+    openIngEditor(el.dataset.id || null, back, el.dataset.new || '');
+  },
+  'ing-edit-cancel'() { ingEditorBack(null); },
+  async 'delete-ing'() {
+    const c = sheetCtx, x = c && ingredientById(c.id); if (!x) return;
+    const back = c.back;
+    if (!await confirmDialog('Delete ingredient?', `“${esc(x.name)}” will be removed from your ingredients. Dishes and entries that use it keep their calories.`, 'Delete')) { openIngEditor(x.id, back); return; }
+    state.ingredients = state.ingredients.filter(y => y.id !== x.id); save();
+    sheetCtx = { type: 'ing', back }; ingEditorBack(null); toast('Ingredient deleted');
+  },
+  'reset-ing'() {
+    const c = sheetCtx; if (!c) return;
+    state.ingredients = state.ingredients.filter(y => y.id !== c.id); save(); ingEditorBack(c.id); toast('USDA value restored');
+  },
   'treat-back'() { sheetCtx.treatId = null; renderAddBody(); },
   'extra-treat'() { sheetCtx.treatId = '__extra'; renderAddBody(); if (!matchMedia('(pointer:coarse)').matches) document.getElementById('tr-kcal').focus(); },
   'goto-unfinished'() {
@@ -2262,15 +3713,25 @@ document.addEventListener('submit', e => {
       e.pointsCost = cost;
     }
     Object.assign(e, { name: name.slice(0, 120), kcal, slot });
+    const gIn = document.getElementById('ef-g');
+    if (e.ing && gIn) {
+      const g = Number(gIn.value.replace(',', '.'));
+      if (g > 0 && g <= 10000) e.g = Math.round(g * 10) / 10;
+      // Calories typed by hand no longer follow the ingredient, so the link is dropped.
+      if (Math.round((e.per * e.g) / 100) !== kcal) { delete e.ing; delete e.g; delete e.per; delete e.ml; }
+    }
     const back = sheetCtx.backTo;
     save(); closeSheet(); render(); toast('Entry updated');
     if (back && dayEntries(keyOf(ui.cursor)).some(x => x.slot === back)) openSlotSheet(back);
   } else if (f.id === 'dish-form') {
     const name = document.getElementById('df-name').value.trim();
-    const kcal = toInt(document.getElementById('df-kcal').value, 0, 20000);
+    const items = sheetCtx.items;
+    const kcal = items.length ? Math.round(dishItemsTotal(items) / sheetCtx.servings) : toInt(document.getElementById('df-kcal').value, 0, 20000);
     const slots = [...f.querySelectorAll('input[name=slot]:checked')].map(x => x.value);
     const err = document.getElementById('df-err');
-    if (!name || kcal === null) { err.textContent = 'Enter a name and calories (0–20,000).'; return; }
+    if (items.some(it => !(it.g > 0))) { err.textContent = 'Enter an amount for every ingredient, or remove it.'; return; }
+    if (items.length && kcal > 20000) { err.textContent = 'One portion is more than 20,000 kcal. Check the amounts or the number of portions.'; return; }
+    if (!name || kcal === null) { err.textContent = items.length ? 'Enter a name.' : 'Enter a name and calories (0–20,000).'; return; }
     if (!slots.length) { err.textContent = 'Pick at least one slot.'; return; }
     const clash = state.dishes.find(x => x.id !== sheetCtx.id && nameKey(x.name) === nameKey(name));
     if (clash) { err.textContent = `A dish called “${clash.name}” already exists. Edit that one or pick another name.`; return; }
@@ -2278,8 +3739,33 @@ document.addEventListener('submit', e => {
     const fav = document.getElementById('df-fav').checked;
     const target = existing || (state.dishes.push({ id: uid() }), state.dishes[state.dishes.length - 1]);
     Object.assign(target, { name: name.slice(0, 120), kcal, slots });
+    if (items.length) { target.items = items.map(it => ({ ing: it.ing, name: it.name, kcal: it.kcal, ml: !!it.ml, g: it.g })); target.servings = sheetCtx.servings; }
+    else { delete target.items; delete target.servings; }
     if (fav) target.fav = true; else delete target.fav;
     save(); closeSheet(); render(); toast(existing ? 'Dish updated' : 'Dish added');
+  } else if (f.id === 'ing-edit-form') {
+    const c = sheetCtx, err = document.getElementById('if-err');
+    const name = document.getElementById('if-name').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+    const kv = Number(document.getElementById('if-kcal').value.replace(',', '.'));
+    if (!name || !(kv >= 0 && kv <= 9000)) { err.textContent = 'Enter a name and the calories per 100 g or ml (0–9,000).'; return; }
+    const labels = [...f.querySelectorAll('[name=pl]')], grams = [...f.querySelectorAll('[name=pg]')], portions = [];
+    for (let i = 0; i < labels.length; i++) {
+      const l = labels[i].value.trim().replace(/\s+/g, ' ').slice(0, 40), g = Number(grams[i].value.replace(',', '.'));
+      if (!l && !grams[i].value.trim()) continue;
+      if (!l || !(g > 0 && g <= 5000)) { err.textContent = 'Give each portion a name and an amount (up to 5,000).'; return; }
+      portions.push({ l, g: Math.round(g * 10) / 10 });
+    }
+    const clash = allIngredients().find(x => x.id !== c.id && nameKey(x.name) === nameKey(name));
+    if (clash) { err.textContent = `An ingredient called “${clash.name}” already exists. Edit that one or pick another name.`; return; }
+    const rec = { id: c.id || 'c' + uid(), name, cat: document.getElementById('if-cat').value, kcal: Math.round(kv * 10) / 10, ml: document.getElementById('if-unit').value === 'ml', portions };
+    const base = builtinIngredients().find(b => b.id === rec.id);
+    state.ingredients = state.ingredients.filter(x => x.id !== rec.id);
+    const same = base && base.name === rec.name && base.cat === rec.cat && base.kcal === rec.kcal && base.ml === rec.ml && JSON.stringify(base.portions) === JSON.stringify(rec.portions);
+    if (!same) state.ingredients.push(rec); // an edit that matches the built-in values again is no edit
+    const isNew = !c.id;
+    save(); ingEditorBack(rec.id); toast(isNew ? `Added ingredient ${name}` : 'Ingredient updated');
+  } else if (f.id === 'ing-form') {
+    addIngredientEntry(false);
   } else if (f.id === 'token-form') {
     const name = document.getElementById('tf-name').value.trim();
     const kcal = toInt(document.getElementById('tf-kcal').value, 0, 20000);
@@ -2316,7 +3802,8 @@ window.addEventListener('storage', e => {
   try { state = normalize(JSON.parse(e.newValue)); } catch (_) { return; }
   applyTheme(); render();
   if (!sheetCtx) return;
-  if (sheetCtx.type === 'add') { if (!(sheetCtx.tab === 'treat' && sheetCtx.treatId)) renderAddBody(); }          // lists now match the shared data
+  if (sheetCtx.type === 'add') { if (!(sheetCtx.tab === 'treat' && sheetCtx.treatId) && !(sheetCtx.tab === 'ing' && sheetCtx.ingId)) renderAddBody(); } // lists now match the shared data
+  else if (sheetCtx.type === 'ing-browse') renderIngResults(sheetCtx, 'ib', 'ing-open');
   else if (!['confirm', 'paste', 'share'].includes(sheetCtx.type)) { closeSheet(); toast('Data changed in another window; the editor was closed.'); }
 });
 

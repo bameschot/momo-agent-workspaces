@@ -1,0 +1,107 @@
+# meat
+Chicken breast, raw|^Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw$
+Chicken breast, roasted|^Chicken, broilers or fryers, breast, meat only, cooked, roasted$
+Chicken breast, fried|^Chicken, broilers or fryers, breast, meat only, cooked, fried$
+Chicken breast with skin, roasted|^Chicken, broilers or fryers, breast, meat and skin, cooked, roasted$
+Chicken thigh, raw|^Chicken, broilers or fryers, dark meat, thigh, meat only, raw$
+Chicken thigh, roasted|^Chicken, broilers or fryers, thigh, meat only, cooked, roasted$
+Chicken thigh with skin, roasted|^Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted$
+Chicken drumstick, roasted|^Chicken, broilers or fryers, dark meat, drumstick, meat only, cooked, roasted$
+Chicken drumstick with skin, roasted|^Chicken, broilers or fryers, drumstick, meat and skin, cooked, roasted$
+Chicken wing with skin, roasted|^Chicken, broilers or fryers, wing, meat and skin, cooked, roasted$
+Chicken wing, fried in batter|^Chicken, broilers or fryers, wing, meat and skin, cooked, fried, batter$
+Chicken, rotisserie (meat and skin)|^Chicken, broilers or fryers, rotisserie, original seasoning, breast, meat and skin, cooked$
+Chicken, roasted (meat only, mixed)|^Chicken, broilers or fryers, meat only, cooked, roasted$
+Chicken mince, raw|^Chicken, ground, raw$
+Chicken mince, cooked|^Chicken, ground, crumbles, cooked, pan-browned$
+Chicken liver, cooked|^Chicken, liver, all classes, cooked, simmered$
+Turkey breast, raw|^Turkey, whole, breast, meat only, raw$
+Turkey breast, roasted|^Turkey, whole, breast, meat only, cooked, roasted$
+Turkey mince, raw|^Turkey, Ground, raw$
+Turkey mince, cooked|^Turkey, Ground, cooked$
+Turkey leg with skin, roasted|@171494
+Duck breast, roasted (no skin)|^Duck, young duckling, domesticated, White Pekin, breast, meat only, boneless, cooked without skin
+Duck, roasted (meat and skin)|^Duck, domesticated, meat and skin, cooked, roasted$
+Beef mince 5% fat, raw|^Beef, ground, 95% lean meat / 5% fat, raw$
+Beef mince 5% fat, cooked|^Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned$
+Beef mince 10% fat, raw|^Beef, ground, 90% lean meat / 10% fat, raw$
+Beef mince 10% fat, cooked|^Beef, ground, 90% lean meat / 10% fat, crumbles, cooked, pan-browned$
+Beef mince 15% fat, raw|@171796
+Beef mince 15% fat, cooked|^Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned$
+Beef mince 20% fat, raw|^Beef, ground, 80% lean meat / 20% fat, raw$
+Beef mince 20% fat, cooked|^Beef, ground, 80% lean meat / 20% fat, crumbles, cooked, pan-browned$
+Beef burger patty, grilled|^Beef, ground, 80% lean meat / 20% fat, patty, cooked, broiled$
+Beef steak, sirloin, raw|^Beef, top sirloin, steak, separable lean and fat, trimmed to 1/8" fat, all grades, raw$
+Beef steak, sirloin, grilled|^Beef, top sirloin, steak, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, broiled$
+Beef steak, tenderloin, raw|^Beef, tenderloin, steak, separable lean and fat, trimmed to 1/8" fat, all grades, raw$
+Beef steak, tenderloin, grilled|^Beef, tenderloin, steak, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, broiled$
+Beef steak, ribeye, raw|^Beef, rib, small end \(ribs 10-12\), separable lean and fat, trimmed to 1/8" fat, all grades, raw$
+Beef steak, ribeye, grilled|^Beef, rib, small end \(ribs 10-12\), separable lean and fat, trimmed to 1/8" fat, all grades, cooked, broiled$
+Beef steak, T-bone, grilled|^Beef, short loin, t-bone steak, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, broiled$|t-bone steak.*lean and fat.*cooked, broiled
+Beef steak, flank, grilled|^Beef, flank, steak, separable lean and fat, trimmed to 0" fat, all grades, cooked, broiled$|^Beef, flank, steak.*cooked, broiled
+Beef stewing meat, raw|^Beef, chuck for stew, separable lean and fat, all grades, raw$
+Beef stew meat, braised|^Beef, chuck for stew, separable lean and fat, all grades, cooked, braised$
+Beef roast, roasted|^Beef, round, eye of round, roast, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, roasted$|eye of round.*roast.*cooked, roasted
+Beef brisket, braised|^Beef, brisket, whole, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, braised$
+Beef short ribs, braised|^Beef, rib, shortribs, separable lean and fat, choice, cooked, braised$
+Roast beef, sliced (deli)|^Beef, deli, roast beef|roast beef.*sliced|^Beef, roast beef, deli
+Corned beef, canned|^Beef, corned beef, canned|^Beef, cured, corned beef, canned
+Beef jerky|^Snacks, beef jerky|jerky
+Beef liver, fried|^Beef, variety meats and by-products, liver, cooked, pan-fried$
+Pork chop, raw|^Pork, fresh, loin, center loin \(chops\), bone-in, separable lean and fat, raw$
+Pork chop, grilled|^Pork, fresh, loin, center loin \(chops\), bone-in, separable lean and fat, cooked, broiled$
+Pork chop, lean, grilled|^Pork, fresh, loin, center loin \(chops\), bone-in, separable lean only, cooked, broiled$
+Pork tenderloin, raw|^Pork, fresh, loin, tenderloin, separable lean only, raw$
+Pork tenderloin, roasted|^Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted$
+Pork mince, raw|^Pork, fresh, ground, raw$
+Pork mince, cooked|^Pork, fresh, ground, cooked$
+Pork shoulder, roasted|^Pork, fresh, shoulder, whole, separable lean and fat, cooked, roasted$
+Pork belly, raw|^Pork, fresh, belly, raw$
+Pork spareribs, roasted|^Pork, fresh, spareribs, separable lean and fat, cooked, roasted$
+Pork loin roast, roasted|^Pork, fresh, loin, whole, separable lean and fat, cooked, roasted$
+Pulled pork in BBQ sauce|pulled pork|^Pork, .*barbecue
+Bacon, raw|^Pork, cured, bacon, unprepared$
+Bacon, fried|^Pork, cured, bacon, pre-sliced, cooked, pan-fried$
+Bacon, back (Canadian), grilled|^Canadian bacon, cooked, pan-fried$|Canadian.*bacon.*cooked
+Bacon bits|^Bacon bits, meatless$|bacon bits
+Ham, sliced (deli)|^Ham, sliced, regular \(approximately 11% fat\)$|^Ham, sliced, regular
+Ham, lean, sliced (deli)|@173863
+Ham, roasted|^Pork, cured, ham, boneless, regular \(approximately 11% fat\), roasted$
+Gammon / ham steak|^Pork, cured, ham, steak, boneless, extra lean, unheated$
+
+Salami|^Salami, Italian, pork$|^Salami, Italian
+Salami, beef|^Salami, cooked, beef$
+Pepperoni|^Pepperoni, beef and pork, sliced$|^Pepperoni
+Chorizo|@173859
+Pork sausage, raw|@172934
+Pork sausage, cooked|@174578
+Smoked sausage|^Sausage, smoked link sausage, pork$|^Smoked link sausage, pork$
+Bratwurst|^Bratwurst, pork, cooked$|^Bratwurst
+Frankfurter / hot dog sausage|@174614
+Chicken sausage|^Sausage, chicken, beef, pork, skinless, smoked$|^Chicken sausage|sausage, chicken and beef
+Turkey sausage|^Sausage, turkey, fresh, raw|^Turkey sausage|^Sausage, turkey
+Liver sausage / liverwurst|^Liverwurst spread$|^Braunschweiger|^Liver sausage, liverwurst, pork$
+Black pudding / blood sausage|^Blood sausage$
+Bologna / luncheon meat|^Bologna, beef and pork$|^Bologna, pork and beef
+Mortadella|^Mortadella, beef, pork$
+Pastrami|^Pastrami, beef, 98% fat-free$|^Pastrami
+Turkey breast, sliced (deli)|^Turkey breast, sliced, prepackaged$|^Turkey, breast, sliced
+Chicken breast, sliced (deli)|^Chicken breast, deli, rotisserie seasoned, sliced, prepackaged$|^Chicken, .*deli
+Pâté, liver|^Pate, liver, not specified, canned$|^Pate, liver
+Meatballs, beef|^Meatballs, frozen, Italian style$|meatballs
+Lamb mince, raw|^Lamb, ground, raw$
+Lamb mince, cooked|^Lamb, ground, cooked, broiled$
+Lamb chop, grilled|@172489
+Lamb leg, roasted|@174312
+Lamb shoulder, roasted|@174325
+Lamb stewing meat, cooked|^Lamb, cubed for stew or kabob \(leg and shoulder\), separable lean only, trimmed to 1/4" fat, cooked, braised$
+Veal escalope / cutlet, fried|^Veal, leg \(top round\), separable lean only, cooked, pan-fried, not breaded$|^Veal, leg \(top round\).*pan-fried
+Veal, roasted|^Veal, leg \(top round\), separable lean and fat, cooked, roasted$
+Veal mince, cooked|^Veal, ground, cooked, broiled$
+Rabbit, roasted|^Game meat, rabbit, domesticated, composite of cuts, cooked, roasted$
+Venison, roasted|^Game meat, deer, cooked, roasted$
+Goose, roasted|^Goose, domesticated, meat only, cooked, roasted$
+
+Chicken nuggets|@172111
+Chicken schnitzel / breaded cutlet|^Chicken, broilers or fryers, breast, meat and skin, cooked, fried, batter$
+Fried chicken (pieces)|^Fast foods, fried chicken, breast, meat and skin and breading$|^Fast foods, fried chicken

@@ -1,0 +1,66 @@
+# grain
+Rice, white, dry|@168877
+Rice, white, cooked|@168878
+Rice, parboiled, cooked|@169708
+Rice, instant, cooked|@169710
+Rice, brown, dry|@169703
+Rice, brown, cooked|@169704
+Rice, sticky / glutinous, cooked|@169711
+Rice, wild, cooked|@168897
+Sushi rice / short-grain, cooked|@168882
+Fried rice|^Rice, white, .*fried|^Fried rice|Restaurant, Chinese, fried rice
+Pasta, dry|@169736
+Pasta, cooked|@169737
+Pasta, wholewheat, dry|@169738
+Pasta, wholewheat, cooked|@168910
+Pasta, fresh, cooked|@169728
+Pasta, fresh, uncooked|@169727
+Egg noodles, dry|@169731
+Egg noodles, cooked|@168919
+Rice noodles, dry|@169742
+Rice noodles, cooked|@168914
+Soba noodles, cooked|@168907
+Udon / somen noodles, cooked|@168909
+Instant noodles, dry|@171177
+Chow mein noodles, crispy|@168905
+Couscous, dry|@169699
+Couscous, cooked|@169700
+Bulgur, dry|@170688
+Bulgur, cooked|@170287
+Quinoa, dry|@168874
+Quinoa, cooked|@168917
+Pearl barley, dry|@170284
+Pearl barley, cooked|@170285
+Buckwheat, dry|@170685
+Buckwheat, cooked|@170686
+Millet, cooked|@168871
+Spelt, cooked|@169746
+Polenta / cornmeal, dry|@169697
+Semolina|@169715
+Oats / rolled oats, dry|@169705
+Porridge / oatmeal, made with water|@171675
+
+Instant oats, dry|@171661
+Oat bran|@168872
+Wheat bran|@169722
+Wheat germ|@168892
+Corn flakes|@174648
+Bran flakes|@173888
+Raisin bran|@171650
+Puffed rice cereal|@171651
+Shredded wheat|@173910
+Granola|@171646
+Muesli with fruit and nuts|@169077
+Chocolate cereal|@172973
+Flour, wheat, plain|@168894
+Flour, wheat, self-raising|@168895
+Flour, wholewheat|^Wheat flour, whole-grain \(Includes|^Wheat flour, whole-grain$
+Flour, bread|@168896
+Flour, rye|@168886
+Flour, spelt|^Spelt flour|@169745
+Flour, rice|^Rice flour, white
+Flour, corn / cornflour (starch)|@169698
+Flour, buckwheat|@170687
+Flour, oat|@169741
+Breadcrumbs|@174928
+Tapioca, dry|@169717

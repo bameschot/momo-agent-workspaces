@@ -1,0 +1,66 @@
+# fish
+Salmon, raw (farmed)|@175167
+Salmon, baked (farmed)|@175168
+Salmon, wild, raw|@173686
+Salmon, wild, baked|@171998
+Salmon, smoked|@173687
+Salmon, canned|@175175
+Tuna steak, raw|@175159
+Tuna steak, grilled|@172006
+Tuna, canned in water (drained)|@175158
+Tuna, canned in oil (drained)|@173708
+Cod, raw|@171955
+Cod, baked|@171956
+Haddock, raw|@171964
+Haddock, baked|@174198
+Haddock, smoked|@174199
+Pollock / coley, raw|@175129
+Pollock / coley, baked|@174237
+Hake / whiting, raw|@173713
+Hake / whiting, baked|@175161
+Plaice / sole, raw|@174196
+Plaice / sole, baked|@174197
+Halibut, baked|@174201
+Sea bass, raw|@175142
+Sea bass, baked|@173694
+Sea bream / snapper, baked|@173699
+Tilapia, raw|@175176
+Tilapia, baked|@175177
+Pangasius / catfish, baked|@175166
+Trout, raw|@173717
+Trout, baked|@173718
+Mackerel, raw|@175119
+Mackerel, baked|@175120
+Mackerel, canned|@175121
+Herring, raw|@175116
+Herring, grilled|@175117
+Herring, pickled|@175118
+Herring, kippered (smoked)|@173668
+Sardines, canned in oil|@175139
+Sardines in tomato sauce|@175140
+Anchovies, canned in oil|@174183
+Eel, cooked|@174194
+Swordfish, grilled|@173704
+Monkfish, baked|@171996
+Turbot, baked|@174245
+Fish fingers / fish sticks|@174195
+Fish fillet, battered and fried|@169846
+Cod, dried and salted|@174190
+Fish roe|@175132
+Caviar|@174188
+Surimi / crab sticks|@173702
+Shrimp / prawns, raw|@174210
+Shrimp / prawns, cooked|@171971
+Shrimp, breaded and fried|@171970
+Crab, cooked|@174205
+Crab, canned|@171966
+Lobster, cooked|@174209
+Crayfish, cooked|@174207
+Mussels, raw|@174216
+Mussels, cooked|@174217
+Clams, cooked|@171975
+Oysters, raw|@174219
+Scallops, cooked|@167742
+Squid, raw|@174223
+Calamari, fried|@171982
+Octopus, cooked|@174249
