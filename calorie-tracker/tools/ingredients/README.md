@@ -44,3 +44,11 @@ of use), unzip it, and run:
 ```sh
 python3 nevo.py path/to/NEVO2025_v9.0.csv
 ```
+
+## Liquids in ml
+
+Drinks, milk and dairy drinks, plant drinks, soups and stock, oils and liquid fats, cream,
+coffee creamer, syrups and soy sauce are measured in ml. Both sources give kcal per 100 g:
+for NEVO the density (g/ml) is stored with the food and the app converts on the fly, so NEVO's
+own value stays unchanged in the data; for USDA `build.py` writes the converted value.
+The densities are typical values per type (`density()` in `nevo.py`, `usda_density()` in `build.py`).

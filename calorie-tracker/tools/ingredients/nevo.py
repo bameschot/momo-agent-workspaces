@@ -163,6 +163,41 @@ def rule_portions(cat, name):
         if re.search(pat, name): return P(*por)
     return ''
 
+# Liquids are measured in ml in the app. NEVO gives kcal per 100 g; the app converts with these
+# typical densities (g/ml) and keeps NEVO's own value unchanged in the data.
+def density(group, rule_cat, en):
+    if group == 'Soepen': return None if 'concentrated' in en else 1.00 if en.startswith('Stock') else 1.02
+    if rule_cat == 'drink':
+        if en.endswith('powder'): return None
+        if 'diluted 1 to' in en: return 1.02
+        if re.search(r'\bconc|concentrate', en): return 1.20
+        if re.search(r'^Water|Mineral water|^Coffee|^Tea|light|sugar-?free|w sweetener|wo sugar', en): return 1.00
+        return 1.04
+    if rule_cat == 'alcohol':
+        if 'Fruit dried' in en: return None
+        if re.search(r'^Beer|Radler|Shandy|Cider|Breezer', en): return 1.01
+        if re.search(r'^Wine', en): return 0.99
+        if re.search(r'Port|Sherry|Madeira|Muscatel|Vermouth|Campari', en): return 1.03
+        if re.search(r'Liqueur|Advocaat|Jagermeister', en): return 1.08
+        if 'Irish coffee' in en: return 1.00
+        return 0.95  # spirits: gin, jenever, vodka, rum, whisky, brandy, Berenburg
+    if rule_cat == 'dairy':
+        if re.search(r'dried|condensed|powder$', en): return None
+        if re.search(r'^Cream (whipping|cooking)|^Cream type product|^Coffee creamer', en): return 1.00
+        if re.search(r'^(Milk|Buttermilk|Kefir|Milkshake)|[Dd]rink|Yakult|Ayran|Hot chocolate|Milkbased|Milk based', en): return 1.03
+        return None
+    if rule_cat == 'plant':
+        if re.search(r'^Drink|Rice drink|Coconut milk', en): return 1.03
+        if re.search(r'alternative to cream', en): return 1.00
+        return None
+    if rule_cat == 'fats' and re.search(r'^Oil|Frying oil|[Ll]iquid|\bliq\b', en): return 0.92
+    if rule_cat == 'sauce' and en.startswith('Soy sauce'): return 1.25 if 'sweet' in en else 1.15
+    if rule_cat == 'sweet' and re.search(r'^Syrup|^Golden syrup', en): return 1.33
+    return None
+def to_ml(por, rule_cat):
+    if rule_cat in ('fats', 'sauce', 'sweet'): return P(('1 tbsp (≈15 ml)', 15))  # oils, soy sauce, syrups
+    return re.sub(r'≈([\d.]+) g\)', r'≈\1 ml)', por)
+
 src = sys.argv[1]
 html = sys.argv[2] if len(sys.argv) > 2 else '../../calorie-tracker.html'
 rows = list(csv.DictReader(open(src, encoding='utf-8'), delimiter='|'))
@@ -180,7 +215,9 @@ for r in rows:
     kcal = int(r['ENERCC (kcal)'])
     group = r['Voedingsmiddelgroep'].strip()
     por = PORTIONS.get(code) or rule_portions(rule_cat, en) or (BOWL if group == 'Soepen' else PLATE if cat == 'meal' else BAG)
-    out.append([code, en, r['Voedingsmiddelnaam/Dutch food name'].strip(), r['Synoniem'].strip(), CATS.index(cat), kcal, por])
+    dens = density(group, rule_cat, en)
+    if dens: por = to_ml(por, rule_cat)
+    out.append([code, en, r['Voedingsmiddelnaam/Dutch food name'].strip(), r['Synoniem'].strip(), CATS.index(cat), kcal, por, dens or 0])
 out.sort(key=lambda x: x[1].lower())
 lines = ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in out)
 s = open(html, encoding='utf-8').read()
