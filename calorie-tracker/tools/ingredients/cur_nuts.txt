@@ -1,0 +1,43 @@
+# nuts
+Almonds|@170567
+Almonds, roasted|@170158
+Almonds, honey roasted|@168592
+Almond butter|@168588
+Marzipan / almond paste|@170160
+Brazil nuts|@170569
+Cashews, raw|@170162
+Cashews, roasted|@170571
+Cashew butter|@170163
+Chestnuts, roasted|@170190
+Coconut, fresh|@170169
+Coconut, desiccated|@170170
+Coconut, sweetened shredded|@168586
+Hazelnuts|@170581
+Hazelnuts, roasted|@170583
+Macadamia nuts|@170179
+Mixed nuts, roasted|@170585
+Mixed nuts, salted|@169427
+Peanuts, raw|@172430
+Peanuts, roasted|@173806
+Peanuts, salted|@174261
+Peanut butter, smooth|@174294
+Peanut butter, crunchy|@172460
+Peanut butter, reduced fat|@172458
+Pecans|@170182
+Pine nuts|@170591
+Pistachios, raw|@170184
+Pistachios, roasted|@170185
+Walnuts|@170187
+Walnuts, glazed / candied|@170593
+Chia seeds|@170554
+Flaxseed / linseed|@169414
+Hemp seeds|@170148
+Pumpkin seeds|@170556
+Pumpkin seeds, roasted|@170557
+Sesame seeds|@170150
+Sunflower seeds|@170562
+Sunflower seeds, roasted|@170563
+Tahini|@170189
+Hummus|@174289
+Hummus, homemade|@172454
+Chocolate hazelnut spread|@168000

@@ -1,0 +1,97 @@
+# dairy
+Egg, raw|@171287
+Egg, boiled|@173424
+Egg, fried|@173423
+Egg, poached|@172186
+Eggs, scrambled|@172187
+Omelette, plain|@172185
+Egg white, raw|@172183
+Egg yolk, raw|@172184
+Duck egg, raw|@172189
+Quail egg, raw|@172191
+Milk, whole (3.25%)|@171265
+Milk, semi-skimmed (2%)|@171267
+Milk, semi-skimmed (1%)|@170872
+Milk, skimmed|@171269
+Milk, goat|@171278
+Buttermilk|@170874
+Chocolate milk|@170879
+Chocolate milk, low fat|@170881
+Hot chocolate, made with milk|@171277
+Milkshake, chocolate|@170883
+Milkshake, vanilla|@170884
+Evaporated milk|@171276
+Condensed milk, sweetened|@171275
+Milk powder, whole|@170876
+Milk powder, skimmed|@172195
+Kefir, plain|@170904
+Yoghurt, plain whole milk|@171284
+Yoghurt, plain low fat|@170886
+Yoghurt, plain fat-free|@170887
+Greek yoghurt, plain whole milk|@171304
+Greek yoghurt, plain low fat|@170903
+Greek yoghurt, plain fat-free|@170894
+Yoghurt, fruit, low fat|@171285
+Yoghurt, fruit, fat-free|@169898
+Yoghurt, vanilla, low fat|@170888
+Greek yoghurt, fruit|@170905
+Frozen yoghurt|@168105
+Cottage cheese|@172179
+Cottage cheese, low fat (1%)|@173417
+Cream cheese|@173418
+Cream cheese, light|@169079
+Cream, single / light|@170857
+Cream, whipping|@170858
+Cream, double / heavy|@170859
+Whipped cream (aerosol)|@170860
+Half and half (coffee cream)|@171255
+Sour cream|@171257
+Sour cream, light|@173443
+Crème fraîche (sour cream, full fat)|@171257
+Coffee creamer, powdered|@171263
+Coffee creamer, liquid|@168097
+Butter|@173410
+Butter, unsalted|@173430
+Ghee / clarified butter|@171314
+Cheddar|@173414
+Cheddar, reduced fat|@171292
+Gouda|@171241
+Edam|@173419
+Emmental / Swiss cheese|@171251
+Gruyère|@171242
+Parmesan, hard|@170848
+Parmesan, grated|@171247
+Pecorino / Romano|@171249
+Mozzarella, fresh|@170845
+Mozzarella, grated (low moisture)|@170900
+Mozzarella, light (part skim)|@170847
+Feta|@173420
+Goat cheese, soft|@173435
+Goat cheese, hard|@172197
+Brie|@172177
+Camembert|@172178
+Blue cheese|@172175
+Roquefort|@171250
+Provolone|@170850
+Fontina|@170843
+Monterey Jack|@170844
+Muenster|@171245
+Ricotta|@170851
+Ricotta, light|@171248
+Queso fresco|@172223
+Processed cheese slices|@171290
+Cheese spread|@171254
+Ice cream, vanilla|@167575
+Ice cream, chocolate|@168809
+Ice cream, strawberry|@168810
+Ice cream, light|@167572
+Ice cream, soft serve|@167981
+Ice cream sandwich|@172226
+Ice cream bar, chocolate covered|@173466
+Ice cream cone with nuts, chocolate covered|@172228
+Custard|@169595
+Crème caramel / flan|@167574
+Chocolate pudding|@168778
+Vanilla pudding|@169608
+Rice pudding|@168782
+Tapioca pudding|@169614

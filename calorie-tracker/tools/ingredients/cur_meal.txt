@@ -1,0 +1,121 @@
+# meal
+Pizza, cheese (margherita)|@173292
+Pizza, cheese, thin crust|@173294
+Pizza, cheese, thick crust|@173293
+Pizza, pepperoni|@173295
+Pizza, pepperoni, thin crust|@170762
+Pizza, meat and vegetable|@172055
+Pizza, sausage|@170367
+Pizza, frozen, cheese|@170317
+Pizza, frozen, pepperoni|@172096
+Pizza, frozen, meat and vegetable|@170715
+Hamburger|@170694
+Hamburger, large|@170710
+Cheeseburger|@170691
+Cheeseburger, with salad|@170692
+Cheeseburger, double|@173319
+Chicken burger, crispy|@170318
+Chicken burger, grilled|@170368
+Fish burger / fish sandwich|@170296
+French fries, fast food|@170698
+French fries, restaurant|@169836
+Onion rings|@170697
+Chicken nuggets / tenders, fast food|@173321
+Chicken pieces, breaded, fried|@170718
+Fried chicken, drumstick|@170757
+Fried chicken, thigh|@170359
+Fried chicken, wing|@170360
+Chicken wrap, crispy|@170785
+Chicken wrap, grilled|@170786
+
+Corn dog|@173345
+Sub sandwich, cold cuts|@170696
+Sub sandwich, ham|@170707
+Sub sandwich, tuna|@170299
+Sub sandwich, turkey|@170706
+Sub sandwich, meatball|@170709
+Sub sandwich, BLT|@170313
+Roast beef sandwich|@170695
+Breakfast muffin, egg and cheese|@172033
+Breakfast croissant, egg, cheese and bacon|@173269
+Breakfast burrito|@170787
+Scrambled egg, fast food|@173272
+Hash brown, fast food|@173273
+Mashed potato, fast food|@170699
+Coleslaw|@170300
+Potato salad|@169269
+Nachos with cheese|@170291
+Nachos with beef, beans and cheese|@170292
+Taco, beef, hard shell|@170689
+Taco, beef, soft|@170763
+Taco, chicken, soft|@170764
+Burrito, bean and cheese|@172039
+Burrito, beef and bean|@173277
+Quesadilla, cheese|@169035
+Quesadilla, chicken|@170765
+Enchilada, cheese|@169855
+Mozzarella sticks, fried|@169015
+Shrimp, breaded and fried, fast food|@172037
+Sundae, hot fudge|@173276
+Sundae, caramel|@173275
+Soft serve cone|@173274
+Milkshake, strawberry, fast food|@175102
+Milkshake, vanilla, fast food|@173226
+Lasagne with meat|@169850
+Lasagne with meat, frozen|@172114
+Lasagne, vegetable|@172106
+Spaghetti bolognese|@167680
+Spaghetti with tomato sauce|@169033
+Spaghetti and meatballs|@169029
+Macaroni and cheese|@169770
+Macaroni and cheese, frozen|@173342
+Ravioli, cheese, with marinara|@169038
+Ravioli, meat, canned|@173329
+Tortellini, cheese, fresh|@172094
+Chicken parmesan|@168062
+Chili con carne with beans|@172097
+Chili con carne, restaurant|@169028
+Beef stew, canned|@173330
+Corned beef hash|@173332
+Chicken pot pie|@173331
+Beef pot pie|@172093
+Salisbury steak with gravy|@168965
+Shepherd's pie / roast dinner, frozen|@173338
+Pulled pork sandwich filling|@173344
+Chinese, fried rice|@167668
+Chinese, chow mein, chicken|@168083
+Chinese, lo mein, vegetable|@167677
+Chinese, sweet and sour chicken|@168081
+Chinese, sweet and sour pork|@168082
+Chinese, kung pao chicken|@167676
+Chinese, general tso's chicken|@167675
+Chinese, orange chicken|@167679
+Chinese, sesame chicken|@168087
+Chinese, lemon chicken|@167674
+Chinese, beef and vegetables|@168072
+Chinese, chicken and vegetables|@167678
+Chinese, shrimp and vegetables|@168080
+Spring roll / egg roll|@167667
+Egg roll, vegetable|@172105
+Dumplings / potstickers, pork|@169773
+Dumplings / pierogi, potato or cheese|@169779
+Steamed rice, restaurant|@169712
+Mexican / Spanish rice|@167665
+Rice and beans|@168064
+Chicken and rice|@167659
+Empanada, beef|@167660
+Tamale|@167664
+Taquitos|@169772
+Sirloin steak, restaurant|@169016
+Fish and chips fish (battered)|@169846
+Soup, tomato|@171176
+Soup, tomato, condensed|@172882
+Soup, chicken noodle|@172909
+Soup, vegetable|@172921
+Soup, minestrone|@172913
+Soup, cream of mushroom|@172915
+Soup, pea with ham|@172916
+Soup, lentil with ham|@171549
+Soup, black bean|@172903
+Soup, clam chowder|@174062
+

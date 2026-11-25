@@ -1,0 +1,76 @@
+# drink
+Water|@174158
+Sparkling water / club soda|@174842
+Coffee, black|@171890
+Espresso|@171891
+Coffee, instant (prepared)|@174130
+Iced coffee with milk, sweetened|@171880
+Iced mocha, milk based|@174119
+Tea, black|@173227
+Tea, green|@171917
+Tea, herbal|@173232
+Iced tea, sweetened|@171888
+Iced tea, green, sweetened|@174128
+Iced tea, diet|@171892
+Cola|@174852
+Cola, caffeine-free|@174851
+Cola, diet / zero|@175099
+Soft drink, diet (non-cola)|@173204
+Lemon-lime soda|@173205
+Orange soda|@174854
+Ginger ale|@174846
+Tonic water|@171869
+Root beer|@171871
+Cream soda|@173199
+Lemonade|@173217
+Energy drink|@171935
+Energy drink, sugar-free|@171870
+Sports drink / electrolyte drink|@169883
+Fruit squash / cordial (prepared)|@171915
+Orange juice|@169098
+Orange juice, light|@173178
+Apple juice|@173933
+Grape juice|@173042
+Pineapple juice|@169947
+Grapefruit juice|@174678
+Cranberry juice|@168117
+Cranberry juice drink|@171903
+Pomegranate juice|@167787
+Prune juice|@167753
+Tomato juice|@170545
+Vegetable juice|@170063
+Fruit juice drink|@171947
+Smoothie, fruit|@167799
+Coconut water|@174831
+Soy milk|@172446
+Soy milk, unsweetened / light|@173768
+Almond milk, unsweetened|@174832
+Almond milk, sweetened|@168751
+Rice milk|@171942
+Hot chocolate, made with water (instant)|@174123
+Hot chocolate powder|@174122
+Eggnog|@171258
+Beer, regular|@168746
+Beer, light|@168749
+Beer, strong / higher alcohol|@171906
+Beer, alcohol-free|@174863
+Malt liquor|@171907
+Hard lemonade / alcopop|@174141
+Wine, red|@173190
+Wine, white|@174837
+Wine, rosé|@171908
+Wine, dessert / sweet|@173176
+Wine, light|@169071
+Wine, alcohol-free|@174157
+Sparkling wine / champagne|@174837
+Sake|@167723
+Spirits (vodka, gin, rum, whisky), 40%|@174815
+Spirits, 43%|@171919
+Spirits, 50%|@173664
+Liqueur, coffee|@175097
+Liqueur, cream|@175098
+Liqueur, mint (crème de menthe)|@173168
+Daiquiri|@169574
+Piña colada|@168752
+Whiskey sour|@173662
+Tequila sunrise|@168753

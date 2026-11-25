@@ -1,0 +1,74 @@
+# fruit
+Apple|^Apples, raw, with skin \(Includes|^Apples, raw, with skin
+Apple, peeled|@171689
+Apple sauce, sweetened|@171696
+Apple sauce, unsweetened|^Applesauce, canned, unsweetened, without added ascorbic acid
+Apricot|@171697
+Apricots, dried|^Apricots, dried, sulfured, uncooked$
+Apricots, canned in juice|@173937
+Banana|@173944
+Blackberries|@173946
+Blueberries|@171711
+Blueberries, dried|@168158
+Cherries|@171719
+Cherries, sour|@173954
+Cherries, canned in syrup|@173959
+Clementine|@168195
+Cranberries, fresh|@171722
+Cranberries, dried (sweetened)|^Cranberries, dried, sweetened
+Cranberry sauce|@173961
+Blackcurrants|@173963
+Redcurrants|@173964
+Currants, dried|@171724
+Dates, dried|@171726
+Dates, medjool|@168191
+Figs, fresh|@173021
+Figs, dried|^Figs, dried, uncooked$
+Goji berries, dried|@173032
+Gooseberries|@173030
+Grapefruit|@173033
+Grapes|^Grapes, red or green \(European type, such as Thompson seedless\), raw$
+Guava|@173044
+Kiwi|@168153
+Kiwi, gold|@168211
+Kumquat|@168154
+Lemon|@167746
+Lemon juice|@167747
+Lime|@168155
+Lime juice|@168156
+Lychees|@169086
+Mango|@169910
+Mango, dried|@169091
+Cantaloupe melon|@169092
+Honeydew melon|@169911
+Watermelon|@167765
+Nectarine|@169914
+Orange|@169097
+Mandarin / tangerine|@169105
+Mandarins, canned in juice|@168184
+Papaya|@169926
+Passion fruit|@169108
+Peach|@169928
+Peaches, canned in juice|@169930
+Peaches, canned in syrup|@169111
+Pear|@169118
+Pears, canned in juice|@169936
+Persimmon / sharon fruit|@169941
+Pineapple|@169124
+Pineapple, canned in juice|@167767
+Plantain, cooked|@168216
+Plantain, fried|@168199
+Plum|@169949
+Pomegranate|@169134
+Prunes, dried|^Plums, dried \(prunes\), uncooked$
+Quince|@168163
+Raisins|^Raisins, dark, seedless|^Raisins, seedless
+Raspberries|@167755
+Rhubarb|@167758
+Starfruit|@171715
+Strawberries|@167762
+Jackfruit|@174687
+Candied fruit|@167781
+Maraschino / cocktail cherries|@167766
+Fruit cocktail, canned in juice|^Fruit cocktail, \(peach and pineapple and pear and grape and cherry\), canned, juice pack, solids and liquids$|^Fruit cocktail.*juice pack
+Fruit salad, fresh|^Fruit salad, \(peach and pear and apricot and pineapple and cherry\), canned, juice pack|^Fruit salad

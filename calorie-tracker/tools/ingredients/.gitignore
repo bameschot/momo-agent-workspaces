@@ -1,0 +1,7 @@
+raw/
+*.zip
+foods.json
+foods.tsv
+res.pkl
+rows.json
+__pycache__/

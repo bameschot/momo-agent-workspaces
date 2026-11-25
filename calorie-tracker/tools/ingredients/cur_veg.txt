@@ -1,0 +1,151 @@
+# veg
+Artichoke, raw|@169205
+Rocket / arugula|@169387
+Asparagus, raw|@168389
+Asparagus, cooked|@169209
+Bamboo shoots|@169210
+Bean sprouts (mung)|@169957
+Green beans, raw|@169961
+Green beans, cooked|@169141
+Green beans, canned|@169143
+Broad beans / fava, raw|@170377
+Beetroot, raw|@169145
+Beetroot, cooked|^Beets, cooked, boiled, drained$
+Pak choi / bok choy, raw|@170390
+Pak choi / bok choy, cooked|@170391
+Broccoli, raw|@170379
+Broccoli, cooked|@169967
+Broccoli, frozen, cooked|@169969
+Brussels sprouts, raw|@170383
+Brussels sprouts, cooked|@169971
+Cabbage, white, raw|@169975
+Cabbage, white, cooked|@169976
+Cabbage, red, raw|@169977
+Cabbage, red, cooked|@169978
+Cabbage, savoy, raw|@170388
+Chinese cabbage|@169979
+Carrots, raw|@170393
+Carrots, cooked|@170394
+Carrots, canned|@170396
+Cauliflower, raw|@169986
+Cauliflower, cooked|@170397
+Celeriac, raw|@170400
+Celeriac, cooked|@169987
+Celery, raw|@169988
+Swiss chard, raw|@169991
+Chicory / endive (witloof)|@170404
+Chives|@169994
+Coriander / cilantro, fresh|@169997
+Sweetcorn, raw|@169998
+Sweetcorn, cooked|@169999
+Sweetcorn, canned|^Corn, sweet, yellow, canned, whole kernel, drained solids$
+Corn on the cob, cooked|@168401
+Cress|@168407
+Cucumber|@168409
+Aubergine / eggplant, raw|@169228
+Aubergine / eggplant, cooked|@169229
+Endive / frisée|@168412
+Fennel, raw|@169385
+Garlic|@169230
+Ginger root|@169231
+Kale, raw|@168421
+Kale, cooked|@169238
+Kohlrabi, raw|@168424
+Leek, raw|@169246
+Leek, cooked|@168426
+Lettuce, butterhead|@168429
+Lettuce, romaine / cos|@169247
+Lettuce, iceberg|@169248
+Lettuce, green leaf|@169249
+Lamb's lettuce / corn salad|@169219
+Mushrooms, white, raw|@169251
+Mushrooms, white, cooked|@169252
+Mushrooms, stir-fried|@169253
+Mushrooms, chestnut / crimini|@168434
+Mushrooms, portobello|@169255
+Mushrooms, shiitake|@169242
+Mushrooms, oyster|@168580
+Mushrooms, canned|@169254
+Okra, raw|@169260
+Onion, raw|@170000
+Onion, cooked|@170001
+Onion, fried / sautéed|@170004
+
+Spring onion / scallion|@170005
+Shallots|@170499
+Parsnip, raw|@170417
+Parsnip, cooked|@170009
+Mangetout / sugar snap peas|@170010
+Peas, green, raw|@170419
+Peas, frozen, cooked|@170017
+Peas, canned|^Peas, green, canned, (regular pack, )?drained|^Peas, green, canned
+Pepper, red, raw|@170108
+Pepper, green, raw|@170427
+Pepper, yellow, raw|@169383
+Pepper, red, cooked|@170110
+Pepper, sautéed|@168550
+Chilli pepper, red|@170106
+Jalapeño|@168576
+Potatoes, raw|@170026
+Potatoes, boiled (peeled)|@170440
+Potatoes, boiled in skin|@170438
+Potatoes, baked|@170093
+Potatoes, mashed with milk and butter|@168555
+Potatoes, mashed with milk|@170493
+Mashed potato, instant (prepared)|@170446
+Roast potatoes|@170031
+Chips / French fries, oven-baked|@170118
+Chips / French fries, frozen (unprepared)|@170523
+Hash browns|@170044
+Potato wedges, oven-baked|@169266
+Pumpkin, raw|@168448
+Pumpkin, cooked|@168449
+Radicchio|@168564
+Radishes|@169276
+Daikon / white radish|@168451
+Swede / rutabaga|@168454
+Spinach, raw|@168462
+Spinach, cooked|@168463
+Spinach, frozen, cooked|@169288
+Courgette / zucchini, raw|@169291
+Courgette / zucchini, cooked|@169292
+Butternut squash, raw|@169295
+Butternut squash, baked|@169296
+Sweet potato, raw|@168482
+Sweet potato, baked|@168483
+Tomatoes, raw|@170457
+Cherry tomatoes|^Tomatoes, red, ripe, raw, year round average$
+Tomatoes, canned|@170051
+Tomatoes, sun-dried|@168567
+Tomatoes, sun-dried in oil|@169384
+Turnip, raw|@170465
+Watercress|@170068
+Water chestnuts|@170066
+Mixed vegetables, frozen, cooked|@170472
+Stir-fry vegetables / mixed, canned|@170065
+Seaweed, nori / laver|@168458
+Seaweed, wakame|@170496
+Sauerkraut|^Sauerkraut, canned, solids and liquids$
+Pickled gherkins / dill pickles|@168558
+Olives, black|@169094
+Olives, green|@169096
+Avocado|@171705
+Edamame, cooked|@168411
+Chickpeas, cooked|@173757
+Chickpeas, canned (drained)|@173800
+Lentils, cooked|@172421
+Lentils, red, dry|^Lentils, pink or red, raw$
+Lentils, dry|^Lentils, raw$
+Kidney beans, cooked|@173740
+Kidney beans, canned|@173741
+Black beans, cooked|@173735
+White / navy beans, cooked|@173746
+White beans, canned|@173747
+Pinto beans, cooked|^Beans, pinto, mature seeds, cooked, boiled, without salt$
+Butter beans / lima beans, cooked|^Lima beans, large, mature seeds, cooked, boiled, without salt$
+Brown beans, cooked|^Beans, cranberry \(roman\), mature seeds, cooked, boiled, without salt$
+Split peas, cooked|^Peas, split, mature seeds, cooked, boiled, without salt$
+Baked beans in tomato sauce|@175182
+Baked beans with pork|@173733
+Refried beans|^Refried beans, canned, traditional style$|^Refried beans, canned
+Falafel|^Falafel, home-prepared$|^Falafel

@@ -1,0 +1,85 @@
+# snack
+Crisps / potato chips|@169677
+Crisps, lightly salted|@174805
+Crisps, salt and vinegar / flavoured|@167963
+Crisps, barbecue|@167962
+Crisps, cheese|@169682
+Crisps, reduced fat|@169683
+Crisps, baked|@169046
+Stacked crisps (from dried potato)|@168853
+Potato sticks|@168854
+Tortilla chips|@167558
+Tortilla chips, nacho cheese|@167559
+Corn snacks / puffs, cheese|@167949
+Corn chips|@167537
+Popcorn, air-popped|@167959
+Popcorn, oil-popped / salted|@170247
+Popcorn, microwave|@167549
+Popcorn, caramel|@167552
+Popcorn, cheese|@167960
+Pretzels|@167555
+Pretzels, soft|@169064
+Pretzels, chocolate coated|@173156
+Rice crackers|@173161
+Prawn crackers|@173160
+Pita chips|@173147
+Bagel chips|@173150
+Vegetable crisps|@174796
+Banana chips|@168849
+Pork scratchings / rinds|@167961
+Beef sticks / smoked meat snack|@168850
+Wasabi peas|@173157
+Trail mix|@167561
+Trail mix with chocolate|@167969
+Oriental / Bombay mix|@167958
+Granola / muesli bar|@167542
+Granola bar, chocolate chip|@169674
+Granola bar, chocolate coated|@167545
+Granola bar, peanut butter|@169681
+Cereal bar, fruit-filled|@167734
+Breakfast / oat bar|@169063
+Fibre bar, oats and chocolate|@173149
+Rice crispy bar|@167951
+Fruit leather / fruit roll|@167541
+Fruit snacks / gummies|@170279
+Chocolate, milk|@167587
+Chocolate, dark (45-59%)|@170271
+Chocolate, dark (60-69%)|@170272
+Chocolate, dark (70-85%)|@170273
+Chocolate, white|@171571|@167571
+Chocolate, semisweet / chips|@167976
+Chocolate, milk with nuts|@168754
+Chocolate, milk with rice crisps|@168755
+Chocolate bar, caramel and nougat|@168756
+Chocolate bar, peanut caramel nougat|@169589
+Chocolate bar, caramel biscuit|@168768
+Chocolate bar, wafer|@167992
+Chocolate bar, coconut|@167562
+Chocolate with honey and almond nougat|@167947
+Chocolate peanut butter cups|@168763
+Chocolate candies, sugar-coated|@169583
+Chocolate candies, peanut|@169582
+Chocolate covered peanuts|@168001
+Chocolate covered raisins|@169576
+Chocolate truffles|@169580
+Chocolate mousse|@168777
+Fudge|@167987
+Toffee|@169671
+Caramels|@167974
+Nougat|@169060
+Halva|@167996
+Brittle, peanut|@169586
+Marshmallows|@167995
+Hard candy / boiled sweets|@167990
+Jelly beans|@167991
+Gummy sweets / wine gums|@167989
+Fruit chews (Skittles type)|@168843
+Butterscotch|@167972
+Chewing gum|@168771
+Chewing gum, sugar-free|@169882
+Sugared almonds|@170656
+Sorbet / sherbet|@167577
+Ice lolly / water ice|@168813
+Fruit juice bar, frozen|@169632
+Jelly / gelatin dessert|@169596
+Apple crumble / crisp|@169601
