@@ -474,6 +474,10 @@ main.has-fab{padding-bottom:84px}
 .pick .kcal small{font-size:11.5px}
 .src-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.03em;background:var(--accent-soft);color:var(--accent-strong);border-radius:4px;padding:0 4px;vertical-align:1px}
 .src-list{display:flex;flex-direction:column;gap:10px}
+.fill-seg{display:flex;margin:6px 0 8px}
+.fill-seg button{flex:1}
+.fill-ing{margin-top:4px}
+.fill-ing .treat-head{margin-top:4px}
 .src-list > div{font-size:14px}
 .src-list p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
 .food-tools{display:flex;gap:8px;align-items:center}
@@ -3033,8 +3037,8 @@ function normalize(raw) {
       const kind = ['dish', 'adhoc', 'token'].includes(e.kind) ? e.kind : (e.tokenTypeId || e.extra === true) ? 'token' : 'adhoc';
       const entry = { id: str(e.id) || uid(), slot: e.slot, kind, name, kcal };
       if (kind === 'dish' && e.dishId) entry.dishId = str(e.dishId);
-      if (kind === 'adhoc' && str(e.ing) && num(e.g, 0.1, 10000) !== null && num(e.per, 0, 9000) !== null) { entry.ing = str(e.ing).slice(0, 44); entry.g = num(e.g, 0.1, 10000); entry.per = num(e.per, 0, 9000); if (e.ml === true) entry.ml = true; }
-      if (kind === 'token') { entry.tokenTypeId = str(e.tokenTypeId); if (str(e.tokenName)) entry.tokenName = str(e.tokenName);
+      if ((kind === 'adhoc' || kind === 'token') && str(e.ing) && num(e.g, 0.1, 10000) !== null && num(e.per, 0, 9000) !== null) { entry.ing = str(e.ing).slice(0, 44); entry.g = num(e.g, 0.1, 10000); entry.per = num(e.per, 0, 9000); if (e.ml === true) entry.ml = true; }
+      if (kind === 'token') { if (str(e.tokenTypeId)) entry.tokenTypeId = str(e.tokenTypeId); if (str(e.tokenName)) entry.tokenName = str(e.tokenName);
         if (e.extra === true) { entry.extra = true; entry.pointsCost = toInt(e.pointsCost, 0, 1e6) || 0; } }
       entries.push(entry);
     }
@@ -3184,7 +3188,7 @@ function renderIngResults(c, prefix, act) {
   const res = searchIngredients(hasWords ? q : '', c.icat || null), max = 80;
   el.innerHTML = res.length ? res.slice(0, max).map(x => ingRow(x, act)).join('') +
       (res.length > max ? `<li class="empty-note">${fmt(res.length - max)} more. Type more of the name to narrow it down.</li>` : '')
-    : `<li class="empty-note">No matching ingredients.${act === 'dish-ing-pick' ? '<br>You can add your own in Food → Ingredients.' : `<br><button type="button" class="edit-btn" data-act="edit-ing" data-new="${esc(q.slice(0, 120))}">Add “${esc(q.slice(0, 40))}” as an ingredient</button>`}</li>`;
+    : `<li class="empty-note">No matching ingredients.${act === 'dish-ing-pick' || act === 'treat-ing-pick' ? '<br>You can add your own in Food → Ingredients.' : `<br><button type="button" class="edit-btn" data-act="edit-ing" data-new="${esc(q.slice(0, 120))}">Add “${esc(q.slice(0, 40))}” as an ingredient</button>`}</li>`;
 }
 function bindIngPicker(c, prefix, act) {
   const box = document.getElementById(`${prefix}-search`);
@@ -3479,7 +3483,6 @@ function renderExtraDetails(body, c) {
   if (!pd) { c.treatId = null; renderAddBody(); return; }
   const pre = c.prefill || {}; c.prefill = null;
   const div = state.settings.points.kcalPerPoint;
-  const dishes = [...state.dishes].sort((a, b) => (!!b.fav - !!a.fav) || a.name.localeCompare(b.name));
   body.innerHTML = `<button class="back-link" data-act="treat-back">${ic('chevron')} All treats</button>
     <div class="treat-head"><b>Extra treat</b><small class="num">Paid with treat points: 1 point per ${fmt(div)} kcal, rounded up · you have ${fmt(pd.balance)}</small></div>
     <form id="extra-form" autocomplete="off">
@@ -3489,9 +3492,7 @@ function renderExtraDetails(body, c) {
       <p class="err" id="ex-err"></p>
       <button class="btn primary" id="ex-submit" type="submit" style="width:100%">Add extra treat</button>
     </form>
-    <div class="list-sec" style="margin-top:18px">Or fill in from a dish</div>
-    <input class="input" id="tr-search" type="search" placeholder="Search dishes" autocomplete="off" style="margin:6px 0 4px">
-    <ul class="pick-list" id="tr-dishes"></ul>`;
+    <div id="tr-fill"></div>`;
   const kcalIn = body.querySelector('#tr-kcal'), costEl = body.querySelector('#ex-cost'), btn = body.querySelector('#ex-submit');
   const refresh = () => {
     const kcal = toInt(kcalIn.value, 0, 20000);
@@ -3501,17 +3502,68 @@ function renderExtraDetails(body, c) {
     costEl.classList.toggle('short', after < 0); btn.disabled = after < 0;
   };
   kcalIn.addEventListener('input', refresh);
-  const list = body.querySelector('#tr-dishes');
-  const renderList = () => {
-    const q = body.querySelector('#tr-search').value.trim().toLowerCase();
-    const shown = dishes.filter(d => !q || d.name.toLowerCase().includes(q)).slice(0, 60);
-    list.innerHTML = shown.length ? shown.map(d => `<li><button class="pick" data-act="treat-pick-dish" data-id="${esc(d.id)}">
-        <span class="name">${esc(d.name)}<small class="num">${fmt(Math.ceil(d.kcal / div))} pts</small></span>
-        <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">${ic('chevron')}</span></button></li>`).join('')
-      : `<li class="empty-note">No matching dishes.</li>`;
+  c.fillInfo = kcal => `${fmt(Math.ceil(kcal / div))} pts`;
+  renderTreatFill(); refresh();
+}
+
+// "Or fill in from": a dish, or an ingredient with an amount. Lives in #tr-fill so the name and
+// calories typed above are kept while it changes. c.fill: 'dishes' | 'ing'; c.tIng: ingredient in the amount step.
+function renderTreatFill() {
+  const c = sheetCtx, el = document.getElementById('tr-fill'); if (!c || !el) return;
+  const mode = c.fill || 'dishes';
+  const seg = `<div class="list-sec" style="margin-top:18px">Or fill in from</div>
+    <div class="seg fill-seg" role="tablist">${[['dishes', 'Dishes'], ['ing', 'Ingredients']].map(([id, n]) =>
+      `<button type="button" role="tab" data-act="treat-fill" data-mode="${id}" class="${mode === id ? 'on' : ''}" aria-selected="${mode === id}">${n}</button>`).join('')}</div>`;
+  if (mode === 'dishes') {
+    const dishes = [...state.dishes].sort((a, b) => (!!b.fav - !!a.fav) || a.name.localeCompare(b.name));
+    el.innerHTML = seg + `<input class="input" id="tr-search" type="search" placeholder="Search dishes" value="${esc(c.tq || '')}" autocomplete="off" style="margin:6px 0 4px">
+      <ul class="pick-list" id="tr-dishes"></ul>`;
+    const list = el.querySelector('#tr-dishes');
+    const renderList = () => {
+      const q = (c.tq || '').trim().toLowerCase();
+      const shown = dishes.filter(d => !q || d.name.toLowerCase().includes(q)).slice(0, 60);
+      list.innerHTML = shown.length ? shown.map(d => { const info = c.fillInfo(d.kcal); return `<li><button class="pick" data-act="treat-pick-dish" data-id="${esc(d.id)}">
+          <span class="name">${esc(d.name)}${info ? `<small class="num">${esc(info)}</small>` : ''}</span>
+          <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">${ic('chevron')}</span></button></li>`; }).join('')
+        : `<li class="empty-note">No matching dishes.</li>`;
+    };
+    el.querySelector('#tr-search').addEventListener('input', e => { c.tq = e.target.value; renderList(); });
+    renderList();
+    return;
+  }
+  const x = c.tIng && ingredientById(c.tIng);
+  if (!x) {
+    c.tIng = null;
+    el.innerHTML = seg + `<div class="fill-ing">${ingPickerHtml(c, 'ti')}</div>`;
+    bindIngPicker(c, 'ti', 'treat-ing-pick');
+    return;
+  }
+  if (!c.amt) c.amt = defaultAmount(x);
+  el.innerHTML = seg + `<div class="fill-ing"><button type="button" class="back-link" data-act="treat-ing-back">${ic('chevron')} All ingredients</button>
+    <div class="treat-head"><b>${esc(x.name)}</b>${x.nl ? `<small>${esc(x.nl)}</small>` : ''}<small class="num">${fmt(x.kcal)} kcal per 100 ${ingUnit(x)}</small></div>
+    ${amountPickerHtml(x, c, 'ta')}
+    <button type="button" class="btn primary" data-act="treat-ing-use" id="ta-use" style="width:100%">Use this</button></div>`;
+  const sum = el.querySelector('#ta-sum'), btn = el.querySelector('#ta-use');
+  const update = () => {
+    const g = amountGrams(x, c), kcal = g === null ? null : ingKcal(x, g), info = kcal === null ? '' : c.fillInfo(kcal);
+    sum.innerHTML = g === null ? 'Enter an amount' : `${amountText(g, x.ml)} · <b>${fmt(kcal)}</b> kcal${info ? ` · ${esc(info)}` : ''}`;
+    btn.disabled = g === null;
   };
-  body.querySelector('#tr-search').addEventListener('input', renderList);
-  renderList(); refresh();
+  const gIn = el.querySelector('#ta-g'), nIn = el.querySelector('#ta-n');
+  if (gIn) gIn.addEventListener('input', () => { c.amt.g = gIn.value; update(); });
+  if (nIn) nIn.addEventListener('input', () => { c.amt.n = nIn.value; update(); });
+  update();
+}
+// Puts a name and calories in the treat form (from a dish or an ingredient) and shows the form.
+function fillTreatForm(name, kcal) {
+  const nameIn = document.getElementById('tr-name'), kcalIn = document.getElementById('tr-kcal');
+  nameIn.value = name; kcalIn.value = kcal; kcalIn.dispatchEvent(new Event('input'));
+  document.querySelector('#treat-form, #extra-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+// The ingredient behind a treat entry, if the calories in the form still match it.
+function treatIngFields(kcal) {
+  const f = sheetCtx && sheetCtx.fillIng;
+  return f && f.kcal === kcal ? { ing: f.ing, g: f.g, per: f.per, ...(f.ml ? { ml: true } : {}) } : {};
 }
 
 // Budget for a run of days = daily goal × days; treats excluded, tolerance applied to 'over'.
@@ -4248,7 +4300,6 @@ function updateTreatWarning(kcalInput, warnEl, type, submitBtn, label) {
 function renderTreatDetails(body, c) {
   const w = walletFor(mondayOf(ui.cursor)).find(x => x.id === c.treatId);
   if (!w) { c.treatId = null; renderAddBody(); return; }
-  const dishes = [...state.dishes].sort((a, b) => (!!b.fav - !!a.fav) || a.name.localeCompare(b.name));
   body.innerHTML = `<button class="back-link" data-act="treat-back">${ic('chevron')} All treats</button>
     <div class="treat-head"><b>${esc(w.name)}</b><small class="num">${fmt(w.kcal)} kcal allowance · ${w.left} of ${w.perWeek} left this week</small></div>
     <form id="treat-form" autocomplete="off">
@@ -4258,23 +4309,12 @@ function renderTreatDetails(body, c) {
       <p class="err" id="tr-err"></p>
       <button class="btn primary" id="tr-submit" type="submit" style="width:100%">Add treat</button>
     </form>
-    <div class="list-sec" style="margin-top:18px">Or fill in from a dish</div>
-    <input class="input" id="tr-search" type="search" placeholder="Search dishes" autocomplete="off" style="margin:6px 0 4px">
-    <ul class="pick-list" id="tr-dishes"></ul>`;
+    <div id="tr-fill"></div>`;
   const kcalIn = body.querySelector('#tr-kcal'), warnEl = body.querySelector('#tr-warn'), btn = body.querySelector('#tr-submit');
   const refresh = () => updateTreatWarning(kcalIn, warnEl, w, btn, 'Add treat');
   kcalIn.addEventListener('input', refresh);
-  const list = body.querySelector('#tr-dishes');
-  const renderList = () => {
-    const q = body.querySelector('#tr-search').value.trim().toLowerCase();
-    const shown = dishes.filter(d => !q || d.name.toLowerCase().includes(q)).slice(0, 60);
-    list.innerHTML = shown.length ? shown.map(d => `<li><button class="pick" data-act="treat-pick-dish" data-id="${esc(d.id)}">
-        <span class="name">${esc(d.name)}${d.kcal > w.kcal ? `<small>${fmt(d.kcal - w.kcal)} kcal over allowance</small>` : ''}</span>
-        <span class="kcal num">${fmt(d.kcal)} kcal</span><span class="plus">${ic('chevron')}</span></button></li>`).join('')
-      : `<li class="empty-note">No matching dishes.</li>`;
-  };
-  body.querySelector('#tr-search').addEventListener('input', renderList);
-  renderList(); refresh();
+  c.fillInfo = kcal => (kcal > w.kcal ? `${fmt(kcal - w.kcal)} kcal over allowance` : '');
+  renderTreatFill(); refresh();
 }
 
 function addEntry(slot, entry, msg) {
@@ -4301,7 +4341,7 @@ function openEntryEditor(id) {
       <div class="field" style="flex:1.3"><label for="ef-slot">Slot</label><select class="input" id="ef-slot">${SLOTS.map(s =>
         `<option value="${s.id}" ${s.id === e.slot ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>
     </div>
-    ${e.kind === 'adhoc' && e.ing ? `<div class="field"><label for="ef-g">Amount (${e.ml ? 'ml' : 'g'})</label><div class="amt"><input class="input num" id="ef-g" type="number" inputmode="decimal" min="0.1" max="10000" step="any" value="${e.g}"><span class="muted">${e.ml ? 'ml' : 'g'} · ${fmt(e.per)} kcal per 100 ${e.ml ? 'ml' : 'g'}</span></div></div>` : ''}
+    ${e.ing ? `<div class="field"><label for="ef-g">Amount (${e.ml ? 'ml' : 'g'})</label><div class="amt"><input class="input num" id="ef-g" type="number" inputmode="decimal" min="0.1" max="10000" step="any" value="${e.g}"><span class="muted">${e.ml ? 'ml' : 'g'} · ${fmt(e.per)} kcal per 100 ${e.ml ? 'ml' : 'g'}</span></div></div>` : ''}
     ${isToken ? '<div class="warn" id="ef-warn" role="status" hidden></div>' : ''}
     ${e.extra ? `<div class="cost num" id="ef-cost"></div>` : ''}
     <p class="hint">${e.extra ? 'Extra treat paid with treat points. Changing the calories changes the cost; deleting it refunds the points.' : isToken ? `Treat from your weekly allowance${tType ? `: ${esc(tType.name)}, ${fmt(tType.kcal)} kcal` : ''}.` : e.kind === 'dish' ? 'Changing name or calories only affects this entry, not the saved dish.' : e.ing ? 'Logged from an ingredient. Changing the amount updates the calories.' : 'One-off entry.'}</p>
@@ -4689,7 +4729,7 @@ const ACTIONS = {
     const inView = $view.contains(el), c = inView ? ui.foodIng : sheetCtx; if (!c) return;
     c.icat = el.dataset.cat || null;
     el.parentNode.querySelectorAll('button').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    const [prefix, act] = inView ? ['fb', 'ing-open'] : { add: ['ai', 'ing-pick'], dish: ['dp', 'dish-ing-pick'] }[c.type] || [];
+    const [prefix, act] = inView ? ['fb', 'ing-open'] : c.type === 'add' && c.tab === 'treat' ? ['ti', 'treat-ing-pick'] : { add: ['ai', 'ing-pick'], dish: ['dp', 'dish-ing-pick'] }[c.type] || [];
     if (prefix) renderIngResults(c, prefix, act);
   },
   'ing-pick'(el) {
@@ -4699,13 +4739,13 @@ const ACTIONS = {
   },
   'ing-back'() { sheetCtx.ingId = null; sheetCtx.amt = null; renderAddBody(); },
   por(el) {
-    const c = sheetCtx, x = c && ingredientById(c.ingId); if (!x) return;
+    const c = sheetCtx, inTreat = !!(c && c.tab === 'treat' && c.tIng), x = c && ingredientById(inTreat ? c.tIng : c.ingId); if (!x) return;
     const g = amountGrams(x, c), p = el.dataset.p;
     if (p === c.amt.p) return;
     if (p === 'g') c.amt.g = g === null ? 100 : Math.round(g); // keep the amount when switching to grams
     else c.amt.n = 1;
-    c.amt.p = p; renderAddBody();
-    const i = document.querySelector('#ia-n, #ia-g'); if (i && !matchMedia('(pointer:coarse)').matches) i.select();
+    c.amt.p = p; if (inTreat) renderTreatFill(); else renderAddBody();
+    const i = document.querySelector(inTreat ? '#ta-n, #ta-g' : '#ia-n, #ia-g'); if (i && !matchMedia('(pointer:coarse)').matches) i.select();
   },
   'ing-add-more'() { addIngredientEntry(true); },
   'dish-add-ing'() { if (sheetCtx && sheetCtx.type === 'dish') { if (sheetCtx.items.length >= 60) { toast('A dish can have up to 60 ingredients.'); return; } sheetCtx.iq = ''; sheetCtx.icat = null; toggleDishPicker(true); } },
@@ -4736,8 +4776,8 @@ const ACTIONS = {
     const c = sheetCtx; if (!c) return;
     state.ingredients = state.ingredients.filter(y => y.id !== c.id); save(); ingEditorBack(c.id); toast('Original value restored');
   },
-  'treat-back'() { sheetCtx.treatId = null; renderAddBody(); },
-  'extra-treat'() { sheetCtx.treatId = '__extra'; renderAddBody(); if (!matchMedia('(pointer:coarse)').matches) document.getElementById('tr-kcal').focus(); },
+  'treat-back'() { Object.assign(sheetCtx, { treatId: null, fillIng: null, tIng: null, amt: null }); renderAddBody(); },
+  'extra-treat'() { Object.assign(sheetCtx, { treatId: '__extra', fillIng: null, tIng: null, amt: null }); renderAddBody(); if (!matchMedia('(pointer:coarse)').matches) document.getElementById('tr-kcal').focus(); },
   'goto-unfinished'() {
     const list = unfinishedThisWeek(); if (!list.length) return;
     if (sheetCtx) closeSheet();
@@ -4753,11 +4793,23 @@ const ACTIONS = {
   },
   'treat-pick-dish'(el) {
     const d = state.dishes.find(x => x.id === el.dataset.id); if (!d) return;
-    const nameIn = document.getElementById('tr-name'), kcalIn = document.getElementById('tr-kcal');
-    nameIn.value = d.name; kcalIn.value = d.kcal;
-    kcalIn.dispatchEvent(new Event('input'));
+    sheetCtx.fillIng = null;
+    fillTreatForm(d.name, d.kcal);
     $sheetRoot.querySelectorAll('#tr-dishes .pick').forEach(b => b.classList.toggle('filled', b === el));
-    document.querySelector('#treat-form, #extra-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  },
+  'treat-fill'(el) { const c = sheetCtx; if (!c) return; c.fill = el.dataset.mode; renderTreatFill(); },
+  'treat-ing-pick'(el) {
+    const c = sheetCtx, x = ingredientById(el.dataset.id); if (!c || !x) return;
+    c.tIng = x.id; c.amt = defaultAmount(x); renderTreatFill();
+    document.getElementById('tr-fill').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  },
+  'treat-ing-back'() { const c = sheetCtx; if (!c) return; c.tIng = null; c.amt = null; renderTreatFill(); },
+  'treat-ing-use'() {
+    const c = sheetCtx, x = c && ingredientById(c.tIng); if (!x) return;
+    const g = amountGrams(x, c); if (g === null) return;
+    const kcal = ingKcal(x, g);
+    c.fillIng = { ing: x.id, g, per: x.kcal, ml: x.ml, kcal };
+    fillTreatForm(`${x.name} (${amountText(g, x.ml)})`.slice(0, 120), kcal);
   },
   'show-all'() { sheetCtx.all = true; renderAddBody(); },
   'close-sheet'() { closeSheet(); },
@@ -4789,7 +4841,7 @@ const ACTIONS = {
     const w = walletFor(mondayOf(ui.cursor)).find(x => x.id === el.dataset.id);
     if (!w) { toast('That treat no longer exists. The list was refreshed.'); renderAddBody(); return; }
     if (w.left <= 0) { toast(`No ${w.name} left this week.`); return; }
-    sheetCtx.treatId = w.id; renderAddBody();
+    Object.assign(sheetCtx, { treatId: w.id, fillIng: null, tIng: null, amt: null }); renderAddBody();
     if (!matchMedia('(pointer:coarse)').matches) document.getElementById('tr-kcal').focus();
   },
   del(el) {
@@ -4979,7 +5031,7 @@ document.addEventListener('submit', e => {
     const kcal = toInt(document.getElementById('tr-kcal').value, 0, 20000);
     if (kcal === null) { document.getElementById('tr-err').textContent = 'Enter calories (0–20,000).'; return; }
     const over = kcal - w.kcal;
-    addEntry(sheetCtx.slot, { kind: 'token', tokenTypeId: w.id, tokenName: w.name, name, kcal },
+    addEntry(sheetCtx.slot, { kind: 'token', tokenTypeId: w.id, tokenName: w.name, name, kcal, ...treatIngFields(kcal) },
       `Added ${name}${nameKey(name) !== nameKey(w.name) ? ` as ${w.name}` : ''} · ${fmt(kcal)} kcal${over > 0 ? ` (${fmt(over)} over allowance)` : ''}`);
   } else if (f.id === 'extra-form') {
     const pd = pointsData(); if (!pd) { closeSheet(); return; }
@@ -4990,7 +5042,7 @@ document.addEventListener('submit', e => {
     if (cost > pd.balance) { document.getElementById('ex-err').textContent = `Not enough treat points: needs ${fmt(cost)}, you have ${fmt(pd.balance)}.`; return; }
     const sv = state.settings.points.saving;
     if (sv && nameKey(sv.name) === nameKey(name)) state.settings.points.saving = null; // saving goal reached and used
-    addEntry(sheetCtx.slot, { kind: 'token', extra: true, pointsCost: cost, tokenName: 'Extra treat', name, kcal },
+    addEntry(sheetCtx.slot, { kind: 'token', extra: true, pointsCost: cost, tokenName: 'Extra treat', name, kcal, ...treatIngFields(kcal) },
       `Added ${name} as extra treat · ${fmt(kcal)} kcal · −${fmt(cost)} pts`);
   } else if (f.id === 'saving-form') {
     const name = document.getElementById('sv-name').value.trim().replace(/\s+/g, ' ').slice(0, 120);
