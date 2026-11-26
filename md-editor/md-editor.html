@@ -237,6 +237,29 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .keys.status-table td:last-child{white-space:normal;word-break:break-word;max-width:240px;color:var(--muted)}
 .status-table td.st-ok{color:#2f9e6b}
 .status-table td.st-bad{color:var(--danger);font-weight:600}
+/* Quick switcher / command palette */
+.qs-dlg{width:min(620px,calc(100vw - 24px));margin:12vh auto auto;padding:0;max-height:min(560px,76dvh)}
+.qs-dlg[open]{display:flex;flex-direction:column}
+.qs-field{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.qs-field .ic{color:var(--faint)}
+.qs-field input{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:15px}
+.qs-field input::placeholder{color:var(--faint)}
+.qs-list{list-style:none;margin:0;padding:6px;overflow-y:auto;scrollbar-width:thin}
+.qs-item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:6px 10px;border-radius:8px;text-align:left}
+.qs-item[aria-selected="true"]{background:var(--accent-soft)}
+.qs-item > .ic{width:17px;height:17px;color:var(--muted);flex:none}
+.qs-item .qs-h{width:17px;flex:none;text-align:center;font:650 12px/1 var(--font-ui);color:var(--muted)}
+.qs-main{flex:1;min-width:0}
+.qs-title{display:block;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qs-title mark{background:none;color:var(--accent-text);font-weight:650}
+.qs-meta{display:block;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qs-item kbd{flex:none}
+.qs-head{padding:8px 10px 4px;font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.qs-empty{padding:22px 12px;text-align:center;color:var(--faint);font-size:13px}
+.qs-foot{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--faint)}
+.folder.flash > .folder-main{animation:flash 1.2s ease-out}
+@keyframes flash{0%,40%{background:var(--accent-soft)}100%{background:transparent}}
+@media (max-width: 760px){.qs-dlg{margin-top:8px}.qs-foot{display:none}}
 .confirm-msg{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
 .btn.danger{background:var(--danger);color:#fff;border-color:transparent}
@@ -565,6 +588,9 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9M12 8v4.5l3 1.8"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h11M4 12h8M4 18h5M17 5v14M14 16l3 3 3-3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-command" viewBox="0 0 24 24"><path d="m6 8 4 4-4 4M12 16h6"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 17V7l4.5 5.5L13 7v10M18.5 7v9.5M15.5 13.5l3 3 3-3"/></symbol>
   </defs>
@@ -574,6 +600,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   <aside class="sidebar" id="sidebar" aria-label="Documents">
     <div class="sb-head">
       <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><use href="#i-logo"/></svg></span><span>MD Editor</span></div>
+      <button class="icon-btn" id="sortBtn" type="button" aria-label="Sort documents" aria-haspopup="menu"><svg class="ic"><use href="#i-sort"/></svg></button>
       <button class="icon-btn" id="newFolderBtn" type="button" aria-label="New folder" title="New folder"><svg class="ic"><use href="#i-folder-plus"/></svg></button>
       <button class="icon-btn new-btn" id="newBtn" type="button" aria-label="New document"><svg class="ic"><use href="#i-plus"/></svg></button>
     </div>
@@ -735,6 +762,16 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <div class="hist-content" id="histContent"></div>
     </section>
   </div>
+</dialog>
+
+<dialog id="qsDialog" class="qs-dlg" aria-label="Go to">
+  <div class="qs-field">
+    <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+    <input id="qsInput" type="text" autocomplete="off" spellcheck="false" placeholder="Go to a document or folder…  > commands  # headings"
+      role="combobox" aria-expanded="true" aria-controls="qsList" aria-autocomplete="list">
+  </div>
+  <ul class="qs-list" id="qsList" role="listbox"></ul>
+  <div class="qs-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> open</span><span><kbd>&gt;</kbd> commands</span><span><kbd>#</kbd> headings</span><span><kbd>Esc</kbd> close</span></div>
 </dialog>
 
 <dialog id="statusDialog" aria-labelledby="statusTitle">
@@ -1502,7 +1539,23 @@ function tagsOf(doc) {
   tagCache.set(doc.id, { content: doc.content, tags });
   return tags;
 }
-const sortedDocs = () => liveDocs().sort((a, b) => (b.pinned - a.pinned) || (b.updated - a.updated));
+// Sidebar order: pinned first, then by the chosen key (settings.sort).
+const SORTS = { updated: 'Last edited', created: 'Date created', title: 'Title A–Z' };
+const sortKey = () => (SORTS[settings.sort] ? settings.sort : 'updated');
+function compareDocs(a, b) {
+  const k = sortKey();
+  if (k === 'title') return titleFull(a.content).localeCompare(titleFull(b.content), undefined, { numeric: true, sensitivity: 'base' }) || (b.updated - a.updated);
+  if (k === 'created') return (b.created - a.created) || (b.updated - a.updated);
+  return b.updated - a.updated;
+}
+const sortedDocs = () => liveDocs().sort((a, b) => (b.pinned - a.pinned) || compareDocs(a, b));
+// Recently opened documents (ids, newest first), kept in settings.
+function noteRecent(id) {
+  const r = (Array.isArray(settings.recent) ? settings.recent : []).filter(x => x !== id);
+  r.unshift(id);
+  settings.recent = r.slice(0, 20);
+}
+const recentDocs = () => (Array.isArray(settings.recent) ? settings.recent : []).map(id => docs.find(d => d.id === id && !d.deleted)).filter(Boolean);
 const trashDocs = () => docs.filter(d => d.deleted).sort((a, b) => b.deletedAt - a.deletedAt);
 // What the trash view lists: folders and documents trashed on their own (not along with a folder).
 const trashTop = () => [...folders.filter(f => f.deleted && !f.trashedWith).map(f => ({ f, at: f.deletedAt })),
@@ -1605,7 +1658,7 @@ function docRow(d, terms, depth, showPath) {
       <button type="button" class="doc-main" data-act="open"${active && d.id === active.id ? ' aria-current="true"' : ''}>
         <span class="doc-title">${d.pinned ? icon('pin-fill') : ''}<span>${terms.length ? markTerms(title, terms) : esc(title)}</span></span>
         <span class="doc-snippet">${snip}</span>
-        <span class="doc-meta">${esc(relTime(d.updated) + path)}</span>
+        <span class="doc-meta">${esc((sortKey() === 'created' ? 'Created ' + relTime(d.created).replace(/^Just now$/, 'just now') : relTime(d.updated)) + path)}</span>
       </button>
       <button type="button" class="icon-btn doc-more" data-act="menu" aria-label="Actions for ${esc(title)}" aria-haspopup="menu">${icon('more')}</button>
     </li>`;
@@ -2112,6 +2165,7 @@ function openDoc(id, { focus = false } = {}) {
   const doc = docs.find(d => d.id === id && !d.deleted);
   if (!doc) { active = null; settings.activeId = null; saveSettings(); showEmpty(true); renderHeader(); renderList(); renderOutline(); return; }
   active = doc;
+  noteRecent(doc.id);
   titleBase = titleFull(doc.content);
   settings.activeId = doc.id;
   for (const f of folderChain(doc.folder)) collapsed.delete(f);   // reveal it in the tree
@@ -3438,6 +3492,153 @@ ${box.innerHTML}
   toast(missing ? `Exported as HTML (${missing} ${missing === 1 ? 'image was' : 'images were'} not found)` : 'Exported as HTML');
 }
 
+
+/* =====================================================================
+   Quick switcher (Ctrl/Cmd+P): documents and folders, recent documents
+   when empty, "> " for commands and "# " for headings in this document.
+   ===================================================================== */
+const qsDlg = $('#qsDialog'), qsInput = $('#qsInput'), qsList = $('#qsList');
+let qsItems = [], qsSel = 0;
+const COMMANDS = () => [
+  { label: 'New document', icon: 'plus', hint: combo('mod', 'alt', 'N'), run: () => newDoc() },
+  { label: 'New folder', icon: 'folder-plus', run: () => newFolder(null) },
+  active && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), run: () => { if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split'); setTimeout(() => openFind(true)); } },
+  active && { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), run: () => setFocus(true) },
+  active && { label: 'Version history', icon: 'history', run: openHistory },
+  active && !narrowMQ.matches && { label: 'View: Edit', icon: 'file', run: () => setView('edit') },
+  active && !narrowMQ.matches && { label: 'View: Split', icon: 'file', run: () => setView('split') },
+  active && { label: 'View: Preview', icon: 'file', hint: combo('mod', 'alt', 'P'), run: () => setView('preview') },
+  active && { label: active.pinned ? 'Unpin document' : 'Pin document', icon: 'pin', run: () => togglePin(active.id) },
+  active && { label: 'Move document to…', icon: 'folder', run: () => openMoveDialog({ type: 'doc', id: active.id }) },
+  active && { label: 'Duplicate document', icon: 'copy', run: () => duplicateDoc(active.id) },
+  active && { label: 'Export as HTML', icon: 'file', run: () => exportHtml(active) },
+  active && { label: 'Download .md', icon: 'download', run: () => download(fileNameOf(active, '.md'), active.content, 'text/markdown') },
+  active && { label: 'Print / save as PDF', icon: 'print', run: printDoc },
+  active && { label: 'Move document to trash', icon: 'trash', run: () => deleteDoc(active.id) },
+  { label: 'Export backup (JSON)', icon: 'download', run: exportBackup },
+  { label: 'Import…', icon: 'upload', run: () => pickFiles() },
+  { label: 'Open trash', icon: 'trash', run: () => setTrashView(true) },
+  ...Object.entries(SORTS).map(([k, v]) => ({ label: 'Sort by: ' + v, icon: k === sortKey() ? 'check' : 'sort', run: () => setSort(k) })),
+  { label: 'Change theme', icon: 'auto', run: cycleTheme },
+  { label: 'Toggle sidebar', icon: 'sidebar', run: toggleSidebar },
+  { label: 'Keyboard shortcuts', icon: 'keyboard', run: showShortcuts },
+].filter(Boolean);
+// Every word must appear; earlier and word-start matches in the title rank higher.
+function qsScore(title, extra, terms) {
+  const t = title.toLowerCase(), x = (extra || '').toLowerCase();
+  let score = 0;
+  for (const w of terms) {
+    const i = t.indexOf(w);
+    if (i === 0) score += 12;
+    else if (i > 0) score += /[\s\-_/([]/.test(t[i - 1]) ? 8 : 4;
+    else if (x.includes(w)) score += 1;
+    else return -1;
+  }
+  if (t === terms.join(' ')) score += 20;
+  return score;
+}
+function qsRender() {
+  const raw = qsInput.value, mode = raw.startsWith('>') ? 'cmd' : raw.startsWith('#') ? 'head' : 'go';
+  const q = (mode === 'go' ? raw : raw.slice(1)).trim().toLowerCase(), terms = q.split(/\s+/).filter(Boolean);
+  const items = [];
+  let head = '';
+  if (mode === 'cmd') {
+    for (const c of COMMANDS()) { const sc = terms.length ? qsScore(c.label, '', terms) : 0; if (sc >= 0) items.push({ ...c, kind: 'cmd', title: c.label, sc }); }
+    if (terms.length) items.sort((a, b) => b.sc - a.sc);
+  } else if (mode === 'head') {
+    if (active) lastHeadings.forEach((h, i) => { const sc = terms.length ? qsScore(h.text, '', terms) : 0; if (sc >= 0) items.push({ kind: 'head', title: h.text, level: h.level, h, sc, i }); });
+    if (terms.length) items.sort((a, b) => b.sc - a.sc || a.i - b.i);
+  } else if (!terms.length) {
+    head = 'Recent';
+    const rec = recentDocs().filter(d => d !== active);
+    for (const d of (rec.length ? rec : sortedDocs().filter(d => d !== active)).slice(0, 8)) items.push({ kind: 'doc', d, title: titleOf(d.content) });
+  } else {
+    const rank = new Map(recentDocs().map((d, i) => [d.id, i]));
+    for (const d of liveDocs()) {
+      const title = titleFull(d.content), path = folderOf(d) ? folderPath(d.folder) : '';
+      const sc = qsScore(title, path, terms);
+      if (sc >= 0) items.push({ kind: 'doc', d, title: titleOf(d.content), sc, r: rank.has(d.id) ? rank.get(d.id) : 99 });
+    }
+    for (const f of liveFolders()) {
+      const sc = qsScore(f.name, folderPath(parentOf(f)), terms);
+      if (sc >= 0) items.push({ kind: 'folder', f, title: f.name, sc: sc + 0.5, r: 99 });
+    }
+    items.sort((a, b) => b.sc - a.sc || a.r - b.r || ((b.d ? b.d.updated : 0) - (a.d ? a.d.updated : 0)));
+  }
+  qsItems = items.slice(0, 50);
+  qsSel = Math.min(qsSel, Math.max(0, qsItems.length - 1));
+  const hi = t => (terms.length ? markTerms(t, terms) : esc(t));
+  const row = (it, i) => {
+    let lead, meta = '';
+    if (it.kind === 'doc') { lead = icon(it.d.pinned ? 'pin-fill' : 'file'); meta = [folderOf(it.d) ? folderPath(it.d.folder) : '', relTime(it.d.updated)].filter(Boolean).join(' · '); }
+    else if (it.kind === 'folder') { lead = icon('folder'); meta = 'Folder' + (parentOf(it.f) ? ' in ' + folderPath(parentOf(it.f)) : ''); }
+    else if (it.kind === 'head') lead = `<span class="qs-h">H${it.level}</span>`;
+    else lead = icon(it.icon || 'command');
+    return `<li><button type="button" class="qs-item" role="option" id="qs-${i}" data-i="${i}" aria-selected="${i === qsSel}" tabindex="-1">${lead}` +
+      `<span class="qs-main"><span class="qs-title">${hi(it.title)}</span>${meta ? `<span class="qs-meta">${esc(meta)}</span>` : ''}</span>` +
+      `${it.hint ? `<kbd>${esc(it.hint)}</kbd>` : ''}</button></li>`;
+  };
+  const empty = mode === 'head' && !active ? 'Open a document to jump to its headings.'
+    : mode === 'head' ? (lastHeadings.length ? 'No matching heading.' : 'This document has no headings.')
+    : mode === 'cmd' ? 'No matching command.' : terms.length ? 'No matching document or folder.' : 'No documents yet.';
+  qsList.innerHTML = qsItems.length ? (head ? `<li class="qs-head">${head}</li>` : '') + qsItems.map(row).join('') : `<li class="qs-empty">${empty}</li>`;
+  qsInput.setAttribute('aria-activedescendant', qsItems.length ? 'qs-' + qsSel : '');
+}
+function qsMove(dir) {
+  if (!qsItems.length) return;
+  qsSel = (qsSel + dir + qsItems.length) % qsItems.length;
+  $$('.qs-item', qsList).forEach((b, i) => b.setAttribute('aria-selected', String(i === qsSel)));
+  const el = qsList.querySelector(`[data-i="${qsSel}"]`);
+  if (el) el.scrollIntoView({ block: 'nearest' });
+  qsInput.setAttribute('aria-activedescendant', 'qs-' + qsSel);
+}
+function qsRun(i) {
+  const it = qsItems[i];
+  if (!it) return;
+  qsDlg.close();
+  if (it.kind === 'doc') { if (trashView) setTrashView(false); openDoc(it.d.id, { focus: true }); }
+  else if (it.kind === 'folder') revealFolder(it.f.id);
+  else if (it.kind === 'head') goToHeading(it.h.id, it.h.line);
+  else it.run();
+}
+function openSwitcher(prefix = '') {
+  closeMenu();
+  if (document.querySelector('dialog[open]') && !qsDlg.open) return;
+  qsInput.value = prefix; qsSel = 0;
+  qsRender();
+  if (!qsDlg.open) qsDlg.showModal();
+  qsInput.focus();
+  qsInput.setSelectionRange(prefix.length, prefix.length);
+}
+// Show a folder in the sidebar: clear filters, expand its parents (and it), scroll to it.
+function revealFolder(fid) {
+  if (search.value) { search.value = ''; setHlTerms(); }
+  tagFilter = null; trashView = false;
+  for (const x of folderChain(fid)) collapsed.delete(x);
+  saveCollapsed();
+  if (settings.sideTab !== 'docs') setSideTab('docs');
+  if (narrowMQ.matches) openDrawer(); else if (!settings.sidebar) { settings.sidebar = true; saveSettings(); applySidebar(); }
+  renderList();
+  const li = docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"]`);
+  if (li) { li.scrollIntoView({ block: 'center' }); li.querySelector('.folder-main').focus({ preventScroll: true }); li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1300); }
+}
+function setSort(k) {
+  settings.sort = k; saveSettings(); renderList();
+  toast('Sorted by ' + SORTS[k].toLowerCase().replace('a–z', 'A–Z'));
+}
+qsInput.addEventListener('input', () => { qsSel = 0; qsRender(); });
+qsInput.addEventListener('keydown', e => {
+  if (e.isComposing) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); qsMove(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); qsMove(-1); }
+  else if (e.key === 'Enter') { e.preventDefault(); qsRun(qsSel); }
+});
+qsList.addEventListener('mousedown', e => e.preventDefault());
+qsList.addEventListener('click', e => { const b = e.target.closest('.qs-item'); if (b) qsRun(+b.dataset.i); });
+qsDlg.addEventListener('click', e => { if (e.target === qsDlg) qsDlg.close(); });
+$('#sortBtn').addEventListener('click', e => openMenu(e.currentTarget, Object.entries(SORTS).map(([k, v]) => ({ label: v, icon: k === sortKey() ? 'check' : 'none', action: () => setSort(k) }))));
+$('#sortBtn').title = 'Sort documents';
+
 /* =====================================================================
    Find & replace (current document)
    ===================================================================== */
@@ -3847,6 +4048,7 @@ const SHORTCUTS = [
   ['Replace all (in replace field)', combo('mod', 'alt', 'Enter')],
   ['Link to a document (then type a title)', '[['],
   ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')],
+  ['Go to a document or folder', combo('mod', 'P')], ['Commands', combo('mod', 'shift', 'P')],
   ['New document', combo('mod', 'alt', 'N')], ['Toggle preview', combo('mod', 'alt', 'P')], ['Search documents', '/'], ['Save now', combo('mod', 'S')],
 ];
 function showShortcuts() {
@@ -4086,6 +4288,7 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
     { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'doc', id }) },
     '-',
+    { label: 'Go to… / commands', icon: 'search', hint: combo('mod', 'P'), action: () => openSwitcher('') },
     { label: 'Keyboard shortcuts', icon: 'keyboard', action: showShortcuts },
     mdBoot.installPrompt && { label: 'Install app', icon: 'install', action: async () => { const p = mdBoot.installPrompt; mdBoot.installPrompt = null; p.prompt(); try { await p.userChoice; } catch {} } },
     !isStandalone() && { label: 'Install status', icon: 'install', action: showInstallStatus },
@@ -4098,6 +4301,8 @@ const isTyping = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (active) { saveDocsNow(); toast('Saved'); } return; }
+  // Quick switcher replaces the browser's Print (still in the ⋯ menu); with Shift it opens on commands.
+  if (mod && !e.altKey && e.code === 'KeyP') { e.preventDefault(); if (qsDlg.open) qsDlg.close(); else openSwitcher(e.shiftKey ? '>' : ''); return; }
   if (mod && e.altKey && !e.shiftKey && keyOf(e) === 'n') { e.preventDefault(); newDoc(); return; }
   // Find: mod+F; replace: mod+H (Windows/Linux) or mod+Alt+F (everywhere; Cmd+H hides apps on macOS).
   if (mod && !e.shiftKey && ((!e.altKey && e.key.toLowerCase() === 'f') || (e.altKey && keyOf(e) === 'f') || (!isMac && !e.altKey && e.key.toLowerCase() === 'h'))) {
