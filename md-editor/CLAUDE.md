@@ -22,5 +22,7 @@ A **single-file, self-contained** Markdown editor/viewer: `md-editor.html` holds
 - Store `images` (IndexedDB v2): `{id, blob, type, w, h, size, created}`. Pasted/dropped/uploaded images are downscaled to ≤ `IMG_MAX` (1600) px as WebP (JPEG fallback; SVG/GIF kept) and referenced as `![alt](img:<id>)`. The parser emits `<img data-img>` for those and `resolveImages()` fills in object URLs after rendering; call it on any container you render Markdown into. JSON exports embed the referenced images as base64 (`images: [{id, type, w, h, data}]`); imports add missing ones. `imageGC()` deletes images no doc (trash included) or history snapshot references, once they are an hour old.
 - The JSON backup is `{app:'md-editor', version:2, exportedAt, folders:[…], documents:[…]}` (version 1 files have no folders and still import). Import **merges by id** and replaces a doc's content only if the incoming `updated` is newer, its pin state only if the incoming pin timestamp is newer, and its trash state only if the incoming `deletedAt` is newer. Exports include trashed docs. Cross-tab `storage` events merge the same way, per document. `.md`/`.txt` files import as new docs.
 
+- "Export as HTML" (`exportHtml()`) builds a standalone page: the stylesheet's `.md` / code-token rules plus every `:root` custom property resolved for the theme on screen, local images as data URIs, `[[links]]` reduced to text, no scripts. New `.md` styles are picked up automatically.
+
 ## Testing
 Serve the folder (`python3 -m http.server`) and drive it with Playwright. There is no test suite.
