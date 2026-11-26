@@ -1174,7 +1174,7 @@ const MD = (() => {
     ctx.noTags = true;
     const html = inline(text.trim(), ctx);
     ctx.noTags = false;
-    const plain = textOf(html).trim();
+    const plain = textOf(html.replace(/<sup class="fnref"[\s\S]*?<\/sup>/g, '')).trim();
     const id = slug(plain, ctx);
     ctx.headings.push({ level, text: plain || 'Untitled section', id, line: ln });
     return `<h${level} id="h-${id}"${attr}>${html}</h${level}>\n`;
@@ -1729,7 +1729,7 @@ function renderList() {
   renderTagBar();
   if (trashView) { renderTrash(terms); return; }
   if (terms.length || tagFilter) {
-    const items = sortedDocs().filter(d => (!terms.length || matchesTerms(d, terms)) && (!tagFilter || tagsOf(d).has(tagFilter)));
+    const items = sortedDocs().filter(d => (!terms.length || matchesTerms(d, terms)) && (!tagFilter || (tagsOf(d).has(tagFilter) && !isTemplate(d))));
     docList.innerHTML = items.length ? items.map(d => docRow(d, terms, 0, true)).join('')
       : `<li class="sb-note">${tagFilter && !terms.length ? `No documents tagged #${esc(tagFilter)}.` : 'No documents match your search.'}</li>`;
     return;
@@ -1785,7 +1785,7 @@ function docRow(d, terms, depth, showPath) {
 }
 function renderTagBar() {
   const bar = $('#tagBar'), counts = new Map();
-  for (const d of liveDocs()) for (const t of tagsOf(d)) counts.set(t, (counts.get(t) || 0) + 1);
+  for (const d of liveDocs()) if (!isTemplate(d)) for (const t of tagsOf(d)) counts.set(t, (counts.get(t) || 0) + 1);
   if (tagFilter && !counts.has(tagFilter)) counts.set(tagFilter, 0);
   bar.hidden = trashView || settings.sideTab !== 'docs' || !counts.size;
   if (bar.hidden) { bar.innerHTML = ''; return; }
@@ -2530,7 +2530,7 @@ function moveItem(item, target) {
     saveDocsNow();
     if (target && collapsed.has(target)) { collapsed.delete(target); saveCollapsed(); }
     setSelecting(false); renderHeader();
-    toast(`Moved ${n} ${n === 1 ? 'document' : 'documents'} to “${name}”`);
+    toast(n ? `Moved ${n} ${n === 1 ? 'document' : 'documents'} to “${name}”` : `Already in “${name}”`);
     return;
   }
   if (item.type === 'doc') {
@@ -3323,6 +3323,14 @@ $('#histList').addEventListener('keydown', e => {
   if (n) { n.focus(); n.click(); }
 });
 $$('#histDialog [data-hv]').forEach(b => b.addEventListener('click', () => { histMode = b.dataset.hv; renderHistView(); }));
+$('#histContent').addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  e.preventDefault();
+  const box = $('#histContent'), id = decodeURIComponent(a.getAttribute('href').slice(1));
+  const el = id && (box.querySelector('#' + CSS.escape(id)) || box.querySelector('#' + CSS.escape('h-' + id)));
+  if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 16;
+});
 $('#histClose').addEventListener('click', () => histDlg.close());
 $('#histCopy').addEventListener('click', () => {
   const r = histItems[histSel];
@@ -3427,7 +3435,7 @@ function wlUpdate() {
   const m = v.slice(ls, s).match(/\[\[([^\[\]|\n]*)$/);
   if (!m) return wlClose();
   const q = m[1].trim().toLowerCase();
-  const items = liveDocs().filter(d => d !== active).map(d => ({ d, t: titleFull(d.content) }))
+  const items = liveDocs().filter(d => d !== active && !isTemplate(d)).map(d => ({ d, t: titleFull(d.content) }))
     .filter(x => !q || x.t.toLowerCase().includes(q))
     .sort((a, b) => (b.t.toLowerCase().startsWith(q) - a.t.toLowerCase().startsWith(q)) || (b.d.updated - a.d.updated))
     .slice(0, 8);
@@ -3957,7 +3965,7 @@ function pinMany(list) {
 }
 // Adds #tag to each document: on its last line when that line holds only tags, else on a new line.
 async function tagMany(list) {
-  const known = [...new Set(liveDocs().flatMap(d => [...tagsOf(d)]))].sort();
+  const known = [...new Set(liveDocs().filter(d => !isTemplate(d)).flatMap(d => [...tagsOf(d)]))].sort();
   const raw = await promptDialog(`Add a tag to ${list.length} ${list.length === 1 ? 'document' : 'documents'}`, 'tag', 'Add tag', known);
   if (raw == null) return;
   const tag = raw.trim().replace(/^#+/, '').replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_\/-]/gu, '').replace(/^[-/]+|[-/]+$/g, '');
@@ -4065,7 +4073,10 @@ async function exportZip(list, base, zipName, withFolders = true) {
   // Folder entries (also empty folders) for whole-library and folder exports.
   if (withFolders) {
     const scope = base ? subtreeFolders(base).filter(x => x !== base) : liveFolders().map(f => f.id);
-    for (const fid of scope) { const dp = dirPath(fid); if (dp) { usedNames.add(dp.toLowerCase() + '/'); files.push({ name: dp + '/', date: folderById(fid).updated }); } }
+    for (const fid of scope) {
+      const dp = dirPath(fid);
+      if (dp && !usedNames.has(dp.toLowerCase() + '/')) { usedNames.add(dp.toLowerCase() + '/'); files.push({ name: dp + '/', date: folderById(fid).updated }); }
+    }
   }
   // Images used by these documents.
   const exts = new Map();
@@ -4153,7 +4164,7 @@ function renderGraphLegend() {
   const pal = TAG_HUES[themeDark() ? 'dark' : 'light'];
   const used = new Set(G.nodes.map(n => n.slot));
   lg.innerHTML = [...G.tagColor].filter(([, i]) => used.has(i)).map(([t, i]) => `<span><i style="background:${pal[i]}"></i>#${esc(t)}</span>`).join('') +
-    `<span><i style="background:${getComputedStyle(document.documentElement).getPropertyValue('--faint')}"></i>Other / untagged</span>`;
+    (used.has(undefined) ? `<span><i style="background:${getComputedStyle(document.documentElement).getPropertyValue('--faint')}"></i>Other / untagged</span>` : '');
 }
 function renderGraphList() {
   const out = new Map(), inn = new Map();
@@ -4296,7 +4307,12 @@ gCanvas.addEventListener('pointermove', e => {
     showTip(n, p.x, p.y);
     return;
   }
-  if (g.pinch && G.pointers.size === 2) {
+  if (g.pinch && G.pointers.size < 2) {
+    // One finger lifted after a pinch: carry on as a pan from here.
+    G.gesture = { pan: true, start: p, tx: G.tx, ty: G.ty, moved: true };
+    return;
+  }
+  if (g.pinch) {
     const [a, b] = [...G.pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     G.tx += mid.x - g.mid.x; G.ty += mid.y - g.mid.y;
     graphZoom(d / (g.dist || d), mid.x, mid.y);
@@ -4315,6 +4331,7 @@ function endGesture(e) {
   const g = G.gesture;
   if (!g) return;
   if (g.pinch) { if (!G.pointers.size) G.gesture = null; return; }
+  if (G.pointers.size) return;          // another finger is still down
   G.gesture = null;
   gCanvas.classList.remove('grabbing');
   if (g.node) {
@@ -4344,8 +4361,9 @@ function setGraphView(v) {
 }
 function openGraph() {
   closeMenu();
-  $('#graphLocal').disabled = !active;
-  if (!active) $('#graphLocal').checked = false;
+  const canLocal = !!active && !isTemplate(active);
+  $('#graphLocal').disabled = !canLocal;
+  if (!canLocal) $('#graphLocal').checked = false;
   if (!gDlg.open) gDlg.showModal();
   setGraphView(G.view);
   graphBuild();
@@ -4607,6 +4625,7 @@ function setView(v) {
 }
 function applyTheme() {
   const t = settings.theme;
+  if (gDlg.open) requestAnimationFrame(() => { renderGraphLegend(); graphDraw(); });
   if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const dark = t === 'dark' || (t === 'auto' && darkMQ.matches);
   $('#themeColorMeta').setAttribute('content', dark ? '#161618' : '#fcfcfb');
