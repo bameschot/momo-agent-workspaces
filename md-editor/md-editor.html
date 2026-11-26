@@ -582,6 +582,7 @@ const MD = (() => {
   const RE_IMG = new RegExp(String.raw`!\[([^\]]*)\]` + LINK_DEST, 'g');
   const RE_LINK = new RegExp(String.raw`\[((?:[^\[\]]|\[[^\[\]]*\])*)\]` + LINK_DEST, 'g');
   const RE_REFLINK = /(!?)\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\[([^\]]*)\]/g;
+  const RE_SHORTREF = /(!?)\[((?:[^\[\]]|\[[^\[\]]*\])+)\](?![\[(])/g;
 
   // Converts inline Markdown to HTML. Finished fragments are parked in `store` and
   // referenced by \u0000n\u0000 placeholders so later passes never touch them.
@@ -598,14 +599,26 @@ const MD = (() => {
     s = s.replace(RE_IMG, (_, alt, src, t1, t2) => ph(image(src, alt, t1 || t2)));
     s = s.replace(RE_LINK, (_, text, href, t1, t2) => ph(link(href, inl(text, ctx, store), t1 || t2)));
     s = s.replace(RE_REFLINK, (all, bang, text, id) => {
-      const ref = ctx.refs[(id || text).toLowerCase().trim()];
+      const ref = ctx.refs[(id || text).toLowerCase().trim().replace(/\s+/g, ' ')];
+      if (!ref) return all;
+      return ph(bang ? image(ref.href, text, ref.title) : link(ref.href, inl(text, ctx, store), ref.title));
+    });
+    s = s.replace(RE_SHORTREF, (all, bang, text) => {
+      const ref = ctx.refs[text.toLowerCase().trim().replace(/\s+/g, ' ')];
       if (!ref) return all;
       return ph(bang ? image(ref.href, text, ref.title) : link(ref.href, inl(text, ctx, store), ref.title));
     });
     s = esc(s);
-    s = s.replace(/(^|[\s(]|&quot;|&#39;)((?:https?:\/\/|www\.)(?:(?!&(?:quot|#39|lt|gt);)[^\s\u0000])*[^\s\u0000.,:;"'!?)\]*_~&])/g, (_, pre, u) => {
+    s = s.replace(/(^|[\s(]|&quot;|&#39;)((?:https?:\/\/|www\.)(?:(?!&(?:quot|#39|lt|gt);)[^\s\u0000])*[^\s\u0000.,:;"'!?\]*_~&])/g, (_, pre, u) => {
+      let tail = '';
+      for (;;) {
+        const c = u[u.length - 1];
+        if (c === ')' && (u.match(/\)/g) || []).length > (u.match(/\(/g) || []).length) { tail = c + tail; u = u.slice(0, -1); }
+        else if (/[.,:;!?*_~]/.test(c)) { tail = c + tail; u = u.slice(0, -1); }
+        else break;
+      }
       const raw = u.replace(/&amp;/g, '&');
-      return pre + ph(link(raw.startsWith('www.') ? 'https://' + raw : raw, u));
+      return pre + ph(link(raw.startsWith('www.') ? 'https://' + raw : raw, u)) + tail;
     });
     s = s
       .replace(/\*\*\*(?=\S)([\s\S]*?\S)\*\*\*/g, '<strong><em>$1</em></strong>')
@@ -772,7 +785,7 @@ const MD = (() => {
         cur.lines.push(l.slice(Math.min(ind, cur.contentIndent))); cur.lns.push(lns[i]);
         prevBlank = false; i++; continue;
       }
-      if (m && sameType(m) && ind <= baseIndent + 3) {
+      if (m && sameType(m) && ind <= baseIndent + 3 && !RE.hr.test(l)) {
         if (cur && prevBlank) loose = true;
         let spaces = m[3] ? m[3].length : 1;
         if (spaces > 4) spaces = 1;
@@ -818,7 +831,7 @@ const MD = (() => {
       if (fence) continue;
       const m = l.match(RE.refDef);
       if (m) {
-        const key = m[1].toLowerCase().trim();
+        const key = m[1].toLowerCase().trim().replace(/\s+/g, ' ');
         if (!ctx.refs[key]) ctx.refs[key] = { href: m[2], title: m[3] || m[4] || m[5] || '' };
         lines[i] = '';
       }
@@ -860,8 +873,12 @@ function normDoc(d) {
     created: toTime(d.created) ?? toTime(d.createdAt) ?? updated,
     updated,
     pinned: !!d.pinned,
+    pinnedAt: toTime(d.pinnedAt) ?? 0,   // last pin/unpin; 0 = never (older data)
   };
 }
+// Pin state is merged separately from content: it changes without touching `updated`.
+const pinStamp = d => d.pinnedAt || d.updated;
+const stampOf = d => Math.max(d.updated, d.pinnedAt || 0);
 
 /* =====================================================================
    State
@@ -979,7 +996,7 @@ function relTime(ts) {
   return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
 }
 const sortedDocs = () => docs.slice().sort((a, b) => (b.pinned - a.pinned) || (b.updated - a.updated));
-const makeDoc = (content = '') => { const now = Date.now(); return { id: uid(), content, created: now, updated: now, pinned: false }; };
+const makeDoc = (content = '') => { const now = Date.now(); return { id: uid(), content, created: now, updated: now, pinned: false, pinnedAt: 0 }; };
 const fileNameOf = (doc, ext) => (titleOf(doc.content).replace(/…$/, '').replace(/[\\/:*?"<>|#]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Untitled') + ext;
 
 /* =====================================================================
@@ -1263,6 +1280,7 @@ function togglePin(id) {
   const d = docs.find(x => x.id === id);
   if (!d) return;
   d.pinned = !d.pinned;
+  d.pinnedAt = Date.now();
   saveDocsNow(); renderList();
 }
 function onContentChanged() {
@@ -1294,7 +1312,7 @@ function exportBackup() {
   if (!docs.length) { toast('There are no documents to export.'); return; }
   const data = {
     app: 'md-editor', version: 1, exportedAt: new Date().toISOString(),
-    documents: sortedDocs().map(d => ({ id: d.id, title: titleOf(d.content), content: d.content, created: d.created, updated: d.updated, pinned: d.pinned })),
+    documents: sortedDocs().map(d => ({ id: d.id, title: titleOf(d.content), content: d.content, created: d.created, updated: d.updated, pinned: d.pinned, pinnedAt: d.pinnedAt })),
   };
   const day = new Date().toISOString().slice(0, 10);
   download(`md-editor-backup-${day}.json`, JSON.stringify(data, null, 2), 'application/json');
@@ -1309,10 +1327,16 @@ function mergeBackup(data) {
     if (!d) continue;
     const ex = docs.find(x => x.id === d.id);
     if (!ex) { docs.push(d); r.added++; }
-    else if (d.updated > ex.updated && (d.content !== ex.content || d.pinned !== ex.pinned)) {
-      Object.assign(ex, d); r.updated++;
-      if (active && ex.id === active.id) r.activeChanged = true;
-    } else r.same++;
+    else {
+      let changed = false;
+      const newerPin = pinStamp(d) > pinStamp(ex) && d.pinned !== ex.pinned;   // decide before ex.updated changes
+      if (d.updated > ex.updated && d.content !== ex.content) {
+        ex.content = d.content; ex.updated = d.updated; changed = true;
+        if (active && ex.id === active.id) r.activeChanged = true;
+      }
+      if (newerPin) { ex.pinned = d.pinned; ex.pinnedAt = d.pinnedAt || d.updated; changed = true; }
+      if (changed) r.updated++; else r.same++;
+    }
   }
   return r;
 }
@@ -1361,7 +1385,11 @@ function edit(start, end, text, selStart, selEnd) {
   editor.focus({ preventScroll: true });
   editor.setSelectionRange(start, end);
   let ok = false;
-  try { ok = text ? document.execCommand('insertText', false, text) : (start === end || document.execCommand('delete')); } catch { ok = false; }
+  // execCommand acts on whatever has focus; only use it when that is really the editor
+  // (it cannot take focus while hidden in Preview mode).
+  if (document.activeElement === editor) {
+    try { ok = text ? document.execCommand('insertText', false, text) : (start === end || document.execCommand('delete')); } catch { ok = false; }
+  }
   if (!ok) {
     editor.setRangeText(text, start, end, 'end');
     editor.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1502,7 +1530,7 @@ function handleEnter() {
     if (!ind) return false;
     edit(s, s, '\n' + ind); return true;
   }
-  let m = before.match(/^(\s*)([-*+]|(\d+)([.)]))(\s+)(\[[ xX]\]\s+)?(.*)$/);
+  let m = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,})$/.test(before) ? null : before.match(/^(\s*)([-*+]|(\d+)([.)]))(\s+)(\[[ xX]\]\s+)?(.*)$/);
   if (m) {
     const [, ind, mark, num, dl, sp, task, rest] = m;
     if (!rest.trim() && !after.trim()) { edit(ls, le, ind.length >= 2 ? ind.slice(2) + before.slice(ind.length) : '', null); if (ind.length < 2) editor.setSelectionRange(ls, ls); return true; }
@@ -1586,14 +1614,21 @@ function toggleTask(line, checked) {
   const lines = active.content.split('\n');
   const l = lines[line];
   if (l == null) return;
-  const nl = l.replace(/^(\s*(?:>\s?)*\s*(?:[-*+]|\d+[.)])\s+)\[[ xX]\]/, (_, p) => p + (checked ? '[x]' : '[ ]'));
-  if (nl === l) return;
-  lines[line] = nl;
-  const s = editor.selectionStart, e = editor.selectionEnd, top = editor.scrollTop;
-  editor.value = lines.join('\n');
-  editor.setSelectionRange(s, e);
-  editor.scrollTop = top;
-  onContentChanged();
+  const m = l.match(/^(\s*(?:>\s?)*\s*(?:[-*+]|\d+[.)])\s+)\[([ xX])\]/);
+  if (!m || (m[2] !== ' ') === checked) return;
+  // Replace just the one character inside the brackets through edit(), so the change
+  // joins the editor's native undo history, then put caret, scroll and focus back.
+  const pos = lineStart(active.content, line) + m[1].length + 1;
+  const s = editor.selectionStart, e = editor.selectionEnd, top = editor.scrollTop, pvTop = previewPane.scrollTop;
+  const hadFocus = document.activeElement;
+  edit(pos, pos + 1, checked ? 'x' : ' ', s, e);
+  expectEd = top; editor.scrollTop = top;
+  renderPreview();
+  expectPv = pvTop; previewPane.scrollTop = pvTop;
+  if (hadFocus !== editor) {
+    const cb = preview.querySelector(`input[type=checkbox][data-line="${line}"]`);
+    if (cb) cb.focus({ preventScroll: true }); else editor.blur();
+  }
 }
 
 /* =====================================================================
@@ -1832,7 +1867,7 @@ window.addEventListener('storage', e => {
   const remote = (readJSON(K_DOCS, []) || []).map(normDoc).filter(Boolean);
   const local = new Map(docs.map(d => [d.id, d])), remoteIds = new Set(remote.map(d => d.id));
   let keepLocal = false;
-  docs = remote.map(r => { const l = local.get(r.id); if (l && l.updated > r.updated) { keepLocal = true; return l; } return r; });
+  docs = remote.map(r => { const l = local.get(r.id); if (l && stampOf(l) > stampOf(r)) { keepLocal = true; return l; } return r; });
   for (const l of local.values()) if (!remoteIds.has(l.id) && !storedIds.has(l.id)) { docs.push(l); keepLocal = true; }
   storedIds = remoteIds;
   if (keepLocal) scheduleSave();
