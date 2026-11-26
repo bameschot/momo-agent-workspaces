@@ -17,7 +17,7 @@
   --bg:#fcfcfb; --side:#f4f4f2; --panel:#ffffff; --text:#1c1c1e; --muted:#6b6b72; --faint:#a3a3a9;
   --border:#e9e9e5; --border-strong:#dcdcd6; --hover:rgba(20,20,40,.05); --press:rgba(20,20,40,.09);
   --accent:#5b5bd6; --accent-soft:rgba(91,91,214,.11); --accent-text:#4a4ac4;
-  --code-bg:#f3f3f0; --mark:#fbeaa0; --shadow:0 10px 30px -8px rgba(20,20,40,.18), 0 2px 6px rgba(20,20,40,.06);
+  --code-bg:#f3f3f0; --mark:#fbeaa0; --cur-line:rgba(20,20,40,.035); --code-ink:#b4446c; --shadow:0 10px 30px -8px rgba(20,20,40,.18), 0 2px 6px rgba(20,20,40,.06);
   --danger:#d43c3c;
   --hl-kw:#7c3aed; --hl-str:#0f7a5f; --hl-num:#b45309; --hl-com:#9a9aa2; --hl-fn:#2563eb; --hl-lit:#c2410c;
   --hl-tag:#be185d; --hl-attr:#a16207; --hl-ins:#15803d; --hl-del:#b91c1c;
@@ -31,7 +31,7 @@
     --bg:#161618; --side:#1b1b1e; --panel:#202024; --text:#e7e7ea; --muted:#9b9ba4; --faint:#65656d;
     --border:#28282d; --border-strong:#35353b; --hover:rgba(255,255,255,.05); --press:rgba(255,255,255,.09);
     --accent:#8f8ff7; --accent-soft:rgba(143,143,247,.15); --accent-text:#a5a5fa;
-    --code-bg:#1f1f23; --mark:#6b5a12; --shadow:0 12px 34px -8px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
+    --code-bg:#1f1f23; --mark:#6b5a12; --cur-line:rgba(255,255,255,.04); --code-ink:#e38bab; --shadow:0 12px 34px -8px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
     --danger:#f06b6b;
     --hl-kw:#c4a7ff; --hl-str:#7dd3b8; --hl-num:#fbbf77; --hl-com:#6c6c76; --hl-fn:#8ab4ff; --hl-lit:#fdba74;
     --hl-tag:#f9a8d4; --hl-attr:#fcd34d; --hl-ins:#86efac; --hl-del:#fca5a5;
@@ -42,7 +42,7 @@
   --bg:#161618; --side:#1b1b1e; --panel:#202024; --text:#e7e7ea; --muted:#9b9ba4; --faint:#65656d;
   --border:#28282d; --border-strong:#35353b; --hover:rgba(255,255,255,.05); --press:rgba(255,255,255,.09);
   --accent:#8f8ff7; --accent-soft:rgba(143,143,247,.15); --accent-text:#a5a5fa;
-  --code-bg:#1f1f23; --mark:#6b5a12; --shadow:0 12px 34px -8px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
+  --code-bg:#1f1f23; --mark:#6b5a12; --cur-line:rgba(255,255,255,.04); --code-ink:#e38bab; --shadow:0 12px 34px -8px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
   --danger:#f06b6b;
   --hl-kw:#c4a7ff; --hl-str:#7dd3b8; --hl-num:#fbbf77; --hl-com:#6c6c76; --hl-fn:#8ab4ff; --hl-lit:#fdba74;
   --hl-tag:#f9a8d4; --hl-attr:#fcd34d; --hl-ins:#86efac; --hl-del:#fca5a5;
@@ -134,7 +134,14 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .tb-h{font:650 13px/1 var(--font-ui);letter-spacing:-.02em}
 
 /* ===================== Panes ===================== */
-.panes{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+.panes{flex:1;display:grid;grid-template-columns:minmax(240px,var(--split,50%)) 0 minmax(240px,1fr);min-height:0}
+.splitter{position:relative;z-index:5;width:0;cursor:col-resize;touch-action:none;outline:none}
+.splitter::before{content:'';position:absolute;top:0;bottom:0;left:-5px;width:10px}
+.splitter::after{content:'';position:absolute;top:0;bottom:0;left:-2px;width:3px;background:transparent;transition:background .15s}
+.splitter:hover::after,.splitter:focus-visible::after,.app.resizing .splitter::after{background:var(--accent)}
+.app.resizing{cursor:col-resize;user-select:none;-webkit-user-select:none}
+.app.resizing .pane{pointer-events:none}
+.app:not([data-view="split"]) .splitter{display:none}
 .pane{position:relative;min-width:0;min-height:0;overflow:hidden}
 .pane-editor{border-right:1px solid var(--border)}
 .pane-preview{overflow-y:auto;scrollbar-width:thin}
@@ -148,6 +155,33 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
   tab-size:4;white-space:pre-wrap;overflow-wrap:break-word;overflow-y:auto;scrollbar-width:thin;caret-color:var(--accent);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 #editor::placeholder{color:var(--faint)}
 #editor::selection{background:var(--accent-soft)}
+/* Source highlighting: the textarea keeps the caret, selection and input with transparent
+   text; an aligned layer underneath draws the coloured text, one div per source line. */
+.pane-editor.hl-on #editor{position:relative;z-index:1;color:transparent;-webkit-text-fill-color:transparent}
+.pane-editor.hl-on #editor::selection{color:transparent;-webkit-text-fill-color:transparent}
+.pane-editor.hl-on #editor::placeholder{color:var(--faint);-webkit-text-fill-color:var(--faint)}
+.hl{position:absolute;top:0;left:0;bottom:0;overflow:hidden;pointer-events:none;display:none;color:var(--text);
+  white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;box-sizing:border-box}
+.pane-editor.hl-on .hl{display:block}
+.hl-in{will-change:transform}
+.hl-ln{padding:0 var(--hl-pr,0) 0 var(--hl-pl,0)}
+.hl-ln.cur{background:var(--cur-line)}
+.hl .m{color:var(--faint)}
+.hl .h{font-weight:700}
+.hl .h1,.hl .h2{color:var(--accent-text)}
+.hl .b{font-weight:700}
+.hl .i{font-style:italic}
+.hl .s{text-decoration:line-through;color:var(--muted)}
+.hl .c{color:var(--code-ink);background:var(--code-bg);border-radius:3px}
+.hl .cb{color:var(--code-ink)}
+.hl .lt{color:var(--accent-text)}
+.hl .u{color:var(--faint);text-decoration:underline;text-decoration-color:var(--border-strong)}
+.hl .li{color:var(--accent)}
+.hl .q{color:var(--muted);font-style:italic}
+.hl .hr{color:var(--faint)}
+.hl .tk{color:var(--accent)}
+.hl .tbl{color:var(--faint)}
+.hl mark{background:var(--mark);color:inherit;border-radius:2px}
 .mirror{position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;border:0;box-sizing:border-box;z-index:-1}
 
 .statusbar{display:flex;align-items:center;justify-content:space-between;gap:10px;height:28px;padding:0 14px calc(env(safe-area-inset-bottom));border-top:1px solid var(--border);color:var(--faint);font-size:11.5px;flex:none;font-variant-numeric:tabular-nums}
@@ -255,6 +289,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   .app.sb-open .scrim{opacity:1;pointer-events:auto}
   .seg .seg-split{display:none}
   .panes,.app[data-view] .panes{grid-template-columns:1fr}
+  .splitter{display:none}
   .pane-editor{border-right:0}
   #editor{padding:22px 18px 40vh;font-size:15px}
   .md{padding:24px 20px 40vh;font-size:16px}
@@ -268,7 +303,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff}
   :root{--text:#111;--muted:#555;--faint:#888;--border:#ddd;--border-strong:#ccc;--code-bg:#f5f5f5;--accent-text:#3333aa}
-  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.toast,.dropzone,.menu,.cb-bar,.empty{display:none!important}
+  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.splitter,.toast,.dropzone,.menu,.cb-bar,.empty{display:none!important}
   .app,.main,.panes{display:block!important;height:auto!important}
   .pane-preview{display:block!important;overflow:visible!important}
   .md{max-width:none;padding:0;font-size:11.5pt}
@@ -383,6 +418,9 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <section class="pane pane-editor" id="editorPane" aria-label="Editor">
         <textarea id="editor" aria-label="Markdown source" placeholder="Start writing…  The first line becomes the title." spellcheck="true"></textarea>
       </section>
+      <div class="splitter" id="splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="editorPane"
+        aria-label="Resize editor and preview" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50"
+        title="Drag to resize · double-click to reset"></div>
       <section class="pane pane-preview" id="previewPane" aria-label="Preview">
         <article class="md" id="preview"></article>
       </section>
@@ -847,7 +885,7 @@ const MD = (() => {
    ===================================================================== */
 const K_DOCS = 'md-editor:docs';
 const K_SETTINGS = 'md-editor:settings';
-const DEFAULT_SETTINGS = { theme: 'auto', view: 'split', mobileView: 'edit', activeId: null, sidebar: true, sideTab: 'docs', seeded: false };
+const DEFAULT_SETTINGS = { theme: 'auto', view: 'split', mobileView: 'edit', activeId: null, sidebar: true, sideTab: 'docs', seeded: false, split: 0.5 };
 
 function readJSON(key, fallback) {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -1140,6 +1178,198 @@ function measureLines(text, wanted) {
   mirror.replaceChildren();
   return out;
 }
+/* =====================================================================
+   Editor source highlighting (overlay under a transparent-text textarea)
+   ===================================================================== */
+const HL_MAX = 300000;           // above this many characters, fall back to plain text
+const hl = document.createElement('div'), hlIn = document.createElement('div');
+hl.className = 'hl'; hl.setAttribute('aria-hidden', 'true'); hlIn.className = 'hl-in';
+hl.append(hlIn); editorPane.insertBefore(hl, editor);
+let hlLines = [], hlCur = -1, hlTerms = [], hlCache = new Map();
+const HL_PROPS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize',
+  'paddingTop', 'paddingBottom', 'textTransform', 'textIndent', 'fontVariantLigatures', 'fontFeatureSettings'];
+function hlGeometry() {
+  const cs = getComputedStyle(editor);
+  for (const p of HL_PROPS) hl.style[p] = cs[p];
+  hl.style.width = editor.clientWidth + 'px';
+  hl.style.setProperty('--hl-pl', cs.paddingLeft);
+  hl.style.setProperty('--hl-pr', cs.paddingRight);
+  hlScroll();
+}
+function hlScroll() { hlIn.style.transform = `translateY(${-editor.scrollTop}px)`; }
+
+// Inline tokens. `ranges` are search-match [start, end) offsets within the line; leaf text
+// is split on them so matches show even across token boundaries.
+let hlRanges = [];
+function hlText(text, off) {
+  if (!hlRanges.length) return esc(text);
+  let out = '', k = 0;
+  for (const [a, b] of hlRanges) {
+    const s0 = Math.max(a - off, k), e0 = Math.min(b - off, text.length);
+    if (e0 <= s0) continue;
+    out += esc(text.slice(k, s0)) + '<mark>' + esc(text.slice(s0, e0)) + '</mark>';
+    k = e0;
+  }
+  return out + esc(text.slice(k));
+}
+const span = (cls, inner) => `<span class="${cls}">${inner}</span>`;
+const RE_HL_INLINE = new RegExp([
+  String.raw`(\`+)([\s\S]*?[^\`])\1(?!\`)`,                                           // 1,2 code span
+  String.raw`\\[!-\/:-@\[-\`{-~]`,                                                     // escape
+  String.raw`(!?\[)((?:[^\[\]]|\[[^\[\]]*\])*)(\]\()([^()\s]*(?:\([^()\s]*\)[^()\s]*)*(?:\s+"[^"]*")?)(\))`, // 3-7 link/image
+  String.raw`(!?\[)((?:[^\[\]]|\[[^\[\]]*\])+)(\]\[)([^\]]*)(\])`,                    // 8-12 reference link
+  String.raw`<(?:https?|mailto|ftp):[^\s<>]+>|(?:https?:\/\/|www\.)[^\s<>]*[^\s<>.,:;"'!?)\]*_~]`, // url
+  String.raw`(\*\*|__)(?=\S)([\s\S]*?\S)\13`,                                         // 13,14 strong
+  String.raw`(~~)(?=\S)([\s\S]*?\S)~~`,                                                // 15,16 strike
+  String.raw`(\*|_)(?=[^\s*_])([\s\S]*?[^\s*_])\17`,                                  // 17,18 em
+].join('|'), 'g');
+function hlInline(str, off) {
+  let out = '', last = 0, m;
+  const re = new RegExp(RE_HL_INLINE.source, 'g');
+  while ((m = re.exec(str))) {
+    const at = m.index, all = m[0];
+    // _emphasis_ only at word boundaries (snake_case stays plain)
+    if ((m[13] === '__' || m[17] === '_') && (/\w/.test(str[at - 1] || '') || /\w/.test(str[at + all.length] || ''))) { re.lastIndex = at + 1; continue; }
+    out += hlText(str.slice(last, at), off + last);
+    const o = off + at;
+    if (m[1] !== undefined) out += span('c', hlText(all, o));
+    else if (all[0] === '\\' && all.length === 2) out += span('m', hlText('\\', o)) + hlText(all[1], o + 1);
+    else if (m[3] !== undefined || m[8] !== undefined) {
+      const g = m[3] !== undefined ? 3 : 8;
+      let k = o;
+      const part = (cls, t) => { const h = cls ? span(cls, hlText(t, k)) : hlText(t, k); k += t.length; return h; };
+      out += part('m', m[g]) + span('lt', hlInline(m[g + 1], k)); k += m[g + 1].length;
+      out += part('m', m[g + 2]) + part('u', m[g + 3]) + part('m', m[g + 4]);
+    }
+    else if (m[13] !== undefined) out += span('b', span('m', hlText(m[13], o)) + hlInline(m[14], o + 2) + span('m', hlText(m[13], o + 2 + m[14].length)));
+    else if (m[15] !== undefined) out += span('s', span('m', hlText('~~', o)) + hlInline(m[16], o + 2) + span('m', hlText('~~', o + 2 + m[16].length)));
+    else if (m[17] !== undefined) out += span('i', span('m', hlText(m[17], o)) + hlInline(m[18], o + 1) + span('m', hlText(m[17], o + 1 + m[18].length)));
+    else out += span('u', hlText(all, o));
+    last = at + all.length;
+  }
+  return out + hlText(str.slice(last), off + last);
+}
+
+// One source line -> HTML, given the fence state and whether the next line underlines it (setext).
+function hlLine(line, fence, setext) {
+  let m;
+  if (fence) return /^ {0,3}(`{3,}|~{3,})[ \t]*$/.test(line) ? span('m', hlText(line, 0)) : span('cb', hlText(line, 0));
+  if ((m = line.match(/^( {0,3})(`{3,}|~{3,})(.*)$/))) return hlText(m[1], 0) + span('m', hlText(m[2], m[1].length)) + span('li', hlText(m[3], m[1].length + m[2].length));
+  if ((m = line.match(/^( {0,3})(#{1,6})([ \t].*|)$/))) {
+    const lvl = m[2].length, rest = m[3];
+    const close = rest.match(/^(.*?)([ \t]+#+[ \t]*)?$/);
+    return span(`h h${lvl}`, hlText(m[1], 0) + span('m', hlText(m[2], m[1].length)) + hlInline(close[1], m[1].length + lvl) +
+      (close[2] ? span('m', hlText(close[2], m[1].length + lvl + close[1].length)) : ''));
+  }
+  if (/^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/.test(line) || /^ {0,3}=+[ \t]*$/.test(line)) return span('hr', hlText(line, 0));
+  if (setext) return span(`h h${setext}`, hlInline(line, 0));
+  if ((m = line.match(/^( {0,3}\[[^\]]+\]:)([ \t]*)/))) return span('lt', hlText(m[1], 0)) + hlText(m[2], m[1].length) + span('u', hlText(line.slice(m[0].length), m[0].length));
+  let pre = '', off = 0;
+  if ((m = line.match(/^( {0,3}(?:>[ \t]?)+)/))) {
+    pre += span('m', hlText(m[1], 0)); off = m[1].length;
+    return pre + span('q', hlBody(line.slice(off), off));
+  }
+  return hlBody(line, 0);
+}
+function hlBody(line, off) {
+  let m, pre = '';
+  if ((m = line.match(/^([ \t]*)([-*+]|\d{1,9}[.)])([ \t]+)(\[[ xX]\](?=[ \t]|$))?/))) {
+    pre = hlText(m[1], off) + span('li', hlText(m[2], off + m[1].length)) + hlText(m[3], off + m[1].length + m[2].length);
+    let k = m[1].length + m[2].length + m[3].length;
+    if (m[4]) { pre += span('tk', hlText(m[4], off + k)); k += m[4].length; }
+    const ws = line.slice(k).match(/^[ \t]*/)[0], rest = line.slice(k + ws.length);
+    pre += hlText(ws, off + k); k += ws.length;
+    return pre + (m[4] && /x/i.test(m[4]) ? span('s', hlInline(rest, off + k)) : hlInline(rest, off + k));
+  }
+  if (/^ *\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$/.test(line) && line.includes('|')) return span('tbl', hlText(line, off));
+  if (line.includes('|') && /^\s*\|/.test(line)) {
+    // table row: dim the pipes, highlight cell contents
+    let out = '', k = 0;
+    for (const part of line.split(/(\|)/)) { out += part === '|' ? span('tbl', hlText('|', off + k)) : hlInline(part, off + k); k += part.length; }
+    return out;
+  }
+  return hlInline(line, off);
+}
+function hlRangesFor(line) {
+  if (!hlTerms.length) return [];
+  const low = line.toLowerCase(), r = [];
+  for (const t of hlTerms) { let i = low.indexOf(t); while (i >= 0) { r.push([i, i + t.length]); i = low.indexOf(t, i + t.length); } }
+  r.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const x of r) { const last = merged[merged.length - 1]; if (last && x[0] <= last[1]) last[1] = Math.max(last[1], x[1]); else merged.push(x); }
+  return merged;
+}
+function renderEditorHL() {
+  const text = editor.value;
+  const on = text.length <= HL_MAX;
+  editorPane.classList.toggle('hl-on', on);
+  if (!on) { if (hlLines.length) { hlIn.replaceChildren(); hlLines = []; } return; }
+  const lines = text.split('\n'), next = new Array(lines.length);
+  let fence = null;
+  if (hlCache.size > 20000) hlCache.clear();
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    let setext = 0;
+    if (!fence && l.trim() && i + 1 < lines.length) {
+      const nx = lines[i + 1];
+      if (/^ {0,3}=+[ \t]*$/.test(nx)) setext = 1;
+      else if (/^ {0,3}-+[ \t]*$/.test(nx) && !/^\s*([-*+>#]|\d+[.)]|`{3}|~{3})/.test(l)) setext = 2;
+    }
+    const key = (fence || '') + '\u0001' + setext + '\u0001' + l;
+    let h = hlCache.get(key);
+    if (h === undefined) { hlRanges = hlRangesFor(l); h = hlLine(l, !!fence, setext) || '​'; hlRanges = []; hlCache.set(key, h); }
+    next[i] = h;
+    const f = l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (f) {
+      if (!fence) { if (!(f[1][0] === '`' && f[2].includes('`'))) fence = f[1]; }
+      else if (f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
+    }
+  }
+  // Patch only the changed run of lines: keep the common prefix and suffix.
+  const prev = hlLines;
+  let a = 0, b = 0;
+  while (a < prev.length && a < next.length && prev[a] === next[a]) a++;
+  while (b < prev.length - a && b < next.length - a && prev[prev.length - 1 - b] === next[next.length - 1 - b]) b++;
+  const kids = hlIn.children;
+  if (hlCur >= 0 && kids[hlCur]) kids[hlCur].classList.remove('cur');
+  for (let k = prev.length - b - 1; k >= a; k--) kids[k].remove();
+  if (next.length - b > a) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = next.slice(a, next.length - b).map(h => `<div class="hl-ln">${h}</div>`).join('');
+    hlIn.insertBefore(tpl.content, kids[a] || null);
+  }
+  hlLines = next;
+  hlCur = -1; updateCurLine();
+  const w = editor.clientWidth + 'px';   // a scrollbar appearing or vanishing changes the text width
+  if (w !== hl.style.width && editor.clientWidth) hl.style.width = w;
+  hlScroll();
+}
+function updateCurLine() {
+  let idx = -1;
+  if (document.activeElement === editor && editor.selectionStart === editor.selectionEnd) {
+    const v = editor.value, s = editor.selectionStart;
+    idx = 0; for (let p = v.indexOf('\n'); p !== -1 && p < s; p = v.indexOf('\n', p + 1)) idx++;
+  }
+  if (idx === hlCur) return;
+  const kids = hlIn.children;
+  if (hlCur >= 0 && kids[hlCur]) kids[hlCur].classList.remove('cur');
+  if (idx >= 0 && kids[idx]) kids[idx].classList.add('cur');
+  hlCur = idx;
+}
+function setHlTerms() {
+  const q = search.value.trim().toLowerCase();
+  const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+  if (terms.join('\u0001') === hlTerms.join('\u0001')) return;
+  hlTerms = terms; hlCache.clear(); renderEditorHL();
+}
+editor.addEventListener('scroll', hlScroll, { passive: true });
+document.addEventListener('selectionchange', () => { if (document.activeElement === editor) updateCurLine(); });
+editor.addEventListener('focus', updateCurLine);
+editor.addEventListener('blur', updateCurLine);
+editor.addEventListener('select', updateCurLine);
+editor.addEventListener('keyup', updateCurLine);
+editor.addEventListener('pointerup', updateCurLine);
+
 let anchors = null, expectEd = null, expectPv = null, syncRaf = 0;
 function computeAnchors() {
   anchors = null;
@@ -1187,7 +1417,8 @@ previewPane.addEventListener('scroll', () => {
   expectPv = null; queueSync('pv');
 }, { passive: true });
 let resizeRaf = 0;
-new ResizeObserver(() => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(computeAnchors); }).observe($('#panes'));
+const paneRO = new ResizeObserver(() => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(() => { hlGeometry(); computeAnchors(); queueSync('ed'); }); });
+paneRO.observe($('#panes')); paneRO.observe(editorPane);
 preview.addEventListener('load', () => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(computeAnchors); }, true);
 
 function lineStart(text, line) { let pos = 0; for (let k = 0; k < line && pos !== -1; k++) { pos = text.indexOf('\n', pos); if (pos !== -1) pos++; } return pos < 0 ? text.length : pos; }
@@ -1231,6 +1462,7 @@ function openDoc(id, { focus = false } = {}) {
   settings.activeId = doc.id; saveSettings();
   showEmpty(false);
   editor.value = doc.content;
+  renderEditorHL();
   renderPreview();
   renderHeader();
   renderList();
@@ -1247,7 +1479,7 @@ function newDoc(content = '') {
   const d = makeDoc(content);
   docs.push(d);
   saveDocsNow();
-  if (search.value) search.value = '';
+  if (search.value) { search.value = ''; setHlTerms(); }
   if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split');
   openDoc(d.id, { focus: true });
   return d;
@@ -1287,6 +1519,7 @@ function onContentChanged() {
   if (!active) return;
   active.content = editor.value;
   active.updated = Date.now();
+  renderEditorHL();
   scheduleSave();
   scheduleRender();
   scheduleListRender();
@@ -1364,7 +1597,7 @@ async function importFiles(files) {
   if (lastNew && files.length === 1) openDoc(lastNew.id);
   else if (!active && docs.length) openDoc(sortedDocs()[0].id);
   else {
-    if (activeChanged) { editor.value = active.content; renderPreview(); }
+    if (activeChanged) { editor.value = active.content; renderEditorHL(); renderPreview(); }
     renderList(); renderHeader();
   }
   const parts = [];
@@ -1672,6 +1905,45 @@ function toggleSidebar() {
 }
 
 /* =====================================================================
+   Resizable split (fraction of the panes' width given to the editor)
+   ===================================================================== */
+const splitter = $('#splitter'), panesEl = $('#panes');
+const clampSplit = f => Math.min(0.8, Math.max(0.2, Number.isFinite(f) ? f : 0.5));
+function applySplit() {
+  const f = clampSplit(settings.split);
+  panesEl.style.setProperty('--split', (f * 100).toFixed(2) + '%');
+  splitter.setAttribute('aria-valuenow', String(Math.round(f * 100)));
+}
+function setSplit(f, save) { settings.split = clampSplit(f); applySplit(); if (save) saveSettings(); }
+splitter.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  splitter.setPointerCapture(e.pointerId);
+  app.classList.add('resizing');
+  const r = panesEl.getBoundingClientRect();
+  let raf = 0, x = e.clientX;
+  const move = ev => { x = ev.clientX; if (!raf) raf = requestAnimationFrame(() => { raf = 0; setSplit((x - r.left) / r.width); }); };
+  const up = () => {
+    cancelAnimationFrame(raf); raf = 0;
+    splitter.removeEventListener('pointermove', move);
+    splitter.removeEventListener('pointerup', up);
+    splitter.removeEventListener('pointercancel', up);
+    app.classList.remove('resizing');
+    saveSettings();
+  };
+  splitter.addEventListener('pointermove', move);
+  splitter.addEventListener('pointerup', up);
+  splitter.addEventListener('pointercancel', up);
+});
+splitter.addEventListener('dblclick', () => setSplit(0.5, true));
+splitter.addEventListener('keydown', e => {
+  const step = e.shiftKey ? 0.1 : 0.02, f = clampSplit(settings.split);
+  const next = { ArrowLeft: f - step, ArrowRight: f + step, Home: 0.2, End: 0.8, Enter: 0.5 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault(); setSplit(next, true);
+});
+
+/* =====================================================================
    Menus, toast, dialog
    ===================================================================== */
 let menuEl = null;
@@ -1777,9 +2049,9 @@ $('.sb-tabs').addEventListener('keydown', e => {
   const next = settings.sideTab === 'docs' ? 'outline' : 'docs';
   setSideTab(next); $(`.sb-tabs [data-tab="${next}"]`).focus();
 });
-search.addEventListener('input', () => { if (settings.sideTab !== 'docs') setSideTab('docs'); renderList(); });
+search.addEventListener('input', () => { if (settings.sideTab !== 'docs') setSideTab('docs'); renderList(); setHlTerms(); });
 search.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (search.value) { search.value = ''; renderList(); } else search.blur(); }
+  if (e.key === 'Escape') { if (search.value) { search.value = ''; renderList(); setHlTerms(); } else search.blur(); }
   if (e.key === 'Enter') { const first = docList.querySelector('.doc'); if (first) openDoc(first.dataset.id, { focus: true }); }
 });
 
@@ -1875,7 +2147,7 @@ window.addEventListener('storage', e => {
   if (same) {
     const changed = same.content !== editor.value;
     active = same;
-    if (changed) { const s = editor.selectionStart; editor.value = same.content; editor.setSelectionRange(s, s); renderPreview(); }
+    if (changed) { const s = editor.selectionStart; editor.value = same.content; editor.setSelectionRange(s, s); renderEditorHL(); renderPreview(); }
     renderList(); renderHeader();
   } else if (docs.length) openDoc(sortedDocs()[0].id);
   else openDoc(null);
@@ -1925,7 +2197,9 @@ try { localStorage.setItem('md-editor:probe', '1'); localStorage.removeItem('md-
 catch { setTimeout(() => toast('Local storage is unavailable, so documents will not be kept after you close this tab.'), 400); }
 applyTheme();
 applySidebar();
+applySplit();
 applyView();
+hlGeometry();
 setSideTab(settings.sideTab === 'outline' ? 'outline' : 'docs');
 const startDoc = docs.find(d => d.id === settings.activeId) || sortedDocs()[0];
 openDoc(startDoc ? startDoc.id : null);
