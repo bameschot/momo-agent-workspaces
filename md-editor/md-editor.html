@@ -278,10 +278,11 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 .keys kbd{color:var(--muted);margin-left:3px}
 
 /* ===================== Mobile ===================== */
-/* Edit-only / Preview-only on desktop: use the full width instead of a centred column */
+/* Edit-only / Preview-only on desktop: use the full width instead of the 720px split column... */
 @media (min-width: 761px){
-  .app[data-view="edit"] #editor{padding-left:48px;padding-right:48px}
-  .app[data-view="preview"] .md{max-width:none;padding-left:56px;padding-right:56px}
+  /* ...up to a generous 1400px text column, centred on very wide screens */
+  .app[data-view="edit"] #editor{padding-left:max(48px, calc((100% - 1400px) / 2));padding-right:max(48px, calc((100% - 1400px) / 2))}
+  .app[data-view="preview"] .md{max-width:calc(1400px + 112px);padding-left:56px;padding-right:56px}
 }
 @media (max-width: 760px){
   .app,.app.sb-collapsed{grid-template-columns:minmax(0,1fr)}
