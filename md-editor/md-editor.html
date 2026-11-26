@@ -1477,7 +1477,7 @@ function renderList() {
       : `<li class="sb-note">${tagFilter && !terms.length ? `No documents tagged #${esc(tagFilter)}.` : 'No documents match your search.'}</li>`;
     return;
   }
-  // Tree: pinned documents on top, then folders (A–Z) and documents (newest first) per level.
+  // Tree: pinned documents on top, then folders (A–Z) and documents (pinned, then newest first) per level.
   const counts = new Map();
   for (const d of liveDocs()) for (const f of folderChain(d.folder)) counts.set(f, (counts.get(f) || 0) + 1);
   const pinned = sortedDocs().filter(d => d.pinned);
@@ -1500,7 +1500,8 @@ function treeHtml(parent, depth, counts) {
       h += inner || `<li class="folder-empty" style="--depth:${depth}">Empty folder</li>`;
     }
   }
-  for (const d of sortedDocs().filter(x => !x.pinned && folderOf(x) === parent)) h += docRow(d, [], depth, false);
+  // Pinned documents also stay in their folder; the Pinned section is a shortcut to them.
+  for (const d of sortedDocs().filter(x => folderOf(x) === parent)) h += docRow(d, [], depth, false);
   return h;
 }
 function docRow(d, terms, depth, showPath) {
@@ -1528,7 +1529,7 @@ function renderTagBar() {
   const bar = $('#tagBar'), counts = new Map();
   for (const d of liveDocs()) for (const t of tagsOf(d)) counts.set(t, (counts.get(t) || 0) + 1);
   if (tagFilter && !counts.has(tagFilter)) counts.set(tagFilter, 0);
-  bar.hidden = trashView || !counts.size;
+  bar.hidden = trashView || settings.sideTab !== 'docs' || !counts.size;
   if (bar.hidden) { bar.innerHTML = ''; return; }
   const tags = [...counts].sort((a, b) => (b[0] === tagFilter) - (a[0] === tagFilter) || b[1] - a[1] || a[0].localeCompare(b[0]));
   bar.innerHTML = tags.map(([t, n]) => `<button type="button" class="tag-chip" data-tag="${esc(t)}" aria-pressed="${t === tagFilter}">#${esc(t)}<i>${n}</i></button>`).join('');
@@ -2079,7 +2080,7 @@ function restoreDoc(id, open) {
 function purgeDocs(ids) {
   const set = new Set(ids);
   docs = docs.filter(d => !set.has(d.id));
-  for (const id of ids) { viewState.delete(id); plainCache.delete(id); }
+  for (const id of ids) { viewState.delete(id); plainCache.delete(id); tagCache.delete(id); linkCache.delete(id); }
   histRemove(ids);
   saveDocsNow();
   renderList();
@@ -2367,7 +2368,7 @@ async function importFiles(files) {
         if (data && Array.isArray(data.images)) imagesAdded += await importImages(data.images);
         added += r.added; updated += r.updated; same += r.same; activeChanged = activeChanged || r.activeChanged;
       } else {
-        const d = makeDoc(text.replace(/\r\n?/g, '\n'));
+        const d = makeDoc(text.replace(/\r\n?/g, '\n'), active ? folderOf(active) : null);
         if (!d.content.trim()) d.content = `# ${f.name.replace(/\.[^.]+$/, '')}\n`;
         docs.push(d); lastNew = d; mdAdded++;
       }
@@ -2375,10 +2376,9 @@ async function importFiles(files) {
   }
   saveDocsNow();
   if (lastNew && files.length === 1) openDoc(lastNew.id);
-  else if (!active && docs.length) openDoc(sortedDocs()[0].id);
+  else if (!active || (activeChanged && active.deleted)) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); }
   else {
-    if (activeChanged && active.deleted) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); }
-    else if (activeChanged) { editor.value = active.content; renderEditorHL(); renderPreview(); }
+    if (activeChanged) { editor.value = active.content; titleBase = titleFull(active.content); renderEditorHL(); renderPreview(); }
     renderList(); renderHeader();
   }
   const parts = [];
@@ -2915,7 +2915,8 @@ function histOnChange(doc, before) {
 }
 function histFlush() {
   clearTimeout(histTimer); histTimer = 0;
-  const d = histTimerDoc; histTimerDoc = null;
+  const id = histTimerDoc && histTimerDoc.id; histTimerDoc = null;
+  const d = id && docs.find(x => x.id === id);
   if (d && !d.deleted) snapshot(d.id, d.content, 'auto');
 }
 
@@ -3047,7 +3048,10 @@ function linksOf(doc) {
   const c = linkCache.get(doc.id);
   if (c && c.content === doc.content) return c.links;
   const links = new Set();
-  if (doc.content.includes('[[')) for (const m of doc.content.matchAll(RE_WIKI)) links.add(m[1].trim().toLowerCase());
+  if (doc.content.includes('[[')) {
+    const text = doc.content.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n {0,3}\1[`~]*[ \t]*(?=\n|$)|$)/gm, '').replace(/(`+)[^`\n][\s\S]*?\1/g, '');
+    for (const m of text.matchAll(RE_WIKI)) links.add(m[1].trim().toLowerCase());
+  }
   linkCache.set(doc.id, { content: doc.content, links });
   return links;
 }
@@ -3736,16 +3740,17 @@ const SHORTCUTS = [
   ['Quote', combo('mod', 'shift', '.')], ['Code block', combo('mod', 'alt', 'C')], ['Indent / outdent', 'Tab / ' + combo('shift', 'Tab')],
   ['Next / previous table cell', 'Tab / ' + combo('shift', 'Tab')], ['Format table', combo('mod', 'alt', 'T')],
   ['Toggle task done', combo('mod', 'Enter')], ['Move line up / down', combo('alt', '↑') + ' / ' + combo('alt', '↓')],
-  ['Duplicate line', combo('shift', 'alt', '↓')], ['Wrap selection', '* _ ` ~ " [ ('],
+  ['Duplicate line', combo('shift', 'alt', '↓')], ['Wrap a selection in * _ ` ~ " [ (', 'type the character'],
   ['Leave the editor with Tab', 'Esc, then Tab'],
   ['Find', combo('mod', 'F')], ['Replace', isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H')], ['Next / previous match', 'Enter / ' + combo('shift', 'Enter')],
   ['Replace all (in replace field)', combo('mod', 'alt', 'Enter')],
-  ['Link to a document', '[[ then type a title'],
+  ['Link to a document (then type a title)', '[['],
   ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')],
   ['New document', combo('mod', 'alt', 'N')], ['Toggle preview', combo('mod', 'alt', 'P')], ['Search documents', '/'], ['Save now', combo('mod', 'S')],
 ];
 function showShortcuts() {
-  $('#keysTable').innerHTML = SHORTCUTS.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${b.split(/( \/ | – | then |, )/).map(p => /^( \/ | – | then |, )$/.test(p) ? esc(p) : `<kbd>${esc(p)}</kbd>`).join('')}</td></tr>`).join('');
+  const keys = b => (b === 'type the character' ? esc(b) : b.split(/( \/ | – | then |, )/).map(p => /^( \/ | – | then |, )$/.test(p) ? esc(p) : `<kbd>${esc(p)}</kbd>`).join(''));
+  $('#keysTable').innerHTML = SHORTCUTS.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${keys(b)}</td></tr>`).join('');
   $('#keysDialog').showModal();
 }
 $('#keysClose').addEventListener('click', () => $('#keysDialog').close());
@@ -4001,7 +4006,7 @@ document.addEventListener('keydown', e => {
   if (find.open && (e.key === 'F3' || (mod && !e.altKey && e.key.toLowerCase() === 'g'))) { e.preventDefault(); stepFind(e.shiftKey ? -1 : 1); return; }
   if (mod && e.altKey && !e.shiftKey && keyOf(e) === 'p') {
     e.preventDefault();
-    if (!active) return;
+    if (!active || focusOn) return;
     if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : (settings.lastView || 'split'));
     else { if (!narrowMQ.matches) settings.lastView = settings.view; setView('preview'); }
     return;
