@@ -151,7 +151,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .app[data-view="preview"] .toolbar{display:none}
 
 #editor{display:block;width:100%;height:100%;resize:none;border:0;outline:none;background:transparent;color:var(--text);
-  font:14.5px/1.75 var(--font-mono);padding:36px max(28px, calc((100% - 720px) / 2)) 35vh;
+  font:14.5px/25px var(--font-mono);padding:36px max(28px, calc((100% - 720px) / 2)) 35vh;
   tab-size:4;white-space:pre-wrap;overflow-wrap:break-word;overflow-y:auto;scrollbar-width:thin;caret-color:var(--accent);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 #editor::placeholder{color:var(--faint)}
 #editor::selection{background:var(--accent-soft)}
@@ -279,10 +279,10 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 
 /* ===================== Mobile ===================== */
 /* Edit-only / Preview-only on desktop: use the full width instead of the 720px split column... */
-@media (min-width: 761px){
+@media screen and (min-width: 761px){
   /* ...up to a generous 1400px text column, centred on very wide screens */
   .app[data-view="edit"] #editor{padding-left:max(48px, calc((100% - 1400px) / 2));padding-right:max(48px, calc((100% - 1400px) / 2))}
-  .app[data-view="preview"] .md{max-width:calc(1400px + 112px);padding-left:56px;padding-right:56px}
+  .app[data-view="preview"] .md{max-width:calc(1400px + 96px);padding-left:48px;padding-right:48px}
 }
 @media (max-width: 760px){
   .app,.app.sb-collapsed{grid-template-columns:minmax(0,1fr)}
@@ -297,7 +297,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   .panes,.app[data-view] .panes{grid-template-columns:1fr}
   .splitter{display:none}
   .pane-editor{border-right:0}
-  #editor{padding:22px 18px 40vh;font-size:15px}
+  #editor{padding:22px 18px 40vh;font-size:15px;line-height:26px}
   .md{padding:24px 20px 40vh;font-size:16px}
   .doc-more{opacity:1}
   .sb-search kbd{display:none}
@@ -1178,7 +1178,7 @@ function measureLines(text, wanted) {
     if (want.has(i)) { if (acc) { frag.append(acc); acc = ''; } const sp = document.createElement('span'); spans.set(i, sp); frag.append(sp); }
     acc += src[i] + (i < src.length - 1 ? '\n' : '');
   }
-  frag.append(acc + '​');
+  frag.append(acc + '\u200b');
   mirror.replaceChildren(frag);
   const out = wanted.map(l => (spans.get(l) ? spans.get(l).offsetTop : 0));
   mirror.replaceChildren();
@@ -1219,8 +1219,9 @@ function hlText(text, off) {
   return out + esc(text.slice(k));
 }
 const span = (cls, inner) => `<span class="${cls}">${inner}</span>`;
+const RE_HL_DELIM = /^ *\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$/;
 const RE_HL_INLINE = new RegExp([
-  String.raw`(\`+)([\s\S]*?[^\`])\1(?!\`)`,                                           // 1,2 code span
+  String.raw`(\`+)([^\`]|[^\`][\s\S]*?[^\`])\1(?!\`)`,                                // 1,2 code span (same rule as the preview)
   String.raw`\\[!-\/:-@\[-\`{-~]`,                                                     // escape
   String.raw`(!?\[)((?:[^\[\]]|\[[^\[\]]*\])*)(\]\()([^()\s]*(?:\([^()\s]*\)[^()\s]*)*(?:\s+"[^"]*")?)(\))`, // 3-7 link/image
   String.raw`(!?\[)((?:[^\[\]]|\[[^\[\]]*\])+)(\]\[)([^\]]*)(\])`,                    // 8-12 reference link
@@ -1257,10 +1258,12 @@ function hlInline(str, off) {
 }
 
 // One source line -> HTML, given the fence state and whether the next line underlines it (setext).
-function hlLine(line, fence, setext) {
+// `state`: 'f' inside a fence, 'o' an opening fence line, 't' a table row, '' anything else.
+function hlLine(line, state, setext) {
   let m;
-  if (fence) return /^ {0,3}(`{3,}|~{3,})[ \t]*$/.test(line) ? span('m', hlText(line, 0)) : span('cb', hlText(line, 0));
-  if ((m = line.match(/^( {0,3})(`{3,}|~{3,})(.*)$/))) return hlText(m[1], 0) + span('m', hlText(m[2], m[1].length)) + span('li', hlText(m[3], m[1].length + m[2].length));
+  if (state === 'f') return /^ {0,3}(`{3,}|~{3,})[ \t]*$/.test(line) ? span('m', hlText(line, 0)) : span('cb', hlText(line, 0));
+  if (state === 't') return hlTableRow(line, 0);
+  if (state === 'o' && (m = line.match(/^( {0,3})(`{3,}|~{3,})(.*)$/))) return hlText(m[1], 0) + span('m', hlText(m[2], m[1].length)) + span('li', hlText(m[3], m[1].length + m[2].length));
   if ((m = line.match(/^( {0,3})(#{1,6})([ \t].*|)$/))) {
     const lvl = m[2].length, rest = m[3];
     const close = rest.match(/^(.*?)([ \t]+#+[ \t]*)?$/);
@@ -1287,14 +1290,14 @@ function hlBody(line, off) {
     pre += hlText(ws, off + k); k += ws.length;
     return pre + (m[4] && /x/i.test(m[4]) ? span('s', hlInline(rest, off + k)) : hlInline(rest, off + k));
   }
-  if (/^ *\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$/.test(line) && line.includes('|')) return span('tbl', hlText(line, off));
-  if (line.includes('|') && /^\s*\|/.test(line)) {
-    // table row: dim the pipes, highlight cell contents
-    let out = '', k = 0;
-    for (const part of line.split(/(\|)/)) { out += part === '|' ? span('tbl', hlText('|', off + k)) : hlInline(part, off + k); k += part.length; }
-    return out;
-  }
   return hlInline(line, off);
+}
+// Table row: dim the pipes and the delimiter row, highlight cell contents.
+function hlTableRow(line, off) {
+  if (RE_HL_DELIM.test(line)) return span('tbl', hlText(line, off));
+  let out = '', k = 0;
+  for (const part of line.split(/(?<!\\)(\|)/)) { out += part === '|' ? span('tbl', hlText('|', off + k)) : hlInline(part, off + k); k += part.length; }
+  return out;
 }
 function hlRangesFor(line) {
   if (!hlTerms.length) return [];
@@ -1311,8 +1314,8 @@ function renderEditorHL() {
   editorPane.classList.toggle('hl-on', on);
   if (!on) { if (hlLines.length) { hlIn.replaceChildren(); hlLines = []; } return; }
   const lines = text.split('\n'), next = new Array(lines.length);
-  let fence = null;
-  if (hlCache.size > 20000) hlCache.clear();
+  let fence = null, table = false;
+  const cache = new Map();
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     let setext = 0;
@@ -1321,16 +1324,23 @@ function renderEditorHL() {
       if (/^ {0,3}=+[ \t]*$/.test(nx)) setext = 1;
       else if (/^ {0,3}-+[ \t]*$/.test(nx) && !/^\s*([-*+>#]|\d+[.)]|`{3}|~{3})/.test(l)) setext = 2;
     }
-    const key = (fence || '') + '\u0001' + setext + '\u0001' + l;
-    let h = hlCache.get(key);
-    if (h === undefined) { hlRanges = hlRangesFor(l); h = hlLine(l, !!fence, setext) || '​'; hlRanges = []; hlCache.set(key, h); }
-    next[i] = h;
+    // Tables: a row with pipes followed by a delimiter row starts one; it runs to the next blank line.
+    if (!fence && !table && l.includes('|') && i + 1 < lines.length && RE_HL_DELIM.test(lines[i + 1]) && lines[i + 1].includes('-')) table = true;
+    else if (table && !l.trim()) table = false;
     const f = l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
-    if (f) {
-      if (!fence) { if (!(f[1][0] === '`' && f[2].includes('`'))) fence = f[1]; }
-      else if (f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
-    }
+    const opens = !fence && !!f && !(f[1][0] === '`' && f[2].includes('`'));
+    if (opens) table = false;
+    const state = fence ? 'f' : opens ? 'o' : table ? 't' : '';
+    const key = state + '\u0001' + setext + '\u0001' + l;
+    let h = cache.get(key) ?? hlCache.get(key);
+    if (h === undefined) { hlRanges = hlRangesFor(l); h = hlLine(l, state, setext) || '\u200b'; hlRanges = []; }
+    cache.set(key, h);
+    next[i] = h;
+    if (opens) fence = f[1];
+    else if (fence && f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
   }
+  // Keep only what this text uses, so the cache never outgrows the document.
+  hlCache = cache;
   // Patch only the changed run of lines: keep the common prefix and suffix.
   const prev = hlLines;
   let a = 0, b = 0;
