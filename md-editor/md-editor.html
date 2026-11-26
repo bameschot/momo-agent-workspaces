@@ -283,6 +283,30 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .folder.flash > .folder-main{animation:flash 1.2s ease-out}
 @keyframes flash{0%,40%{background:var(--accent-soft)}100%{background:transparent}}
 @media (max-width: 760px){.qs-dlg{margin-top:8px}.qs-foot{display:none}}
+/* Link graph */
+.graph-dlg .dlg-head{flex-wrap:wrap}
+.graph-ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.graph-ctl label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.graph-ctl input{accent-color:var(--accent);margin:0}
+.graph-wrap{position:relative;flex:1;min-height:0;background:var(--panel)}
+.graph-wrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.graph-wrap canvas.grabbing{cursor:grabbing}
+.graph-wrap canvas.on-node{cursor:pointer}
+.graph-tip{position:absolute;z-index:2;pointer-events:none;max-width:260px;padding:7px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);font-size:12.5px;line-height:1.4}
+.graph-tip b{display:block;font-weight:600;color:var(--text)}
+.graph-tip span{color:var(--muted)}
+.graph-zoom{position:absolute;right:12px;bottom:12px;z-index:2;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:10px;background:var(--panel);border:1px solid var(--border)}
+.graph-zoom button{width:30px;height:30px;border-radius:7px;font-size:16px;color:var(--muted)}
+.graph-zoom button:hover{background:var(--hover);color:var(--text)}
+.graph-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:9px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.graph-legend span{display:inline-flex;align-items:center;gap:6px}
+.graph-legend i{width:10px;height:10px;border-radius:50%;flex:none}
+.graph-list{flex:1;min-height:0;overflow:auto;padding:6px 18px 18px}
+.graph-list table{width:100%;border-collapse:collapse;font-size:13px}
+.graph-list th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:600;padding:8px 8px 6px;border-bottom:1px solid var(--border-strong)}
+.graph-list td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top;color:var(--muted)}
+.graph-list td:first-child button{color:var(--accent-text);font-weight:550;text-align:left}
+.graph-empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--faint);font-size:13px}
 .confirm-msg{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
 .btn.danger{background:var(--danger);color:#fff;border-color:transparent}
@@ -628,6 +652,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-select" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.8 2.8L16.3 9"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.6V5a1.5 1.5 0 0 1 1.5-1.5h7.6L20.5 11.4a1.5 1.5 0 0 1 0 2.1l-7 7a1.5 1.5 0 0 1-2.1 0zM8 8h.01"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="17.5" r="2.5"/><path d="M8.4 7.6 15.6 6.4M7.2 9.2l3.6 6M16.8 8.2l-3.6 7.2"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 17V7l4.5 5.5L13 7v10M18.5 7v9.5M15.5 13.5l3 3 3-3"/></symbol>
   </defs>
@@ -803,6 +828,31 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       </div>
     </div>
   </form>
+</dialog>
+
+<dialog id="graphDialog" class="hist-dlg graph-dlg" aria-labelledby="graphTitle">
+  <div class="dlg-head">
+    <h2 id="graphTitle">Link graph</h2>
+    <div class="seg" role="group" aria-label="Show as">
+      <button type="button" data-gv="graph" aria-pressed="true">Graph</button>
+      <button type="button" data-gv="list" aria-pressed="false">List</button>
+    </div>
+    <div class="graph-ctl">
+      <label><input type="checkbox" id="graphLocal"> Only this document</label>
+      <label><input type="checkbox" id="graphOrphans" checked> Unlinked documents</label>
+      <label><input type="checkbox" id="graphTags" checked> Colour by tag</label>
+    </div>
+    <span class="spacer" style="flex:1"></span>
+    <button class="icon-btn" type="button" id="graphClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="graph-wrap" id="graphWrap">
+    <canvas id="graphCanvas" role="img"></canvas>
+    <div class="graph-tip" id="graphTip" hidden></div>
+    <div class="graph-zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Fit to view">⤢</button></div>
+    <div class="graph-empty" id="graphEmpty" hidden></div>
+  </div>
+  <div class="graph-list" id="graphList" hidden></div>
+  <div class="graph-legend" id="graphLegend" hidden></div>
 </dialog>
 
 <dialog id="histDialog" class="hist-dlg" aria-labelledby="histTitle">
@@ -3696,6 +3746,7 @@ const COMMANDS = () => [
   active && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), run: () => { if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split'); setTimeout(() => openFind(true)); } },
   active && { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), run: () => setFocus(true) },
   active && { label: 'Version history', icon: 'history', run: openHistory },
+  { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), run: openGraph },
   active && { label: active.goal ? 'Change word goal…' : 'Set word goal…', icon: 'target', run: setGoal },
   active && !narrowMQ.matches && { label: 'View: Edit', icon: 'file', run: () => setView('edit') },
   active && !narrowMQ.matches && { label: 'View: Split', icon: 'file', run: () => setView('split') },
@@ -4047,6 +4098,264 @@ function exportFolderZip(fid) {
   const set = new Set(subtreeFolders(fid));
   exportZip(sortedDocs().filter(d => set.has(folderOf(d))), fid, f.name);
 }
+
+
+/* =====================================================================
+   Link graph: documents as nodes, [[links]] as edges, in a force layout
+   on a canvas. Drag nodes, pan, zoom (wheel / pinch / buttons); click a
+   node to open it. A List view gives the same information as text.
+   ===================================================================== */
+// Validated categorical palette (fixed order; light and dark steps). Tags past 7 share "other".
+const TAG_HUES = { light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'], dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef'] };
+const G = { nodes: [], edges: [], byId: new Map(), sc: 1, tx: 0, ty: 0, alpha: 0, raf: 0, hover: null, view: 'graph', pointers: new Map(), gesture: null, autoFit: true, tagColor: new Map(), dpr: 1 };
+const gCanvas = $('#graphCanvas'), gCtx = gCanvas.getContext('2d'), gDlg = $('#graphDialog');
+const themeDark = () => document.documentElement.dataset.theme === 'dark' || (settings.theme === 'auto' && darkMQ.matches);
+function graphBuild() {
+  const pool = liveDocs().filter(d => !isTemplate(d)), ids = new Set(pool.map(d => d.id));
+  const all = [], seen = new Set();
+  for (const d of pool) for (const t of linksOf(d)) {
+    const to = docByTitle(t);
+    if (to && to !== d && ids.has(to.id) && !seen.has(d.id + '>' + to.id)) { seen.add(d.id + '>' + to.id); all.push([d.id, to.id]); }
+  }
+  let keep = new Set(ids);
+  const local = $('#graphLocal').checked && active && ids.has(active.id);
+  if (local) { keep = new Set([active.id]); for (const [a, b] of all) { if (a === active.id) keep.add(b); if (b === active.id) keep.add(a); } }
+  const deg = new Map();
+  const edges = all.filter(([a, b]) => keep.has(a) && keep.has(b));
+  for (const [a, b] of edges) { deg.set(a, (deg.get(a) || 0) + 1); deg.set(b, (deg.get(b) || 0) + 1); }
+  if (!$('#graphOrphans').checked) for (const id of [...keep]) if (!deg.get(id) && !(active && id === active.id)) keep.delete(id);
+  // Tag colours follow the tag (ranked over the whole library), not what is on screen.
+  const counts = new Map();
+  for (const d of pool) for (const t of tagsOf(d)) counts.set(t, (counts.get(t) || 0) + 1);
+  const top = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 7).map(x => x[0]);
+  G.tagColor = new Map(top.map((t, i) => [t, i]));
+  const old = G.byId, w = gCanvas.clientWidth || 600, h = gCanvas.clientHeight || 400;
+  G.nodes = pool.filter(d => keep.has(d.id)).map((d, i) => {
+    const o = old.get(d.id), a = i * 2.4, r = 30 + 9 * Math.sqrt(i);
+    const tags = [...tagsOf(d)], slot = tags.map(t => G.tagColor.get(t)).filter(x => x !== undefined).sort((x, y) => x - y)[0];
+    return { id: d.id, d, title: titleOf(d.content), deg: deg.get(d.id) || 0, slot, tags,
+      x: o ? o.x : Math.cos(a) * r, y: o ? o.y : Math.sin(a) * r, vx: 0, vy: 0, fixed: false };
+  });
+  G.byId = new Map(G.nodes.map(n => [n.id, n]));
+  G.edges = edges.filter(([a, b]) => G.byId.has(a) && G.byId.has(b)).map(([a, b]) => [G.byId.get(a), G.byId.get(b)]);
+  G.alpha = 1; G.autoFit = true;
+  gCanvas.setAttribute('aria-label', `Link graph: ${G.nodes.length} documents, ${G.edges.length} links. Use the List view for a text version.`);
+  $('#graphEmpty').hidden = !!G.nodes.length;
+  $('#graphEmpty').textContent = 'No documents to show. Link documents with [[Title]] to see them connected.';
+  renderGraphLegend();
+  if (G.view === 'list') renderGraphList(); else graphKick();
+  void w; void h;
+}
+function renderGraphLegend() {
+  const lg = $('#graphLegend'), on = $('#graphTags').checked && G.view === 'graph' && G.tagColor.size > 0;
+  lg.hidden = !on;
+  if (!on) return;
+  const pal = TAG_HUES[themeDark() ? 'dark' : 'light'];
+  const used = new Set(G.nodes.map(n => n.slot));
+  lg.innerHTML = [...G.tagColor].filter(([, i]) => used.has(i)).map(([t, i]) => `<span><i style="background:${pal[i]}"></i>#${esc(t)}</span>`).join('') +
+    `<span><i style="background:${getComputedStyle(document.documentElement).getPropertyValue('--faint')}"></i>Other / untagged</span>`;
+}
+function renderGraphList() {
+  const out = new Map(), inn = new Map();
+  for (const [a, b] of G.edges) { (out.get(a.id) || out.set(a.id, []).get(a.id)).push(b); (inn.get(b.id) || inn.set(b.id, []).get(b.id)).push(a); }
+  const names = l => (l && l.length ? l.map(n => esc(n.title)).join(', ') : '—');
+  const rows = [...G.nodes].sort((a, b) => b.deg - a.deg || a.title.localeCompare(b.title));
+  $('#graphList').innerHTML = rows.length ? `<table><thead><tr><th>Document</th><th>Links to</th><th>Linked from</th></tr></thead><tbody>${rows.map(n =>
+    `<tr><td><button type="button" data-open="${esc(n.id)}">${esc(n.title)}</button></td><td>${names(out.get(n.id))}</td><td>${names(inn.get(n.id))}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="hist-empty">No documents to show.</p>';
+}
+function graphKick() { if (!G.raf) G.raf = requestAnimationFrame(graphFrame); }
+function graphFrame() {
+  G.raf = 0;
+  if (!gDlg.open || G.view !== 'graph') return;
+  if (G.alpha > 0.02) { graphTick(); G.alpha *= 0.975; }
+  if (G.autoFit) graphFit();          // keep the settling layout in view until the user takes over
+  graphDraw();
+  if (G.alpha > 0.02 || G.gesture) graphKick();
+}
+function graphTick() {
+  const ns = G.nodes, a = G.alpha;
+  for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
+    const p = ns[i], q = ns[j];
+    let dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy;
+    if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1; }
+    if (d2 > 160000) continue;
+    const f = (1400 / d2) * a;
+    p.vx -= dx * f; p.vy -= dy * f; q.vx += dx * f; q.vy += dy * f;
+  }
+  for (const [p, q] of G.edges) {
+    const dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1, k = ((d - 80) / d) * 0.06 * a;
+    p.vx += dx * k; p.vy += dy * k; q.vx -= dx * k; q.vy -= dy * k;
+  }
+  for (const n of ns) {
+    n.vx -= n.x * 0.012 * a; n.vy -= n.y * 0.012 * a;
+    if (n.fixed) { n.vx = n.vy = 0; continue; }
+    n.vx *= 0.55; n.vy *= 0.55;
+    n.x += Math.max(-30, Math.min(30, n.vx)); n.y += Math.max(-30, Math.min(30, n.vy));
+  }
+}
+const nodeR = n => 5 + Math.min(7, Math.sqrt(n.deg) * 1.8);
+function graphFit() {
+  const w = gCanvas.clientWidth, h = gCanvas.clientHeight;
+  if (!G.nodes.length || !w) { G.sc = 1; G.tx = w / 2; G.ty = h / 2; return; }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of G.nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); }
+  const pad = 70, sc = Math.min(1.6, (w - pad * 2) / Math.max(1, x1 - x0), (h - pad * 2) / Math.max(1, y1 - y0));
+  G.sc = Math.max(0.15, sc);
+  G.tx = w / 2 - ((x0 + x1) / 2) * G.sc; G.ty = h / 2 - ((y0 + y1) / 2) * G.sc;
+}
+function graphDraw() {
+  const w = gCanvas.clientWidth, h = gCanvas.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (gCanvas.width !== Math.round(w * dpr) || gCanvas.height !== Math.round(h * dpr)) { gCanvas.width = Math.round(w * dpr); gCanvas.height = Math.round(h * dpr); }
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  const surface = v('--panel'), edge = v('--border-strong'), accent = v('--accent'), ink = v('--text'), ink2 = v('--muted'), other = v('--faint');
+  const pal = TAG_HUES[themeDark() ? 'dark' : 'light'], useTags = $('#graphTags').checked;
+  const c = gCtx;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  c.setTransform(dpr * G.sc, 0, 0, dpr * G.sc, dpr * G.tx, dpr * G.ty);
+  const focus = G.hover || null, near = new Set();
+  if (focus) { near.add(focus); for (const [p, q] of G.edges) { if (p === focus) near.add(q); if (q === focus) near.add(p); } }
+  const cur = active && G.byId.get(active.id);
+  // Edges: thin, recessive; the hovered node's links in the accent colour.
+  c.lineWidth = 1.2 / G.sc;
+  for (const [p, q] of G.edges) {
+    const hot = focus && (p === focus || q === focus);
+    c.globalAlpha = focus && !hot ? 0.25 : 1;
+    c.strokeStyle = hot ? accent : edge;
+    c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke();
+  }
+  // Nodes with a 2px surface ring; the open document gets an accent halo.
+  for (const n of G.nodes) {
+    const r = nodeR(n);
+    c.globalAlpha = focus && !near.has(n) ? 0.3 : 1;
+    if (n === cur) { c.beginPath(); c.arc(n.x, n.y, r + 4 / G.sc, 0, Math.PI * 2); c.fillStyle = accent; c.fill(); }
+    c.beginPath(); c.arc(n.x, n.y, r, 0, Math.PI * 2);
+    c.fillStyle = useTags && n.slot !== undefined ? pal[n.slot] : useTags ? other : (n === cur ? accent : ink2);
+    c.fill();
+    c.lineWidth = 2 / G.sc; c.strokeStyle = surface; c.stroke();
+  }
+  // Labels in text inks: always for the open/hovered node and its neighbours, else when zoomed in or well linked.
+  c.font = `${12 / G.sc}px ${v('--font-ui')}`; c.textAlign = 'center'; c.textBaseline = 'top';
+  for (const n of G.nodes) {
+    const show = n === cur || near.has(n) || G.sc > 0.85 || n.deg >= 3 || G.nodes.length <= 12;
+    if (!show) continue;
+    c.globalAlpha = focus && !near.has(n) ? 0.3 : 1;
+    const t = n.title.length > 32 ? n.title.slice(0, 31) + '…' : n.title, y = n.y + nodeR(n) + 4 / G.sc;
+    c.lineWidth = 3 / G.sc; c.strokeStyle = surface; c.lineJoin = 'round'; c.strokeText(t, n.x, y);
+    c.fillStyle = n === cur || n === focus ? ink : ink2; c.fillText(t, n.x, y);
+  }
+  c.globalAlpha = 1;
+}
+const toWorld = (sx, sy) => ({ x: (sx - G.tx) / G.sc, y: (sy - G.ty) / G.sc });
+function nodeAt(sx, sy) {
+  const p = toWorld(sx, sy);
+  let best = null, bd = Infinity;
+  for (const n of G.nodes) { const d = Math.hypot(n.x - p.x, n.y - p.y), lim = nodeR(n) + 6 / G.sc; if (d < lim && d < bd) { bd = d; best = n; } }
+  return best;
+}
+function graphZoom(f, sx = gCanvas.clientWidth / 2, sy = gCanvas.clientHeight / 2) {
+  G.autoFit = false;
+  const sc = Math.max(0.15, Math.min(4, G.sc * f)), k = sc / G.sc;
+  G.tx = sx - (sx - G.tx) * k; G.ty = sy - (sy - G.ty) * k; G.sc = sc;
+  graphDraw();
+}
+function showTip(n, sx, sy) {
+  const tip = $('#graphTip');
+  if (!n) { tip.hidden = true; return; }
+  const outN = G.edges.filter(e => e[0] === n).length, inN = G.edges.filter(e => e[1] === n).length;
+  tip.innerHTML = `<b>${esc(n.title)}</b><span>${[folderOf(n.d) ? esc(folderPath(n.d.folder)) : '', `${outN} ${outN === 1 ? 'link' : 'links'} · ${inN} ${inN === 1 ? 'backlink' : 'backlinks'}`, n.tags.length ? esc(n.tags.map(t => '#' + t).join(' ')) : ''].filter(Boolean).join('<br>')}</span>`;
+  tip.hidden = false;
+  const W = gCanvas.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(W - tw - 8, sx + 14)) + 'px';
+  tip.style.top = Math.max(8, sy - th - 12) + 'px';
+}
+const localXY = e => { const r = gCanvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+gCanvas.addEventListener('pointerdown', e => {
+  gCanvas.setPointerCapture(e.pointerId);
+  const p = localXY(e);
+  G.pointers.set(e.pointerId, p);
+  if (G.pointers.size === 2) {
+    const [a, b] = [...G.pointers.values()];
+    if (G.gesture && G.gesture.node) G.gesture.node.fixed = false;
+    G.gesture = { pinch: true, dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+    return;
+  }
+  const n = nodeAt(p.x, p.y);
+  G.gesture = n ? { node: n, start: p, moved: false } : { pan: true, start: p, tx: G.tx, ty: G.ty, moved: false };
+  if (n) { n.fixed = true; showTip(null); }
+  gCanvas.classList.toggle('grabbing', !n);
+});
+gCanvas.addEventListener('pointermove', e => {
+  const p = localXY(e), g = G.gesture;
+  if (G.pointers.has(e.pointerId)) G.pointers.set(e.pointerId, p);
+  if (!g) {
+    const n = nodeAt(p.x, p.y);
+    gCanvas.classList.toggle('on-node', !!n);
+    if (n !== G.hover) { G.hover = n; graphDraw(); }
+    showTip(n, p.x, p.y);
+    return;
+  }
+  if (g.pinch && G.pointers.size === 2) {
+    const [a, b] = [...G.pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    G.tx += mid.x - g.mid.x; G.ty += mid.y - g.mid.y;
+    graphZoom(d / (g.dist || d), mid.x, mid.y);
+    g.dist = d; g.mid = mid;
+    return;
+  }
+  if (Math.hypot(p.x - g.start.x, p.y - g.start.y) > 4) g.moved = true;
+  if (g.node) {
+    const w = toWorld(p.x, p.y);
+    g.node.x = w.x; g.node.y = w.y;
+    if (g.moved) { G.alpha = Math.max(G.alpha, 0.3); G.autoFit = false; graphKick(); }
+  } else if (g.pan) { if (g.moved) G.autoFit = false; G.tx = g.tx + p.x - g.start.x; G.ty = g.ty + p.y - g.start.y; graphDraw(); }
+});
+function endGesture(e) {
+  G.pointers.delete(e.pointerId);
+  const g = G.gesture;
+  if (!g) return;
+  if (g.pinch) { if (!G.pointers.size) G.gesture = null; return; }
+  G.gesture = null;
+  gCanvas.classList.remove('grabbing');
+  if (g.node) {
+    g.node.fixed = false;
+    if (!g.moved && e.type === 'pointerup') { gDlg.close(); openDoc(g.node.id, { focus: true }); }
+  }
+}
+gCanvas.addEventListener('pointerup', endGesture);
+gCanvas.addEventListener('pointercancel', endGesture);
+gCanvas.addEventListener('pointerleave', () => { if (!G.gesture && G.hover) { G.hover = null; showTip(null); graphDraw(); } });
+gCanvas.addEventListener('wheel', e => { e.preventDefault(); const p = localXY(e); graphZoom(Math.exp(-e.deltaY * 0.0015), p.x, p.y); }, { passive: false });
+$('#graphWrap').addEventListener('click', e => {
+  const z = e.target.closest('[data-z]'); if (!z) return;
+  if (z.dataset.z === 'fit') { G.autoFit = true; graphFit(); graphDraw(); } else graphZoom(z.dataset.z === 'in' ? 1.25 : 0.8);
+});
+gDlg.addEventListener('keydown', e => {
+  if (G.view !== 'graph' || e.target.tagName === 'INPUT') return;
+  if (e.key === '+' || e.key === '=') graphZoom(1.25); else if (e.key === '-') graphZoom(0.8); else if (e.key === '0') { graphFit(); graphDraw(); }
+});
+new ResizeObserver(() => { if (gDlg.open && G.view === 'graph') graphDraw(); }).observe($('#graphWrap'));
+function setGraphView(v) {
+  G.view = v;
+  $$('#graphDialog [data-gv]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gv === v)));
+  $('#graphWrap').hidden = v !== 'graph'; $('#graphList').hidden = v !== 'list';
+  renderGraphLegend();
+  if (v === 'list') renderGraphList(); else { G.autoFit = true; graphKick(); }
+}
+function openGraph() {
+  closeMenu();
+  $('#graphLocal').disabled = !active;
+  if (!active) $('#graphLocal').checked = false;
+  if (!gDlg.open) gDlg.showModal();
+  setGraphView(G.view);
+  graphBuild();
+}
+$$('#graphDialog [data-gv]').forEach(b => b.addEventListener('click', () => setGraphView(b.dataset.gv)));
+['graphLocal', 'graphOrphans'].forEach(id => $('#' + id).addEventListener('change', graphBuild));
+$('#graphTags').addEventListener('change', () => { renderGraphLegend(); graphDraw(); });
+$('#graphClose').addEventListener('click', () => gDlg.close());
+$('#graphList').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { gDlg.close(); openDoc(b.dataset.open, { focus: true }); } });
+gDlg.addEventListener('close', () => { cancelAnimationFrame(G.raf); G.raf = 0; G.gesture = null; G.pointers.clear(); G.hover = null; showTip(null); });
 
 /* =====================================================================
    Find & replace (current document)
@@ -4456,7 +4765,7 @@ const SHORTCUTS = [
   ['Find', combo('mod', 'F')], ['Replace', isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H')], ['Next / previous match', 'Enter / ' + combo('shift', 'Enter')],
   ['Replace all (in replace field)', combo('mod', 'alt', 'Enter')],
   ['Link to a document (then type a title)', '[['],
-  ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')],
+  ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')], ['Link graph', combo('mod', 'alt', 'G')],
   ['Select documents (in the sidebar)', combo('mod') + '-click / ' + combo('shift') + '-click'],
   ['Go to a document or folder', combo('mod', 'P')], ['Commands', combo('mod', 'shift', 'P')],
   ['New document', combo('mod', 'alt', 'N')], ["Today's note", combo('mod', 'alt', 'D')], ['Toggle preview', combo('mod', 'alt', 'P')], ['Search documents', '/'], ['Save now', combo('mod', 'S')],
@@ -4709,6 +5018,7 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Print / save as PDF', icon: 'print', action: printDoc },
     { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), action: () => setFocus(true) },
     { label: 'Version history', icon: 'history', action: openHistory },
+    { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), action: openGraph },
     { label: active.goal ? 'Change word goal…' : 'Set word goal…', icon: 'target', action: setGoal },
     effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
     { label: active.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
@@ -4734,6 +5044,7 @@ document.addEventListener('keydown', e => {
   // Quick switcher replaces the browser's Print (still in the ⋯ menu); with Shift it opens on commands.
   if (mod && !e.altKey && e.code === 'KeyP') { e.preventDefault(); if (qsDlg.open) qsDlg.close(); else openSwitcher(e.shiftKey ? '>' : ''); return; }
   if (mod && e.altKey && !e.shiftKey && keyOf(e) === 'n') { e.preventDefault(); newDoc(); return; }
+  if (mod && e.altKey && !e.shiftKey && keyOf(e) === 'g') { e.preventDefault(); if (!document.querySelector('dialog[open]')) openGraph(); return; }
   if (mod && e.altKey && !e.shiftKey && keyOf(e) === 'd') { e.preventDefault(); if (!document.querySelector('dialog[open]')) openToday(); return; }
   // Find: mod+F; replace: mod+H (Windows/Linux) or mod+Alt+F (everywhere; Cmd+H hides apps on macOS).
   if (mod && !e.shiftKey && ((!e.altKey && e.key.toLowerCase() === 'f') || (e.altKey && keyOf(e) === 'f') || (!isMac && !e.altKey && e.key.toLowerCase() === 'h'))) {
