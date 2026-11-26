@@ -17,7 +17,7 @@
   --bg:#fcfcfb; --side:#f4f4f2; --panel:#ffffff; --text:#1c1c1e; --muted:#6b6b72; --faint:#a3a3a9;
   --border:#e9e9e5; --border-strong:#dcdcd6; --hover:rgba(20,20,40,.05); --press:rgba(20,20,40,.09);
   --accent:#5b5bd6; --accent-soft:rgba(91,91,214,.11); --accent-text:#4a4ac4;
-  --code-bg:#f3f3f0; --mark:#fbeaa0; --cur-line:rgba(20,20,40,.035); --code-ink:#b4446c; --shadow:0 10px 30px -8px rgba(20,20,40,.18), 0 2px 6px rgba(20,20,40,.06);
+  --code-bg:#f3f3f0; --mark:#fbeaa0; --mark-cur:#f6b54e; --cur-line:rgba(20,20,40,.035); --code-ink:#b4446c; --shadow:0 10px 30px -8px rgba(20,20,40,.18), 0 2px 6px rgba(20,20,40,.06);
   --danger:#d43c3c;
   --hl-kw:#7c3aed; --hl-str:#0f7a5f; --hl-num:#b45309; --hl-com:#9a9aa2; --hl-fn:#2563eb; --hl-lit:#c2410c;
   --hl-tag:#be185d; --hl-attr:#a16207; --hl-ins:#15803d; --hl-del:#b91c1c;
@@ -31,7 +31,7 @@
     --bg:#161618; --side:#1b1b1e; --panel:#202024; --text:#e7e7ea; --muted:#9b9ba4; --faint:#65656d;
     --border:#28282d; --border-strong:#35353b; --hover:rgba(255,255,255,.05); --press:rgba(255,255,255,.09);
     --accent:#8f8ff7; --accent-soft:rgba(143,143,247,.15); --accent-text:#a5a5fa;
-    --code-bg:#1f1f23; --mark:#6b5a12; --cur-line:rgba(255,255,255,.04); --code-ink:#e38bab; --shadow:0 12px 34px -8px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
+    --code-bg:#1f1f23; --mark:#6b5a12; --mark-cur:#a8661c; --cur-line:rgba(255,255,255,.04); --code-ink:#e38bab; --shadow:0 12px 34px -8px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
     --danger:#f06b6b;
     --hl-kw:#c4a7ff; --hl-str:#7dd3b8; --hl-num:#fbbf77; --hl-com:#6c6c76; --hl-fn:#8ab4ff; --hl-lit:#fdba74;
     --hl-tag:#f9a8d4; --hl-attr:#fcd34d; --hl-ins:#86efac; --hl-del:#fca5a5;
@@ -42,7 +42,7 @@
   --bg:#161618; --side:#1b1b1e; --panel:#202024; --text:#e7e7ea; --muted:#9b9ba4; --faint:#65656d;
   --border:#28282d; --border-strong:#35353b; --hover:rgba(255,255,255,.05); --press:rgba(255,255,255,.09);
   --accent:#8f8ff7; --accent-soft:rgba(143,143,247,.15); --accent-text:#a5a5fa;
-  --code-bg:#1f1f23; --mark:#6b5a12; --cur-line:rgba(255,255,255,.04); --code-ink:#e38bab; --shadow:0 12px 34px -8px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
+  --code-bg:#1f1f23; --mark:#6b5a12; --mark-cur:#a8661c; --cur-line:rgba(255,255,255,.04); --code-ink:#e38bab; --shadow:0 12px 34px -8px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
   --danger:#f06b6b;
   --hl-kw:#c4a7ff; --hl-str:#7dd3b8; --hl-num:#fbbf77; --hl-com:#6c6c76; --hl-fn:#8ab4ff; --hl-lit:#fdba74;
   --hl-tag:#f9a8d4; --hl-attr:#fcd34d; --hl-ins:#86efac; --hl-del:#fca5a5;
@@ -182,7 +182,32 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .hl .tk{color:var(--accent)}
 .hl .tbl{color:var(--faint)}
 .hl mark{background:var(--mark);color:inherit;border-radius:2px}
+.hl mark.cur{background:var(--mark-cur)}
 .mirror{position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;border:0;box-sizing:border-box;z-index:-1}
+
+/* Find & replace bar (floats over the editor's top-right corner) */
+.find{position:absolute;top:10px;right:14px;z-index:4;display:flex;flex-direction:column;gap:6px;padding:6px;width:min(460px,calc(100% - 28px));
+  background:var(--panel);border:1px solid var(--border);border-radius:11px;box-shadow:var(--shadow)}
+.find-row{display:flex;align-items:center;gap:4px}
+.find-sp{width:28px;flex:none}
+.find-field{flex:1;min-width:0;display:flex;align-items:center;gap:1px;height:30px;padding-right:3px;border:1px solid var(--border);border-radius:8px;background:var(--bg);transition:border-color .12s,box-shadow .12s}
+.find-field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.find-field.err,.find-field.err:focus-within{border-color:var(--danger);box-shadow:none}
+.find-field input{flex:1;min-width:0;height:100%;border:0;background:transparent;outline:none;padding:0 8px;font-size:13px}
+.find-field input::placeholder{color:var(--faint)}
+.find-opt{height:22px;min-width:24px;padding:0 4px;border-radius:5px;font:600 11.5px/1 var(--font-mono);color:var(--faint)}
+.find-opt:hover{color:var(--text);background:var(--hover)}
+.find-opt[aria-pressed="true"]{color:var(--accent-text);background:var(--accent-soft)}
+.find-count{min-width:68px;padding:0 4px;text-align:center;white-space:nowrap;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.find-count.err{color:var(--danger)}
+.find .icon-btn{width:28px;height:28px;border-radius:7px;flex:none}
+.find .icon-btn .ic{width:16px;height:16px}
+.find .icon-btn:disabled{opacity:.4;cursor:default;background:none}
+.find-btn{flex:none;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--border);font-size:12.5px;font-weight:550;color:var(--muted)}
+.find-btn:hover{background:var(--hover);color:var(--text)}
+.find-btn:disabled{opacity:.45;cursor:default;background:none;color:var(--muted)}
+#findReplToggle .ic{transition:transform .15s}
+#findReplToggle[aria-expanded="true"] .ic{transform:rotate(90deg)}
 
 .statusbar{display:flex;align-items:center;justify-content:space-between;gap:10px;height:28px;padding:0 14px calc(env(safe-area-inset-bottom));border-top:1px solid var(--border);color:var(--faint);font-size:11.5px;flex:none;font-variant-numeric:tabular-nums}
 .statusbar .save.err{color:var(--danger)}
@@ -300,6 +325,8 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   #editor{padding:22px 18px 40vh;font-size:15px;line-height:26px}
   .md{padding:24px 20px 40vh;font-size:16px}
   .doc-more{opacity:1}
+  .find{top:8px;left:8px;right:8px;width:auto}
+  .find-count{min-width:0}
   .sb-search kbd{display:none}
   .topbar{padding:0 6px}
   .toolbar{padding:0 6px}
@@ -309,7 +336,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff}
   :root{--text:#111;--muted:#555;--faint:#888;--border:#ddd;--border-strong:#ccc;--code-bg:#f5f5f5;--accent-text:#3333aa}
-  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.splitter,.toast,.dropzone,.menu,.cb-bar,.empty{display:none!important}
+  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.splitter,.toast,.dropzone,.menu,.cb-bar,.empty,.find{display:none!important}
   .app,.main,.panes{display:block!important;height:auto!important}
   .pane-preview{display:block!important;overflow:visible!important}
   .md{max-width:none;padding:0;font-size:11.5pt}
@@ -352,6 +379,10 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></symbol>
     <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3.5v11M8 10.5l4 4 4-4M4.5 16.5v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1.5"/></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8zM14 3.5V8h4.5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-replace" viewBox="0 0 24 24"><path d="M4 7h11.5M12 3.5 15.5 7 12 10.5M20 17H8.5M12 13.5 8.5 17l3.5 3.5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 17V7l4.5 5.5L13 7v10M18.5 7v9.5M15.5 13.5l3 3 3-3"/></symbol>
   </defs>
@@ -422,6 +453,27 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 
     <div class="panes" id="panes">
       <section class="pane pane-editor" id="editorPane" aria-label="Editor">
+        <div class="find" id="find" role="search" aria-label="Find and replace" hidden>
+          <div class="find-row">
+            <button class="icon-btn" type="button" id="findReplToggle" aria-label="Toggle replace" aria-expanded="false" aria-controls="replRow"><svg class="ic"><use href="#i-chev"/></svg></button>
+            <div class="find-field" id="findField">
+              <input id="findInput" type="text" placeholder="Find" aria-label="Find" autocomplete="off" spellcheck="false">
+              <button class="find-opt" type="button" data-opt="findCase" aria-pressed="false" title="Match case">Aa</button>
+              <button class="find-opt" type="button" data-opt="findWord" aria-pressed="false" title="Whole word">ab</button>
+              <button class="find-opt" type="button" data-opt="findRegex" aria-pressed="false" title="Regular expression">.*</button>
+            </div>
+            <span class="find-count" id="findCount" aria-live="polite"></span>
+            <button class="icon-btn" type="button" id="findPrev" aria-label="Previous match"><svg class="ic"><use href="#i-up"/></svg></button>
+            <button class="icon-btn" type="button" id="findNext" aria-label="Next match"><svg class="ic"><use href="#i-down"/></svg></button>
+            <button class="icon-btn" type="button" id="findClose" aria-label="Close find"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="find-row" id="replRow" hidden>
+            <span class="find-sp"></span>
+            <div class="find-field"><input id="replInput" type="text" placeholder="Replace" aria-label="Replace with" autocomplete="off" spellcheck="false"></div>
+            <button class="find-btn" type="button" id="replOne">Replace</button>
+            <button class="find-btn" type="button" id="replAll">All</button>
+          </div>
+        </div>
         <textarea id="editor" aria-label="Markdown source" placeholder="Start writing…  The first line becomes the title." spellcheck="true"></textarea>
       </section>
       <div class="splitter" id="splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="editorPane"
@@ -891,7 +943,8 @@ const MD = (() => {
    ===================================================================== */
 const K_DOCS = 'md-editor:docs';
 const K_SETTINGS = 'md-editor:settings';
-const DEFAULT_SETTINGS = { theme: 'auto', view: 'split', mobileView: 'edit', activeId: null, sidebar: true, sideTab: 'docs', seeded: false, split: 0.5 };
+const DEFAULT_SETTINGS = { theme: 'auto', view: 'split', mobileView: 'edit', activeId: null, sidebar: true, sideTab: 'docs', seeded: false, split: 0.5,
+  findCase: false, findWord: false, findRegex: false };
 
 function readJSON(key, fallback) {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -1168,10 +1221,22 @@ mirror.className = 'mirror'; mirror.setAttribute('aria-hidden', 'true');
 editorPane.appendChild(mirror);
 const MIRROR_PROPS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize',
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'textTransform', 'textIndent', 'fontVariantLigatures', 'fontFeatureSettings'];
-function measureLines(text, wanted) {
+function prepMirror() {
   const cs = getComputedStyle(editor);
   for (const p of MIRROR_PROPS) mirror.style[p] = cs[p];
   mirror.style.width = editor.clientWidth + 'px';
+}
+// Top of the visual line holding character `pos` in the textarea's content coordinates.
+function offsetY(text, pos) {
+  prepMirror();
+  const sp = document.createElement('span');
+  mirror.replaceChildren(text.slice(0, pos), sp, text.slice(pos) + '\u200b');
+  const y = sp.offsetTop;
+  mirror.replaceChildren();
+  return y;
+}
+function measureLines(text, wanted) {
+  prepMirror();
   const want = new Set(wanted), spans = new Map(), src = text.split('\n'), frag = document.createDocumentFragment();
   let acc = '';
   for (let i = 0; i < src.length; i++) {
@@ -1192,6 +1257,9 @@ const hl = document.createElement('div'), hlIn = document.createElement('div');
 hl.className = 'hl'; hl.setAttribute('aria-hidden', 'true'); hlIn.className = 'hl-in';
 hl.append(hlIn); editorPane.insertBefore(hl, editor);
 let hlLines = [], hlCur = -1, hlTerms = [], hlCache = new Map();
+// Find & replace state. `matches` are [s, e) offsets in editor.value (plus the exec result
+// for regex replacements); `pos` is the offset the current match is pinned to across edits.
+const find = { open: false, q: '', re: null, err: '', matches: [], capped: false, text: null, sig: '', cur: -1, pos: 0 };
 const HL_PROPS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize',
   'paddingTop', 'paddingBottom', 'textTransform', 'textIndent', 'fontVariantLigatures', 'fontFeatureSettings'];
 function hlGeometry() {
@@ -1210,10 +1278,10 @@ let hlRanges = [];
 function hlText(text, off) {
   if (!hlRanges.length) return esc(text);
   let out = '', k = 0;
-  for (const [a, b] of hlRanges) {
+  for (const [a, b, cls] of hlRanges) {
     const s0 = Math.max(a - off, k), e0 = Math.min(b - off, text.length);
     if (e0 <= s0) continue;
-    out += esc(text.slice(k, s0)) + '<mark>' + esc(text.slice(s0, e0)) + '</mark>';
+    out += esc(text.slice(k, s0)) + (cls ? `<mark class="${cls}">` : '<mark>') + esc(text.slice(s0, e0)) + '</mark>';
     k = e0;
   }
   return out + esc(text.slice(k));
@@ -1310,14 +1378,30 @@ function hlRangesFor(line) {
 }
 function renderEditorHL() {
   const text = editor.value;
+  findSync(text);
   const on = text.length <= HL_MAX;
   editorPane.classList.toggle('hl-on', on);
   if (!on) { if (hlLines.length) { hlIn.replaceChildren(); hlLines = []; } return; }
   const lines = text.split('\n'), next = new Array(lines.length);
   let fence = null, table = false;
   const cache = new Map();
+  // Find-bar matches (global offsets) replace the sidebar-search marks while the bar has a query.
+  const fm = find.open && find.re ? find.matches : null;
+  let fp = 0, ls = 0;
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
+    let rs = null, rkey = '';
+    if (fm) {
+      const le = ls + l.length;
+      while (fp < fm.length && fm[fp].e <= ls) fp++;
+      rs = [];
+      for (let q = fp; q < fm.length && fm[q].s <= le; q++) {
+        const a = Math.max(fm[q].s, ls) - ls, b = Math.min(fm[q].e, le) - ls;
+        if (b > a) rs.push([a, b, q === find.cur ? 'cur' : '']);
+      }
+      rkey = 'F' + rs.map(r => r.join(',')).join(';');
+      ls = le + 1;
+    }
     let setext = 0;
     if (!fence && l.trim() && i + 1 < lines.length) {
       const nx = lines[i + 1];
@@ -1331,9 +1415,9 @@ function renderEditorHL() {
     const opens = !fence && !!f && !(f[1][0] === '`' && f[2].includes('`'));
     if (opens) table = false;
     const state = fence ? 'f' : opens ? 'o' : table ? 't' : '';
-    const key = state + '\u0001' + setext + '\u0001' + l;
+    const key = state + '\u0001' + setext + '\u0001' + rkey + '\u0001' + l;
     let h = cache.get(key) ?? hlCache.get(key);
-    if (h === undefined) { hlRanges = hlRangesFor(l); h = hlLine(l, state, setext) || '\u200b'; hlRanges = []; }
+    if (h === undefined) { hlRanges = rs || hlRangesFor(l); h = hlLine(l, state, setext) || '\u200b'; hlRanges = []; }
     cache.set(key, h);
     next[i] = h;
     if (opens) fence = f[1];
@@ -1478,6 +1562,7 @@ function openDoc(id, { focus = false } = {}) {
   settings.activeId = doc.id; saveSettings();
   showEmpty(false);
   editor.value = doc.content;
+  find.pos = viewState.get(doc.id)?.s ?? 0;
   renderEditorHL();
   renderPreview();
   renderHeader();
@@ -1812,7 +1897,7 @@ editor.addEventListener('input', onContentChanged);
 editor.addEventListener('keydown', e => {
   if (e.isComposing || e.keyCode === 229) return;
   const mod = e.metaKey || e.ctrlKey;
-  if (e.key === 'Escape') { tabEscape = true; return; }
+  if (e.key === 'Escape') { tabEscape = true; if (find.open) closeFind(); return; }
   if (e.key === 'Tab' && !mod && !e.altKey) {
     if (tabEscape) { tabEscape = false; return; }
     e.preventDefault(); handleTab(e.shiftKey); return;
@@ -1836,6 +1921,177 @@ editor.addEventListener('paste', e => {
   e.preventDefault();
   edit(s, en, `[${sel}](${t})`);
 });
+
+
+/* =====================================================================
+   Find & replace (current document)
+   ===================================================================== */
+const findEl = $('#find'), findInput = $('#findInput'), replInput = $('#replInput'), findCount = $('#findCount');
+const FIND_MAX = 10000;
+const reEscape = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function buildFindRe(q) {
+  if (!q) return { re: null, err: '' };
+  const src = settings.findRegex ? q : reEscape(q), ci = settings.findCase ? '' : 'i';
+  const tries = settings.findWord
+    ? [[String.raw`(?<![\p{L}\p{N}_])(?:${src})(?![\p{L}\p{N}_])`, 'gmu' + ci], [String.raw`\b(?:${src})\b`, 'gm' + ci]]
+    : [[src, 'gmu' + ci], [src, 'gm' + ci]];
+  for (const [p, f] of tries) { try { return { re: new RegExp(p, f), err: '' }; } catch {} }
+  return { re: null, err: 'Invalid pattern' };
+}
+// Recompute matches when the text or the query changed; keep the current match pinned to `pos`.
+function findSync(text) {
+  if (!find.open) return;
+  const sig = find.q + '\u0001' + settings.findCase + settings.findWord + settings.findRegex;
+  if (text === find.text && sig === find.sig) return;
+  find.text = text;
+  if (sig !== find.sig) { find.sig = sig; Object.assign(find, buildFindRe(find.q)); }
+  const ms = [];
+  find.capped = false;
+  if (find.re) {
+    const re = find.re; re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(text))) {
+      if (!m[0]) { re.lastIndex++; continue; }        // zero-length matches are not results
+      if (ms.length >= FIND_MAX) { find.capped = true; break; }
+      ms.push({ s: m.index, e: m.index + m[0].length, m: settings.findRegex ? m : null });
+    }
+  }
+  find.matches = ms;
+  let i = ms.findIndex(x => x.s >= find.pos);
+  if (i < 0) i = ms.length ? 0 : -1;
+  find.cur = i;
+  renderFindCount();
+}
+function renderFindCount() {
+  const n = find.matches.length;
+  $('#findField').classList.toggle('err', !!find.err);
+  findCount.classList.toggle('err', !!find.err);
+  findCount.textContent = find.err ? find.err : !find.q ? '' : !n ? 'No results' : `${find.cur + 1} of ${n}${find.capped ? '+' : ''}`;
+  for (const id of ['findPrev', 'findNext', 'replOne', 'replAll']) $('#' + id).disabled = !n;
+}
+// Replacement text for one match: literal, or with $1 / $<name> / $& / \n / \t in regex mode.
+function replacementFor(mt, text) {
+  const r = replInput.value;
+  if (!settings.findRegex || !mt.m) return r;
+  const m = mt.m;
+  return r.replace(/\\([nt\\])|\$(\$|&|`|'|\d{1,2}|<([^>]*)>)/g, (all, bs, t, name) => {
+    if (bs) return bs === 'n' ? '\n' : bs === 't' ? '\t' : '\\';
+    if (t === '$') return '$';
+    if (t === '&') return m[0];
+    if (t === '`') return text.slice(0, m.index);
+    if (t === "'") return text.slice(m.index + m[0].length);
+    if (name !== undefined) return (m.groups && m.groups[name]) ?? '';
+    const n = +t;
+    if (n > 0 && n < m.length) return m[n] ?? '';
+    if (t.length === 2 && +t[0] > 0 && +t[0] < m.length) return (m[+t[0]] ?? '') + t[1];
+    return all;
+  });
+}
+function revealMatch() {
+  const m = find.matches[find.cur];
+  if (!m) return;
+  editor.setSelectionRange(m.s, m.e);
+  const y = offsetY(editor.value, m.s), lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
+  const top = editor.scrollTop + findEl.offsetHeight + 16, bottom = editor.scrollTop + editor.clientHeight - lh - 16;
+  if (y < top || y > bottom) editor.scrollTop = Math.max(0, Math.round(y - editor.clientHeight / 3));
+}
+function refreshFind(reveal) {
+  find.text = null;                        // force a recount
+  renderEditorHL();
+  if (!find.open) renderFindCount();
+  if (reveal) revealMatch();
+}
+function openFind(withReplace) {
+  if (!active || effView() === 'preview') return false;
+  const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd, sel = v.slice(s, e);
+  if (sel && !sel.includes('\n') && sel.length <= 200) findInput.value = settings.findRegex ? reEscape(sel) : sel;
+  find.open = true; find.q = findInput.value; find.pos = s; find.sig = '';
+  findEl.hidden = false;
+  if (withReplace) setReplace(true);
+  refreshFind(false);
+  const target = withReplace && findInput.value ? replInput : findInput;
+  target.focus(); target.select();
+  return true;
+}
+function closeFind(focusEditor = true) {
+  if (!find.open) return;
+  const m = find.matches[find.cur];
+  find.open = false; find.matches = []; find.cur = -1; find.text = null;
+  findEl.hidden = true;
+  renderEditorHL();
+  if (focusEditor && app.dataset.view !== 'preview') {
+    editor.focus({ preventScroll: true });
+    if (m) editor.setSelectionRange(m.s, m.e);
+  }
+}
+function setReplace(on) {
+  $('#replRow').hidden = !on;
+  $('#findReplToggle').setAttribute('aria-expanded', String(on));
+}
+function stepFind(dir) {
+  const n = find.matches.length;
+  if (!n) return;
+  const cur = find.matches[find.cur];
+  // From the caret when the user moved it, otherwise from the current match.
+  find.cur = (find.cur + dir + n) % n;
+  if (cur && editor.selectionStart !== cur.s && document.activeElement === editor) {
+    const at = editor.selectionStart;
+    const i = dir > 0 ? find.matches.findIndex(x => x.s >= at + (editor.selectionEnd > at ? 1 : 0)) : find.matches.map(x => x.s < at).lastIndexOf(true);
+    find.cur = i < 0 ? (dir > 0 ? 0 : n - 1) : i;
+  }
+  find.pos = find.matches[find.cur].s;
+  renderEditorHL(); renderFindCount(); revealMatch();
+}
+function replaceOne() {
+  const m = find.matches[find.cur];
+  if (!m) return;
+  const back = document.activeElement, text = editor.value, rep = replacementFor(m, text);
+  find.pos = m.s + rep.length;             // continue after the replacement
+  edit(m.s, m.e, rep);
+  revealMatch();
+  if (back && back !== editor && findEl.contains(back)) back.focus({ preventScroll: true });
+}
+function replaceAll() {
+  const ms = find.matches;
+  if (!ms.length) return;
+  const back = document.activeElement, text = editor.value;
+  // Re-run without the result cap so "All" really means all.
+  const all = [];
+  const re = find.re; re.lastIndex = 0;
+  let m;
+  while ((m = re.exec(text))) { if (!m[0]) { re.lastIndex++; continue; } all.push({ s: m.index, e: m.index + m[0].length, m: settings.findRegex ? m : null }); }
+  let out = '', k = all[0].s;
+  for (const x of all) { out += text.slice(k, x.s) + replacementFor(x, text); k = x.e; }
+  find.pos = all[0].s;
+  const top = editor.scrollTop;
+  edit(all[0].s, all[all.length - 1].e, out);   // one edit = one undo step
+  editor.scrollTop = top;
+  if (back && back !== editor && findEl.contains(back)) back.focus({ preventScroll: true });
+  toast(`Replaced ${all.length.toLocaleString()} ${all.length === 1 ? 'occurrence' : 'occurrences'}`);
+}
+findInput.addEventListener('input', () => { find.q = findInput.value; find.pos = editor.selectionStart; refreshFind(true); });
+findEl.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFind(); return; }
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  if (e.target === replInput) { if ((e.metaKey || e.ctrlKey) && e.altKey) replaceAll(); else replaceOne(); }
+  else if (e.target === findInput) stepFind(e.shiftKey ? -1 : 1);
+});
+$$('.find-opt').forEach(b => {
+  b.setAttribute('aria-pressed', String(!!settings[b.dataset.opt]));
+  b.addEventListener('mousedown', e => e.preventDefault());
+  b.addEventListener('click', () => {
+    settings[b.dataset.opt] = !settings[b.dataset.opt]; saveSettings();
+    b.setAttribute('aria-pressed', String(settings[b.dataset.opt]));
+    refreshFind(true);
+  });
+});
+$('#findReplToggle').addEventListener('click', () => { const on = $('#replRow').hidden; setReplace(on); (on ? replInput : findInput).focus(); });
+$('#findPrev').addEventListener('click', () => stepFind(-1));
+$('#findNext').addEventListener('click', () => stepFind(1));
+$('#findClose').addEventListener('click', () => closeFind());
+$('#replOne').addEventListener('click', replaceOne);
+$('#replAll').addEventListener('click', replaceAll);
 
 /* =====================================================================
    Preview interactions
@@ -2023,6 +2279,8 @@ const SHORTCUTS = [
   ['Numbered list', combo('mod', 'shift', '7')], ['Bulleted list', combo('mod', 'shift', '8')], ['Task list', combo('mod', 'shift', '9')],
   ['Quote', combo('mod', 'shift', '.')], ['Code block', combo('mod', 'alt', 'C')], ['Indent / outdent', 'Tab / ' + combo('shift', 'Tab')],
   ['Leave the editor with Tab', 'Esc, then Tab'],
+  ['Find', combo('mod', 'F')], ['Replace', isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H')], ['Next / previous match', 'Enter / ' + combo('shift', 'Enter')],
+  ['Replace all (in replace field)', combo('mod', 'alt', 'Enter')],
   ['New document', combo('mod', 'alt', 'N')], ['Toggle preview', combo('mod', 'alt', 'P')], ['Search documents', '/'], ['Save now', combo('mod', 'S')],
 ];
 function showShortcuts() {
@@ -2099,6 +2357,7 @@ $('#moreBtn').addEventListener('click', e => {
   openMenu(e.currentTarget, [
     { label: 'Download .md', icon: 'download', action: () => download(fileNameOf(active, '.md'), active.content, 'text/markdown') },
     { label: 'Print / save as PDF', icon: 'print', action: printDoc },
+    effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
     { label: active.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
     '-',
@@ -2114,6 +2373,12 @@ document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (active) { saveDocsNow(); toast('Saved'); } return; }
   if (mod && e.altKey && !e.shiftKey && keyOf(e) === 'n') { e.preventDefault(); newDoc(); return; }
+  // Find: mod+F; replace: mod+H (Windows/Linux) or mod+Alt+F (everywhere; Cmd+H hides apps on macOS).
+  if (mod && !e.shiftKey && ((!e.altKey && e.key.toLowerCase() === 'f') || (e.altKey && keyOf(e) === 'f') || (!isMac && !e.altKey && e.key.toLowerCase() === 'h'))) {
+    if (openFind(e.altKey || e.key.toLowerCase() === 'h')) e.preventDefault();
+    return;
+  }
+  if (find.open && (e.key === 'F3' || (mod && !e.altKey && e.key.toLowerCase() === 'g'))) { e.preventDefault(); stepFind(e.shiftKey ? -1 : 1); return; }
   if (mod && e.altKey && !e.shiftKey && keyOf(e) === 'p') {
     e.preventDefault();
     if (!active) return;
