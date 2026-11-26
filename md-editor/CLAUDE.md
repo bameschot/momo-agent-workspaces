@@ -10,7 +10,7 @@ A **single-file, self-contained** Markdown editor/viewer: `md-editor.html` holds
 
 ## Storage
 - `localStorage['md-editor:docs']`: an array of `{id, content, created, updated, pinned, pinnedAt}`. `pinnedAt` is the time of the last pin/unpin (0 = never); pinning does not touch `updated`, so pin state merges on its own timestamp (falling back to `updated` for older data). The title is always derived from the first line (`titleOf`), never stored, except in exports for readability.
-- `localStorage['md-editor:settings']`: theme, view modes, active doc, sidebar state.
+- `localStorage['md-editor:settings']`: theme, view modes, split width (`split`, the editor's share of the panes, 0.2–0.8), active doc, sidebar state.
 - The JSON backup is `{app:'md-editor', version:1, exportedAt, documents:[…]}`. Import **merges by id** and replaces a doc's content only if the incoming `updated` is newer, and its pin state only if the incoming pin timestamp is newer. Cross-tab `storage` events merge the same way, per document. `.md`/`.txt` files import as new docs.
 
 ## Testing

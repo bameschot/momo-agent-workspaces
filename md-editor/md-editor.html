@@ -134,7 +134,14 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .tb-h{font:650 13px/1 var(--font-ui);letter-spacing:-.02em}
 
 /* ===================== Panes ===================== */
-.panes{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+.panes{flex:1;display:grid;grid-template-columns:minmax(240px,var(--split,50%)) 0 minmax(240px,1fr);min-height:0}
+.splitter{position:relative;z-index:5;width:0;cursor:col-resize;touch-action:none;outline:none}
+.splitter::before{content:'';position:absolute;top:0;bottom:0;left:-5px;width:10px}
+.splitter::after{content:'';position:absolute;top:0;bottom:0;left:-2px;width:3px;background:transparent;transition:background .15s}
+.splitter:hover::after,.splitter:focus-visible::after,.app.resizing .splitter::after{background:var(--accent)}
+.app.resizing{cursor:col-resize;user-select:none;-webkit-user-select:none}
+.app.resizing .pane{pointer-events:none}
+.app:not([data-view="split"]) .splitter{display:none}
 .pane{position:relative;min-width:0;min-height:0;overflow:hidden}
 .pane-editor{border-right:1px solid var(--border)}
 .pane-preview{overflow-y:auto;scrollbar-width:thin}
@@ -255,6 +262,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   .app.sb-open .scrim{opacity:1;pointer-events:auto}
   .seg .seg-split{display:none}
   .panes,.app[data-view] .panes{grid-template-columns:1fr}
+  .splitter{display:none}
   .pane-editor{border-right:0}
   #editor{padding:22px 18px 40vh;font-size:15px}
   .md{padding:24px 20px 40vh;font-size:16px}
@@ -268,7 +276,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff}
   :root{--text:#111;--muted:#555;--faint:#888;--border:#ddd;--border-strong:#ccc;--code-bg:#f5f5f5;--accent-text:#3333aa}
-  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.toast,.dropzone,.menu,.cb-bar,.empty{display:none!important}
+  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.splitter,.toast,.dropzone,.menu,.cb-bar,.empty{display:none!important}
   .app,.main,.panes{display:block!important;height:auto!important}
   .pane-preview{display:block!important;overflow:visible!important}
   .md{max-width:none;padding:0;font-size:11.5pt}
@@ -383,6 +391,9 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <section class="pane pane-editor" id="editorPane" aria-label="Editor">
         <textarea id="editor" aria-label="Markdown source" placeholder="Start writing…  The first line becomes the title." spellcheck="true"></textarea>
       </section>
+      <div class="splitter" id="splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="editorPane"
+        aria-label="Resize editor and preview" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50"
+        title="Drag to resize · double-click to reset"></div>
       <section class="pane pane-preview" id="previewPane" aria-label="Preview">
         <article class="md" id="preview"></article>
       </section>
@@ -847,7 +858,7 @@ const MD = (() => {
    ===================================================================== */
 const K_DOCS = 'md-editor:docs';
 const K_SETTINGS = 'md-editor:settings';
-const DEFAULT_SETTINGS = { theme: 'auto', view: 'split', mobileView: 'edit', activeId: null, sidebar: true, sideTab: 'docs', seeded: false };
+const DEFAULT_SETTINGS = { theme: 'auto', view: 'split', mobileView: 'edit', activeId: null, sidebar: true, sideTab: 'docs', seeded: false, split: 0.5 };
 
 function readJSON(key, fallback) {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -1187,7 +1198,8 @@ previewPane.addEventListener('scroll', () => {
   expectPv = null; queueSync('pv');
 }, { passive: true });
 let resizeRaf = 0;
-new ResizeObserver(() => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(computeAnchors); }).observe($('#panes'));
+const paneRO = new ResizeObserver(() => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(() => { computeAnchors(); queueSync('ed'); }); });
+paneRO.observe($('#panes')); paneRO.observe(editorPane);
 preview.addEventListener('load', () => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(computeAnchors); }, true);
 
 function lineStart(text, line) { let pos = 0; for (let k = 0; k < line && pos !== -1; k++) { pos = text.indexOf('\n', pos); if (pos !== -1) pos++; } return pos < 0 ? text.length : pos; }
@@ -1672,6 +1684,45 @@ function toggleSidebar() {
 }
 
 /* =====================================================================
+   Resizable split (fraction of the panes' width given to the editor)
+   ===================================================================== */
+const splitter = $('#splitter'), panesEl = $('#panes');
+const clampSplit = f => Math.min(0.8, Math.max(0.2, Number.isFinite(f) ? f : 0.5));
+function applySplit() {
+  const f = clampSplit(settings.split);
+  panesEl.style.setProperty('--split', (f * 100).toFixed(2) + '%');
+  splitter.setAttribute('aria-valuenow', String(Math.round(f * 100)));
+}
+function setSplit(f, save) { settings.split = clampSplit(f); applySplit(); if (save) saveSettings(); }
+splitter.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  splitter.setPointerCapture(e.pointerId);
+  app.classList.add('resizing');
+  const r = panesEl.getBoundingClientRect();
+  let raf = 0, x = e.clientX;
+  const move = ev => { x = ev.clientX; if (!raf) raf = requestAnimationFrame(() => { raf = 0; setSplit((x - r.left) / r.width); }); };
+  const up = () => {
+    cancelAnimationFrame(raf); raf = 0;
+    splitter.removeEventListener('pointermove', move);
+    splitter.removeEventListener('pointerup', up);
+    splitter.removeEventListener('pointercancel', up);
+    app.classList.remove('resizing');
+    saveSettings();
+  };
+  splitter.addEventListener('pointermove', move);
+  splitter.addEventListener('pointerup', up);
+  splitter.addEventListener('pointercancel', up);
+});
+splitter.addEventListener('dblclick', () => setSplit(0.5, true));
+splitter.addEventListener('keydown', e => {
+  const step = e.shiftKey ? 0.1 : 0.02, f = clampSplit(settings.split);
+  const next = { ArrowLeft: f - step, ArrowRight: f + step, Home: 0.2, End: 0.8, Enter: 0.5 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault(); setSplit(next, true);
+});
+
+/* =====================================================================
    Menus, toast, dialog
    ===================================================================== */
 let menuEl = null;
@@ -1925,6 +1976,7 @@ try { localStorage.setItem('md-editor:probe', '1'); localStorage.removeItem('md-
 catch { setTimeout(() => toast('Local storage is unavailable, so documents will not be kept after you close this tab.'), 400); }
 applyTheme();
 applySidebar();
+applySplit();
 applyView();
 setSideTab(settings.sideTab === 'outline' ? 'outline' : 'docs');
 const startDoc = docs.find(d => d.id === settings.activeId) || sortedDocs()[0];
