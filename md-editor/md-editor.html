@@ -362,13 +362,17 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 #editor::selection{background:var(--accent-soft)}
 /* Source highlighting: the textarea keeps the caret, selection and input with transparent
    text; an aligned layer underneath draws the coloured text, one div per source line. */
-.pane-editor.hl-on #editor{position:relative;z-index:1;color:transparent;-webkit-text-fill-color:transparent}
+.pane-editor.hl-on #editor{z-index:1;color:transparent;-webkit-text-fill-color:transparent}
 .pane-editor.hl-on #editor::selection{color:transparent;-webkit-text-fill-color:transparent}
 .pane-editor.hl-on #editor::placeholder{color:var(--faint);-webkit-text-fill-color:var(--faint)}
-.hl{position:absolute;top:0;left:0;bottom:0;overflow:hidden;pointer-events:none;display:none;color:var(--text);
+.hl{position:relative;overflow:hidden;pointer-events:none;color:var(--text);
   white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;box-sizing:border-box}
-.pane-editor.hl-on .hl{display:block}
-.hl-in{will-change:transform}
+.pane-editor:not(.hl-on) .hl{visibility:hidden}
+/* One native scroller holds both the overlay (in flow, it sets the height) and the textarea
+   (stretched over it, never scrolling itself), so they scroll together on the compositor. */
+.ed-scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.ed-doc{position:relative;min-height:100%}
+.ed-doc #editor{position:absolute;top:0;left:0;height:100%;overflow:hidden}
 .hl-ln{padding:0 var(--hl-pr,0) 0 var(--hl-pl,0)}
 .hl-ln.cur{background:var(--cur-line)}
 .hl .m{color:var(--faint)}
@@ -1960,7 +1964,11 @@ function measureLines(text, wanted) {
 const HL_MAX = 300000;           // above this many characters, fall back to plain text
 const hl = document.createElement('div'), hlIn = document.createElement('div');
 hl.className = 'hl'; hl.setAttribute('aria-hidden', 'true'); hlIn.className = 'hl-in';
-hl.append(hlIn); editorPane.insertBefore(hl, editor);
+hl.append(hlIn);
+const edScroll = document.createElement('div'), edDoc = document.createElement('div');
+edScroll.className = 'ed-scroll'; edDoc.className = 'ed-doc';
+editorPane.insertBefore(edScroll, editor); edDoc.append(hl, editor); edScroll.append(edDoc);
+let hlRaw = false;    // above HL_MAX the overlay holds the plain text, only to give the scroller its height
 let hlLines = [], hlCur = -1, hlTerms = [], hlCache = new Map();
 // Find & replace state. `matches` are [s, e) offsets in editor.value (plus the exec result
 // for regex replacements); `pos` is the offset the current match is pinned to across edits.
@@ -1973,9 +1981,13 @@ function hlGeometry() {
   hl.style.width = editor.clientWidth + 'px';
   hl.style.setProperty('--hl-pl', cs.paddingLeft);
   hl.style.setProperty('--hl-pr', cs.paddingRight);
+  // A little more room than the textarea's own padding, so a new line fits before the re-render.
+  hl.style.paddingBottom = `calc(${cs.paddingBottom} + 100px)`;
   hlScroll();
 }
-function hlScroll() { hlIn.style.transform = `translateY(${-editor.scrollTop}px)`; }
+// The textarea is as tall as the overlay, so it never needs to scroll itself. If it does (a
+// paste that outgrows it before the overlay re-renders), hand the offset to the scroller.
+function hlScroll() { if (editor.scrollTop) { edScroll.scrollTop += editor.scrollTop; editor.scrollTop = 0; } }
 
 // Inline tokens. `ranges` are search-match [start, end) offsets within the line; leaf text
 // is split on them so matches show even across token boundaries.
@@ -2106,11 +2118,24 @@ function hlRangesFor(line) {
   return merged;
 }
 function renderEditorHL() {
+  // An insert that outgrew the textarea (it is only as tall as the overlay was) made the
+  // browser scroll the textarea itself to reveal the caret. Undo that once the overlay has
+  // grown, and reveal the caret through the shared scroller instead.
+  const inner = editor.scrollTop;
+  renderEditorLines();
+  if (inner) { editor.scrollTop = 0; revealCaret(); }
+}
+function renderEditorLines() {
   const text = editor.value;
   findSync(text);
   const on = text.length <= HL_MAX;
   editorPane.classList.toggle('hl-on', on);
-  if (!on) { if (hlLines.length) { hlIn.replaceChildren(); hlLines = []; } return; }
+  if (!on) {
+    const ln = document.createElement('div'); ln.className = 'hl-ln'; ln.textContent = text + '\u200b';
+    hlIn.replaceChildren(ln); hlLines = []; hlCur = -1; hlRaw = true;
+    return;
+  }
+  if (hlRaw) { hlIn.replaceChildren(); hlRaw = false; }
   const lines = text.split('\n'), next = new Array(lines.length);
   let fence = null, table = false;
   const cache = new Map();
@@ -2235,7 +2260,7 @@ function computeAnchors() {
     const y1 = edY[i], y2 = b.getBoundingClientRect().top - base;
     if (y1 > ed[ed.length - 1] && y2 > pv[pv.length - 1]) { ed.push(y1); pv.push(y2); }
   });
-  ed.push(Math.max(ed[ed.length - 1] + 1, editor.scrollHeight));
+  ed.push(Math.max(ed[ed.length - 1] + 1, edScroll.scrollHeight));
   pv.push(Math.max(pv[pv.length - 1] + 1, previewPane.scrollHeight));
   anchors = { ed, pv };
 }
@@ -2250,9 +2275,9 @@ function queueSync(from) {
   cancelAnimationFrame(syncRaf);
   syncRaf = requestAnimationFrame(() => {
     if (!anchors) return;
-    const [src, dst, a, b] = from === 'ed' ? [editor, previewPane, anchors.ed, anchors.pv] : [previewPane, editor, anchors.pv, anchors.ed];
+    const [src, dst, a, b] = from === 'ed' ? [edScroll, previewPane, anchors.ed, anchors.pv] : [previewPane, edScroll, anchors.pv, anchors.ed];
     const sMax = src.scrollHeight - src.clientHeight, dMax = dst.scrollHeight - dst.clientHeight;
-    let t = src.scrollTop >= sMax - 1 ? dMax : interp(src.scrollTop, a, b);
+    let t = sMax > 0 && src.scrollTop >= sMax - 1 ? dMax : interp(src.scrollTop, a, b);
     t = Math.round(Math.max(0, Math.min(dMax, t)));
     if (Math.abs(dst.scrollTop - t) > 1) {
       if (from === 'ed') expectPv = t; else expectEd = t;
@@ -2260,8 +2285,8 @@ function queueSync(from) {
     }
   });
 }
-editor.addEventListener('scroll', () => {
-  if (expectEd !== null && Math.abs(editor.scrollTop - expectEd) < 2) { expectEd = null; return; }
+edScroll.addEventListener('scroll', () => {
+  if (expectEd !== null && Math.abs(edScroll.scrollTop - expectEd) < 2) { expectEd = null; return; }
   expectEd = null; queueSync('ed');
 }, { passive: true });
 previewPane.addEventListener('scroll', () => {
@@ -2286,8 +2311,8 @@ function goToHeading(id, line) {
   }
   if (view !== 'preview') {
     const y = measureLines(editor.value, [line])[0];
-    expectEd = Math.round(Math.max(0, Math.min(editor.scrollHeight - editor.clientHeight, y - 24)));
-    editor.scrollTop = expectEd;
+    expectEd = Math.round(Math.max(0, Math.min(edScroll.scrollHeight - edScroll.clientHeight, y - 24)));
+    edScroll.scrollTop = expectEd;
     const pos = lineStart(editor.value, line);
     editor.setSelectionRange(pos, pos);
     if (!narrowMQ.matches) editor.focus({ preventScroll: true });
@@ -2299,7 +2324,7 @@ function goToHeading(id, line) {
    Opening / creating / deleting documents
    ===================================================================== */
 function rememberView() {
-  if (active) viewState.set(active.id, { s: editor.selectionStart, e: editor.selectionEnd, ed: editor.scrollTop, pv: previewPane.scrollTop });
+  if (active) viewState.set(active.id, { s: editor.selectionStart, e: editor.selectionEnd, ed: edScroll.scrollTop, pv: previewPane.scrollTop });
 }
 function showEmpty(on) {
   app.classList.toggle('no-doc', on);
@@ -2328,7 +2353,7 @@ function openDoc(id, { focus = false } = {}) {
   renderList();
   const vs = viewState.get(doc.id);
   requestAnimationFrame(() => {
-    expectEd = vs ? vs.ed : 0; editor.scrollTop = expectEd;
+    expectEd = vs ? vs.ed : 0; edScroll.scrollTop = expectEd;
     expectPv = vs ? vs.pv : 0; previewPane.scrollTop = expectPv;
     if (vs) editor.setSelectionRange(vs.s, vs.e); else editor.setSelectionRange(0, 0);
     if (focus && app.dataset.view !== 'preview') editor.focus({ preventScroll: true });
@@ -3343,7 +3368,7 @@ $('#histRestore').addEventListener('click', async () => {
   histDlg.close();
   if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split');
   edit(0, editor.value.length, r.content, 0, 0);           // one undo step in the editor too
-  editor.scrollTop = 0;
+  edScroll.scrollTop = 0;
   toast('Version restored. Undo or open history to go back.');
 });
 
@@ -3449,7 +3474,7 @@ function wlUpdate() {
     (x.isNew ? `Link to new “${esc(x.t)}”<small>Creates it when you follow the link</small>` : hi(x.t) + (folderOf(x.d) ? `<small>${esc(folderPath(x.d.folder))}</small>` : '')) + '</button>').join('');
   wlPop.hidden = false;
   const { x, y } = caretXY(wlState.start - 2), lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
-  const top = y - editor.scrollTop + lh + 4, h = wlPop.offsetHeight, w = wlPop.offsetWidth;
+  const top = y - edScroll.scrollTop + lh + 4, h = wlPop.offsetHeight, w = wlPop.offsetWidth;
   wlPop.style.left = Math.max(8, Math.min(x, editorPane.clientWidth - w - 8)) + 'px';
   wlPop.style.top = (top + h > editorPane.clientHeight - 8 ? Math.max(8, top - h - lh - 8) : top) + 'px';
 }
@@ -3477,7 +3502,7 @@ function wlKey(e) {
 wlPop.addEventListener('mousedown', e => e.preventDefault());
 wlPop.addEventListener('click', e => { const b = e.target.closest('.wl-item'); if (b) wlAccept(+b.dataset.i); });
 editor.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== editor) wlClose(); }, 0));
-editor.addEventListener('scroll', wlClose, { passive: true });
+edScroll.addEventListener('scroll', wlClose, { passive: true });
 editor.addEventListener('pointerdown', wlClose);
 editor.addEventListener('keyup', e => { if (wlState && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) wlUpdate(); });
 
@@ -4444,8 +4469,8 @@ function revealMatch() {
   if (!m) return;
   editor.setSelectionRange(m.s, m.e);
   const y = offsetY(editor.value, m.s), lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
-  const top = editor.scrollTop + findEl.offsetHeight + 16, bottom = editor.scrollTop + editor.clientHeight - lh - 16;
-  if (y < top || y > bottom) editor.scrollTop = Math.max(0, Math.round(y - editor.clientHeight / 3));
+  const top = edScroll.scrollTop + findEl.offsetHeight + 16, bottom = edScroll.scrollTop + edScroll.clientHeight - lh - 16;
+  if (y < top || y > bottom) edScroll.scrollTop = Math.max(0, Math.round(y - edScroll.clientHeight / 3));
 }
 function refreshFind(reveal) {
   find.text = null;                        // force a recount
@@ -4515,9 +4540,9 @@ function replaceAll() {
   let out = '', k = all[0].s;
   for (const x of all) { out += text.slice(k, x.s) + replacementFor(x, text); k = x.e; }
   find.pos = all[0].s;
-  const top = editor.scrollTop;
+  const top = edScroll.scrollTop;
   edit(all[0].s, all[all.length - 1].e, out);   // one edit = one undo step
-  editor.scrollTop = top;
+  edScroll.scrollTop = top;
   if (back && back !== editor && findEl.contains(back)) back.focus({ preventScroll: true });
   toast(`Replaced ${all.length.toLocaleString()} ${all.length === 1 ? 'occurrence' : 'occurrences'}`);
 }
@@ -4593,10 +4618,10 @@ function toggleTask(line, checked) {
   // Replace just the one character inside the brackets through edit(), so the change
   // joins the editor's native undo history, then put caret, scroll and focus back.
   const pos = lineStart(active.content, line) + m[1].length + 1;
-  const s = editor.selectionStart, e = editor.selectionEnd, top = editor.scrollTop, pvTop = previewPane.scrollTop;
+  const s = editor.selectionStart, e = editor.selectionEnd, top = edScroll.scrollTop, pvTop = previewPane.scrollTop;
   const hadFocus = document.activeElement;
   edit(pos, pos + 1, checked ? 'x' : ' ', s, e);
-  expectEd = top; editor.scrollTop = top;
+  expectEd = top; edScroll.scrollTop = top;
   renderPreview();
   expectPv = pvTop; previewPane.scrollTop = pvTop;
   if (hadFocus !== editor) {
@@ -4668,8 +4693,43 @@ function setFocus(on) {
 }
 function revealCaret() {
   const y = offsetY(editor.value, editor.selectionStart);
-  if (y < editor.scrollTop || y > editor.scrollTop + editor.clientHeight - 60) editor.scrollTop = Math.max(0, y - editor.clientHeight / 3);
+  if (y < edScroll.scrollTop || y > edScroll.scrollTop + edScroll.clientHeight - 60) edScroll.scrollTop = Math.max(0, y - edScroll.clientHeight / 3);
 }
+// Page Up / Down. The textarea never scrolls itself (the shared scroller does), so the
+// browser would scroll the page but leave the caret behind: move both by a page here.
+function pageMove(dir, extend) {
+  const v = editor.value, back = editor.selectionDirection === 'backward';
+  const focusPos = back ? editor.selectionStart : editor.selectionEnd, anchor = back ? editor.selectionEnd : editor.selectionStart;
+  const lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
+  const page = Math.max(lh, edScroll.clientHeight - 2 * lh);
+  const fromY = offsetY(v, focusPos), target = fromY + dir * page;
+  const starts = [0];
+  for (let p = v.indexOf('\n'); p !== -1; p = v.indexOf('\n', p + 1)) starts.push(p + 1);
+  const ys = measureLines(v, starts.map((_, i) => i));
+  let ln = 0;                               // last source line starting at or above the target
+  while (ln < ys.length - 1 && ys[ln + 1] <= target) ln++;
+  const ls = starts[ln], le = ln < starts.length - 1 ? starts[ln + 1] - 1 : v.length;
+  let pos;
+  if (target < 0) pos = 0;
+  else if (ln === ys.length - 1 && target >= offsetY(v, v.length)) pos = v.length;
+  else if (ln < ys.length - 1 && ys[ln + 1] - ys[ln] > lh * 1.5) {
+    // A soft-wrapped line: find the last position on it whose visual row is at or above the target.
+    let a = ls, b = le;
+    while (a < b) { const m = (a + b + 1) >> 1; if (offsetY(v, m) <= target) a = m; else b = m - 1; }
+    pos = a;
+  } else {
+    pos = Math.min(le, ls + focusPos - (v.lastIndexOf('\n', focusPos - 1) + 1));   // keep the column
+  }
+  if (extend) editor.setSelectionRange(Math.min(anchor, pos), Math.max(anchor, pos), pos < anchor ? 'backward' : 'forward');
+  else editor.setSelectionRange(pos, pos);
+  edScroll.scrollTop += offsetY(v, pos) - fromY;     // the caret keeps its place on screen
+  updateCurLine();
+}
+editor.addEventListener('keydown', e => {
+  if ((e.key !== 'PageDown' && e.key !== 'PageUp') || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  e.preventDefault();
+  pageMove(e.key === 'PageDown' ? 1 : -1, e.shiftKey);
+});
 // Leaving fullscreen with the browser's own Esc also leaves focus mode.
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && focusOn) setFocus(false); });
 $('#focusBtn').addEventListener('click', () => setFocus(true));
