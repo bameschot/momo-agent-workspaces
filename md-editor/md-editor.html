@@ -206,6 +206,15 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
   .hist-item{flex:none;width:auto;white-space:nowrap}
   .hist-content .md{padding:18px 18px 40px}
 }
+/* Move to… folder picker */
+.move-list{list-style:none;margin:0 0 4px;padding:0;max-height:min(420px,60dvh);overflow-y:auto;scrollbar-width:thin}
+.move-opt{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:0 10px 0 calc(10px + var(--depth,0) * 16px);border-radius:8px;text-align:left;font-size:14px}
+.move-opt .ic{width:17px;height:17px;color:var(--muted);flex:none}
+.move-opt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.move-opt small{color:var(--faint);font-size:11.5px;flex:none}
+.move-opt:hover:not(:disabled),.move-opt:focus-visible{background:var(--hover);outline:none}
+.move-opt:disabled{color:var(--faint);cursor:default}
+.move-opt:disabled .ic{color:var(--faint)}
 .confirm-msg{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
 .btn.danger{background:var(--danger);color:#fff;border-color:transparent}
@@ -636,6 +645,14 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="dropzone" id="dropzone" aria-hidden="true">Drop to import, or to add images</div>
+
+<dialog id="moveDialog" aria-labelledby="moveTitle">
+  <div class="dlg-head">
+    <h2 id="moveTitle">Move to</h2>
+    <button class="icon-btn" type="button" id="moveClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="dlg-body"><ul class="move-list" id="moveList"></ul></div>
+</dialog>
 
 <dialog id="confirmDialog" aria-labelledby="confirmTitle">
   <form method="dialog">
@@ -2134,6 +2151,44 @@ function restoreFolder(fid, quiet) {
   if (!active && sortedDocs().length) openDoc(sortedDocs()[0].id); else { renderList(); renderHeader(); }
   if (!quiet) toast(`Restored “${f.name}”` + (n ? ` with ${n} ${n === 1 ? 'document' : 'documents'}` : ''));
 }
+// "Move to…": a folder picker for documents and folders (drag and drop does not work with touch).
+let moveSubject = null;
+function openMoveDialog(item) {
+  const isDoc = item.type === 'doc', d = isDoc && docs.find(x => x.id === item.id), f = !isDoc && folderById(item.id);
+  if (!d && !f) return;
+  moveSubject = item;
+  const current = isDoc ? folderOf(d) : parentOf(f);
+  const blocked = new Set(isDoc ? [] : subtreeFolders(f.id));
+  const opt = (id, name, depth, iconName) => {
+    const here = id === current, no = blocked.has(id);
+    return `<li><button type="button" class="move-opt" data-target="${id ? esc(id) : ''}" style="--depth:${depth}"${here || no ? ' disabled' : ''}>` +
+      `${icon(iconName)}<span>${esc(name)}</span>${here ? '<small>Current</small>' : ''}</button></li>`;
+  };
+  const tree = (parent, depth) => liveFolders().filter(x => parentOf(x) === parent).sort(byName)
+    .map(x => opt(x.id, x.name, depth, 'folder') + (blocked.has(x.id) ? '' : tree(x.id, depth + 1))).join('');
+  $('#moveTitle').textContent = `Move “${isDoc ? titleOf(d.content) : f.name}” to`;
+  $('#moveList').innerHTML = opt(null, 'Documents (top level)', 0, 'file') + tree(null, 1);
+  closeMenu();
+  $('#moveDialog').showModal();
+  ($('#moveList .move-opt:not(:disabled)') || $('#moveClose')).focus();
+}
+$('#moveList').addEventListener('click', e => {
+  const b = e.target.closest('.move-opt');
+  if (!b || b.disabled || !moveSubject) return;
+  const item = moveSubject;
+  $('#moveDialog').close();
+  moveItem(item, b.dataset.target || null);
+});
+$('#moveList').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  const its = $$('#moveList .move-opt:not(:disabled)'), i = its.indexOf(document.activeElement);
+  const n = its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length];
+  if (n) n.focus();
+});
+$('#moveClose').addEventListener('click', () => $('#moveDialog').close());
+$('#moveDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#moveDialog').addEventListener('close', () => { moveSubject = null; });
 function moveItem(item, target) {
   const now = Date.now(), name = target ? folderById(target).name : 'Documents';
   if (item.type === 'doc') {
@@ -3774,6 +3829,7 @@ docList.addEventListener('click', e => {
       { label: 'New document here', icon: 'plus', action: () => newDoc('', fid) },
       { label: 'New folder inside', icon: 'folder-plus', action: () => newFolder(fid) },
       { label: 'Rename', icon: 'file', action: () => renameFolder(fid) },
+      { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'folder', id: fid }) },
       '-',
       { label: 'Move to trash', icon: 'trash', danger: true, action: () => trashFolder(fid) },
     ]);
@@ -3810,6 +3866,7 @@ docList.addEventListener('click', e => {
   openMenu(act, [
     { label: d.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
+    { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'doc', id }) },
     { label: 'Download .md', icon: 'download', action: () => download(fileNameOf(d, '.md'), d.content, 'text/markdown') },
     { label: 'Export as HTML', icon: 'file', action: () => exportHtml(d) },
     '-',
@@ -3834,6 +3891,7 @@ $('#moreBtn').addEventListener('click', e => {
     effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
     { label: active.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
+    { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'doc', id }) },
     '-',
     { label: 'Keyboard shortcuts', icon: 'keyboard', action: showShortcuts },
     installPrompt && { label: 'Install app', icon: 'install', action: async () => { const p = installPrompt; installPrompt = null; p.prompt(); try { await p.userChoice; } catch {} } },
