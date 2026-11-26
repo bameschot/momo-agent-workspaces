@@ -11,8 +11,8 @@
 // and is always refreshed from the network first when online, so there's no
 // manual "bump the cache version" step required to avoid serving a stale shell.
 
-const CACHE_NAME = 'md-editor-shell-v1';
-const SHELL_ASSETS = ['./md-editor.html', './manifest.json'];
+const CACHE_NAME = 'md-editor-shell-v2';
+const SHELL_ASSETS = ['./md-editor.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -20,7 +20,10 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  // Drop shells cached under older names, then take control of open pages.
+  event.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('md-editor-shell-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (event) => {

@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="MD Editor">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 /* ===================== Tokens ===================== */
 :root{
@@ -4007,7 +4009,8 @@ function drawIcon(size) {
   return c.toDataURL('image/png');
 }
 try {
-  for (const [rel, size] of [['icon', 64], ['apple-touch-icon', 180]]) {
+  // Crisp tab favicon; the home-screen icons are the real PNG files linked in <head>.
+  for (const [rel, size] of [['icon', 64]]) {
     const l = document.createElement('link'); l.rel = rel; l.href = drawIcon(size); document.head.append(l);
   }
 } catch {}

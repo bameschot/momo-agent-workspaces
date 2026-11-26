@@ -1,6 +1,6 @@
 # MD Editor — Coding Agent Instructions
 
-A **single-file, self-contained** Markdown editor/viewer: `md-editor.html` holds all HTML, CSS and JS. The only other files are `manifest.json` and `sw.js`, which exist for installability (same reasons as in `../ereader/CLAUDE.md`): a manifest must be a real file for Android WebAPK minting, and a service worker cannot be inlined.
+A **single-file, self-contained** Markdown editor/viewer: `md-editor.html` holds all HTML, CSS and JS. The only other files exist for installability: `manifest.json` (must be a real file for Android WebAPK minting), `sw.js` (a service worker cannot be inlined), and the icons `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` (full-bleed, glyph inside the 80% safe zone). Manifest icons must be real files: the WebAPK minting server fetches them by URL and cannot use `data:` URIs, which makes "Install" end up without the app icon. The runtime-drawn favicon (`drawIcon()`) is only for the browser tab.
 
 ## Rules
 - No dependencies, CDNs or build step. Vanilla ES2020+ only.
