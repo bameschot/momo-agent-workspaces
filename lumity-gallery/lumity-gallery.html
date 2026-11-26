@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Lumity Gallery">
-  <link rel="icon" id="favicon-link" href="">
-  <link rel="apple-touch-icon" id="apple-touch-icon-link" href="">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-maskable-512.png">
   <link rel="manifest" href="manifest.json">
   <style>
     :root {
@@ -10981,32 +10981,6 @@ document.addEventListener('click', closeMenus);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
 
 // ── INSTALLABILITY ────────────────────────────────────────────────────────────
-function buildIconDataUrl(size) {
-  const canvas = document.createElement('canvas');
-  canvas.width = size; canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#9b59b6';
-  ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold ' + Math.round(size * 0.56) + 'px Georgia, serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('L', size / 2, size * 0.56);
-  return canvas.toDataURL('image/png');
-}
-
-function setupInstallability() {
-  // The manifest itself is a real static file (manifest.json, linked in
-  // <head>), not built here. Android's WebAPK minting is a server-side step,
-  // separate from the local, always-succeeding beforeinstallprompt
-  // eligibility check — that server needs to independently re-fetch the
-  // manifest by URL later to check for updates, which a data: URI manifest
-  // can't support (nothing for it to re-fetch). Favicon/apple-touch-icon
-  // have no such constraint and can stay dynamically generated data: URIs.
-  const icon192 = buildIconDataUrl(192);
-  document.getElementById('favicon-link').setAttribute('href', icon192);
-  document.getElementById('apple-touch-icon-link').setAttribute('href', icon192);
-}
-
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch((err) => console.error('Service worker registration failed', err));
@@ -11040,7 +11014,6 @@ document.getElementById('install-btn').addEventListener('click', async () => {
 });
 
 // ── INIT ──────────────────────────────────────────────────────────────────────
-setupInstallability();
 
 (async function initGallery() {
   showProgress('Loading saved gallery', 300);
