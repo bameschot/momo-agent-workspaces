@@ -315,6 +315,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .hl .q{color:var(--muted);font-style:italic}
 .hl .hr{color:var(--faint)}
 .hl .tk{color:var(--accent)}
+.hl .hi{background:var(--mark);border-radius:2px}
 .hl .tbl{color:var(--faint)}
 .hl mark{background:var(--mark);color:inherit;border-radius:2px}
 .hl mark.cur{background:var(--mark-cur)}
@@ -392,6 +393,29 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .md a:hover{text-decoration-color:currentColor}
 .md strong{font-weight:650}
 .md del{color:var(--muted)}
+.md mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 .12em}
+.md .callout{margin:0 0 1.05em;padding:.65em 1em .7em;border-left:3px solid var(--c);border-radius:4px 10px 10px 4px;background:color-mix(in srgb, var(--c) 9%, transparent)}
+.md .callout-title{display:flex;align-items:center;gap:.45em;font-weight:650;color:var(--c)}
+.md .callout-title svg{width:1.05em;height:1.05em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.md .callout-body{margin-top:.3em}
+.md .callout-body:empty{display:none}
+.md .callout-body > :last-child{margin-bottom:0}
+.md .callout-note{--c:#3b82f6} .md .callout-tip{--c:#16a34a} .md .callout-important{--c:#8b5cf6}
+.md .callout-warning{--c:#d97706} .md .callout-caution{--c:#dc2626}
+.md .toc{margin:0 0 1.3em;padding:.75em 1.1em .8em;border:1px solid var(--border);border-radius:10px}
+.md .toc-title{margin:0 0 .35em;font-size:.75em;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.md .toc ul{list-style:none;margin:0;padding:0}
+.md .toc li{margin:.15em 0;padding-left:calc(var(--l, 0) * 1.1em)}
+.md .toc a{text-decoration:none}
+.md .toc a:hover{text-decoration:underline}
+.md sup.fnref{line-height:0;font-size:.75em;margin-left:.08em}
+.md sup.fnref a{text-decoration:none;padding:0 .1em}
+.md .footnotes{margin-top:2.6em;padding-top:1em;border-top:1px solid var(--border);font-size:.88em;color:var(--muted)}
+.md .footnotes ol{padding-left:1.4em;margin:0}
+.md .footnotes li{margin:.3em 0}
+.md .footnotes li > p{margin:0 0 .4em}
+.md .fn-back{text-decoration:none;margin-left:.3em}
+.md :target{scroll-margin-top:16px}
 .md ul,.md ol{padding-left:1.55em}
 .md li{margin:.22em 0}
 .md li > ul,.md li > ol{margin:.2em 0 .1em}
@@ -917,6 +941,16 @@ const MD = (() => {
       return ph(`<code>${esc(c)}</code>`);
     });
     s = s.replace(/\\([!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~])/g, (_, c) => ph(esc(c)));
+    // [^id] footnote references (only when the note is defined), numbered by first use
+    if (ctx.fn && s.includes('[^')) s = s.replace(/\[\^([^\]\s]+)\]/g, (all, id) => {
+      const k = id.toLowerCase();
+      if (!ctx.fn.defs[k]) return all;
+      let n = ctx.fn.order.indexOf(k);
+      if (n < 0) n = ctx.fn.order.push(k) - 1;
+      n++;
+      const r = ctx.fn.refs[k] = (ctx.fn.refs[k] || 0) + 1;
+      return ph(`<sup class="fnref" id="fnref-${n}${r > 1 ? '-' + r : ''}"><a href="#fn-${n}" aria-label="Footnote ${n}">${n}</a></sup>`);
+    });
     // [[Title]] / [[Title|label]] links to other documents
     s = s.replace(/\[\[([^\[\]|\n]+?)(?:\|([^\[\]\n]+?))?\]\]/g, (all, t, label) => {
       const title = t.trim();
@@ -958,6 +992,7 @@ const MD = (() => {
       .replace(/\*(?=[^\s*])([\s\S]*?[^\s*])\*/g, '<em>$1</em>')
       .replace(/(^|[^\w])_(?=[^\s_])([\s\S]*?[^\s_])_(?!\w)/g, '$1<em>$2</em>')
       .replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<del>$1</del>')
+      .replace(/==(?=[^\s=])([\s\S]*?[^\s=])==/g, '<mark>$1</mark>')
       .replace(/(?: {2,}|\\)\n/g, '<br>\n');
     return s;
   }
@@ -1051,6 +1086,14 @@ const MD = (() => {
           else if (l.trim() && inner.length && inner[inner.length - 1].trim() && !isBlockStart(l)) { inner.push(l); innerLn.push(lns[i]); i++; }
           else break;
         }
+        // GitHub-style callout: > [!NOTE] optional title
+        const co = inner[0].match(/^ {0,3}\[!(note|tip|important|warning|caution)\][ \t]*(.*)$/i);
+        if (co) {
+          const kind = co[1].toLowerCase(), title = co[2].trim() ? inline(co[2].trim(), ctx) : kind[0].toUpperCase() + kind.slice(1);
+          out += `<div class="callout callout-${kind}"${attr(start)}><div class="callout-title">${CALLOUT_ICONS[kind]}<span>${title}</span></div>` +
+            `<div class="callout-body">${blocks(inner.slice(1), innerLn.slice(1), ctx, false)}</div></div>\n`;
+          continue;
+        }
         out += `<blockquote${attr(start)}>\n${blocks(inner, innerLn, ctx, false)}</blockquote>\n`;
         continue;
       }
@@ -1082,6 +1125,8 @@ const MD = (() => {
       }
       // List
       if (RE.list.test(line)) { const r = list(lines, lns, i, ctx, top); out += r.html; i = r.next; continue; }
+      // [TOC]: filled in with the document's headings once they are all known
+      if (top && /^ {0,3}\[toc\][ \t]*$/i.test(line)) { out += `<nav class="toc"${attr(i)} aria-label="Contents">\u0002TOC\u0002</nav>\n`; i++; continue; }
       // Paragraph (possibly a setext heading)
       const start = i, para = [];
       let done = false;
@@ -1155,10 +1200,17 @@ const MD = (() => {
     return { html: html + `</${tag}>\n`, next: i };
   }
 
+  const CALLOUT_ICONS = {
+    note: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+    tip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
+    important: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4zM12 7v4M12 14h.01"/></svg>',
+    warning: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>',
+    caution: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v4M12 16h.01"/></svg>',
+  };
   // opts.wiki(title) -> whether a [[link]] target exists (missing ones are styled as such).
   function parse(src, opts = {}) {
     const lines = src.replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/^\t+/, t => '    '.repeat(t.length)));
-    const ctx = { refs: {}, headings: [], slugs: {}, wiki: opts.wiki };
+    const ctx = { refs: {}, headings: [], slugs: {}, wiki: opts.wiki, fn: { defs: {}, order: [], refs: {} } };
     let fence = null;
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
@@ -1169,6 +1221,18 @@ const MD = (() => {
         continue;
       }
       if (fence) continue;
+      // Footnote definition: [^id]: text, continued by lines indented 4+ spaces
+      const fd = l.match(/^ {0,3}\[\^([^\]\s]+)\]:[ \t]?(.*)$/);
+      if (fd) {
+        const body = [fd[2]], from = i;
+        let j = i + 1;
+        while (j < lines.length && (/^ {4}/.test(lines[j]) || (!lines[j].trim() && j + 1 < lines.length && /^ {4}\S/.test(lines[j + 1])))) { body.push(lines[j].replace(/^ {4}/, '')); j++; }
+        const k = fd[1].toLowerCase();
+        if (!ctx.fn.defs[k]) ctx.fn.defs[k] = { lines: body, line: from };
+        for (let x = from; x < j; x++) lines[x] = '';
+        i = j - 1;
+        continue;
+      }
       const m = l.match(RE.refDef);
       if (m) {
         const key = m[1].toLowerCase().trim().replace(/\s+/g, ' ');
@@ -1176,7 +1240,25 @@ const MD = (() => {
         lines[i] = '';
       }
     }
-    return { html: blocks(lines, lines.map((_, i) => i), ctx, true), headings: ctx.headings };
+    let html = blocks(lines, lines.map((_, i) => i), ctx, true);
+    // Footnotes in order of first reference (notes may reference further notes).
+    if (ctx.fn.order.length) {
+      let items = '';
+      for (let k = 0; k < ctx.fn.order.length; k++) {
+        const d = ctx.fn.defs[ctx.fn.order[k]], n = k + 1;
+        let body = blocks(d.lines, d.lines.map((_, x) => d.line + x), ctx, false);
+        const back = `<a href="#fnref-${n}" class="fn-back" aria-label="Back to reference ${n}">↩</a>`;
+        body = /<\/p>\n?$/.test(body) ? body.replace(/<\/p>\n?$/, ` ${back}</p>\n`) : body + back;
+        items += `<li id="fn-${n}">${body}</li>\n`;
+      }
+      html += `<section class="footnotes" aria-label="Footnotes"><ol>\n${items}</ol></section>\n`;
+    }
+    if (html.includes('\u0002TOC\u0002')) {
+      const hs = ctx.headings, min = hs.length ? Math.min(...hs.map(h => h.level)) : 1;
+      const list = hs.length ? '<ul>' + hs.map(h => `<li style="--l:${h.level - min}"><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`).join('') + '</ul>' : '<p class="empty-doc">No headings yet.</p>';
+      html = html.split('\u0002TOC\u0002').join('<p class="toc-title">Contents</p>' + list);
+    }
+    return { html, headings: ctx.headings };
   }
 
   return { parse, highlight };
@@ -1309,6 +1391,8 @@ Documents live in your browser's local storage, so they stay on this device. Use
 // (snake_case, C#) are content, not markup, so they are kept.
 const stripInline = s => s
   .replace(/\[\[([^\[\]|\n]+?)(?:\|([^\[\]\n]+?))?\]\]/g, (_, t, a) => (a || t).trim())
+  .replace(/\[\^[^\]\s]+\]:?/g, '')
+  .replace(/==(?=[^\s=])([\s\S]*?[^\s=])==/g, '$1')
   .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
   .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
   .replace(/[*~`]+/g, '')
@@ -1330,7 +1414,7 @@ function computeTitle(content) {
   let inFence = false;
   for (const raw of lines) {
     if (/^\s*(```|~~~)/.test(raw)) { inFence = !inFence; continue; }
-    if (inFence || !raw.trim() || /^\s*([-*_=])(\s*\1){2,}\s*$/.test(raw)) continue;
+    if (inFence || !raw.trim() || /^\s*([-*_=])(\s*\1){2,}\s*$/.test(raw) || /^\s*\[toc\]\s*$/i.test(raw) || /^\s*>\s*\[![a-z]+\]\s*$/i.test(raw)) continue;
     const t = raw
       .replace(/^\s*(#{1,6}\s+|(?:>\s*)+|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/, '');
     const t2 = stripInline(t).trim();
@@ -1344,6 +1428,8 @@ function plainOf(doc) {
   if (c && c.content === doc.content) return c.plain;
   const plain = stripInline(doc.content
     .replace(/^\s*(```|~~~).*$/gm, ' ')
+    .replace(/^[ \t]*\[toc\][ \t]*$/gim, ' ')
+    .replace(/^([ \t]*>[ \t]*)\[!(?:note|tip|important|warning|caution)\]/gim, '$1')
     .replace(/^[ \t]*(?:>[ \t]?)+/gm, '')
     .replace(/^[ \t]*(#{1,6}|[-*+]|\d+[.)])[ \t]+(\[[ xX]\][ \t]+)?/gm, '')
     .replace(/^[ \t]*\|?[ \t]*:?-{3,}.*$/gm, ' ')
@@ -1716,6 +1802,7 @@ const RE_HL_INLINE = new RegExp([
   String.raw`(~~)(?=\S)([\s\S]*?\S)~~`,                                                // 15,16 strike
   String.raw`(\*|_)(?=[^\s*_])([\s\S]*?[^\s*_])\17`,                                  // 17,18 em
   String.raw`(\[\[)([^\[\]|\n]+)(\|[^\[\]\n]*)?(\]\])`,                                // 19-22 [[wiki|link]]
+  String.raw`(==)(?=[^\s=])([\s\S]*?[^\s=])==`,                                      // 23,24 ==highlight==
 ].join('|'), 'g');
 const RE_HL_TAG = /(^|[\s(])#([\p{L}\p{N}_](?:[\p{L}\p{N}_\/-]*[\p{L}\p{N}_])?)/gu;
 let hlTagsOff = false;
@@ -1752,6 +1839,7 @@ function hlInline(str, off) {
     else if (m[13] !== undefined) out += span('b', span('m', hlText(m[13], o)) + hlInline(m[14], o + 2) + span('m', hlText(m[13], o + 2 + m[14].length)));
     else if (m[15] !== undefined) out += span('s', span('m', hlText('~~', o)) + hlInline(m[16], o + 2) + span('m', hlText('~~', o + 2 + m[16].length)));
     else if (m[17] !== undefined) out += span('i', span('m', hlText(m[17], o)) + hlInline(m[18], o + 1) + span('m', hlText(m[17], o + 1 + m[18].length)));
+    else if (m[23] !== undefined) out += span('hi', span('m', hlText('==', o)) + hlInline(m[24], o + 2) + span('m', hlText('==', o + 2 + m[24].length)));
     else if (m[19] !== undefined) {
       const t = m[20], al = m[21] || '';
       out += span('m', hlText('[[', o)) + span('wl', hlText(t, o + 2)) +
@@ -1779,6 +1867,7 @@ function hlLine(line, state, setext) {
   }
   if (/^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/.test(line) || /^ {0,3}=+[ \t]*$/.test(line)) return span('hr', hlText(line, 0));
   if (setext) { hlTagsOff = true; try { return span(`h h${setext}`, hlInline(line, 0)); } finally { hlTagsOff = false; } }
+  if ((m = line.match(/^( {0,3}\[\^[^\]\s]+\]:)/))) return span('lt', hlText(m[1], 0)) + hlInline(line.slice(m[1].length), m[1].length);   // footnote
   if ((m = line.match(/^( {0,3}\[[^\]]+\]:)([ \t]*)/))) return span('lt', hlText(m[1], 0)) + hlText(m[2], m[1].length) + span('u', hlText(line.slice(m[0].length), m[0].length));
   let pre = '', off = 0;
   if ((m = line.match(/^( {0,3}(?:>[ \t]?)+)/))) {
@@ -2449,6 +2538,7 @@ function transformLines(fn) {
 const LIST_PREFIX = /^(\s*)(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)?/;
 const CMDS = {
   bold: () => wrapSel('**', '**', 'bold text'),
+  highlight: () => wrapSel('==', '==', 'highlighted text'),
   italic: () => wrapSel('*', '*', 'italic text'),
   strike: () => wrapSel('~~', '~~', 'text'),
   code: () => wrapSel('`', '`', 'code'),
@@ -2802,7 +2892,7 @@ editor.addEventListener('keydown', e => {
   const k = keyOf(e);
   let cmd = null;
   if (!e.altKey && !e.shiftKey) cmd = { b: 'bold', i: 'italic', k: 'link', e: 'code' }[e.key.toLowerCase()];
-  else if (!e.altKey && e.shiftKey) cmd = { KeyX: 'strike', Digit7: 'ol', Digit8: 'ul', Digit9: 'task', Period: 'quote' }[e.code];
+  else if (!e.altKey && e.shiftKey) cmd = { KeyX: 'strike', KeyH: 'highlight', Digit7: 'ol', Digit8: 'ul', Digit9: 'task', Period: 'quote' }[e.code];
   else if (e.altKey && !e.shiftKey) cmd = { 1: 'h1', 2: 'h2', 3: 'h3', c: 'codeblock', t: 'formatTable' }[k];
   if (cmd) { e.preventDefault(); runCmd(cmd); }
 });
@@ -3301,6 +3391,11 @@ async function exportHtml(doc) {
   const box = document.createElement('div');
   box.innerHTML = MD.parse(doc.content, { wiki: t => !!docByTitle(t) }).html;
   box.querySelectorAll('.cb-bar').forEach(el => el.remove());
+  // In-page links to headings ([TOC], #slug links) point at the h- prefixed ids.
+  box.querySelectorAll('a[href^="#"]:not(.wikilink)').forEach(a => {
+    const id = decodeURIComponent(a.getAttribute('href').slice(1));
+    if (id && !box.querySelector('#' + CSS.escape(id)) && box.querySelector('#' + CSS.escape('h-' + id))) a.setAttribute('href', '#h-' + id);
+  });
   box.querySelectorAll('[data-line]').forEach(el => el.removeAttribute('data-line'));
   box.querySelectorAll('input[type=checkbox]').forEach(el => { el.disabled = true; el.removeAttribute('data-line'); });
   box.querySelectorAll('.tag').forEach(el => { el.removeAttribute('role'); el.removeAttribute('tabindex'); });
@@ -3542,7 +3637,13 @@ preview.addEventListener('click', e => {
     e.preventDefault();
     const id = decodeURIComponent(a.getAttribute('href').slice(1));
     const h = lastHeadings.find(x => x.id === id);
-    if (h) goToHeading(h.id, h.line);
+    if (h) { goToHeading(h.id, h.line); return; }
+    // Footnote references and back-links scroll within the preview.
+    const el = id && preview.querySelector('#' + CSS.escape(id));
+    if (el) {
+      const t = el.getBoundingClientRect().top - previewPane.getBoundingClientRect().top + previewPane.scrollTop - 24;
+      previewPane.scrollTop = Math.max(0, t);
+    }
   }
 });
 function toggleTask(line, checked) {
@@ -3734,7 +3835,7 @@ function toast(msg, action) {
 }
 
 const SHORTCUTS = [
-  ['Bold', combo('mod', 'B')], ['Italic', combo('mod', 'I')], ['Strikethrough', combo('mod', 'shift', 'X')],
+  ['Bold', combo('mod', 'B')], ['Italic', combo('mod', 'I')], ['Strikethrough', combo('mod', 'shift', 'X')], ['Highlight', combo('mod', 'shift', 'H')],
   ['Inline code', combo('mod', 'E')], ['Link', combo('mod', 'K')], ['Heading 1 / 2 / 3', combo('mod', 'alt', '1') + ' – 3'],
   ['Numbered list', combo('mod', 'shift', '7')], ['Bulleted list', combo('mod', 'shift', '8')], ['Task list', combo('mod', 'shift', '9')],
   ['Quote', combo('mod', 'shift', '.')], ['Code block', combo('mod', 'alt', 'C')], ['Indent / outdent', 'Tab / ' + combo('shift', 'Tab')],
