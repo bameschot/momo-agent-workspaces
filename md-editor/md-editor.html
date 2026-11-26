@@ -123,6 +123,29 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .doc-snippet mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .doc-meta{display:block;color:var(--faint);font-size:11.5px;margin-top:3px}
 .doc-more{position:absolute;right:4px;top:6px;width:28px;height:28px;opacity:0}
+/* Multi-select */
+.sel-box{position:absolute;left:10px;top:11px;width:16px;height:16px;border:1.5px solid var(--border-strong);border-radius:5px;background:var(--panel);pointer-events:none}
+.doc.selected .sel-box{background:var(--accent);border-color:var(--accent)}
+.doc.selected .sel-box::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.doc-list.selecting .doc:not(.trashed) > .doc-main{padding-left:calc(34px + var(--depth,0) * 14px)}
+.doc-list.selecting .doc .sel-box{left:calc(10px + var(--depth,0) * 14px)}
+.doc-list.selecting .doc-more{display:none}
+.doc-list.selecting .doc > .doc-main{padding-right:10px}
+.doc.selected > .doc-main{background:var(--accent-soft)!important;box-shadow:none!important}
+.sel-bar{border-top:1px solid var(--border);padding:8px 10px;min-width:var(--sbw);background:var(--side)}
+.sel-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12.5px;font-weight:600}
+.sel-row span{flex:1}
+.sel-row button{height:26px;padding:0 9px;border-radius:7px;font-size:12.5px;font-weight:550;color:var(--accent-text)}
+.sel-row button:hover{background:var(--hover)}
+.sel-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.sel-actions button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:8px;font-size:11.5px;color:var(--muted)}
+.sel-actions button .ic{width:17px;height:17px}
+.sel-actions button:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.sel-actions button.danger{color:var(--danger)}
+.sel-actions button:disabled{opacity:.4;cursor:default}
+.prompt-field{width:100%;height:36px;margin:0 0 16px;padding:0 10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);outline:none;font-size:14px}
+.prompt-field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.sb-head .icon-btn{width:30px}
 .doc:hover .doc-more,.doc.active .doc-more,.doc-more[aria-expanded="true"],.doc-more:focus-visible{opacity:1}
 .sb-note{color:var(--faint);font-size:12.5px;padding:18px 12px;text-align:center;line-height:1.5}
 .sb-section{padding:10px 10px 4px;font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
@@ -523,6 +546,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   #editor{padding:22px 18px 40vh;font-size:15px;line-height:26px}
   .md{padding:24px 20px 40vh;font-size:16px}
   .doc-more{opacity:1}
+  .sel-bar{min-width:0}
   .find{top:8px;left:8px;right:8px;width:auto}
   .app.focus,.app.focus.sb-collapsed{grid-template-columns:minmax(0,1fr)}
   .app.focus[data-view] #editor{padding:10vh 18px 40vh}
@@ -591,6 +615,8 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h11M4 12h8M4 18h5M17 5v14M14 16l3 3 3-3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-command" viewBox="0 0 24 24"><path d="m6 8 4 4-4 4M12 16h6"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.8 2.8L16.3 9"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.6V5a1.5 1.5 0 0 1 1.5-1.5h7.6L20.5 11.4a1.5 1.5 0 0 1 0 2.1l-7 7a1.5 1.5 0 0 1-2.1 0zM8 8h.01"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 17V7l4.5 5.5L13 7v10M18.5 7v9.5M15.5 13.5l3 3 3-3"/></symbol>
   </defs>
@@ -600,6 +626,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   <aside class="sidebar" id="sidebar" aria-label="Documents">
     <div class="sb-head">
       <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><use href="#i-logo"/></svg></span><span>MD Editor</span></div>
+      <button class="icon-btn" id="selectBtn" type="button" aria-label="Select documents" aria-pressed="false"><svg class="ic"><use href="#i-select"/></svg></button>
       <button class="icon-btn" id="sortBtn" type="button" aria-label="Sort documents" aria-haspopup="menu"><svg class="ic"><use href="#i-sort"/></svg></button>
       <button class="icon-btn" id="newFolderBtn" type="button" aria-label="New folder" title="New folder"><svg class="ic"><use href="#i-folder-plus"/></svg></button>
       <button class="icon-btn new-btn" id="newBtn" type="button" aria-label="New document"><svg class="ic"><use href="#i-plus"/></svg></button>
@@ -617,6 +644,15 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <div class="tag-bar" id="tagBar" role="group" aria-label="Filter by tag" hidden></div>
       <ul class="doc-list" id="docList" role="tabpanel" aria-labelledby="tabDocs"></ul>
       <nav class="outline" id="outline" role="tabpanel" aria-labelledby="tabOutline" hidden></nav>
+    </div>
+    <div class="sel-bar" id="selBar" hidden>
+      <div class="sel-row"><span id="selCount" aria-live="polite">0 selected</span><button type="button" id="selAll">Select all</button><button type="button" id="selDone">Done</button></div>
+      <div class="sel-actions">
+        <button type="button" data-sel="move"><svg class="ic"><use href="#i-folder"/></svg>Move</button>
+        <button type="button" data-sel="tag"><svg class="ic"><use href="#i-tag"/></svg>Tag</button>
+        <button type="button" data-sel="pin"><svg class="ic"><use href="#i-pin"/></svg><span>Pin</span></button>
+        <button type="button" data-sel="trash" class="danger"><svg class="ic"><use href="#i-trash"/></svg>Trash</button>
+      </div>
     </div>
     <div class="sb-foot">
       <button class="foot-btn" id="importBtn" type="button" title="Import a JSON backup or Markdown files"><svg class="ic"><use href="#i-upload"/></svg>Import</button>
@@ -725,6 +761,20 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <button class="icon-btn" type="button" id="moveClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
   </div>
   <div class="dlg-body"><ul class="move-list" id="moveList"></ul></div>
+</dialog>
+
+<dialog id="promptDialog" aria-labelledby="promptTitle">
+  <form method="dialog">
+    <div class="dlg-head"><h2 id="promptTitle"></h2></div>
+    <div class="dlg-body">
+      <input class="prompt-field" id="promptInput" type="text" autocomplete="off" spellcheck="false" list="promptList">
+      <datalist id="promptList"></datalist>
+      <div class="dlg-actions">
+        <button class="btn" value="cancel" type="submit" formnovalidate>Cancel</button>
+        <button class="btn primary" value="ok" type="submit" id="promptOk"></button>
+      </div>
+    </div>
+  </form>
 </dialog>
 
 <dialog id="confirmDialog" aria-labelledby="confirmTitle">
@@ -1605,6 +1655,7 @@ const matchesTerms = (d, terms) => { const hay = (titleOf(d.content) + ' ' + pla
 const svgIc = (name, cls) => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 function renderList() {
   if (docList.querySelector('.folder-rename')) return;      // do not clobber an inline rename
+  renderSelBar();
   const q = search.value.trim().toLowerCase();
   const terms = q ? q.split(/\s+/).filter(Boolean) : [];
   renderTrashBtn();
@@ -1654,8 +1705,9 @@ function docRow(d, terms, depth, showPath) {
       snip = (from > 0 ? '…' : '') + markTerms(p.slice(from, from + 160), terms);
     } else snip = esc(snippetOf(d));
     const path = showPath && folderOf(d) ? ' · ' + folderPath(d.folder) : '';
-    return `<li class="doc${active && d.id === active.id ? ' active' : ''}" data-id="${esc(d.id)}"${depth ? ` style="--depth:${depth}"` : ''} draggable="true">
-      <button type="button" class="doc-main" data-act="open"${active && d.id === active.id ? ' aria-current="true"' : ''}>
+    const sel = selecting && selected.has(d.id);
+    return `<li class="doc${active && d.id === active.id ? ' active' : ''}${sel ? ' selected' : ''}" data-id="${esc(d.id)}"${depth ? ` style="--depth:${depth}"` : ''} draggable="${!selecting}">
+      ${selecting ? '<span class="sel-box" aria-hidden="true"></span>' : ''}<button type="button" class="doc-main" data-act="open"${selecting ? ` aria-pressed="${sel}"` : active && d.id === active.id ? ' aria-current="true"' : ''}>
         <span class="doc-title">${d.pinned ? icon('pin-fill') : ''}<span>${terms.length ? markTerms(title, terms) : esc(title)}</span></span>
         <span class="doc-snippet">${snip}</span>
         <span class="doc-meta">${esc((sortKey() === 'created' ? 'Created ' + relTime(d.created).replace(/^Just now$/, 'just now') : relTime(d.updated)) + path)}</span>
@@ -1709,6 +1761,7 @@ function renderTrash(terms) {
 }
 function setTrashView(on) {
   trashView = on;
+  if (on && selecting) { selecting = false; selected.clear(); }
   if (on) tagFilter = null;
   if (on && settings.sideTab !== 'docs') setSideTab('docs');
   if (on) { if (narrowMQ.matches) openDrawer(); else if (!settings.sidebar) { settings.sidebar = true; saveSettings(); applySidebar(); } }
@@ -2334,11 +2387,16 @@ function restoreFolder(fid, quiet) {
 // "Move to…": a folder picker for documents and folders (drag and drop does not work with touch).
 let moveSubject = null;
 function openMoveDialog(item) {
-  const isDoc = item.type === 'doc', d = isDoc && docs.find(x => x.id === item.id), f = !isDoc && folderById(item.id);
-  if (!d && !f) return;
+  if (item.type === 'docs') {
+    const list = item.ids.map(id => docs.find(x => x.id === id && !x.deleted)).filter(Boolean);
+    if (!list.length) return;
+    item = list.length === 1 ? { type: 'doc', id: list[0].id } : { type: 'docs', ids: list.map(x => x.id), folders: new Set(list.map(folderOf)) };
+  }
+  const many = item.type === 'docs', isDoc = item.type === 'doc', d = isDoc && docs.find(x => x.id === item.id), f = item.type === 'folder' && folderById(item.id);
+  if (!d && !f && !many) return;
   moveSubject = item;
-  const current = isDoc ? folderOf(d) : parentOf(f);
-  const blocked = new Set(isDoc ? [] : subtreeFolders(f.id));
+  const current = many ? (item.folders.size === 1 ? [...item.folders][0] : undefined) : isDoc ? folderOf(d) : parentOf(f);
+  const blocked = new Set(f ? subtreeFolders(f.id) : []);
   const opt = (id, name, depth, iconName) => {
     const here = id === current, no = blocked.has(id);
     return `<li><button type="button" class="move-opt" data-target="${id ? esc(id) : ''}" style="--depth:${depth}"${here || no ? ' disabled' : ''}>` +
@@ -2346,7 +2404,7 @@ function openMoveDialog(item) {
   };
   const tree = (parent, depth) => liveFolders().filter(x => parentOf(x) === parent).sort(byName)
     .map(x => opt(x.id, x.name, depth, 'folder') + (blocked.has(x.id) ? '' : tree(x.id, depth + 1))).join('');
-  $('#moveTitle').textContent = `Move “${isDoc ? titleOf(d.content) : f.name}” to`;
+  $('#moveTitle').textContent = many ? `Move ${item.ids.length} documents to` : `Move “${isDoc ? titleOf(d.content) : f.name}” to`;
   $('#moveList').innerHTML = opt(null, 'Documents (top level)', 0, 'file') + tree(null, 1);
   closeMenu();
   $('#moveDialog').showModal();
@@ -2371,6 +2429,15 @@ $('#moveDialog').addEventListener('click', e => { if (e.target === e.currentTarg
 $('#moveDialog').addEventListener('close', () => { moveSubject = null; });
 function moveItem(item, target) {
   const now = Date.now(), name = target ? folderById(target).name : 'Documents';
+  if (item.type === 'docs') {
+    let n = 0;
+    for (const id of item.ids) { const d = docs.find(x => x.id === id && !x.deleted); if (d && folderOf(d) !== target) { d.folder = target; d.movedAt = now; n++; } }
+    saveDocsNow();
+    if (target && collapsed.has(target)) { collapsed.delete(target); saveCollapsed(); }
+    setSelecting(false); renderHeader();
+    toast(`Moved ${n} ${n === 1 ? 'document' : 'documents'} to “${name}”`);
+    return;
+  }
   if (item.type === 'doc') {
     const d = docs.find(x => x.id === item.id);
     if (!d) return;
@@ -3639,6 +3706,117 @@ qsDlg.addEventListener('click', e => { if (e.target === qsDlg) qsDlg.close(); })
 $('#sortBtn').addEventListener('click', e => openMenu(e.currentTarget, Object.entries(SORTS).map(([k, v]) => ({ label: v, icon: k === sortKey() ? 'check' : 'none', action: () => setSort(k) }))));
 $('#sortBtn').title = 'Sort documents';
 
+
+/* =====================================================================
+   Multi-select: a Select mode with checkboxes (touch-friendly), plus
+   Ctrl/Cmd-click and Shift-click on desktop. Acts on documents.
+   ===================================================================== */
+let selecting = false, selAnchor = null;
+const selected = new Set();
+function setSelecting(on) {
+  selecting = on;
+  if (!on) { selected.clear(); selAnchor = null; }
+  else if (trashView) trashView = false;
+  if (on && settings.sideTab !== 'docs') setSideTab('docs');
+  renderList();
+}
+function renderSelBar() {
+  for (const id of [...selected]) if (!docs.some(d => d.id === id && !d.deleted)) selected.delete(id);
+  docList.classList.toggle('selecting', selecting);
+  $('#selectBtn').setAttribute('aria-pressed', String(selecting));
+  $('#selBar').hidden = !selecting;
+  if (!selecting) return;
+  const n = selected.size, ds = [...selected].map(id => docs.find(d => d.id === id));
+  $('#selCount').textContent = n ? `${n} selected` : 'Select documents';
+  $$('#selBar [data-sel]').forEach(b => { b.disabled = !n; });
+  const allPinned = n && ds.every(d => d.pinned);
+  $('#selBar [data-sel="pin"] span').textContent = allPinned ? 'Unpin' : 'Pin';
+  const vis = visibleDocIds();
+  $('#selAll').textContent = vis.length && vis.every(id => selected.has(id)) ? 'Select none' : 'Select all';
+}
+const visibleDocIds = () => [...new Set($$('.doc:not(.trashed)', docList).map(li => li.dataset.id))];
+function toggleSelect(id, range) {
+  if (range && selAnchor) {
+    const ids = visibleDocIds(), a = ids.indexOf(selAnchor), b = ids.indexOf(id);
+    if (a >= 0 && b >= 0) { for (const x of ids.slice(Math.min(a, b), Math.max(a, b) + 1)) selected.add(x); renderList(); return; }
+  }
+  if (selected.has(id)) selected.delete(id); else selected.add(id);
+  selAnchor = id;
+  renderList();
+}
+const selDocs = () => [...selected].map(id => docs.find(d => d.id === id && !d.deleted)).filter(Boolean);
+function trashMany(list) {
+  if (!list.length) return;
+  const now = Date.now(), wasActive = active && list.includes(active);
+  if (wasActive) flushSave();
+  for (const d of list) { d.deleted = true; d.deletedAt = now; d.trashedWith = null; }
+  saveDocsNow();
+  setSelecting(false);
+  if (wasActive) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); }
+  toast(`Moved ${list.length} ${list.length === 1 ? 'document' : 'documents'} to the trash`, {
+    label: 'Undo', fn: () => {
+      const t = Date.now();
+      for (const d of list) if (d.deleted && d.deletedAt === now) { d.deleted = false; d.deletedAt = t; if (d.folder && !liveFolderId(d.folder)) { d.folder = null; d.movedAt = t; } }
+      saveDocsNow();
+      if (!active) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); } else renderList();
+    },
+  });
+}
+function pinMany(list) {
+  const pin = !list.every(d => d.pinned), now = Date.now();
+  for (const d of list) if (d.pinned !== pin) { d.pinned = pin; d.pinnedAt = now; }
+  saveDocsNow(); renderList();
+  toast(`${pin ? 'Pinned' : 'Unpinned'} ${list.length} ${list.length === 1 ? 'document' : 'documents'}`);
+}
+// Adds #tag to each document: on its last line when that line holds only tags, else on a new line.
+async function tagMany(list) {
+  const known = [...new Set(liveDocs().flatMap(d => [...tagsOf(d)]))].sort();
+  const raw = await promptDialog(`Add a tag to ${list.length} ${list.length === 1 ? 'document' : 'documents'}`, 'tag', 'Add tag', known);
+  if (raw == null) return;
+  const tag = raw.trim().replace(/^#+/, '').replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_\/-]/gu, '').replace(/^[-/]+|[-/]+$/g, '');
+  if (!tag || !/\p{L}/u.test(tag)) { toast('A tag needs at least one letter (letters, digits, - _ /).'); return; }
+  const k = tag.toLowerCase(), now = Date.now();
+  let n = 0;
+  for (const d of list) {
+    if (tagsOf(d).has(k)) continue;
+    const body = d.content.replace(/\s+$/, ''), last = body.slice(body.lastIndexOf('\n') + 1);
+    const onlyTags = /^(\s*#[\p{L}\p{N}_][\p{L}\p{N}_\/-]*)+\s*$/u.test(last) && !/^ {0,3}#{1,6}\s/.test(last);
+    d.content = (onlyTags ? body + ' #' + tag : (body ? body + '\n\n' : '') + '#' + tag) + '\n';
+    d.updated = now; n++;
+    if (d === active) { const s = editor.selectionStart, e = editor.selectionEnd; editor.value = d.content; editor.setSelectionRange(s, e); renderEditorHL(); renderPreview(); }
+  }
+  saveDocsNow(); renderList(); renderHeader();
+  toast(n ? `Tagged ${n} ${n === 1 ? 'document' : 'documents'} #${tag}` : `All already tagged #${tag}`);
+}
+// Promise-based text prompt (null when cancelled).
+function promptDialog(title, placeholder, okLabel, suggestions = []) {
+  const dlg = $('#promptDialog'), inp = $('#promptInput');
+  $('#promptTitle').textContent = title; $('#promptOk').textContent = okLabel;
+  inp.value = ''; inp.placeholder = placeholder;
+  $('#promptList').innerHTML = suggestions.map(t => `<option value="${esc(t)}">`).join('');
+  dlg.returnValue = '';
+  dlg.showModal(); inp.focus();
+  return new Promise(res => dlg.addEventListener('close', () => res(dlg.returnValue === 'ok' ? inp.value : null), { once: true }));
+}
+$('#promptDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close('cancel'); });
+$('#selectBtn').title = 'Select documents';
+$('#selectBtn').addEventListener('click', () => setSelecting(!selecting));
+$('#selDone').addEventListener('click', () => setSelecting(false));
+$('#selAll').addEventListener('click', () => {
+  const ids = visibleDocIds();
+  if (ids.length && ids.every(id => selected.has(id))) selected.clear(); else ids.forEach(id => selected.add(id));
+  renderList();
+});
+$('#selBar').addEventListener('click', e => {
+  const b = e.target.closest('[data-sel]'); if (!b || b.disabled) return;
+  const list = selDocs(); if (!list.length) return;
+  const act = b.dataset.sel;
+  if (act === 'move') openMoveDialog({ type: 'docs', ids: list.map(d => d.id) });
+  else if (act === 'tag') tagMany(list);
+  else if (act === 'pin') pinMany(list);
+  else if (act === 'trash') trashMany(list);
+});
+
 /* =====================================================================
    Find & replace (current document)
    ===================================================================== */
@@ -4048,6 +4226,7 @@ const SHORTCUTS = [
   ['Replace all (in replace field)', combo('mod', 'alt', 'Enter')],
   ['Link to a document (then type a title)', '[['],
   ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')],
+  ['Select documents (in the sidebar)', combo('mod') + '-click / ' + combo('shift') + '-click'],
   ['Go to a document or folder', combo('mod', 'P')], ['Commands', combo('mod', 'shift', 'P')],
   ['New document', combo('mod', 'alt', 'N')], ['Toggle preview', combo('mod', 'alt', 'P')], ['Search documents', '/'], ['Save now', combo('mod', 'S')],
 ];
@@ -4204,7 +4383,16 @@ docList.addEventListener('click', e => {
   }
   const id = li.dataset.id, act = e.target.closest('[data-act]');
   if (!act) return;
-  if (act.dataset.act === 'open') { if (!active || active.id !== id) openDoc(id); else if (narrowMQ.matches) closeDrawer(); return; }
+  if (act.dataset.act === 'open') {
+    // Selecting: in Select mode, or Ctrl/Cmd-click / Shift-click on desktop.
+    if (selecting || e.ctrlKey || e.metaKey || (e.shiftKey && selAnchor)) {
+      if (!selecting) { selecting = true; if (active && !e.shiftKey && active.id !== id) { selected.add(active.id); selAnchor = active.id; } }
+      toggleSelect(id, e.shiftKey);
+      return;
+    }
+    if (!active || active.id !== id) openDoc(id); else if (narrowMQ.matches) closeDrawer();
+    return;
+  }
   const d = docs.find(x => x.id === id);
   if (!d) { renderList(); return; }
   openMenu(act, [
@@ -4325,6 +4513,7 @@ document.addEventListener('keydown', e => {
   }
   if (mod && e.shiftKey && !e.altKey && e.code === 'KeyF') { e.preventDefault(); setFocus(!focusOn); return; }
   if (e.key === 'Escape' && focusOn && !e.defaultPrevented && !menuEl && !find.open && !document.querySelector('dialog[open]')) { setFocus(false); return; }
+  if (e.key === 'Escape' && selecting && !menuEl && !document.querySelector('dialog[open]') && !isTyping(e.target)) { setSelecting(false); return; }
   if (e.key === 'Escape' && app.classList.contains('sb-open') && !menuEl) closeDrawer();
 });
 
