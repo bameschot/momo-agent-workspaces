@@ -1,0 +1,17 @@
+# MD Editor — Coding Agent Instructions
+
+A **single-file, self-contained** Markdown editor/viewer: `md-editor.html` holds all HTML, CSS and JS. The only other files are `manifest.json` and `sw.js`, which exist for installability (same reasons as in `../ereader/CLAUDE.md`): a manifest must be a real file for Android WebAPK minting, and a service worker cannot be inlined.
+
+## Rules
+- No dependencies, CDNs or build step. Vanilla ES2020+ only.
+- The Markdown parser (`MD` module) and the syntax highlighter are hand-written. Extend them; do not pull in a library.
+- Raw HTML in Markdown is **escaped, never rendered**, and `safeUrl()` blocks `javascript:`/`vbscript:`/`file:` and non-image `data:` URLs. Keep it that way.
+- Top-level preview blocks carry `data-line` (source line). Split-view scroll sync and task-checkbox toggling depend on it.
+
+## Storage
+- `localStorage['md-editor:docs']`: an array of `{id, content, created, updated, pinned, pinnedAt}`. `pinnedAt` is the time of the last pin/unpin (0 = never); pinning does not touch `updated`, so pin state merges on its own timestamp (falling back to `updated` for older data). The title is always derived from the first line (`titleOf`), never stored, except in exports for readability.
+- `localStorage['md-editor:settings']`: theme, view modes, active doc, sidebar state.
+- The JSON backup is `{app:'md-editor', version:1, exportedAt, documents:[…]}`. Import **merges by id** and replaces a doc's content only if the incoming `updated` is newer, and its pin state only if the incoming pin timestamp is newer. Cross-tab `storage` events merge the same way, per document. `.md`/`.txt` files import as new docs.
+
+## Testing
+Serve the folder (`python3 -m http.server`) and drive it with Playwright. There is no test suite.
