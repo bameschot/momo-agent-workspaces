@@ -122,6 +122,46 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .foot-badge{position:relative}
 .foot-badge[data-count]::after{content:attr(data-count);position:absolute;top:0;right:-3px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--border-strong);color:var(--text);font:600 9.5px/15px var(--font-ui);text-align:center}
 .foot-badge[aria-pressed="true"]{background:var(--hover);color:var(--text)}
+/* Version history */
+.hist-dlg{width:min(1100px,calc(100vw - 32px));height:min(760px,calc(100dvh - 48px));max-height:none;padding:0}
+.hist-dlg[open]{display:flex;flex-direction:column}
+.hist-dlg .dlg-head{gap:10px;padding:12px 12px 10px 20px;border-bottom:1px solid var(--border)}
+.hist-dlg .dlg-head h2{flex:none}
+.hist-doc{flex:1;min-width:0;color:var(--faint);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-body{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr)}
+.hist-list{list-style:none;margin:0;padding:8px;overflow-y:auto;border-right:1px solid var(--border);background:var(--side);scrollbar-width:thin}
+.hist-item{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:8px;margin-bottom:1px}
+.hist-item:hover{background:var(--hover)}
+.hist-item[aria-selected="true"]{background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 1px var(--border)}
+.hist-when{display:block;font-weight:550;font-size:13px}
+.hist-meta{display:block;color:var(--faint);font-size:11.5px;margin-top:2px}
+.hist-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent-text);font-size:10.5px;font-weight:600;line-height:17px;vertical-align:1px}
+.hist-view{display:flex;flex-direction:column;min-width:0;min-height:0}
+.hist-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.hist-bar .spacer{flex:1}
+.hist-bar .btn{height:32px}
+.hist-content{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.hist-content .md{padding:24px 28px 40px;max-width:760px}
+.hist-src{margin:0;padding:18px 22px;font:13px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:break-word;tab-size:4}
+.hist-legend{padding:10px 22px 0;color:var(--faint);font-size:12px}
+.hist-legend .add,.hist-legend .del{padding:0 5px;border-radius:4px}
+.diff{margin:0;padding:8px 0 24px;font:12.5px/1.6 var(--font-mono)}
+.diff div{padding:0 22px 0 40px;position:relative;white-space:pre-wrap;overflow-wrap:break-word;min-height:1.6em}
+.diff div::before{position:absolute;left:20px;color:var(--faint)}
+.diff .add,.hist-legend .add{background:color-mix(in srgb, var(--hl-ins) 14%, transparent)}
+.diff .add::before{content:'+';color:var(--hl-ins)}
+.diff .del,.hist-legend .del{background:color-mix(in srgb, var(--hl-del) 13%, transparent)}
+.diff .del::before{content:'−';color:var(--hl-del)}
+.diff .del{text-decoration:line-through;text-decoration-color:color-mix(in srgb, var(--hl-del) 45%, transparent)}
+.diff .gap{color:var(--faint);font-family:var(--font-ui);font-size:11.5px;padding-top:4px;padding-bottom:4px}
+.hist-empty{padding:40px 24px;text-align:center;color:var(--faint);font-size:13px;line-height:1.5}
+@media (max-width: 760px){
+  .hist-dlg{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0;border:0}
+  .hist-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .hist-list{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--border)}
+  .hist-item{flex:none;width:auto;white-space:nowrap}
+  .hist-content .md{padding:18px 18px 40px}
+}
 .confirm-msg{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
 .btn.danger{background:var(--danger);color:#fff;border-color:transparent}
@@ -422,6 +462,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-replace" viewBox="0 0 24 24"><path d="M4 7h11.5M12 3.5 15.5 7 12 10.5M20 17H8.5M12 13.5 8.5 17l3.5 3.5"/></symbol>
     <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></symbol>
     <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9M12 8v4.5l3 1.8"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 17V7l4.5 5.5L13 7v10M18.5 7v9.5M15.5 13.5l3 3 3-3"/></symbol>
   </defs>
@@ -557,6 +598,30 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       </div>
     </div>
   </form>
+</dialog>
+
+<dialog id="histDialog" class="hist-dlg" aria-labelledby="histTitle">
+  <div class="dlg-head">
+    <h2 id="histTitle">Version history</h2>
+    <span class="hist-doc" id="histDoc"></span>
+    <button class="icon-btn" type="button" id="histClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="hist-body">
+    <ul class="hist-list" id="histList" role="listbox" aria-label="Versions"></ul>
+    <section class="hist-view">
+      <div class="hist-bar">
+        <div class="seg" role="group" aria-label="Show">
+          <button type="button" data-hv="diff" aria-pressed="true">Changes</button>
+          <button type="button" data-hv="preview" aria-pressed="false">Preview</button>
+          <button type="button" data-hv="source" aria-pressed="false">Source</button>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="histCopy"><svg class="ic"><use href="#i-copy"/></svg>Copy</button>
+        <button class="btn primary" type="button" id="histRestore"><svg class="ic"><use href="#i-restore"/></svg>Restore this version</button>
+      </div>
+      <div class="hist-content" id="histContent"></div>
+    </section>
+  </div>
 </dialog>
 
 <dialog id="keysDialog" aria-labelledby="keysTitle">
@@ -1676,10 +1741,12 @@ function showEmpty(on) {
 function openDoc(id, { focus = false } = {}) {
   flushSave();
   rememberView();
+  histFlush();
   const doc = docs.find(d => d.id === id && !d.deleted);
   if (!doc) { active = null; settings.activeId = null; saveSettings(); showEmpty(true); renderHeader(); renderList(); renderOutline(); return; }
   active = doc;
   settings.activeId = doc.id; saveSettings();
+  snapshot(doc.id, doc.content, 'open');
   showEmpty(false);
   editor.value = doc.content;
   find.pos = viewState.get(doc.id)?.s ?? 0;
@@ -1730,6 +1797,7 @@ function purgeDocs(ids) {
   const set = new Set(ids);
   docs = docs.filter(d => !set.has(d.id));
   for (const id of ids) { viewState.delete(id); plainCache.delete(id); }
+  histRemove(ids);
   saveDocsNow();
   renderList();
 }
@@ -1779,7 +1847,9 @@ function togglePin(id) {
 }
 function onContentChanged() {
   if (!active) return;
+  const before = active.content;
   active.content = editor.value;
+  histOnChange(active, before);
   active.updated = Date.now();
   renderEditorHL();
   scheduleSave();
@@ -2301,6 +2371,212 @@ editor.addEventListener('paste', e => {
 });
 
 
+
+/* =====================================================================
+   IndexedDB (version history; later: images). Every call fails soft:
+   without IndexedDB the app still works, just without history.
+   ===================================================================== */
+const IDB = (() => {
+  let dbp = null;
+  function open() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      if (!window.indexedDB) { rej(new Error('IndexedDB unavailable')); return; }
+      const r = indexedDB.open('md-editor', 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        if (!db.objectStoreNames.contains('history')) db.createObjectStore('history', { keyPath: ['docId', 'ts'] });
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      r.onblocked = () => rej(new Error('IndexedDB blocked'));
+    });
+    return dbp;
+  }
+  const done = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  async function run(store, mode, fn) {
+    const db = await open();
+    const t = db.transaction(store, mode);
+    const out = fn(t.objectStore(store));
+    await new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+    return out instanceof IDBRequest ? out.result : out;
+  }
+  return {
+    getAll: (store, range) => run(store, 'readonly', s => s.getAll(range)),
+    put: (store, val) => run(store, 'readwrite', s => s.put(val)),
+    del: (store, keyOrRange) => run(store, 'readwrite', s => s.delete(keyOrRange)),
+    delMany: (store, keys) => run(store, 'readwrite', s => { for (const k of keys) s.delete(k); }),
+    done,
+  };
+})();
+
+/* ---------- Version history ----------
+   Snapshots {docId, ts, content, kind}: 'open' (baseline when a doc is opened),
+   'auto' (after a pause in typing; one per 5 minutes), 'big' (the text just before a
+   large change), 'restore' (the text just before restoring an older version).
+   Kept: everything from the last 24 h, then the latest per day for 30 days, max 50. */
+const HIST_IDLE = 30000, HIST_GAP = 5 * 60e3, HIST_DAYS = 30, HIST_MAX = 50, HIST_BIG = 200;
+const histRange = id => IDBKeyRange.bound([id, 0], [id, Infinity]);
+const histLast = new Map();          // docId -> newest snapshot (or null), cached
+let histTimer = 0, histTimerDoc = null;
+async function histList(id) {
+  try { return (await IDB.getAll('history', histRange(id))).sort((a, b) => b.ts - a.ts); } catch { return []; }
+}
+async function histLatest(id) {
+  if (!histLast.has(id)) histLast.set(id, (await histList(id))[0] || null);
+  return histLast.get(id);
+}
+async function snapshot(id, content, kind) {
+  try {
+    const last = await histLatest(id), now = Date.now();
+    if (last && last.content === content) return;
+    if (!content.trim() && (!last || kind === 'auto')) return;          // nothing worth keeping
+    // Consecutive auto snapshots within HIST_GAP collapse into the newest one.
+    if (kind === 'auto' && last && last.kind === 'auto' && now - last.ts < HIST_GAP) await IDB.del('history', [id, last.ts]);
+    const rec = { docId: id, ts: now, content, kind };
+    await IDB.put('history', rec);
+    histLast.set(id, rec);
+    await histPrune(id);
+  } catch {}
+}
+async function histPrune(id) {
+  const all = await histList(id), now = Date.now(), keep = [], seenDays = new Set(), drop = [];
+  for (const r of all) {
+    const age = now - r.ts, day = new Date(r.ts).toDateString();
+    if (age > HIST_DAYS * 864e5) drop.push(r);
+    else if (age <= 864e5) keep.push(r);
+    else if (!seenDays.has(day)) { seenDays.add(day); keep.push(r); }
+    else drop.push(r);
+  }
+  drop.push(...keep.slice(HIST_MAX));
+  if (drop.length) await IDB.delMany('history', drop.map(r => [r.docId, r.ts]));
+}
+async function histRemove(ids) {
+  for (const id of ids) { histLast.delete(id); try { await IDB.del('history', histRange(id)); } catch {} }
+}
+// Called on every edit with the text from before it.
+function histOnChange(doc, before) {
+  const after = doc.content;
+  if (Math.abs(after.length - before.length) >= HIST_BIG || (before.length > 400 && after.length < before.length / 2)) snapshot(doc.id, before, 'big');
+  clearTimeout(histTimer);
+  histTimerDoc = doc;
+  histTimer = setTimeout(histFlush, HIST_IDLE);
+}
+function histFlush() {
+  clearTimeout(histTimer); histTimer = 0;
+  const d = histTimerDoc; histTimerDoc = null;
+  if (d && !d.deleted) snapshot(d.id, d.content, 'auto');
+}
+
+/* ---------- Line diff (LCS on the changed middle) ---------- */
+function lineDiff(a, b) {
+  let s = 0, e = 0;
+  while (s < a.length && s < b.length && a[s] === b[s]) s++;
+  while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+  const A = a.slice(s, a.length - e), B = b.slice(s, b.length - e), n = A.length, m = B.length;
+  const mid = [];
+  if (n * m > 4e6) { A.forEach(t => mid.push(['-', t])); B.forEach(t => mid.push(['+', t])); }
+  else {
+    const L = new Uint32Array((n + 1) * (m + 1)), W = m + 1;
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+      L[i * W + j] = A[i] === B[j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+    let i = 0, j = 0;
+    while (i < n && j < m) {
+      if (A[i] === B[j]) { mid.push(['=', A[i]]); i++; j++; }
+      else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) mid.push(['-', A[i++]]);
+      else mid.push(['+', B[j++]]);
+    }
+    while (i < n) mid.push(['-', A[i++]]);
+    while (j < m) mid.push(['+', B[j++]]);
+  }
+  return [...a.slice(0, s).map(t => ['=', t]), ...mid, ...a.slice(a.length - e).map(t => ['=', t])];
+}
+function renderDiff(oldText, newText) {
+  const d = lineDiff(oldText.split('\n'), newText.split('\n'));
+  if (!d.some(x => x[0] !== '=')) return '<p class="hist-empty">This version is identical to the current text.</p>';
+  const show = new Uint8Array(d.length), C = 3;
+  d.forEach((x, i) => { if (x[0] !== '=') for (let k = Math.max(0, i - C); k <= Math.min(d.length - 1, i + C); k++) show[k] = 1; });
+  let out = '', gap = 0;
+  const flush = () => { if (gap) out += `<div class="gap">⋯ ${gap} unchanged ${gap === 1 ? 'line' : 'lines'}</div>`; gap = 0; };
+  d.forEach(([op, t], i) => {
+    if (!show[i]) { gap++; return; }
+    flush();
+    out += `<div${op === '+' ? ' class="add"' : op === '-' ? ' class="del"' : ''}>${esc(t) || ' '}</div>`;
+  });
+  flush();
+  return '<p class="hist-legend"><span class="del">− only in this version</span> &nbsp; <span class="add">+ only in the current text</span></p><div class="diff">' + out + '</div>';
+}
+
+/* ---------- History dialog ---------- */
+const histDlg = $('#histDialog');
+const KIND_LABEL = { open: 'Opened', big: 'Before a large change', restore: 'Before restore' };
+let histItems = [], histSel = 0, histMode = 'diff', histDocId = null;
+async function openHistory() {
+  if (!active) return;
+  flushSave(); histFlush();
+  histDocId = active.id;
+  await snapshot(active.id, active.content, 'auto');     // make sure "now" is in the list
+  histItems = (await histList(active.id)).filter(r => r.content !== active.content);   // identical versions add nothing
+  histSel = 0;
+  $('#histDoc').textContent = titleOf(active.content);
+  renderHistList(); renderHistView();
+  if (!histDlg.open) histDlg.showModal();
+  const first = $('#histList .hist-item'); if (first) first.focus();
+}
+function wordsOf(t) { return (t.match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu) || []).length; }
+function renderHistList() {
+  const cur = active ? active.content : '';
+  if (!histItems.length) { $('#histList').innerHTML = '<li class="hist-empty">No earlier versions yet. Versions are saved as you write.</li>'; return; }
+  $('#histList').innerHTML = histItems.map((r, i) => {
+    const d = new Date(r.ts), same = r.content === cur;
+    const when = relTime(r.ts) + (Date.now() - r.ts >= 3600e3 && d.toDateString() !== new Date().toDateString() ? ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+    const delta = r.content.length - cur.length;
+    const meta = same ? 'Same as current' : `${wordsOf(r.content).toLocaleString()} words · ${delta === 0 ? 'same length' : (delta > 0 ? '+' : '−') + Math.abs(delta).toLocaleString() + ' chars vs now'}`;
+    return `<li><button type="button" class="hist-item" role="option" data-i="${i}" aria-selected="${i === histSel}" title="${esc(d.toLocaleString())}">` +
+      `<span class="hist-when">${esc(when)}${KIND_LABEL[r.kind] ? `<span class="hist-tag">${esc(KIND_LABEL[r.kind])}</span>` : ''}</span>` +
+      `<span class="hist-meta">${esc(meta)}</span></button></li>`;
+  }).join('');
+}
+function renderHistView() {
+  const r = histItems[histSel], box = $('#histContent');
+  $$('#histDialog [data-hv]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hv === histMode)));
+  $('#histRestore').disabled = $('#histCopy').disabled = !r;
+  if (!r) { box.innerHTML = ''; return; }
+  $('#histRestore').disabled = r.content === active.content;
+  if (histMode === 'diff') box.innerHTML = renderDiff(r.content, active.content);
+  else if (histMode === 'preview') box.innerHTML = `<article class="md">${r.content.trim() ? MD.parse(r.content).html : '<p class="empty-doc">This version is empty.</p>'}</article>`;
+  else box.innerHTML = `<pre class="hist-src">${esc(r.content)}</pre>`;
+  box.scrollTop = 0;
+}
+$('#histList').addEventListener('click', e => {
+  const b = e.target.closest('.hist-item'); if (!b) return;
+  histSel = +b.dataset.i;
+  $$('#histList .hist-item').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  renderHistView();
+});
+$('#histList').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  const its = $$('#histList .hist-item'), i = its.indexOf(document.activeElement);
+  const n = its[Math.max(0, Math.min(its.length - 1, i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1)))];
+  if (n) { n.focus(); n.click(); }
+});
+$$('#histDialog [data-hv]').forEach(b => b.addEventListener('click', () => { histMode = b.dataset.hv; renderHistView(); }));
+$('#histClose').addEventListener('click', () => histDlg.close());
+$('#histCopy').addEventListener('click', () => {
+  const r = histItems[histSel];
+  if (r && navigator.clipboard) navigator.clipboard.writeText(r.content).then(() => toast('Version copied'), () => toast('Could not copy to the clipboard.'));
+});
+$('#histRestore').addEventListener('click', async () => {
+  const r = histItems[histSel];
+  if (!r || !active || active.id !== histDocId) return;
+  await snapshot(active.id, active.content, 'restore');   // the current text stays recoverable
+  histDlg.close();
+  if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split');
+  edit(0, editor.value.length, r.content, 0, 0);           // one undo step in the editor too
+  editor.scrollTop = 0;
+  toast('Version restored. Undo or open history to go back.');
+});
+
 /* =====================================================================
    Find & replace (current document)
    ===================================================================== */
@@ -2786,6 +3062,7 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Download .md', icon: 'download', action: () => download(fileNameOf(active, '.md'), active.content, 'text/markdown') },
     { label: 'Print / save as PDF', icon: 'print', action: printDoc },
     { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), action: () => setFocus(true) },
+    { label: 'Version history', icon: 'history', action: openHistory },
     effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
     { label: active.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
@@ -2815,14 +3092,14 @@ document.addEventListener('keydown', e => {
     else { if (!narrowMQ.matches) settings.lastView = settings.view; setView('preview'); }
     return;
   }
-  if (e.key === '/' && !mod && !e.altKey && !isTyping(e.target) && !$('#keysDialog').open) {
+  if (e.key === '/' && !mod && !e.altKey && !isTyping(e.target) && !document.querySelector('dialog[open]')) {
     e.preventDefault();
     if (narrowMQ.matches) openDrawer(); else if (!settings.sidebar) { settings.sidebar = true; saveSettings(); applySidebar(); }
     search.focus(); search.select();
     return;
   }
   if (mod && e.shiftKey && !e.altKey && e.code === 'KeyF') { e.preventDefault(); setFocus(!focusOn); return; }
-  if (e.key === 'Escape' && focusOn && !e.defaultPrevented && !menuEl && !find.open && !$('#keysDialog').open) { setFocus(false); return; }
+  if (e.key === 'Escape' && focusOn && !e.defaultPrevented && !menuEl && !find.open && !document.querySelector('dialog[open]')) { setFocus(false); return; }
   if (e.key === 'Escape' && app.classList.contains('sb-open') && !menuEl) closeDrawer();
 });
 
@@ -2840,8 +3117,8 @@ window.addEventListener('drop', e => {
 });
 
 // Keep data safe when leaving, and pick up edits made in another tab.
-window.addEventListener('pagehide', flushSave);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
+window.addEventListener('pagehide', () => { flushSave(); histFlush(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flushSave(); histFlush(); } });
 window.addEventListener('beforeprint', () => { if (active) renderPreview(); });
 window.addEventListener('storage', e => {
   if (e.key !== K_DOCS) return;
