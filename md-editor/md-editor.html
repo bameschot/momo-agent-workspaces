@@ -1829,6 +1829,7 @@ const CMDS = {
     if (lineEmpty) edit(ls, le, tpl.replace(/\n$/, ''), ls + 2, ls + 8);
     else { const ins = '\n\n' + tpl; edit(le, le, ins.replace(/\n$/, ''), le + 4, le + 10); }
   },
+  formatTable: () => { if (!formatTable(0)) toast('Put the cursor in a table to format it.'); },
   hr: () => {
     const v = editor.value, s = editor.selectionStart;
     const ls = v.lastIndexOf('\n', s - 1) + 1;
@@ -1868,8 +1869,19 @@ function handleEnter() {
   if (m) {
     const [, ind, mark, num, dl, sp, task, rest] = m;
     if (!rest.trim() && !after.trim()) { edit(ls, le, ind.length >= 2 ? ind.slice(2) + before.slice(ind.length) : '', null); if (ind.length < 2) editor.setSelectionRange(ls, ls); return true; }
-    const next = num !== undefined ? (parseInt(num, 10) + 1) + dl : mark;
-    edit(s, s, '\n' + ind + next + (sp.length > 4 ? ' ' : sp) + (task ? '[ ] ' : ''));
+    // Lazy numbering (the same number on every item) stays lazy.
+    const nextLine = v.slice(le + 1, (v.indexOf('\n', le + 1) + 1 || v.length + 1) - 1);
+    const prevLine = ls ? v.slice(v.lastIndexOf('\n', ls - 2) + 1, ls - 1) : '';
+    const sameNum = num !== undefined && new RegExp('^' + ind + num + reEscape(dl) + '(?=[ \t]|$)');
+    const lazy = !!sameNum && (sameNum.test(nextLine) || sameNum.test(prevLine));
+    const next = num !== undefined ? (lazy ? num : parseInt(num, 10) + 1) + dl : mark;
+    const ins = '\n' + ind + next + (sp.length > 4 ? ' ' : sp) + (task ? '[ ] ' : '');
+    if (num !== undefined && !lazy) {
+      // Shift the following siblings up by one so the list stays sequential (one undo step).
+      const r = renumberAfter(v, le, ind, dl, parseInt(num, 10) + 2);
+      if (r) { edit(s, r.end, ins + v.slice(s, le) + r.text, s + ins.length, s + ins.length); return true; }
+    }
+    edit(s, s, ins);
     return true;
   }
   m = before.match(/^(\s*(?:>\s?)+)(.*)$/);
@@ -1881,12 +1893,203 @@ function handleEnter() {
   if (ind && before.trim()) { edit(s, s, '\n' + ind); return true; }
   return false;
 }
+
+// Following items of an ordered list at indent `ind` (from line end `from`), renumbered from `n`.
+// Returns null when they already continue past the new item (e.g. "1." lazy numbering is kept).
+function renumberAfter(v, from, ind, dl, n) {
+  const re = new RegExp('^' + ind + '(\\d{1,9})' + reEscape(dl) + '(?=[ \\t]|$)');
+  let pos = from, out = '', first = true, blank = 0;
+  while (pos < v.length) {
+    let le = v.indexOf('\n', pos + 1); if (le < 0) le = v.length;
+    const line = v.slice(pos + 1, le);
+    if (!line.trim()) { if (++blank > 1) break; out += '\n' + line; pos = le; continue; }
+    const m = line.match(re);
+    const deeper = (line.match(/^[ \t]*/)[0].length > ind.length) && !m;
+    if (!m && !deeper) break;
+    blank = 0;
+    if (m) {
+      if (first && +m[1] >= n) return null;
+      first = false;
+      out += '\n' + ind + (n++) + line.slice(ind.length + m[1].length);
+    } else out += '\n' + line;
+    pos = le;
+  }
+  if (first) return null;
+  // Stop at the last renumbered/continued line; trailing blanks stay untouched.
+  const trimmed = out.replace(/(\n[ \t]*)+$/, '');
+  return { text: trimmed, end: from + trimmed.length };
+}
+
+/* ---------- Tables: format, and Tab / Shift+Tab between cells ---------- */
+const WIDE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦\u{1F300}-\u{1FAFF}]/u;
+const textWidth = t => { let w = 0; for (const c of t) w += WIDE.test(c) ? 2 : 1; return w; };
+// Cells of a row, keeping escaped pipes and pipes inside code spans as cell text.
+function rowCells(row) {
+  let t = row.trim();
+  if (t.startsWith('|')) t = t.slice(1);
+  if (t.endsWith('|') && !t.endsWith('\\|')) t = t.slice(0, -1);
+  const cells = []; let cur = '', code = false;
+  for (let k = 0; k < t.length; k++) {
+    const c = t[k];
+    if (c === '\\' && t[k + 1] === '|') { cur += '\\|'; k++; }
+    else if (c === '`') { code = !code; cur += c; }
+    else if (c === '|' && !code) { cells.push(cur.trim()); cur = ''; }
+    else cur += c;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+function inFence(v, ls) { return (v.slice(0, ls).match(/^ {0,3}(```|~~~)/gm) || []).length % 2 === 1; }
+// The table around offset `pos`: { start, end, lines } with lines[1] the delimiter row.
+function tableAt(v, pos) {
+  const ls = v.lastIndexOf('\n', pos - 1) + 1;
+  let le = v.indexOf('\n', pos); if (le < 0) le = v.length;
+  const isRow = l => l.includes('|') && l.trim();
+  if (!isRow(v.slice(ls, le)) || inFence(v, ls)) return null;
+  let start = ls, end = le;
+  while (start > 0) { const p = v.lastIndexOf('\n', start - 2) + 1; if (!isRow(v.slice(p, start - 1))) break; start = p; }
+  while (end < v.length) { let n = v.indexOf('\n', end + 1); if (n < 0) n = v.length; if (!isRow(v.slice(end + 1, n))) break; end = n; }
+  let lines = v.slice(start, end).split('\n');
+  // The block may start above the header (rows of text with pipes): find the delimiter row.
+  const d = lines.findIndex((l, i) => i > 0 && RE_HL_DELIM.test(l) && l.includes('-'));
+  if (d < 1) return null;
+  const skip = lines.slice(0, d - 1).reduce((a, l) => a + l.length + 1, 0);
+  start += skip; lines = lines.slice(d - 1);
+  if (pos < start) return null;
+  return { start, end, lines };
+}
+function formatTableLines(lines) {
+  const rows = lines.map(rowCells);
+  const cols = Math.max(...rows.map(r => r.length));
+  const align = Array.from({ length: cols }, (_, k) => {
+    const d = (rows[1][k] || '').trim();
+    return d.startsWith(':') && d.endsWith(':') && d.length > 1 ? 'c' : d.endsWith(':') ? 'r' : d.startsWith(':') ? 'l' : '';
+  });
+  const w = Array.from({ length: cols }, (_, k) => Math.max(3, ...rows.map((r, i) => (i === 1 ? 0 : textWidth(r[k] || '')))));
+  const pad = (t, k) => {
+    const gap = w[k] - textWidth(t);
+    if (align[k] === 'r') return ' '.repeat(gap) + t;
+    if (align[k] === 'c') return ' '.repeat(gap >> 1) + t + ' '.repeat(gap - (gap >> 1));
+    return t + ' '.repeat(gap);
+  };
+  const delim = k => { const a = align[k]; return (a === 'l' || a === 'c' ? ':' : '-') + '-'.repeat(w[k] - 2) + (a === 'r' || a === 'c' ? ':' : '-'); };
+  return rows.map((r, i) => '| ' + Array.from({ length: cols }, (_, k) => (i === 1 ? delim(k) : pad(r[k] || '', k))).join(' | ') + ' |');
+}
+// [start, end) of cell `k`'s content in a formatted row (trimmed; empty cells give a caret spot).
+function cellSpan(line, k) {
+  let bars = [], code = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '\\' && line[i + 1] === '|') { i++; continue; }
+    if (line[i] === '`') code = !code;
+    else if (line[i] === '|' && !code) bars.push(i);
+  }
+  const a = bars[k] + 1, b = bars[k + 1];
+  const inner = line.slice(a, b), l = inner.length - inner.trimStart().length, t = inner.trim().length;
+  return t ? [a + l, a + l + t] : [a + 1, a + 1];
+}
+function cellIndexAt(line, col) {
+  let k = -1, code = false;
+  for (let i = 0; i < col && i < line.length; i++) {
+    if (line[i] === '\\' && line[i + 1] === '|') { i++; continue; }
+    if (line[i] === '`') code = !code;
+    else if (line[i] === '|' && !code) k++;
+  }
+  return Math.max(0, k);
+}
+function formatTable(moveDir = 0) {
+  const v = editor.value, s = editor.selectionStart;
+  const t = tableAt(v, s);
+  if (!t) return false;
+  // Where the caret is: row index and cell index in the formatted table.
+  let row = v.slice(t.start, s).split('\n').length - 1;
+  const ls = v.lastIndexOf('\n', s - 1) + 1;
+  const raw = t.lines[row];
+  const piped = raw.trimStart().startsWith('|');           // rows may omit the leading pipe
+  let cell = piped ? cellIndexAt(raw, s - ls) : cellIndexAt('|' + raw, s - ls + 1);
+  let out = formatTableLines(t.lines);
+  const cols = rowCells(out[0]).length;
+  if (moveDir) {
+    cell += moveDir;
+    if (row === 1) { row = moveDir > 0 ? 2 : 0; cell = moveDir > 0 ? 0 : cols - 1; }
+    if (cell >= cols) { cell = 0; row++; if (row === 1) row = 2; }
+    if (cell < 0) { if (row === 0) cell = 0; else { row--; if (row === 1) row = 0; cell = cols - 1; } }
+    if (row >= out.length) out = formatTableLines([...out, '|' + ' |'.repeat(cols)]);   // Tab past the end adds a row
+  }
+  const text = out.join('\n');
+  const rowStart = t.start + out.slice(0, row).reduce((a, l) => a + l.length + 1, 0);
+  const [a, b] = row === 1 ? [3, 3] : cellSpan(out[row], Math.min(cell, cols - 1));
+  if (text === v.slice(t.start, t.end)) editor.setSelectionRange(rowStart + a, rowStart + b);
+  else edit(t.start, t.end, text, rowStart + a, rowStart + b);
+  return true;
+}
+
+/* ---------- Line operations ---------- */
+function selLines() {
+  const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd;
+  const ls = v.lastIndexOf('\n', s - 1) + 1;
+  let le = v.indexOf('\n', e > s && v[e - 1] === '\n' ? e - 1 : e); if (le < 0) le = v.length;
+  return { v, s, e, ls, le };
+}
+function moveLines(dir) {
+  const { v, s, e, ls, le } = selLines();
+  const block = v.slice(ls, le);
+  if (dir < 0) {
+    if (ls === 0) return;
+    const ps = v.lastIndexOf('\n', ls - 2) + 1, prev = v.slice(ps, ls - 1);
+    const d = prev.length + 1;
+    edit(ps, le, block + '\n' + prev, s - d, e - d);
+  } else {
+    if (le >= v.length) return;
+    let ne = v.indexOf('\n', le + 1); if (ne < 0) ne = v.length;
+    const next = v.slice(le + 1, ne), d = next.length + 1;
+    edit(ls, ne, next + '\n' + block, s + d, e + d);
+  }
+}
+function duplicateLines(dir) {
+  const { v, s, e, ls, le } = selLines();
+  const block = v.slice(ls, le), d = block.length + 1;
+  if (dir > 0) edit(le, le, '\n' + block, s + d, e + d);
+  else edit(ls, ls, block + '\n', s, e);
+}
+function toggleTaskLines() {
+  const { v, ls, le } = selLines();
+  const lines = v.slice(ls, le).split('\n');
+  const RE_T = /^(\s*(?:>\s?)*\s*(?:[-*+]|\d+[.)])\s+)\[([ xX])\]/;
+  if (!lines.some(l => RE_T.test(l))) { runCmd('task'); return; }
+  const allDone = lines.filter(l => RE_T.test(l)).every(l => l.match(RE_T)[2] !== ' ');
+  const s = editor.selectionStart, e = editor.selectionEnd;
+  const out = lines.map(l => l.replace(RE_T, (_, p) => p + (allDone ? '[ ]' : '[x]'))).join('\n');
+  edit(ls, le, out, s, e);
+}
+// Backspace right after the marker of an empty list item removes the marker.
+function handleBackspace() {
+  const v = editor.value, s = editor.selectionStart;
+  if (s !== editor.selectionEnd) return false;
+  const ls = v.lastIndexOf('\n', s - 1) + 1;
+  let le = v.indexOf('\n', s); if (le < 0) le = v.length;
+  if (v.slice(s, le).trim()) return false;
+  const m = v.slice(ls, s).match(/^(\s*(?:>\s?)*\s*)(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]*)?$/);
+  if (!m || inFence(v, ls)) return false;
+  edit(ls + m[1].length, s, '');
+  return true;
+}
+// Typing a pair character over a selection wraps it instead of replacing it.
+const WRAP_PAIRS = { '*': '*', '_': '_', '`': '`', '~': '~', '"': '"', '[': ']', '(': ')' };
+function handleWrapKey(key) {
+  const s = editor.selectionStart, e = editor.selectionEnd;
+  if (s === e || !(key in WRAP_PAIRS)) return false;
+  const sel = editor.value.slice(s, e);
+  edit(s, e, key + sel + WRAP_PAIRS[key], s + 1, e + 1);
+  return true;
+}
+
 let tabEscape = false;
 function handleTab(shift) {
   const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd;
   const ls = v.lastIndexOf('\n', s - 1) + 1;
   let le = v.indexOf('\n', s); if (le < 0) le = v.length;
   const multi = v.slice(s, e).includes('\n');
+  if (!multi && formatTable(shift ? -1 : 1)) return;
   const isList = /^\s*([-*+]|\d+[.)])(\s|$)/.test(v.slice(ls, le));
   if (shift) { transformLines(lines => lines.map(l => l.replace(/^( {1,2}|\t)/, ''))); return; }
   if (multi || isList) { transformLines(lines => lines.map(l => (l.trim() ? '  ' + l : l))); return; }
@@ -1904,12 +2107,21 @@ editor.addEventListener('keydown', e => {
   }
   tabEscape = false;
   if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey) { if (handleEnter()) e.preventDefault(); return; }
+  if (e.key === 'Backspace' && !mod && !e.altKey && !e.shiftKey) { if (handleBackspace()) e.preventDefault(); return; }
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.altKey && !mod) {
+    e.preventDefault();
+    const dir = e.key === 'ArrowUp' ? -1 : 1;
+    if (e.shiftKey) duplicateLines(dir); else moveLines(dir);
+    return;
+  }
+  if (!mod && !e.altKey && e.key.length === 1 && handleWrapKey(e.key)) { e.preventDefault(); return; }
   if (!mod) return;
+  if (e.key === 'Enter' && !e.altKey && !e.shiftKey) { e.preventDefault(); toggleTaskLines(); return; }
   const k = keyOf(e);
   let cmd = null;
   if (!e.altKey && !e.shiftKey) cmd = { b: 'bold', i: 'italic', k: 'link', e: 'code' }[e.key.toLowerCase()];
   else if (!e.altKey && e.shiftKey) cmd = { KeyX: 'strike', Digit7: 'ol', Digit8: 'ul', Digit9: 'task', Period: 'quote' }[e.code];
-  else if (e.altKey && !e.shiftKey) cmd = { 1: 'h1', 2: 'h2', 3: 'h3', c: 'codeblock' }[k];
+  else if (e.altKey && !e.shiftKey) cmd = { 1: 'h1', 2: 'h2', 3: 'h3', c: 'codeblock', t: 'formatTable' }[k];
   if (cmd) { e.preventDefault(); runCmd(cmd); }
 });
 editor.addEventListener('paste', e => {
@@ -2278,6 +2490,9 @@ const SHORTCUTS = [
   ['Inline code', combo('mod', 'E')], ['Link', combo('mod', 'K')], ['Heading 1 / 2 / 3', combo('mod', 'alt', '1') + ' – 3'],
   ['Numbered list', combo('mod', 'shift', '7')], ['Bulleted list', combo('mod', 'shift', '8')], ['Task list', combo('mod', 'shift', '9')],
   ['Quote', combo('mod', 'shift', '.')], ['Code block', combo('mod', 'alt', 'C')], ['Indent / outdent', 'Tab / ' + combo('shift', 'Tab')],
+  ['Next / previous table cell', 'Tab / ' + combo('shift', 'Tab')], ['Format table', combo('mod', 'alt', 'T')],
+  ['Toggle task done', combo('mod', 'Enter')], ['Move line up / down', combo('alt', '↑') + ' / ' + combo('alt', '↓')],
+  ['Duplicate line', combo('shift', 'alt', '↓')], ['Wrap selection', '* _ ` ~ " [ ('],
   ['Leave the editor with Tab', 'Esc, then Tab'],
   ['Find', combo('mod', 'F')], ['Replace', isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H')], ['Next / previous match', 'Enter / ' + combo('shift', 'Enter')],
   ['Replace all (in replace field)', combo('mod', 'alt', 'Enter')],
