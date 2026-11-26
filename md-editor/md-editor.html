@@ -3170,6 +3170,84 @@ async function imageGC() {
 }
 $('#imgInput').addEventListener('change', () => { const f = Array.from($('#imgInput').files); $('#imgInput').value = ''; insertImages(f); });
 
+
+/* =====================================================================
+   Export one document as a standalone, styled HTML file: the preview's
+   CSS and the current theme's colours inlined, local images embedded.
+   ===================================================================== */
+function exportCss() {
+  const sheet = Array.from(document.styleSheets).find(sh => { try { return sh.ownerNode && sh.ownerNode.tagName === 'STYLE'; } catch { return false; } });
+  const rules = sheet ? Array.from(sheet.cssRules) : [];
+  // Theme tokens, resolved for the theme on screen now.
+  const rootRule = rules.find(r => r.selectorText === ':root');
+  const cs = getComputedStyle(document.documentElement), vars = [];
+  if (rootRule) for (let i = 0; i < rootRule.style.length; i++) {
+    const n = rootRule.style[i];
+    if (n.startsWith('--')) vars.push(`${n}:${cs.getPropertyValue(n).trim()}`);
+  }
+  // Rendered-Markdown rules and code-token colours (not the editor overlay's .hl rules).
+  const keep = rules.filter(r => r.selectorText && /(^|[\s,])\.md\b|(^|,\s*)\.hl-(?!ln\b|in\b)/.test(r.selectorText)).map(r => r.cssText);
+  const dark = document.documentElement.dataset.theme === 'dark' || (settings.theme === 'auto' && darkMQ.matches);
+  return `:root{${vars.join(';')};color-scheme:${dark ? 'dark' : 'light'}}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-ui);-webkit-font-smoothing:antialiased}
+${keep.join('\n')}
+.md{padding:56px 24px 96px}
+.md .wikilink{color:var(--accent-text);text-decoration:none;border-bottom:1px dotted currentColor}
+.md .wikilink.missing{color:var(--muted)}
+.md li.task > input{cursor:default}
+@media (max-width:760px){.md{padding:28px 18px 64px}}
+@media print{:root{--bg:#fff}.md{max-width:none;padding:0}.md .codeblock,.md pre,.md table,.md img{break-inside:avoid}}`;
+}
+async function exportHtml(doc) {
+  if (!doc) return;
+  flushSave();
+  const box = document.createElement('div');
+  box.innerHTML = MD.parse(doc.content, { wiki: t => !!docByTitle(t) }).html;
+  box.querySelectorAll('.cb-bar').forEach(el => el.remove());
+  box.querySelectorAll('[data-line]').forEach(el => el.removeAttribute('data-line'));
+  box.querySelectorAll('input[type=checkbox]').forEach(el => { el.disabled = true; el.removeAttribute('data-line'); });
+  box.querySelectorAll('.tag').forEach(el => { el.removeAttribute('role'); el.removeAttribute('tabindex'); });
+  // [[links]] point at documents that only exist in this browser: keep their text.
+  box.querySelectorAll('a.wikilink').forEach(a => {
+    const sp = document.createElement('span');
+    sp.className = a.className; sp.textContent = a.textContent; sp.title = a.dataset.wl;
+    a.replaceWith(sp);
+  });
+  let missing = 0;
+  for (const im of box.querySelectorAll('img[data-img]')) {
+    const id = im.dataset.img;
+    im.removeAttribute('data-img'); im.removeAttribute('loading');
+    try {
+      const rec = await IDB.get('images', id);
+      if (rec && rec.blob) { im.src = `data:${rec.type || rec.blob.type || 'image/png'};base64,${await blobToB64(rec.blob)}`; continue; }
+    } catch {}
+    missing++; im.alt = (im.alt ? im.alt + ' ' : '') + '(image not found)';
+  }
+  const title = titleOf(doc.content);
+  const html = `<!doctype html>
+<html lang="${esc(document.documentElement.lang || 'en')}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="MD Editor">
+<title>${esc(title)}</title>
+<style>
+${exportCss()}
+</style>
+</head>
+<body>
+<article class="md">
+${box.innerHTML}
+</article>
+</body>
+</html>
+`;
+  download(fileNameOf(doc, '.html'), html, 'text/html');
+  toast(missing ? `Exported as HTML (${missing} ${missing === 1 ? 'image was' : 'images were'} not found)` : 'Exported as HTML');
+}
+
 /* =====================================================================
    Find & replace (current document)
    ===================================================================== */
@@ -3733,6 +3811,7 @@ docList.addEventListener('click', e => {
     { label: d.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
     { label: 'Download .md', icon: 'download', action: () => download(fileNameOf(d, '.md'), d.content, 'text/markdown') },
+    { label: 'Export as HTML', icon: 'file', action: () => exportHtml(d) },
     '-',
     { label: 'Move to trash', icon: 'trash', danger: true, action: () => deleteDoc(id) },
   ]);
@@ -3748,6 +3827,7 @@ $('#moreBtn').addEventListener('click', e => {
   const id = active.id;
   openMenu(e.currentTarget, [
     { label: 'Download .md', icon: 'download', action: () => download(fileNameOf(active, '.md'), active.content, 'text/markdown') },
+    { label: 'Export as HTML', icon: 'file', action: () => exportHtml(active) },
     { label: 'Print / save as PDF', icon: 'print', action: printDoc },
     { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), action: () => setFocus(true) },
     { label: 'Version history', icon: 'history', action: openHistory },
