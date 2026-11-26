@@ -7,6 +7,7 @@ A **single-file, self-contained** Markdown editor/viewer: `md-editor.html` holds
 - The Markdown parser (`MD` module) and the syntax highlighter are hand-written. Extend them; do not pull in a library.
 - Raw HTML in Markdown is **escaped, never rendered**, and `safeUrl()` blocks `javascript:`/`vbscript:`/`file:` and non-image `data:` URLs. Keep it that way.
 - Top-level preview blocks carry `data-line` (source line). Split-view scroll sync and task-checkbox toggling depend on it.
+- Editor highlighting is an overlay: the textarea keeps input, caret, selection and undo but draws transparent text; `.hl` underneath renders one `.hl-ln` div per source line with identical font metrics (copied by `hlGeometry()`), so wrapping matches exactly. Only colour, weight, italics and backgrounds may differ between tokens: never change font size, padding or letter spacing in `.hl`, or the caret drifts. `renderEditorHL()` must run after every programmatic `editor.value =` assignment. It is disabled above `HL_MAX` characters.
 
 ## Storage
 - `localStorage['md-editor:docs']`: an array of `{id, content, created, updated, pinned, pinnedAt}`. `pinnedAt` is the time of the last pin/unpin (0 = never); pinning does not touch `updated`, so pin state merges on its own timestamp (falling back to `updated` for older data). The title is always derived from the first line (`titleOf`), never stored, except in exports for readability.
