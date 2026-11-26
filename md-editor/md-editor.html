@@ -2240,9 +2240,9 @@ function openDoc(id, { focus = false } = {}) {
   });
   if (narrowMQ.matches) closeDrawer();
 }
-function newDoc(content = '', folder = active ? folderOf(active) : null) {
+function newDoc(content = '', folder = active ? folderOf(active) : null, caret = content.length) {
   const d = makeDoc(content, folder);
-  if (content) viewState.set(d.id, { s: content.length, e: content.length, ed: 0, pv: 0 });
+  if (content) viewState.set(d.id, { s: caret, e: caret, ed: 0, pv: 0 });
   docs.push(d);
   saveDocsNow();
   if (search.value) { search.value = ''; setHlTerms(); }
@@ -3560,15 +3560,91 @@ ${box.innerHTML}
 }
 
 
+
+/* =====================================================================
+   Templates (documents in a top-level "Templates" folder) and Today's note
+   (named after today's ISO date, in a top-level "Daily" folder).
+   Placeholders: {{date}} {{time}} {{title}} (asked for) {{cursor}}.
+   ===================================================================== */
+const rootFolderNamed = name => liveFolders().find(f => !parentOf(f) && f.name.trim().toLowerCase() === name.toLowerCase()) || null;
+function ensureRootFolder(name) {
+  let f = rootFolderNamed(name);
+  if (!f) { f = makeFolder(name, null); folders.push(f); saveFolders(); }
+  return f.id;
+}
+const isTemplate = d => { const t = rootFolderNamed('Templates'); return !!t && folderChain(d.folder).includes(t.id); };
+const templateDocs = () => sortedDocs().filter(isTemplate).sort((a, b) => titleFull(a.content).localeCompare(titleFull(b.content), undefined, { numeric: true, sensitivity: 'base' }));
+const pad2 = n => String(n).padStart(2, '0');
+const isoDate = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+function fillTemplate(text, title) {
+  const now = new Date();
+  const out = text
+    .replace(/\{\{\s*date\s*\}\}/gi, isoDate(now))
+    .replace(/\{\{\s*time\s*\}\}/gi, `${pad2(now.getHours())}:${pad2(now.getMinutes())}`)
+    .replace(/\{\{\s*title\s*\}\}/gi, () => title || '');
+  const at = out.search(/\{\{\s*cursor\s*\}\}/i);
+  const clean = out.replace(/\{\{\s*cursor\s*\}\}/gi, '');
+  return { text: clean, caret: at >= 0 ? at : clean.length };
+}
+// Where new documents from a template go: the current folder, but never into Templates.
+const newDocFolder = () => (active && !isTemplate(active) ? folderOf(active) : null);
+async function newFromTemplate(tpl, folder = newDocFolder()) {
+  let title = '';
+  if (/\{\{\s*title\s*\}\}/i.test(tpl.content)) {
+    const t = await promptDialog('Title for the new document', 'Title', 'Create');
+    if (t == null) return;
+    title = t.trim();
+  }
+  const { text, caret } = fillTemplate(tpl.content, title);
+  newDoc(text, folder, caret);
+}
+function saveAsTemplate(d) {
+  const fid = ensureRootFolder('Templates');
+  const copy = makeDoc(d.content, fid);
+  docs.push(copy); saveDocsNow(); renderList();
+  toast(`Saved “${titleOf(d.content)}” as a template`, { label: 'Open', fn: () => openDoc(copy.id) });
+}
+function createSampleTemplate() {
+  const fid = ensureRootFolder('Templates');
+  newDoc('# {{title}}\n\n_Created {{date}} at {{time}}_\n\n{{cursor}}\n', fid, 2);
+  toast('Edit this template; {{title}}, {{date}}, {{time}} and {{cursor}} are filled in when it is used.');
+}
+function pickTemplate(folder) {
+  if (!templateDocs().length) {
+    confirmDialog('No templates yet', 'Templates are documents in a “Templates” folder. Create a first one to start from?', 'Create template', false)
+      .then(ok => { if (ok) createSampleTemplate(); });
+    return;
+  }
+  openSwitcher('', { kind: 'tpl', folder });
+}
+async function openToday() {
+  const date = isoDate();
+  const existing = docByTitle(date);
+  if (existing) { if (trashView) setTrashView(false); openDoc(existing.id, { focus: true }); return; }
+  const fid = ensureRootFolder('Daily');
+  const tpl = templateDocs().find(d => titleFull(d.content).trim().toLowerCase() === 'daily');
+  let { text, caret } = tpl ? fillTemplate(tpl.content, date) : { text: '', caret: 0 };
+  if (tpl) {
+    // A "Daily" template's own heading would be "Daily": make sure the note is titled by the date.
+    const lines = text.split('\n'), k = lines.findIndex(l => l.trim());
+    if (k >= 0 && /^\s{0,3}#{1,6}\s+daily\s*#*\s*$/i.test(lines[k])) { const old = lines[k]; lines[k] = '# ' + date; caret += lines[k].length - old.length; text = lines.join('\n'); }
+  }
+  if (titleFull(text) !== date) { const head = `# ${date}\n\n`; text = head + text; caret += head.length; }
+  newDoc(text, fid, Math.min(caret, text.length));
+}
+
 /* =====================================================================
    Quick switcher (Ctrl/Cmd+P): documents and folders, recent documents
    when empty, "> " for commands and "# " for headings in this document.
    ===================================================================== */
 const qsDlg = $('#qsDialog'), qsInput = $('#qsInput'), qsList = $('#qsList');
-let qsItems = [], qsSel = 0;
+let qsItems = [], qsSel = 0, qsPick = null;   // qsPick: {kind:'tpl', folder} while choosing a template
 const COMMANDS = () => [
   { label: 'New document', icon: 'plus', hint: combo('mod', 'alt', 'N'), run: () => newDoc() },
   { label: 'New folder', icon: 'folder-plus', run: () => newFolder(null) },
+  { label: "Today's note", icon: 'file', hint: combo('mod', 'alt', 'D'), run: openToday },
+  { label: 'New from template…', icon: 'copy', run: () => setTimeout(() => pickTemplate(newDocFolder())) },
+  active && !isTemplate(active) && { label: 'Save document as template', icon: 'copy', run: () => saveAsTemplate(active) },
   active && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), run: () => { if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split'); setTimeout(() => openFind(true)); } },
   active && { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), run: () => setFocus(true) },
   active && { label: 'Version history', icon: 'history', run: openHistory },
@@ -3605,11 +3681,15 @@ function qsScore(title, extra, terms) {
   return score;
 }
 function qsRender() {
-  const raw = qsInput.value, mode = raw.startsWith('>') ? 'cmd' : raw.startsWith('#') ? 'head' : 'go';
+  const raw = qsInput.value, mode = qsPick ? 'tpl' : raw.startsWith('>') ? 'cmd' : raw.startsWith('#') ? 'head' : 'go';
   const q = (mode === 'go' ? raw : raw.slice(1)).trim().toLowerCase(), terms = q.split(/\s+/).filter(Boolean);
   const items = [];
   let head = '';
-  if (mode === 'cmd') {
+  if (mode === 'tpl') {
+    head = 'Templates';
+    for (const d of templateDocs()) { const t = titleFull(d.content), sc = terms.length ? qsScore(t, '', terms) : 0; if (sc >= 0) items.push({ kind: 'tpl', d, title: titleOf(d.content), sc }); }
+    if (terms.length) items.sort((a, b) => b.sc - a.sc);
+  } else if (mode === 'cmd') {
     for (const c of COMMANDS()) { const sc = terms.length ? qsScore(c.label, '', terms) : 0; if (sc >= 0) items.push({ ...c, kind: 'cmd', title: c.label, sc }); }
     if (terms.length) items.sort((a, b) => b.sc - a.sc);
   } else if (mode === 'head') {
@@ -3637,7 +3717,8 @@ function qsRender() {
   const hi = t => (terms.length ? markTerms(t, terms) : esc(t));
   const row = (it, i) => {
     let lead, meta = '';
-    if (it.kind === 'doc') { lead = icon(it.d.pinned ? 'pin-fill' : 'file'); meta = [folderOf(it.d) ? folderPath(it.d.folder) : '', relTime(it.d.updated)].filter(Boolean).join(' · '); }
+    if (it.kind === 'tpl') { lead = icon('copy'); meta = snippetOf(it.d).slice(0, 80); }
+    else if (it.kind === 'doc') { lead = icon(it.d.pinned ? 'pin-fill' : 'file'); meta = [folderOf(it.d) ? folderPath(it.d.folder) : '', relTime(it.d.updated)].filter(Boolean).join(' · '); }
     else if (it.kind === 'folder') { lead = icon('folder'); meta = 'Folder' + (parentOf(it.f) ? ' in ' + folderPath(parentOf(it.f)) : ''); }
     else if (it.kind === 'head') lead = `<span class="qs-h">H${it.level}</span>`;
     else lead = icon(it.icon || 'command');
@@ -3647,7 +3728,7 @@ function qsRender() {
   };
   const empty = mode === 'head' && !active ? 'Open a document to jump to its headings.'
     : mode === 'head' ? (lastHeadings.length ? 'No matching heading.' : 'This document has no headings.')
-    : mode === 'cmd' ? 'No matching command.' : terms.length ? 'No matching document or folder.' : 'No documents yet.';
+    : mode === 'cmd' ? 'No matching command.' : mode === 'tpl' ? 'No matching template.' : terms.length ? 'No matching document or folder.' : 'No documents yet.';
   qsList.innerHTML = qsItems.length ? (head ? `<li class="qs-head">${head}</li>` : '') + qsItems.map(row).join('') : `<li class="qs-empty">${empty}</li>`;
   qsInput.setAttribute('aria-activedescendant', qsItems.length ? 'qs-' + qsSel : '');
 }
@@ -3663,14 +3744,18 @@ function qsRun(i) {
   const it = qsItems[i];
   if (!it) return;
   qsDlg.close();
-  if (it.kind === 'doc') { if (trashView) setTrashView(false); openDoc(it.d.id, { focus: true }); }
+  const pick = qsPick; qsPick = null;
+  if (it.kind === 'tpl') newFromTemplate(it.d, pick ? pick.folder : newDocFolder());
+  else if (it.kind === 'doc') { if (trashView) setTrashView(false); openDoc(it.d.id, { focus: true }); }
   else if (it.kind === 'folder') revealFolder(it.f.id);
   else if (it.kind === 'head') goToHeading(it.h.id, it.h.line);
   else it.run();
 }
-function openSwitcher(prefix = '') {
+function openSwitcher(prefix = '', pick = null) {
   closeMenu();
   if (document.querySelector('dialog[open]') && !qsDlg.open) return;
+  qsPick = pick;
+  qsInput.placeholder = pick ? 'Choose a template…' : 'Go to a document or folder…  > commands  # headings';
   qsInput.value = prefix; qsSel = 0;
   qsRender();
   if (!qsDlg.open) qsDlg.showModal();
@@ -3703,6 +3788,7 @@ qsInput.addEventListener('keydown', e => {
 qsList.addEventListener('mousedown', e => e.preventDefault());
 qsList.addEventListener('click', e => { const b = e.target.closest('.qs-item'); if (b) qsRun(+b.dataset.i); });
 qsDlg.addEventListener('click', e => { if (e.target === qsDlg) qsDlg.close(); });
+qsDlg.addEventListener('close', () => { qsPick = null; });
 $('#sortBtn').addEventListener('click', e => openMenu(e.currentTarget, Object.entries(SORTS).map(([k, v]) => ({ label: v, icon: k === sortKey() ? 'check' : 'none', action: () => setSort(k) }))));
 $('#sortBtn').title = 'Sort documents';
 
@@ -4228,7 +4314,7 @@ const SHORTCUTS = [
   ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')],
   ['Select documents (in the sidebar)', combo('mod') + '-click / ' + combo('shift') + '-click'],
   ['Go to a document or folder', combo('mod', 'P')], ['Commands', combo('mod', 'shift', 'P')],
-  ['New document', combo('mod', 'alt', 'N')], ['Toggle preview', combo('mod', 'alt', 'P')], ['Search documents', '/'], ['Save now', combo('mod', 'S')],
+  ['New document', combo('mod', 'alt', 'N')], ["Today's note", combo('mod', 'alt', 'D')], ['Toggle preview', combo('mod', 'alt', 'P')], ['Search documents', '/'], ['Save now', combo('mod', 'S')],
 ];
 function showShortcuts() {
   const keys = b => (b === 'type the character' ? esc(b) : b.split(/( \/ | – | then |, )/).map(p => /^( \/ | – | then |, )$/.test(p) ? esc(p) : `<kbd>${esc(p)}</kbd>`).join(''));
@@ -4350,6 +4436,7 @@ docList.addEventListener('click', e => {
     if (act0.dataset.act === 'toggle') { if (collapsed.has(fid)) collapsed.delete(fid); else collapsed.add(fid); saveCollapsed(); renderList(); docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"] .folder-main`)?.focus(); }
     else if (act0.dataset.act === 'fmenu') openMenu(act0, [
       { label: 'New document here', icon: 'plus', action: () => newDoc('', fid) },
+      { label: 'New from template here…', icon: 'copy', action: () => pickTemplate(fid) },
       { label: 'New folder inside', icon: 'folder-plus', action: () => newFolder(fid) },
       { label: 'Rename', icon: 'file', action: () => renameFolder(fid) },
       { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'folder', id: fid }) },
@@ -4398,6 +4485,7 @@ docList.addEventListener('click', e => {
   openMenu(act, [
     { label: d.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
+    !isTemplate(d) && { label: 'Save as template', icon: 'copy', action: () => saveAsTemplate(d) },
     { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'doc', id }) },
     { label: 'Download .md', icon: 'download', action: () => download(fileNameOf(d, '.md'), d.content, 'text/markdown') },
     { label: 'Export as HTML', icon: 'file', action: () => exportHtml(d) },
@@ -4474,6 +4562,9 @@ $('#moreBtn').addEventListener('click', e => {
     effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
     { label: active.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
+    !isTemplate(active) && { label: 'Save as template', icon: 'copy', action: () => saveAsTemplate(active) },
+    { label: 'New from template…', icon: 'copy', action: () => pickTemplate(newDocFolder()) },
+    { label: "Today's note", icon: 'file', hint: combo('mod', 'alt', 'D'), action: openToday },
     { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'doc', id }) },
     '-',
     { label: 'Go to… / commands', icon: 'search', hint: combo('mod', 'P'), action: () => openSwitcher('') },
@@ -4492,6 +4583,7 @@ document.addEventListener('keydown', e => {
   // Quick switcher replaces the browser's Print (still in the ⋯ menu); with Shift it opens on commands.
   if (mod && !e.altKey && e.code === 'KeyP') { e.preventDefault(); if (qsDlg.open) qsDlg.close(); else openSwitcher(e.shiftKey ? '>' : ''); return; }
   if (mod && e.altKey && !e.shiftKey && keyOf(e) === 'n') { e.preventDefault(); newDoc(); return; }
+  if (mod && e.altKey && !e.shiftKey && keyOf(e) === 'd') { e.preventDefault(); if (!document.querySelector('dialog[open]')) openToday(); return; }
   // Find: mod+F; replace: mod+H (Windows/Linux) or mod+Alt+F (everywhere; Cmd+H hides apps on macOS).
   if (mod && !e.shiftKey && ((!e.altKey && e.key.toLowerCase() === 'f') || (e.altKey && keyOf(e) === 'f') || (!isMac && !e.altKey && e.key.toLowerCase() === 'h'))) {
     if (openFind(e.altKey || e.key.toLowerCase() === 'h')) e.preventDefault();
