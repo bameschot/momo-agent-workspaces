@@ -13,6 +13,23 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>
+// Installability, kept apart from the app script so nothing in the app can stop it:
+// register the service worker right away, keep the install prompt, and record start-up
+// errors for the "Install status" check in the ⋯ menu.
+window.mdBoot = { errors: [], sw: 'not supported', installPrompt: null, promptSeen: false };
+addEventListener('error', function (e) { mdBoot.errors.push(String(e.message || e.error || 'Unknown error')); });
+addEventListener('unhandledrejection', function (e) { mdBoot.errors.push('Unhandled promise: ' + String((e.reason && e.reason.message) || e.reason)); });
+addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); mdBoot.installPrompt = e; mdBoot.promptSeen = true; });
+addEventListener('appinstalled', function () { mdBoot.installPrompt = null; });
+if (!('serviceWorker' in navigator)) mdBoot.sw = 'not supported by this browser';
+else if (!/^https?:$/.test(location.protocol)) mdBoot.sw = 'not available when opened as a file';
+else {
+  mdBoot.sw = 'registering';
+  navigator.serviceWorker.register('sw.js').then(function () { mdBoot.sw = 'registered'; },
+    function (err) { mdBoot.sw = 'failed: ' + (err && err.message || err); mdBoot.errors.push('Service worker: ' + (err && err.message || err)); });
+}
+</script>
 <style>
 /* ===================== Tokens ===================== */
 :root{
@@ -217,6 +234,9 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .move-opt:hover:not(:disabled),.move-opt:focus-visible{background:var(--hover);outline:none}
 .move-opt:disabled{color:var(--faint);cursor:default}
 .move-opt:disabled .ic{color:var(--faint)}
+.keys.status-table td:last-child{white-space:normal;word-break:break-word;max-width:240px;color:var(--muted)}
+.status-table td.st-ok{color:#2f9e6b}
+.status-table td.st-bad{color:var(--danger);font-weight:600}
 .confirm-msg{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
 .btn.danger{background:var(--danger);color:#fff;border-color:transparent}
@@ -690,6 +710,20 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       </div>
       <div class="hist-content" id="histContent"></div>
     </section>
+  </div>
+</dialog>
+
+<dialog id="statusDialog" aria-labelledby="statusTitle">
+  <div class="dlg-head">
+    <h2 id="statusTitle">Install status</h2>
+    <button class="icon-btn" type="button" id="statusClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="dlg-body">
+    <table class="keys status-table" id="statusTable"></table>
+    <div class="dlg-actions" style="margin-top:14px">
+      <button class="btn" type="button" id="statusCopy"><svg class="ic"><use href="#i-copy"/></svg>Copy</button>
+      <button class="btn primary" type="button" id="statusInstall" hidden><svg class="ic"><use href="#i-install"/></svg>Install app</button>
+    </div>
   </div>
 </dialog>
 
@@ -3877,9 +3911,60 @@ docList.addEventListener('click', e => {
 });
 outlineEl.addEventListener('click', e => { const b = e.target.closest('.ol-item'); if (b) goToHeading(b.dataset.id, +b.dataset.line); });
 
-let installPrompt = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
-window.addEventListener('appinstalled', () => { installPrompt = null; toast('MD Editor installed'); });
+window.addEventListener('appinstalled', () => toast('MD Editor installed'));
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+async function installStatus() {
+  const rows = [];
+  const add = (label, value, ok) => rows.push({ label, value, ok });
+  add('Secure page (HTTPS)', window.isSecureContext ? 'yes' : 'no', window.isSecureContext);
+  add('Running as installed app', isStandalone() ? 'yes' : 'no', null);
+  // Manifest and icons, fetched the way the browser does.
+  let man = null;
+  try {
+    const r = await fetch($('link[rel=manifest]').href, { cache: 'no-store' });
+    man = r.ok ? await r.json() : null;
+    add('Manifest', man ? `loaded (${r.headers.get('content-type') || 'no type'})` : `HTTP ${r.status}`, !!man);
+  } catch (e) { add('Manifest', 'failed: ' + e.message, false); }
+  if (man) {
+    add('Display mode', man.display || 'missing', man.display === 'standalone');
+    for (const ic of man.icons || []) {
+      let ok = false, info = '';
+      try { const r = await fetch(new URL(ic.src, $('link[rel=manifest]').href), { cache: 'no-store' }); ok = r.ok; info = r.ok ? (r.headers.get('content-type') || '') : 'HTTP ' + r.status; } catch (e) { info = e.message; }
+      add(`Icon ${ic.sizes}${ic.purpose && ic.purpose !== 'any' ? ' ' + ic.purpose : ''}`, ok ? 'ok ' + info : 'failed ' + info, ok);
+    }
+  }
+  // Service worker
+  add('Service worker registration', mdBoot.sw, mdBoot.sw === 'registered');
+  try {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    add('Service worker state', reg ? (reg.active ? 'active' : reg.installing ? 'installing' : reg.waiting ? 'waiting' : 'none') + ' · scope ' + new URL(reg.scope).pathname : 'none', !!(reg && reg.active));
+    add('Controls this page', navigator.serviceWorker && navigator.serviceWorker.controller ? 'yes' : 'no (reload once)', !!(navigator.serviceWorker && navigator.serviceWorker.controller));
+  } catch (e) { add('Service worker state', 'failed: ' + e.message, false); }
+  add('Browser offered install', mdBoot.promptSeen ? 'yes' : isStandalone() ? 'n/a (installed)' : 'not yet', mdBoot.promptSeen || null);
+  add('Start-up errors', mdBoot.errors.length ? mdBoot.errors.join(' | ') : 'none', !mdBoot.errors.length);
+  add('Browser', navigator.userAgent, null);
+  return rows;
+}
+async function showInstallStatus() {
+  closeMenu();
+  const dlg = $('#statusDialog'), tbl = $('#statusTable');
+  tbl.innerHTML = '<tr><td>Checking…</td><td></td></tr>';
+  if (!dlg.open) dlg.showModal();
+  const rows = await installStatus();
+  tbl.innerHTML = rows.map(r => `<tr><td>${esc(r.label)}</td><td class="${r.ok === true ? 'st-ok' : r.ok === false ? 'st-bad' : ''}">${esc(r.value)}</td></tr>`).join('');
+  $('#statusCopy').onclick = () => {
+    const text = rows.map(r => `${r.label}: ${r.value}`).join('\n');
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Install status copied'), () => toast('Could not copy to the clipboard.'));
+  };
+  $('#statusInstall').hidden = !mdBoot.installPrompt;
+}
+$('#statusClose').addEventListener('click', () => $('#statusDialog').close());
+$('#statusDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#statusInstall').addEventListener('click', async () => {
+  const p = mdBoot.installPrompt; if (!p) return;
+  mdBoot.installPrompt = null; $('#statusDialog').close();
+  p.prompt(); try { await p.userChoice; } catch {}
+});
 function printDoc() { flushSave(); renderPreview(); setTimeout(() => window.print(), 30); }
 $('#moreBtn').addEventListener('click', e => {
   if (!active) return;
@@ -3896,7 +3981,8 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'doc', id }) },
     '-',
     { label: 'Keyboard shortcuts', icon: 'keyboard', action: showShortcuts },
-    installPrompt && { label: 'Install app', icon: 'install', action: async () => { const p = installPrompt; installPrompt = null; p.prompt(); try { await p.userChoice; } catch {} } },
+    mdBoot.installPrompt && { label: 'Install app', icon: 'install', action: async () => { const p = mdBoot.installPrompt; mdBoot.installPrompt = null; p.prompt(); try { await p.userChoice; } catch {} } },
+    !isStandalone() && { label: 'Install status', icon: 'install', action: showInstallStatus },
     '-',
     { label: 'Move to trash', icon: 'trash', danger: true, action: () => deleteDoc(id) },
   ]);
@@ -4014,9 +4100,6 @@ try {
     const l = document.createElement('link'); l.rel = rel; l.href = drawIcon(size); document.head.append(l);
   }
 } catch {}
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-}
 
 /* =====================================================================
    Boot
