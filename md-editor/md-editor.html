@@ -106,6 +106,35 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .doc-more{position:absolute;right:4px;top:6px;width:28px;height:28px;opacity:0}
 .doc:hover .doc-more,.doc.active .doc-more,.doc-more[aria-expanded="true"],.doc-more:focus-visible{opacity:1}
 .sb-note{color:var(--faint);font-size:12.5px;padding:18px 12px;text-align:center;line-height:1.5}
+.sb-section{padding:10px 10px 4px;font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.sb-section:first-child{padding-top:4px}
+.folder{position:relative;border-radius:8px;margin-bottom:1px}
+.folder-main{display:flex;align-items:center;gap:6px;width:100%;height:32px;padding:0 34px 0 calc(4px + var(--depth,0) * 14px);border-radius:8px;text-align:left;font-size:13px;font-weight:550;color:var(--text)}
+.folder-main:hover{background:var(--hover)}
+.folder-main .chev{width:14px;height:14px;color:var(--faint);transition:transform .15s}
+.folder-main[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.folder-main .fic{width:16px;height:16px;color:var(--muted)}
+.folder-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder-count{color:var(--faint);font-size:11.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.folder .doc-more{top:2px}
+.folder:hover .doc-more{opacity:1}
+.folder-rename{flex:1;min-width:0;height:24px;border:1px solid var(--accent);border-radius:6px;padding:0 6px;background:var(--panel);outline:none;font-size:13px;font-weight:500}
+.folder-empty{padding:4px 10px 6px calc(30px + var(--depth,0) * 14px);color:var(--faint);font-size:12px;font-style:italic}
+.doc-list .doc > .doc-main{padding-left:calc(10px + var(--depth,0) * 14px)}
+.doc-list .doc[style*="--depth"] .doc-snippet{-webkit-line-clamp:1}
+.folder.drop-target > .folder-main{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.doc-list.drop-root{box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:9px}
+.doc-list .dragging{opacity:.4}
+.tag-bar{display:flex;gap:4px;overflow-x:auto;padding:0 2px 8px;scrollbar-width:none}
+.tag-bar::-webkit-scrollbar{display:none}
+.tag-chip{flex:none;height:24px;padding:0 9px;border-radius:12px;border:1px solid var(--border);background:var(--panel);font-size:12px;font-weight:500;color:var(--muted)}
+.tag-chip:hover{color:var(--text);border-color:var(--border-strong)}
+.tag-chip i{font-style:normal;color:var(--faint);margin-left:4px}
+.tag-chip[aria-pressed="true"]{background:var(--accent);border-color:transparent;color:#fff}
+.tag-chip[aria-pressed="true"] i{color:rgba(255,255,255,.75)}
+.md .tag{color:var(--accent-text);background:var(--accent-soft);border-radius:5px;padding:.05em .35em;font-size:.9em;cursor:pointer;white-space:nowrap}
+.md .tag:hover{text-decoration:underline}
+.hl .tg{color:var(--accent-text)}
 .trash-head{display:flex;align-items:center;gap:6px;padding:2px 2px 6px}
 .trash-head .back{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px 0 4px;border-radius:7px;color:var(--muted);font-size:12.5px;font-weight:500}
 .trash-head .back:hover{background:var(--hover);color:var(--text)}
@@ -463,6 +492,8 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></symbol>
     <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9M12 8v4.5l3 1.8"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 17V7l4.5 5.5L13 7v10M18.5 7v9.5M15.5 13.5l3 3 3-3"/></symbol>
   </defs>
@@ -472,6 +503,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   <aside class="sidebar" id="sidebar" aria-label="Documents">
     <div class="sb-head">
       <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><use href="#i-logo"/></svg></span><span>MD Editor</span></div>
+      <button class="icon-btn" id="newFolderBtn" type="button" aria-label="New folder" title="New folder"><svg class="ic"><use href="#i-folder-plus"/></svg></button>
       <button class="icon-btn new-btn" id="newBtn" type="button" aria-label="New document"><svg class="ic"><use href="#i-plus"/></svg></button>
     </div>
     <div class="sb-search">
@@ -484,6 +516,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <button type="button" role="tab" id="tabOutline" data-tab="outline" aria-selected="false" aria-controls="outline">Outline</button>
     </div>
     <div class="sb-body" id="sbBody">
+      <div class="tag-bar" id="tagBar" role="group" aria-label="Filter by tag" hidden></div>
       <ul class="doc-list" id="docList" role="tabpanel" aria-labelledby="tabDocs"></ul>
       <nav class="outline" id="outline" role="tabpanel" aria-labelledby="tabOutline" hidden></nav>
     </div>
@@ -837,6 +870,7 @@ const MD = (() => {
       const raw = u.replace(/&amp;/g, '&');
       return pre + ph(link(raw.startsWith('www.') ? 'https://' + raw : raw, u)) + tail;
     });
+    if (!ctx.noTags && s.includes('#')) s = tagsIn(s, ph);
     s = s
       .replace(/\*\*\*(?=\S)([\s\S]*?\S)\*\*\*/g, '<strong><em>$1</em></strong>')
       .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>')
@@ -846,6 +880,12 @@ const MD = (() => {
       .replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<del>$1</del>')
       .replace(/(?: {2,}|\\)\n/g, '<br>\n');
     return s;
+  }
+  // #tags (not in headings, code or URLs); need at least one letter so "#1" stays text.
+  const RE_TAG = /(^|[\s(])#([\p{L}\p{N}_](?:[\p{L}\p{N}_\/-]*[\p{L}\p{N}_])?)/gu;
+  function tagsIn(s, ph) {
+    return s.replace(RE_TAG, (all, pre, t) => (/\p{L}/u.test(t)
+      ? pre + ph(`<span class="tag" role="button" tabindex="0" data-tag="${esc(t.toLowerCase())}">#${t}</span>`) : all));
   }
   function inline(src, ctx) {
     const store = [];
@@ -864,7 +904,9 @@ const MD = (() => {
     return s;
   }
   function heading(level, text, ctx, ln, attr) {
+    ctx.noTags = true;
     const html = inline(text.trim(), ctx);
+    ctx.noTags = false;
     const plain = textOf(html).trim();
     const id = slug(plain, ctx);
     ctx.headings.push({ level, text: plain || 'Untitled section', id, line: ln });
@@ -1064,7 +1106,8 @@ const MD = (() => {
    ===================================================================== */
 const K_DOCS = 'md-editor:docs';
 const K_SETTINGS = 'md-editor:settings';
-const DEFAULT_SETTINGS = { theme: 'auto', view: 'split', mobileView: 'edit', activeId: null, sidebar: true, sideTab: 'docs', seeded: false, split: 0.5,
+const K_FOLDERS = 'md-editor:folders';
+const DEFAULT_SETTINGS = { collapsed: [], theme: 'auto', view: 'split', mobileView: 'edit', activeId: null, sidebar: true, sideTab: 'docs', seeded: false, split: 0.5,
   findCase: false, findWord: false, findRegex: false };
 
 function readJSON(key, fallback) {
@@ -1094,11 +1137,25 @@ function normDoc(d) {
     pinnedAt: toTime(d.pinnedAt) ?? 0,   // last pin/unpin; 0 = never (older data)
     deleted: !!d.deleted,                // in the trash
     deletedAt: toTime(d.deletedAt) ?? 0, // last move to / from the trash; 0 = never
+    folder: typeof d.folder === 'string' && d.folder ? d.folder : null,
+    movedAt: toTime(d.movedAt) ?? 0,     // last move between folders
+    trashedWith: typeof d.trashedWith === 'string' && d.trashedWith ? d.trashedWith : null,   // folder it was trashed with
+  };
+}
+function normFolder(f) {
+  if (!f || typeof f !== 'object' || typeof f.id !== 'string' || !f.id) return null;
+  const updated = toTime(f.updated) ?? Date.now();
+  return {
+    id: f.id, name: String(f.name || 'Folder').slice(0, 80),
+    parent: typeof f.parent === 'string' && f.parent ? f.parent : null,
+    created: toTime(f.created) ?? updated, updated,
+    deleted: !!f.deleted, deletedAt: toTime(f.deletedAt) ?? 0,
+    trashedWith: typeof f.trashedWith === 'string' && f.trashedWith ? f.trashedWith : null,
   };
 }
 // Pin state is merged separately from content: it changes without touching `updated`.
 const pinStamp = d => d.pinnedAt || d.updated;
-const stampOf = d => Math.max(d.updated, d.pinnedAt || 0, d.deletedAt || 0);
+const stampOf = d => Math.max(d.updated, d.pinnedAt || 0, d.deletedAt || 0, d.movedAt || 0);
 const TRASH_DAYS = 30;
 
 /* =====================================================================
@@ -1106,10 +1163,13 @@ const TRASH_DAYS = 30;
    ===================================================================== */
 let docs = (readJSON(K_DOCS, []) || []).map(normDoc).filter(Boolean);
 let storedIds = new Set(docs.map(d => d.id));   // ids last known to be in storage, to tell remote deletes from local creates
+let folders = (readJSON(K_FOLDERS, []) || []).map(normFolder).filter(Boolean);
+let storedFolderIds = new Set(folders.map(f => f.id));
 let settings = Object.assign({}, DEFAULT_SETTINGS, readJSON(K_SETTINGS, {}));
 let active = null;            // the open document object
 let lastHeadings = [];
 const viewState = new Map();  // per-document caret + scroll, for this session
+const collapsed = new Set(Array.isArray(settings.collapsed) ? settings.collapsed : []);   // collapsed folder ids
 
 const app = $('#app'), editor = $('#editor'), preview = $('#preview'), previewPane = $('#previewPane'), editorPane = $('#editorPane');
 const docList = $('#docList'), outlineEl = $('#outline'), search = $('#search');
@@ -1217,9 +1277,58 @@ function relTime(ts) {
   return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
 }
 const liveDocs = () => docs.filter(d => !d.deleted);
+/* ---------- Folders ---------- */
+const folderById = id => folders.find(f => f.id === id);
+const liveFolders = () => folders.filter(f => !f.deleted);
+const liveFolderId = id => { const f = id && folderById(id); return f && !f.deleted ? f.id : null; };
+// Effective parent: missing or trashed parents (and cycles from merges) count as the root.
+function parentOf(f) {
+  const p = liveFolderId(f.parent), seen = new Set([f.id]);
+  for (let x = p; x; x = liveFolderId(folderById(x).parent)) { if (seen.has(x)) return null; seen.add(x); }
+  return p;
+}
+const folderOf = d => liveFolderId(d.folder);
+function folderChain(id) { const out = []; for (let x = liveFolderId(id); x && !out.includes(x); x = parentOf(folderById(x))) out.unshift(x); return out; }
+const folderPath = id => folderChain(id).map(x => folderById(x).name).join(' / ');
+function subtreeFolders(id) {
+  const out = [id];
+  for (let i = 0; i < out.length; i++) for (const f of liveFolders()) if (parentOf(f) === out[i] && !out.includes(f.id)) out.push(f.id);
+  return out;
+}
+const makeFolder = (name, parent = null) => { const now = Date.now(); return { id: uid(), name, parent, created: now, updated: now, deleted: false, deletedAt: 0, trashedWith: null }; };
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+const folderStamp = f => Math.max(f.updated, f.deletedAt || 0);
+function saveFolders() {
+  const err = writeJSON(K_FOLDERS, folders);
+  if (err) { toast('Could not save folders to local storage.'); return false; }
+  storedFolderIds = new Set(folders.map(f => f.id));
+  return true;
+}
+const saveCollapsed = () => { settings.collapsed = [...collapsed]; saveSettings(); };
+/* ---------- Tags (#word in the text, outside code and headings) ---------- */
+const RE_DOC_TAG = /(^|[\s(])#([\p{L}\p{N}_](?:[\p{L}\p{N}_\/-]*[\p{L}\p{N}_])?)/gu;
+const tagCache = new Map();
+function tagsOf(doc) {
+  const c = tagCache.get(doc.id);
+  if (c && c.content === doc.content) return c.tags;
+  const tags = new Set();
+  let fence = null;
+  for (const line of doc.content.split('\n')) {
+    const f = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (f) { if (!fence) fence = f[1]; else if (f[1][0] === fence[0] && f[1].length >= fence.length) fence = null; continue; }
+    if (fence || /^ {0,3}#{1,6}(\s|$)/.test(line) || /^ {4}/.test(line) || !line.includes('#')) continue;
+    const plain = line.replace(/(`+)[\s\S]*?\1/g, ' ').replace(/\]\([^)]*\)/g, '] ');
+    for (const m of plain.matchAll(RE_DOC_TAG)) if (/\p{L}/u.test(m[2])) tags.add(m[2].toLowerCase());
+  }
+  tagCache.set(doc.id, { content: doc.content, tags });
+  return tags;
+}
 const sortedDocs = () => liveDocs().sort((a, b) => (b.pinned - a.pinned) || (b.updated - a.updated));
 const trashDocs = () => docs.filter(d => d.deleted).sort((a, b) => b.deletedAt - a.deletedAt);
-const makeDoc = (content = '') => { const now = Date.now(); return { id: uid(), content, created: now, updated: now, pinned: false, pinnedAt: 0, deleted: false, deletedAt: 0 }; };
+// What the trash view lists: folders and documents trashed on their own (not along with a folder).
+const trashTop = () => [...folders.filter(f => f.deleted && !f.trashedWith).map(f => ({ f, at: f.deletedAt })),
+  ...docs.filter(d => d.deleted && !d.trashedWith).map(d => ({ d, at: d.deletedAt }))].sort((a, b) => b.at - a.at);
+const makeDoc = (content = '', folder = null) => { const now = Date.now(); return { id: uid(), content, created: now, updated: now, pinned: false, pinnedAt: 0, deleted: false, deletedAt: 0, folder, movedAt: 0, trashedWith: null }; };
 const fileNameOf = (doc, ext) => (titleOf(doc.content).replace(/…$/, '').replace(/[\\/:*?"<>|#]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Untitled') + ext;
 
 /* =====================================================================
@@ -1259,20 +1368,50 @@ function markTerms(text, terms) {
   const re = new RegExp('(' + terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
   return text.split(re).map((p, i) => (i % 2 ? `<mark>${esc(p)}</mark>` : esc(p))).join('');
 }
-let trashView = false;
+let trashView = false, tagFilter = null;
 const matchesTerms = (d, terms) => { const hay = (titleOf(d.content) + ' ' + plainOf(d)).toLowerCase(); return terms.every(t => hay.includes(t)); };
+const svgIc = (name, cls) => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 function renderList() {
+  if (docList.querySelector('.folder-rename')) return;      // do not clobber an inline rename
   const q = search.value.trim().toLowerCase();
   const terms = q ? q.split(/\s+/).filter(Boolean) : [];
   renderTrashBtn();
+  renderTagBar();
   if (trashView) { renderTrash(terms); return; }
-  let items = sortedDocs();
-  if (terms.length) items = items.filter(d => matchesTerms(d, terms));
-  if (!items.length) {
-    docList.innerHTML = `<li class="sb-note">${liveDocs().length ? 'No documents match your search.' : 'No documents yet.'}</li>`;
+  if (terms.length || tagFilter) {
+    const items = sortedDocs().filter(d => (!terms.length || matchesTerms(d, terms)) && (!tagFilter || tagsOf(d).has(tagFilter)));
+    docList.innerHTML = items.length ? items.map(d => docRow(d, terms, 0, true)).join('')
+      : `<li class="sb-note">${tagFilter && !terms.length ? `No documents tagged #${esc(tagFilter)}.` : 'No documents match your search.'}</li>`;
     return;
   }
-  docList.innerHTML = items.map(d => {
+  // Tree: pinned documents on top, then folders (A–Z) and documents (newest first) per level.
+  const counts = new Map();
+  for (const d of liveDocs()) for (const f of folderChain(d.folder)) counts.set(f, (counts.get(f) || 0) + 1);
+  const pinned = sortedDocs().filter(d => d.pinned);
+  const tree = treeHtml(null, 0, counts);
+  let html = '';
+  if (pinned.length) html += '<li class="sb-section">Pinned</li>' + pinned.map(d => docRow(d, [], 0, true)).join('') + (tree ? '<li class="sb-section">Documents</li>' : '');
+  html += tree;
+  docList.innerHTML = html || '<li class="sb-note">No documents yet.</li>';
+}
+function treeHtml(parent, depth, counts) {
+  let h = '';
+  for (const f of liveFolders().filter(x => parentOf(x) === parent).sort(byName)) {
+    const open = !collapsed.has(f.id), n = counts.get(f.id) || 0;
+    h += `<li class="folder" data-fid="${esc(f.id)}" style="--depth:${depth}" draggable="true">
+      <button type="button" class="folder-main" data-act="toggle" aria-expanded="${open}">${svgIc('chev', 'chev')}${svgIc('folder', 'fic')}<span class="folder-name">${esc(f.name)}</span><span class="folder-count">${n || ''}</span></button>
+      <button type="button" class="icon-btn doc-more" data-act="fmenu" aria-label="Actions for folder ${esc(f.name)}" aria-haspopup="menu">${icon('more')}</button>
+    </li>`;
+    if (open) {
+      const inner = treeHtml(f.id, depth + 1, counts);
+      h += inner || `<li class="folder-empty" style="--depth:${depth}">Empty folder</li>`;
+    }
+  }
+  for (const d of sortedDocs().filter(x => !x.pinned && folderOf(x) === parent)) h += docRow(d, [], depth, false);
+  return h;
+}
+function docRow(d, terms, depth, showPath) {
+  {
     const title = titleOf(d.content);
     let snip;
     if (terms.length) {
@@ -1281,35 +1420,54 @@ function renderList() {
       const from = at === Infinity ? 0 : Math.max(0, at - 40);
       snip = (from > 0 ? '…' : '') + markTerms(p.slice(from, from + 160), terms);
     } else snip = esc(snippetOf(d));
-    return `<li class="doc${active && d.id === active.id ? ' active' : ''}" data-id="${esc(d.id)}">
+    const path = showPath && folderOf(d) ? ' · ' + folderPath(d.folder) : '';
+    return `<li class="doc${active && d.id === active.id ? ' active' : ''}" data-id="${esc(d.id)}"${depth ? ` style="--depth:${depth}"` : ''} draggable="true">
       <button type="button" class="doc-main" data-act="open"${active && d.id === active.id ? ' aria-current="true"' : ''}>
         <span class="doc-title">${d.pinned ? icon('pin-fill') : ''}<span>${terms.length ? markTerms(title, terms) : esc(title)}</span></span>
         <span class="doc-snippet">${snip}</span>
-        <span class="doc-meta">${esc(relTime(d.updated))}</span>
+        <span class="doc-meta">${esc(relTime(d.updated) + path)}</span>
       </button>
       <button type="button" class="icon-btn doc-more" data-act="menu" aria-label="Actions for ${esc(title)}" aria-haspopup="menu">${icon('more')}</button>
     </li>`;
-  }).join('');
+  }
+}
+function renderTagBar() {
+  const bar = $('#tagBar'), counts = new Map();
+  for (const d of liveDocs()) for (const t of tagsOf(d)) counts.set(t, (counts.get(t) || 0) + 1);
+  if (tagFilter && !counts.has(tagFilter)) counts.set(tagFilter, 0);
+  bar.hidden = trashView || !counts.size;
+  if (bar.hidden) { bar.innerHTML = ''; return; }
+  const tags = [...counts].sort((a, b) => (b[0] === tagFilter) - (a[0] === tagFilter) || b[1] - a[1] || a[0].localeCompare(b[0]));
+  bar.innerHTML = tags.map(([t, n]) => `<button type="button" class="tag-chip" data-tag="${esc(t)}" aria-pressed="${t === tagFilter}">#${esc(t)}<i>${n}</i></button>`).join('');
+}
+function setTagFilter(t) {
+  tagFilter = t && t !== tagFilter ? t : null;
+  if (trashView) trashView = false;
+  if (settings.sideTab !== 'docs') setSideTab('docs');
+  renderList();
+  $('#sbBody').scrollTop = 0;
 }
 function renderTrashBtn() {
-  const n = docs.length - liveDocs().length, b = $('#trashBtn');
+  const n = trashTop().length, b = $('#trashBtn');
   if (n) b.dataset.count = n > 99 ? '99+' : String(n); else delete b.dataset.count;
   b.setAttribute('aria-pressed', String(trashView));
   b.setAttribute('aria-label', n ? `Trash, ${n} ${n === 1 ? 'item' : 'items'}` : 'Trash');
 }
 function renderTrash(terms) {
-  const all = trashDocs(), items = terms.length ? all.filter(d => matchesTerms(d, terms)) : all;
+  const all = trashTop();
+  const items = terms.length ? all.filter(x => x.d ? matchesTerms(x.d, terms) : terms.every(t => x.f.name.toLowerCase().includes(t))) : all;
   const head = `<li class="trash-head"><button type="button" class="back" data-act="back">${icon('chev')}Back</button><h3>Trash</h3>` +
     `<button type="button" class="empty-trash" data-act="empty"${all.length ? '' : ' disabled'}>Empty</button></li>` +
-    `<li class="trash-note">Deleted documents are removed permanently after ${TRASH_DAYS} days.</li>`;
+    `<li class="trash-note">Deleted items are removed permanently after ${TRASH_DAYS} days.</li>`;
   if (!items.length) { docList.innerHTML = head + `<li class="sb-note">${all.length ? 'Nothing in the trash matches your search.' : 'The trash is empty.'}</li>`; return; }
-  docList.innerHTML = head + items.map(d => {
-    const title = titleOf(d.content);
-    const left = Math.max(0, Math.ceil((d.deletedAt + TRASH_DAYS * 864e5 - Date.now()) / 864e5));
-    return `<li class="doc trashed" data-id="${esc(d.id)}">
+  docList.innerHTML = head + items.map(({ d, f, at }) => {
+    const title = d ? titleOf(d.content) : f.name;
+    const left = Math.max(0, Math.ceil((at + TRASH_DAYS * 864e5 - Date.now()) / 864e5));
+    const inner = f ? docs.filter(x => x.deleted && x.trashedWith === f.id).length : 0;
+    return `<li class="doc trashed" ${d ? `data-id="${esc(d.id)}"` : `data-fid="${esc(f.id)}"`}>
       <button type="button" class="doc-main" data-act="trashmenu" aria-haspopup="menu">
-        <span class="doc-title"><span>${terms.length ? markTerms(title, terms) : esc(title)}</span></span>
-        <span class="doc-meta">Deleted ${esc(relTime(d.deletedAt).replace(/^Just now$/, 'just now'))} · ${left} ${left === 1 ? 'day' : 'days'} left</span>
+        <span class="doc-title">${f ? icon('folder') : ''}<span>${terms.length ? markTerms(title, terms) : esc(title)}</span></span>
+        <span class="doc-meta">${f ? `Folder · ${inner} ${inner === 1 ? 'document' : 'documents'} · ` : ''}Deleted ${esc(relTime(at).replace(/^Just now$/, 'just now'))} · ${left} ${left === 1 ? 'day' : 'days'} left</span>
       </button>
       <button type="button" class="icon-btn doc-restore" data-act="restore" aria-label="Restore ${esc(title)}" title="Restore">${icon('restore')}</button>
       <button type="button" class="icon-btn doc-more" data-act="trashmenu" aria-label="Actions for ${esc(title)}" aria-haspopup="menu">${icon('more')}</button>
@@ -1318,6 +1476,7 @@ function renderTrash(terms) {
 }
 function setTrashView(on) {
   trashView = on;
+  if (on) tagFilter = null;
   if (on && settings.sideTab !== 'docs') setSideTab('docs');
   if (on) { if (narrowMQ.matches) openDrawer(); else if (!settings.sidebar) { settings.sidebar = true; saveSettings(); applySidebar(); } }
   renderList();
@@ -1335,6 +1494,7 @@ function setSideTab(tab) {
   settings.sideTab = tab; saveSettings();
   $$('.sb-tabs [role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   docList.hidden = tab !== 'docs';
+  $('#tagBar').hidden = tab !== 'docs' || trashView || !$('#tagBar').children.length;
   outlineEl.hidden = tab !== 'outline';
   if (tab === 'outline') renderOutline();
 }
@@ -1346,7 +1506,8 @@ function renderHeader() {
   if (!active) { $('#docName').textContent = 'MD Editor'; $('#docSub').textContent = ''; document.title = 'MD Editor'; return; }
   const t = titleOf(active.content);
   $('#docName').textContent = t;
-  $('#docSub').textContent = 'Edited ' + relTime(active.updated).replace(/^Just now$/, 'just now');
+  const path = folderOf(active) ? folderPath(active.folder) + ' · ' : '';
+  $('#docSub').textContent = path + 'Edited ' + relTime(active.updated).replace(/^Just now$/, 'just now');
   document.title = `${t} · MD Editor`;
 }
 function renderStats() {
@@ -1460,6 +1621,20 @@ const RE_HL_INLINE = new RegExp([
   String.raw`(~~)(?=\S)([\s\S]*?\S)~~`,                                                // 15,16 strike
   String.raw`(\*|_)(?=[^\s*_])([\s\S]*?[^\s*_])\17`,                                  // 17,18 em
 ].join('|'), 'g');
+const RE_HL_TAG = /(^|[\s(])#([\p{L}\p{N}_](?:[\p{L}\p{N}_\/-]*[\p{L}\p{N}_])?)/gu;
+let hlTagsOff = false;
+function hlPlain(text, off) {
+  if (hlTagsOff || !text.includes('#')) return hlText(text, off);
+  let out = '', k = 0, m;
+  RE_HL_TAG.lastIndex = 0;
+  while ((m = RE_HL_TAG.exec(text))) {
+    if (!/\p{L}/u.test(m[2])) continue;
+    const a = m.index + m[1].length, b = a + 1 + m[2].length;
+    out += hlText(text.slice(k, a), off + k) + span('tg', hlText(text.slice(a, b), off + a));
+    k = b;
+  }
+  return out + hlText(text.slice(k), off + k);
+}
 function hlInline(str, off) {
   let out = '', last = 0, m;
   const re = new RegExp(RE_HL_INLINE.source, 'g');
@@ -1467,7 +1642,7 @@ function hlInline(str, off) {
     const at = m.index, all = m[0];
     // _emphasis_ only at word boundaries (snake_case stays plain)
     if ((m[13] === '__' || m[17] === '_') && (/\w/.test(str[at - 1] || '') || /\w/.test(str[at + all.length] || ''))) { re.lastIndex = at + 1; continue; }
-    out += hlText(str.slice(last, at), off + last);
+    out += hlPlain(str.slice(last, at), off + last);
     const o = off + at;
     if (m[1] !== undefined) out += span('c', hlText(all, o));
     else if (all[0] === '\\' && all.length === 2) out += span('m', hlText('\\', o)) + hlText(all[1], o + 1);
@@ -1484,7 +1659,7 @@ function hlInline(str, off) {
     else out += span('u', hlText(all, o));
     last = at + all.length;
   }
-  return out + hlText(str.slice(last), off + last);
+  return out + hlPlain(str.slice(last), off + last);
 }
 
 // One source line -> HTML, given the fence state and whether the next line underlines it (setext).
@@ -1497,11 +1672,12 @@ function hlLine(line, state, setext) {
   if ((m = line.match(/^( {0,3})(#{1,6})([ \t].*|)$/))) {
     const lvl = m[2].length, rest = m[3];
     const close = rest.match(/^(.*?)([ \t]+#+[ \t]*)?$/);
-    return span(`h h${lvl}`, hlText(m[1], 0) + span('m', hlText(m[2], m[1].length)) + hlInline(close[1], m[1].length + lvl) +
-      (close[2] ? span('m', hlText(close[2], m[1].length + lvl + close[1].length)) : ''));
+    hlTagsOff = true;
+    try { return span(`h h${lvl}`, hlText(m[1], 0) + span('m', hlText(m[2], m[1].length)) + hlInline(close[1], m[1].length + lvl) +
+      (close[2] ? span('m', hlText(close[2], m[1].length + lvl + close[1].length)) : '')); } finally { hlTagsOff = false; }
   }
   if (/^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/.test(line) || /^ {0,3}=+[ \t]*$/.test(line)) return span('hr', hlText(line, 0));
-  if (setext) return span(`h h${setext}`, hlInline(line, 0));
+  if (setext) { hlTagsOff = true; try { return span(`h h${setext}`, hlInline(line, 0)); } finally { hlTagsOff = false; } }
   if ((m = line.match(/^( {0,3}\[[^\]]+\]:)([ \t]*)/))) return span('lt', hlText(m[1], 0)) + hlText(m[2], m[1].length) + span('u', hlText(line.slice(m[0].length), m[0].length));
   let pre = '', off = 0;
   if ((m = line.match(/^( {0,3}(?:>[ \t]?)+)/))) {
@@ -1745,7 +1921,9 @@ function openDoc(id, { focus = false } = {}) {
   const doc = docs.find(d => d.id === id && !d.deleted);
   if (!doc) { active = null; settings.activeId = null; saveSettings(); showEmpty(true); renderHeader(); renderList(); renderOutline(); return; }
   active = doc;
-  settings.activeId = doc.id; saveSettings();
+  settings.activeId = doc.id;
+  for (const f of folderChain(doc.folder)) collapsed.delete(f);   // reveal it in the tree
+  settings.collapsed = [...collapsed]; saveSettings();
   snapshot(doc.id, doc.content, 'open');
   showEmpty(false);
   editor.value = doc.content;
@@ -1763,11 +1941,12 @@ function openDoc(id, { focus = false } = {}) {
   });
   if (narrowMQ.matches) closeDrawer();
 }
-function newDoc(content = '') {
-  const d = makeDoc(content);
+function newDoc(content = '', folder = active ? folderOf(active) : null) {
+  const d = makeDoc(content, folder);
   docs.push(d);
   saveDocsNow();
   if (search.value) { search.value = ''; setHlTerms(); }
+  tagFilter = null; trashView = false;
   if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split');
   openDoc(d.id, { focus: true });
   return d;
@@ -1788,7 +1967,8 @@ function deleteDoc(id) {
 function restoreDoc(id, open) {
   const d = docs.find(x => x.id === id && x.deleted);
   if (!d) return;
-  d.deleted = false; d.deletedAt = Date.now();
+  d.deleted = false; d.deletedAt = Date.now(); d.trashedWith = null;
+  if (d.folder && !liveFolderId(d.folder)) { d.folder = null; d.movedAt = d.deletedAt; }   // its folder is gone: back to the root
   saveDocsNow();
   if (open || !active) openDoc(id); else renderList();
   if (!open) toast(`Restored “${titleOf(d.content)}”`);
@@ -1807,16 +1987,117 @@ async function deleteForever(id) {
   if (await confirmDialog('Delete permanently?', `“${titleOf(d.content)}” will be deleted permanently. This cannot be undone.`, 'Delete')) purgeDocs([id]);
 }
 async function emptyTrash() {
-  const ids = trashDocs().map(d => d.id);
-  if (!ids.length) return;
-  if (await confirmDialog('Empty the trash?', `${ids.length} ${ids.length === 1 ? 'document' : 'documents'} will be deleted permanently. This cannot be undone.`, 'Empty trash')) {
-    purgeDocs(ids); toast('Trash emptied');
+  const ids = trashDocs().map(d => d.id), fids = folders.filter(f => f.deleted).map(f => f.id);
+  if (!ids.length && !fids.length) return;
+  const n = trashTop().length;
+  if (await confirmDialog('Empty the trash?', `${n} ${n === 1 ? 'item' : 'items'} will be deleted permanently. This cannot be undone.`, 'Empty trash')) {
+    purgeFolderIds(fids); purgeDocs(ids); toast('Trash emptied');
   }
+}
+function purgeFolderIds(fids) {
+  if (!fids.length) return;
+  const set = new Set(fids);
+  folders = folders.filter(f => !set.has(f.id));
+  fids.forEach(id => collapsed.delete(id));
+  saveFolders();
+}
+// A trashed folder goes together with the folders and documents trashed along with it.
+function purgeFolder(fid) {
+  purgeFolderIds(folders.filter(f => f.id === fid || f.trashedWith === fid).map(f => f.id));
+  purgeDocs(docs.filter(d => d.deleted && d.trashedWith === fid).map(d => d.id));
+}
+async function deleteFolderForever(fid) {
+  const f = folderById(fid);
+  if (!f || !f.deleted) return;
+  const n = docs.filter(d => d.deleted && d.trashedWith === fid).length;
+  if (await confirmDialog('Delete permanently?', `The folder “${f.name}”${n ? ` and its ${n} ${n === 1 ? 'document' : 'documents'}` : ''} will be deleted permanently. This cannot be undone.`, 'Delete')) purgeFolder(fid);
 }
 function purgeExpired() {
   const cutoff = Date.now() - TRASH_DAYS * 864e5;
-  const old = docs.filter(d => d.deleted && d.deletedAt < cutoff).map(d => d.id);
+  for (const f of folders.filter(x => x.deleted && !x.trashedWith && x.deletedAt < cutoff)) purgeFolder(f.id);
+  const old = docs.filter(d => d.deleted && !d.trashedWith && d.deletedAt < cutoff).map(d => d.id);
   if (old.length) purgeDocs(old);
+}
+
+/* ---------- Folder actions ---------- */
+function newFolder(parent = null) {
+  const f = makeFolder('New folder', parent);
+  folders.push(f); saveFolders();
+  if (parent) { collapsed.delete(parent); saveCollapsed(); }
+  if (search.value) { search.value = ''; setHlTerms(); }
+  tagFilter = null; trashView = false;
+  if (settings.sideTab !== 'docs') setSideTab('docs');
+  renderList();
+  renameFolder(f.id);
+}
+function renameFolder(fid) {
+  const li = docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"]`), f = folderById(fid);
+  if (!li || !f) return;
+  li.draggable = false;
+  const row = document.createElement('div');
+  row.className = 'folder-main';
+  row.style.paddingRight = '8px';
+  row.innerHTML = svgIc('folder', 'fic');
+  const inp = document.createElement('input');
+  inp.className = 'folder-rename'; inp.value = f.name; inp.setAttribute('aria-label', 'Folder name'); inp.maxLength = 80;
+  row.append(inp);
+  li.replaceChildren(row);
+  inp.focus(); inp.select();
+  let done = false;
+  const finish = ok => {
+    if (done) return; done = true;
+    const v = inp.value.trim();
+    if (ok && v && v !== f.name) { f.name = v; f.updated = Date.now(); saveFolders(); }
+    row.remove();
+    renderList(); renderHeader();
+  };
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('blur', () => finish(true));
+}
+function trashFolder(fid) {
+  const f = folderById(fid);
+  if (!f || f.deleted) return;
+  const ids = subtreeFolders(fid), set = new Set(ids), now = Date.now();
+  const inside = liveDocs().filter(d => set.has(folderOf(d)));        // before the folders change state
+  const wasActive = active && inside.some(d => d.id === active.id);
+  if (wasActive) flushSave();
+  for (const id of ids) { const x = folderById(id); x.deleted = true; x.deletedAt = now; x.trashedWith = id === fid ? null : fid; }
+  for (const d of inside) { d.deleted = true; d.deletedAt = now; d.trashedWith = fid; }
+  saveFolders(); saveDocsNow();
+  if (wasActive) { const n = sortedDocs()[0]; if (n) openDoc(n.id); else { active = null; openDoc(null); } }
+  else { renderList(); renderHeader(); }
+  toast(`Moved “${f.name}” to the trash` + (inside.length ? ` with ${inside.length} ${inside.length === 1 ? 'document' : 'documents'}` : ''), { label: 'Undo', fn: () => restoreFolder(fid, true) });
+}
+function restoreFolder(fid, quiet) {
+  const f = folderById(fid);
+  if (!f || !f.deleted) return;
+  const now = Date.now();
+  for (const x of folders) if (x.id === fid || (x.deleted && x.trashedWith === fid)) { x.deleted = false; x.deletedAt = now; x.trashedWith = null; }
+  if (f.parent && !liveFolderId(f.parent)) { f.parent = null; f.updated = now; }
+  let n = 0;
+  for (const d of docs) if (d.deleted && d.trashedWith === fid) { d.deleted = false; d.deletedAt = now; d.trashedWith = null; n++; }
+  saveFolders(); saveDocsNow();
+  if (!active && sortedDocs().length) openDoc(sortedDocs()[0].id); else { renderList(); renderHeader(); }
+  if (!quiet) toast(`Restored “${f.name}”` + (n ? ` with ${n} ${n === 1 ? 'document' : 'documents'}` : ''));
+}
+function moveItem(item, target) {
+  const now = Date.now(), name = target ? folderById(target).name : 'Documents';
+  if (item.type === 'doc') {
+    const d = docs.find(x => x.id === item.id);
+    if (!d) return;
+    d.folder = target; d.movedAt = now; saveDocsNow();
+  } else {
+    const f = folderById(item.id);
+    if (!f) return;
+    f.parent = target; f.updated = now; saveFolders();
+  }
+  if (target && collapsed.has(target)) { collapsed.delete(target); saveCollapsed(); }
+  renderList(); renderHeader();
+  toast(`Moved to “${name}”`);
 }
 // Promise-based confirmation using the native <dialog>.
 function confirmDialog(title, msg, okLabel) {
@@ -1834,7 +2115,7 @@ function duplicateDoc(id) {
   const lines = src.content.split('\n');
   const k = lines.findIndex(l => l.trim());
   if (k >= 0 && /^\s*#{1,6}\s+\S/.test(lines[k])) lines[k] = lines[k].replace(/\s*#*\s*$/, '') + ' (copy)';
-  const d = makeDoc(lines.join('\n'));
+  const d = makeDoc(lines.join('\n'), folderOf(src));
   docs.push(d); saveDocsNow(); openDoc(d.id);
   toast('Document duplicated');
 }
@@ -1877,9 +2158,11 @@ function exportBackup() {
   if (!docs.length) { toast('There are no documents to export.'); return; }
   const live = liveDocs().length, trashed = docs.length - live;
   const data = {
-    app: 'md-editor', version: 1, exportedAt: new Date().toISOString(),
+    app: 'md-editor', version: 2, exportedAt: new Date().toISOString(),
+    folders: folders.map(f => ({ ...f })),
     documents: [...sortedDocs(), ...trashDocs()].map(d => ({ id: d.id, title: titleOf(d.content), content: d.content, created: d.created, updated: d.updated,
-      pinned: d.pinned, pinnedAt: d.pinnedAt, ...(d.deleted || d.deletedAt ? { deleted: d.deleted, deletedAt: d.deletedAt } : {}) })),
+      pinned: d.pinned, pinnedAt: d.pinnedAt, ...(d.deleted || d.deletedAt ? { deleted: d.deleted, deletedAt: d.deletedAt } : {}),
+      ...(d.folder || d.movedAt ? { folder: d.folder, movedAt: d.movedAt } : {}), ...(d.trashedWith ? { trashedWith: d.trashedWith } : {}) })),
   };
   const day = new Date().toISOString().slice(0, 10);
   download(`md-editor-backup-${day}.json`, JSON.stringify(data, null, 2), 'application/json');
@@ -1889,6 +2172,17 @@ function mergeBackup(data) {
   const list = Array.isArray(data) ? data : data && (Array.isArray(data.documents) ? data.documents : Array.isArray(data.docs) ? data.docs : null);
   if (!list) throw new Error('No documents found in this file.');
   const r = { added: 0, updated: 0, same: 0, activeChanged: false };
+  if (data && Array.isArray(data.folders)) {
+    for (const raw of data.folders) {
+      const f = normFolder(raw);
+      if (!f) continue;
+      const ex = folderById(f.id);
+      if (!ex) { folders.push(f); continue; }
+      if (f.updated > ex.updated) { ex.name = f.name; ex.parent = f.parent; ex.updated = f.updated; }
+      if (f.deletedAt > (ex.deletedAt || 0) && f.deleted !== ex.deleted) { ex.deleted = f.deleted; ex.deletedAt = f.deletedAt; ex.trashedWith = f.trashedWith; }
+    }
+    saveFolders();
+  }
   for (const raw of list) {
     const d = normDoc(raw);
     if (!d) continue;
@@ -1898,12 +2192,14 @@ function mergeBackup(data) {
       let changed = false;
       const newerPin = pinStamp(d) > pinStamp(ex) && d.pinned !== ex.pinned;   // decide before ex.updated changes
       const newerDel = d.deletedAt > (ex.deletedAt || 0) && d.deleted !== ex.deleted;
+      const newerMove = (d.movedAt || 0) > (ex.movedAt || 0) && d.folder !== ex.folder;
       if (d.updated > ex.updated && d.content !== ex.content) {
         ex.content = d.content; ex.updated = d.updated; changed = true;
         if (active && ex.id === active.id) r.activeChanged = true;
       }
       if (newerPin) { ex.pinned = d.pinned; ex.pinnedAt = d.pinnedAt || d.updated; changed = true; }
-      if (newerDel) { ex.deleted = d.deleted; ex.deletedAt = d.deletedAt; changed = true; if (active && ex.id === active.id) r.activeChanged = true; }
+      if (newerDel) { ex.deleted = d.deleted; ex.deletedAt = d.deletedAt; ex.trashedWith = d.trashedWith; changed = true; if (active && ex.id === active.id) r.activeChanged = true; }
+      if (newerMove) { ex.folder = d.folder; ex.movedAt = d.movedAt; changed = true; }
       if (changed) r.updated++; else r.same++;
     }
   }
@@ -2750,7 +3046,14 @@ $('#replAll').addEventListener('click', replaceAll);
 /* =====================================================================
    Preview interactions
    ===================================================================== */
+preview.addEventListener('keydown', e => { const t = e.target.closest('.tag'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); } });
 preview.addEventListener('click', e => {
+  const tag = e.target.closest('.tag[data-tag]');
+  if (tag) {
+    tagFilter = null; setTagFilter(tag.dataset.tag);
+    if (narrowMQ.matches) openDrawer(); else if (!settings.sidebar) { settings.sidebar = true; saveSettings(); applySidebar(); }
+    return;
+  }
   const cb = e.target.closest('input[type=checkbox][data-line]');
   if (cb) { toggleTask(+cb.dataset.line, cb.checked); return; }
   const copy = e.target.closest('[data-copy]');
@@ -2995,6 +3298,54 @@ $('#toolbar').addEventListener('click', e => { const b = e.target.closest('[data
 
 $('#newBtn').title = `New document (${combo('mod', 'alt', 'N')})`;
 $('#newBtn').addEventListener('click', () => newDoc());
+$('#newFolderBtn').addEventListener('click', () => newFolder(null));
+$('#tagBar').addEventListener('click', e => { const b = e.target.closest('.tag-chip'); if (b) setTagFilter(b.dataset.tag); });
+
+/* ---------- Drag and drop documents and folders between folders ---------- */
+let dragItem = null;
+const sbBodyEl = $('#sbBody');   // the whole sidebar body is a drop zone (empty space = the root)
+function setDropHighlight(target) {
+  docList.classList.toggle('drop-root', target === null);
+  for (const el of docList.querySelectorAll('.drop-target')) el.classList.remove('drop-target');
+  if (target) docList.querySelector(`.folder[data-fid="${CSS.escape(target)}"]`)?.classList.add('drop-target');
+}
+function clearDrag() {
+  dragItem = null; setDropHighlight(undefined);
+  for (const el of docList.querySelectorAll('.dragging')) el.classList.remove('dragging');
+}
+const dropTargetOf = e => { const li = e.target.closest('.folder'); return li ? li.dataset.fid : null; };   // null = the root
+function canDrop(target) {
+  if (!dragItem || trashView) return false;
+  if (dragItem.type === 'doc') { const d = docs.find(x => x.id === dragItem.id); return !!d && folderOf(d) !== target; }
+  const f = folderById(dragItem.id);
+  return !!f && parentOf(f) !== target && !(target && subtreeFolders(f.id).includes(target));
+}
+docList.addEventListener('dragstart', e => {
+  const li = e.target.closest('li[draggable="true"]');
+  if (!li || trashView) { e.preventDefault(); return; }
+  dragItem = li.dataset.fid ? { type: 'folder', id: li.dataset.fid } : { type: 'doc', id: li.dataset.id };
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', li.dataset.fid ? folderById(li.dataset.fid).name : titleOf(docs.find(d => d.id === li.dataset.id).content));
+  closeMenu();
+  requestAnimationFrame(() => li.classList.add('dragging'));
+});
+sbBodyEl.addEventListener('dragover', e => {
+  if (!dragItem) return;
+  const t = dropTargetOf(e);
+  if (!canDrop(t)) { setDropHighlight(undefined); return; }
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  setDropHighlight(t);
+});
+sbBodyEl.addEventListener('dragleave', e => { if (dragItem && !sbBodyEl.contains(e.relatedTarget)) setDropHighlight(undefined); });
+sbBodyEl.addEventListener('drop', e => {
+  if (!dragItem) return;
+  e.preventDefault();
+  const t = dropTargetOf(e), item = dragItem;
+  clearDrag();
+  if (canDropFor(item, t)) moveItem(item, t);
+});
+docList.addEventListener('dragend', clearDrag);
+function canDropFor(item, t) { const prev = dragItem; dragItem = item; const ok = canDrop(t); dragItem = prev; return ok; }
 $('#emptyNew').addEventListener('click', () => newDoc());
 $('#sidebarBtn').addEventListener('click', toggleSidebar);
 $('#scrim').addEventListener('click', closeDrawer);
@@ -3023,8 +3374,32 @@ docList.addEventListener('click', e => {
   const act0 = e.target.closest('[data-act]');
   if (act0 && act0.dataset.act === 'back') { setTrashView(false); return; }
   if (act0 && act0.dataset.act === 'empty') { emptyTrash(); return; }
+  const fli = e.target.closest('.folder');
+  if (fli && act0) {
+    const fid = fli.dataset.fid, f = folderById(fid);
+    if (!f) return;
+    if (act0.dataset.act === 'toggle') { if (collapsed.has(fid)) collapsed.delete(fid); else collapsed.add(fid); saveCollapsed(); renderList(); docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"] .folder-main`)?.focus(); }
+    else if (act0.dataset.act === 'fmenu') openMenu(act0, [
+      { label: 'New document here', icon: 'plus', action: () => newDoc('', fid) },
+      { label: 'New folder inside', icon: 'folder-plus', action: () => newFolder(fid) },
+      { label: 'Rename', icon: 'file', action: () => renameFolder(fid) },
+      '-',
+      { label: 'Move to trash', icon: 'trash', danger: true, action: () => trashFolder(fid) },
+    ]);
+    return;
+  }
   const li = e.target.closest('.doc');
   if (!li) return;
+  if (li.classList.contains('trashed') && li.dataset.fid) {
+    const fid = li.dataset.fid, act = act0 && act0.dataset.act;
+    if (act === 'restore') restoreFolder(fid);
+    else if (act === 'trashmenu') openMenu(act0, [
+      { label: 'Restore folder', icon: 'restore', action: () => restoreFolder(fid) },
+      '-',
+      { label: 'Delete permanently', icon: 'trash', danger: true, action: () => deleteFolderForever(fid) },
+    ]);
+    return;
+  }
   if (li.classList.contains('trashed')) {
     const id = li.dataset.id, act = act0 && act0.dataset.act;
     if (act === 'restore') restoreDoc(id, false);
@@ -3121,6 +3496,17 @@ window.addEventListener('pagehide', () => { flushSave(); histFlush(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flushSave(); histFlush(); } });
 window.addEventListener('beforeprint', () => { if (active) renderPreview(); });
 window.addEventListener('storage', e => {
+  if (e.key === K_FOLDERS) {
+    const remote = (readJSON(K_FOLDERS, []) || []).map(normFolder).filter(Boolean);
+    const local = new Map(folders.map(f => [f.id, f])), remoteIds = new Set(remote.map(f => f.id));
+    let keepLocal = false;
+    folders = remote.map(r => { const l = local.get(r.id); if (l && folderStamp(l) > folderStamp(r)) { keepLocal = true; return l; } return r; });
+    for (const l of local.values()) if (!remoteIds.has(l.id) && !storedFolderIds.has(l.id)) { folders.push(l); keepLocal = true; }
+    storedFolderIds = remoteIds;
+    if (keepLocal) saveFolders();
+    renderList(); renderHeader();
+    return;
+  }
   if (e.key !== K_DOCS) return;
   // Merge per document instead of letting either tab overwrite the other's whole list:
   // the newer copy of each doc wins, docs created here since the last save are kept,
