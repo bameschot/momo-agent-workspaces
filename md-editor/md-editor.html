@@ -408,6 +408,16 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 
 .statusbar{display:flex;align-items:center;justify-content:space-between;gap:10px;height:28px;padding:0 14px calc(env(safe-area-inset-bottom));border-top:1px solid var(--border);color:var(--faint);font-size:11.5px;flex:none;font-variant-numeric:tabular-nums}
 .statusbar .save.err{color:var(--danger)}
+.sb-right{display:flex;align-items:center;gap:14px;min-width:0}
+.goal{display:inline-flex;align-items:center;gap:7px;height:22px;padding:0 7px;margin:0 -7px;border-radius:6px;color:var(--faint);font:inherit;white-space:nowrap}
+.goal:hover{background:var(--hover);color:var(--text)}
+.goal .ic{width:14px;height:14px}
+.goal-bar{position:relative;width:64px;height:4px;border-radius:2px;background:var(--border-strong);overflow:hidden}
+.goal-fill{position:absolute;inset:0 auto 0 0;border-radius:2px;background:var(--accent);transition:width .25s ease}
+.goal.done{color:#2f9e6b}
+.goal.done .goal-fill{background:#2f9e6b}
+.goal:not(.set) .goal-bar{display:none}
+@media (max-width: 760px){.goal-bar{width:40px}.goal:not(.set) .goal-label{display:none}}
 .save::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#3fb27f;margin-right:6px;vertical-align:1px}
 .save.pending::before{background:var(--faint)}
 .save.err::before{background:var(--danger)}
@@ -617,6 +627,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-command" viewBox="0 0 24 24"><path d="m6 8 4 4-4 4M12 16h6"/></symbol>
     <symbol id="i-select" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.8 2.8L16.3 9"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.6V5a1.5 1.5 0 0 1 1.5-1.5h7.6L20.5 11.4a1.5 1.5 0 0 1 0 2.1l-7 7a1.5 1.5 0 0 1-2.1 0zM8 8h.01"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 17V7l4.5 5.5L13 7v10M18.5 7v9.5M15.5 13.5l3 3 3-3"/></symbol>
   </defs>
@@ -747,7 +758,10 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 
     <footer class="statusbar">
       <span id="stats"></span>
-      <span class="save" id="saveState">Saved</span>
+      <span class="sb-right">
+        <button type="button" class="goal" id="goalBtn"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg><span class="goal-bar" aria-hidden="true"><span class="goal-fill" id="goalFill"></span></span><span class="goal-label" id="goalLabel">Set goal</span></button>
+        <span class="save" id="saveState">Saved</span>
+      </span>
     </footer>
   </main>
 </div>
@@ -1390,6 +1404,8 @@ function normDoc(d) {
     folder: typeof d.folder === 'string' && d.folder ? d.folder : null,
     movedAt: toTime(d.movedAt) ?? 0,     // last move between folders
     trashedWith: typeof d.trashedWith === 'string' && d.trashedWith ? d.trashedWith : null,   // folder it was trashed with
+    goal: Number.isInteger(+d.goal) && +d.goal > 0 ? Math.min(+d.goal, 1e7) : 0,   // word target, 0 = none
+    goalAt: toTime(d.goalAt) ?? 0,       // last change of the target
   };
 }
 function normFolder(f) {
@@ -1405,7 +1421,7 @@ function normFolder(f) {
 }
 // Pin state is merged separately from content: it changes without touching `updated`.
 const pinStamp = d => d.pinnedAt || d.updated;
-const stampOf = d => Math.max(d.updated, d.pinnedAt || 0, d.deletedAt || 0, d.movedAt || 0);
+const stampOf = d => Math.max(d.updated, d.pinnedAt || 0, d.deletedAt || 0, d.movedAt || 0, d.goalAt || 0);
 const TRASH_DAYS = 30;
 
 /* =====================================================================
@@ -1610,7 +1626,7 @@ const trashDocs = () => docs.filter(d => d.deleted).sort((a, b) => b.deletedAt -
 // What the trash view lists: folders and documents trashed on their own (not along with a folder).
 const trashTop = () => [...folders.filter(f => f.deleted && !f.trashedWith).map(f => ({ f, at: f.deletedAt })),
   ...docs.filter(d => d.deleted && !d.trashedWith).map(d => ({ d, at: d.deletedAt }))].sort((a, b) => b.at - a.at);
-const makeDoc = (content = '', folder = null) => { const now = Date.now(); return { id: uid(), content, created: now, updated: now, pinned: false, pinnedAt: 0, deleted: false, deletedAt: 0, folder, movedAt: 0, trashedWith: null }; };
+const makeDoc = (content = '', folder = null) => { const now = Date.now(); return { id: uid(), content, created: now, updated: now, pinned: false, pinnedAt: 0, deleted: false, deletedAt: 0, folder, movedAt: 0, trashedWith: null, goal: 0, goalAt: 0 }; };
 const fileNameOf = (doc, ext) => (titleOf(doc.content).replace(/…$/, '').replace(/[\\/:*?"<>|#]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Untitled') + ext;
 
 /* =====================================================================
@@ -1796,12 +1812,40 @@ function renderHeader() {
   $('#docSub').textContent = path + 'Edited ' + relTime(active.updated).replace(/^Just now$/, 'just now');
   document.title = `${t} · MD Editor`;
 }
+const countWords = text => (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu) || []).length;
+let goalSeen = { id: null, done: false };      // to celebrate reaching a goal once, while writing
 function renderStats() {
   if (!active) return;
   const text = active.content;
-  const words = (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu) || []).length;
+  const words = countWords(text);
   const mins = Math.max(1, Math.round(words / 220));
   $('#stats').textContent = `${words.toLocaleString()} ${words === 1 ? 'word' : 'words'} · ${text.length.toLocaleString()} characters · ${mins} min read`;
+  renderGoal(words);
+}
+function renderGoal(words) {
+  const btn = $('#goalBtn'), g = active.goal || 0, done = g > 0 && words >= g;
+  btn.classList.toggle('set', g > 0); btn.classList.toggle('done', done);
+  $('#goalFill').style.width = g ? Math.min(100, (words / g) * 100).toFixed(1) + '%' : '0';
+  $('#goalLabel').textContent = g ? `${words.toLocaleString()} / ${g.toLocaleString()}` : 'Set goal';
+  const label = g ? `Word goal: ${words.toLocaleString()} of ${g.toLocaleString()} words${done ? ', reached' : ''}. Change goal` : 'Set a word goal for this document';
+  btn.title = label; btn.setAttribute('aria-label', label);
+  if (goalSeen.id !== active.id) goalSeen = { id: active.id, done };
+  else if (done && !goalSeen.done) { goalSeen.done = true; toast(`Goal reached: ${g.toLocaleString()} words`); }
+  else if (!done) goalSeen.done = false;
+}
+async function setGoal() {
+  if (!active) return;
+  const d = active, words = countWords(d.content);
+  const v = await promptDialog(d.goal ? `Word goal (now ${words.toLocaleString()} words). Leave empty to remove it.` : `Word goal for this document (now ${words.toLocaleString()} words)`,
+    'e.g. 1000', d.goal ? 'Save' : 'Set goal', ['250', '500', '1000', '1500', '2000', '5000']);
+  if (v == null) return;
+  const n = parseInt(v.replace(/[^\d]/g, ''), 10);
+  if (v.trim() && !(n > 0)) { toast('Enter a number of words, or leave it empty to remove the goal.'); return; }
+  d.goal = v.trim() ? Math.min(n, 1e7) : 0; d.goalAt = Date.now();
+  goalSeen = { id: d.id, done: d.goal > 0 && words >= d.goal };
+  saveDocsNow();
+  if (active === d) renderStats();
+  toast(d.goal ? `Goal set: ${d.goal.toLocaleString()} words` : 'Goal removed');
 }
 let renderTimer = 0;
 function renderPreview() {
@@ -2517,7 +2561,8 @@ async function exportBackup() {
     folders: folders.map(f => ({ ...f })),
     documents: [...sortedDocs(), ...trashDocs()].map(d => ({ id: d.id, title: titleOf(d.content), content: d.content, created: d.created, updated: d.updated,
       pinned: d.pinned, pinnedAt: d.pinnedAt, ...(d.deleted || d.deletedAt ? { deleted: d.deleted, deletedAt: d.deletedAt } : {}),
-      ...(d.folder || d.movedAt ? { folder: d.folder, movedAt: d.movedAt } : {}), ...(d.trashedWith ? { trashedWith: d.trashedWith } : {}) })),
+      ...(d.folder || d.movedAt ? { folder: d.folder, movedAt: d.movedAt } : {}), ...(d.trashedWith ? { trashedWith: d.trashedWith } : {}),
+      ...(d.goal || d.goalAt ? { goal: d.goal, goalAt: d.goalAt } : {}) })),
   };
   const images = await exportImages(docs.map(d => d.content));
   if (images.length) data.images = images;
@@ -2550,6 +2595,7 @@ function mergeBackup(data) {
       const newerPin = pinStamp(d) > pinStamp(ex) && d.pinned !== ex.pinned;   // decide before ex.updated changes
       const newerDel = d.deletedAt > (ex.deletedAt || 0) && d.deleted !== ex.deleted;
       const newerMove = (d.movedAt || 0) > (ex.movedAt || 0) && d.folder !== ex.folder;
+      const newerGoal = (d.goalAt || 0) > (ex.goalAt || 0) && d.goal !== ex.goal;
       if (d.updated > ex.updated && d.content !== ex.content) {
         ex.content = d.content; ex.updated = d.updated; changed = true;
         if (active && ex.id === active.id) r.activeChanged = true;
@@ -2557,6 +2603,7 @@ function mergeBackup(data) {
       if (newerPin) { ex.pinned = d.pinned; ex.pinnedAt = d.pinnedAt || d.updated; changed = true; }
       if (newerDel) { ex.deleted = d.deleted; ex.deletedAt = d.deletedAt; ex.trashedWith = d.trashedWith; changed = true; if (active && ex.id === active.id) r.activeChanged = true; }
       if (newerMove) { ex.folder = d.folder; ex.movedAt = d.movedAt; changed = true; }
+      if (newerGoal) { ex.goal = d.goal; ex.goalAt = d.goalAt; changed = true; }
       if (changed) r.updated++; else r.same++;
     }
   }
@@ -3648,6 +3695,7 @@ const COMMANDS = () => [
   active && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), run: () => { if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split'); setTimeout(() => openFind(true)); } },
   active && { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), run: () => setFocus(true) },
   active && { label: 'Version history', icon: 'history', run: openHistory },
+  active && { label: active.goal ? 'Change word goal…' : 'Set word goal…', icon: 'target', run: setGoal },
   active && !narrowMQ.matches && { label: 'View: Edit', icon: 'file', run: () => setView('edit') },
   active && !narrowMQ.matches && { label: 'View: Split', icon: 'file', run: () => setView('split') },
   active && { label: 'View: Preview', icon: 'file', hint: combo('mod', 'alt', 'P'), run: () => setView('preview') },
@@ -3885,6 +3933,8 @@ function promptDialog(title, placeholder, okLabel, suggestions = []) {
   return new Promise(res => dlg.addEventListener('close', () => res(dlg.returnValue === 'ok' ? inp.value : null), { once: true }));
 }
 $('#promptDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close('cancel'); });
+// Enter in the field confirms (implicit submission would use the first button, Cancel).
+$('#promptInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#promptDialog').close('ok'); } });
 $('#selectBtn').title = 'Select documents';
 $('#selectBtn').addEventListener('click', () => setSelecting(!selecting));
 $('#selDone').addEventListener('click', () => setSelecting(false));
@@ -4353,6 +4403,7 @@ $('#toolbar').addEventListener('click', e => {
 
 $('#newBtn').title = `New document (${combo('mod', 'alt', 'N')})`;
 $('#newBtn').addEventListener('click', () => newDoc());
+$('#goalBtn').addEventListener('click', setGoal);
 $('#newFolderBtn').addEventListener('click', () => newFolder(null));
 $('#tagBar').addEventListener('click', e => { const b = e.target.closest('.tag-chip'); if (b) setTagFilter(b.dataset.tag); });
 
@@ -4559,6 +4610,7 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Print / save as PDF', icon: 'print', action: printDoc },
     { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), action: () => setFocus(true) },
     { label: 'Version history', icon: 'history', action: openHistory },
+    { label: active.goal ? 'Change word goal…' : 'Set word goal…', icon: 'target', action: setGoal },
     effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
     { label: active.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
