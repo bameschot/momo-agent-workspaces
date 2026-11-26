@@ -572,7 +572,7 @@ const MD = (() => {
   }
   function link(href, textHtml, title) {
     const h = safeUrl(href);
-    const ext = /^(https?:)?\/\//i.test(h);
+    const ext = !h.startsWith('#');
     return `<a href="${esc(h)}"${title ? ` title="${esc(title)}"` : ''}${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}>${textHtml}</a>`;
   }
   const image = (src, alt, title) =>
@@ -603,7 +603,7 @@ const MD = (() => {
       return ph(bang ? image(ref.href, text, ref.title) : link(ref.href, inl(text, ctx, store), ref.title));
     });
     s = esc(s);
-    s = s.replace(/(^|[\s(])((?:https?:\/\/|www\.)[^\s<\u0000]*[^\s<\u0000.,:;"'!?)\]*_~])/g, (_, pre, u) => {
+    s = s.replace(/(^|[\s(]|&quot;|&#39;)((?:https?:\/\/|www\.)(?:(?!&(?:quot|#39|lt|gt);)[^\s\u0000])*[^\s\u0000.,:;"'!?)\]*_~&])/g, (_, pre, u) => {
       const raw = u.replace(/&amp;/g, '&');
       return pre + ph(link(raw.startsWith('www.') ? 'https://' + raw : raw, u));
     });
@@ -638,7 +638,7 @@ const MD = (() => {
     const plain = textOf(html).trim();
     const id = slug(plain, ctx);
     ctx.headings.push({ level, text: plain || 'Untitled section', id, line: ln });
-    return `<h${level} id="${id}"${attr}>${html}</h${level}>\n`;
+    return `<h${level} id="h-${id}"${attr}>${html}</h${level}>\n`;
   }
   function isBlockStart(l) {
     if (RE.atx.test(l) || RE.hr.test(l) || RE.quote.test(l) || RE.fence.test(l)) return true;
@@ -867,6 +867,7 @@ function normDoc(d) {
    State
    ===================================================================== */
 let docs = (readJSON(K_DOCS, []) || []).map(normDoc).filter(Boolean);
+let storedIds = new Set(docs.map(d => d.id));   // ids last known to be in storage, to tell remote deletes from local creates
 let settings = Object.assign({}, DEFAULT_SETTINGS, readJSON(K_SETTINGS, {}));
 let active = null;            // the open document object
 let lastHeadings = [];
@@ -925,6 +926,14 @@ Documents live in your browser's local storage, so they stay on this device. Use
 /* =====================================================================
    Document helpers
    ===================================================================== */
+// Strips inline Markdown for titles and search text. Underscores and # inside words
+// (snake_case, C#) are content, not markup, so they are kept.
+const stripInline = s => s
+  .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+  .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+  .replace(/[*~`]+/g, '')
+  .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '')
+  .replace(/(^|\s)#+(?=\s|$)/g, '$1');
 function titleOf(content) {
   const lines = content.split('\n');
   let inFence = false;
@@ -932,12 +941,9 @@ function titleOf(content) {
     if (/^\s*(```|~~~)/.test(raw)) { inFence = !inFence; continue; }
     if (inFence || !raw.trim() || /^\s*([-*_=])(\s*\1){2,}\s*$/.test(raw)) continue;
     const t = raw
-      .replace(/^\s*(#{1,6}\s+|>\s*|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/, '')
-      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-      .replace(/[*_~`#]/g, '')
-      .trim();
-    if (t) return t.length > 90 ? t.slice(0, 90) + '…' : t;
+      .replace(/^\s*(#{1,6}\s+|(?:>\s*)+|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/, '');
+    const t2 = stripInline(t).trim();
+    if (t2) return t2.length > 90 ? t2.slice(0, 90) + '…' : t2;
   }
   return 'Untitled';
 }
@@ -945,13 +951,12 @@ const plainCache = new Map();
 function plainOf(doc) {
   const c = plainCache.get(doc.id);
   if (c && c.content === doc.content) return c.plain;
-  const plain = doc.content
+  const plain = stripInline(doc.content
     .replace(/^\s*(```|~~~).*$/gm, ' ')
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/^[ \t]*(#{1,6}|>|[-*+]|\d+[.)])[ \t]+(\[[ xX]\][ \t]+)?/gm, '')
+    .replace(/^[ \t]*(?:>[ \t]?)+/gm, '')
+    .replace(/^[ \t]*(#{1,6}|[-*+]|\d+[.)])[ \t]+(\[[ xX]\][ \t]+)?/gm, '')
     .replace(/^[ \t]*\|?[ \t]*:?-{3,}.*$/gm, ' ')
-    .replace(/[*_~`|#>]/g, '')
+    .replace(/\|/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
   plainCache.set(doc.id, { content: doc.content, plain });
@@ -998,6 +1003,7 @@ function saveDocsNow() {
     return false;
   }
   saveFailed = false;
+  storedIds = new Set(docs.map(d => d.id));
   setSaveState('saved');
   return true;
 }
@@ -1171,7 +1177,7 @@ function lineStart(text, line) { let pos = 0; for (let k = 0; k < line && pos !=
 function goToHeading(id, line) {
   const view = app.dataset.view;
   if (view !== 'edit') {
-    const el = preview.querySelector('#' + CSS.escape(id));
+    const el = preview.querySelector('#' + CSS.escape('h-' + id));
     if (el) {
       const t = el.getBoundingClientRect().top - previewPane.getBoundingClientRect().top + previewPane.scrollTop - 16;
       expectPv = Math.round(Math.max(0, Math.min(previewPane.scrollHeight - previewPane.clientHeight, t)));
@@ -1313,11 +1319,14 @@ function mergeBackup(data) {
 async function importFiles(files) {
   if (!files.length) return;
   flushSave();
-  let added = 0, updated = 0, same = 0, mdAdded = 0, failed = 0, lastNew = null, activeChanged = false;
+  let added = 0, updated = 0, same = 0, mdAdded = 0, failed = 0, skipped = 0, lastNew = null, activeChanged = false;
   for (const f of files) {
     try {
+      const isJson = /\.json$/i.test(f.name) || f.type === 'application/json';
+      const isText = /\.(md|markdown|mdown|mkd|txt|text)$/i.test(f.name) || /^text\//.test(f.type);
+      if (!isJson && !isText) { skipped++; continue; }
       const text = await f.text();
-      if (/\.json$/i.test(f.name) || f.type === 'application/json') {
+      if (isJson) {
         const r = mergeBackup(JSON.parse(text));
         added += r.added; updated += r.updated; same += r.same; activeChanged = activeChanged || r.activeChanged;
       } else {
@@ -1340,6 +1349,7 @@ async function importFiles(files) {
   if (same) parts.push(`${same} unchanged`);
   if (mdAdded) parts.push(`${mdAdded} Markdown ${mdAdded === 1 ? 'file' : 'files'} added`);
   if (failed) parts.push(`${failed} could not be read`);
+  if (skipped) parts.push(`${skipped} skipped (not Markdown, text or JSON)`);
   toast(parts.length ? 'Import: ' + parts.join(', ') : 'Nothing to import.');
 }
 
@@ -1461,7 +1471,8 @@ const CMDS = {
     const v = editor.value, s = editor.selectionStart;
     const ls = v.lastIndexOf('\n', s - 1) + 1;
     let le = v.indexOf('\n', s); if (le < 0) le = v.length;
-    if (!v.slice(ls, le).trim()) edit(ls, le, '---\n', ls + 4, ls + 4);
+    const prevBlank = ls === 0 || !v.slice(v.lastIndexOf('\n', ls - 2) + 1, ls - 1).trim();
+    if (!v.slice(ls, le).trim()) { const t = (prevBlank ? '' : '\n') + '---\n'; edit(ls, le, t, ls + t.length, ls + t.length); }
     else edit(le, le, '\n\n---\n', le + 6, le + 6);
   },
 };
@@ -1744,6 +1755,7 @@ docList.addEventListener('click', e => {
   if (!act) return;
   if (act.dataset.act === 'open') { if (!active || active.id !== id) openDoc(id); else if (narrowMQ.matches) closeDrawer(); return; }
   const d = docs.find(x => x.id === id);
+  if (!d) { renderList(); return; }
   openMenu(act, [
     { label: d.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
@@ -1813,8 +1825,17 @@ window.addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
 window.addEventListener('beforeprint', () => { if (active) renderPreview(); });
 window.addEventListener('storage', e => {
-  if (e.key !== K_DOCS || saveTimer) return;
-  docs = (readJSON(K_DOCS, []) || []).map(normDoc).filter(Boolean);
+  if (e.key !== K_DOCS) return;
+  // Merge per document instead of letting either tab overwrite the other's whole list:
+  // the newer copy of each doc wins, docs created here since the last save are kept,
+  // and docs that disappeared from storage were deleted in the other tab.
+  const remote = (readJSON(K_DOCS, []) || []).map(normDoc).filter(Boolean);
+  const local = new Map(docs.map(d => [d.id, d])), remoteIds = new Set(remote.map(d => d.id));
+  let keepLocal = false;
+  docs = remote.map(r => { const l = local.get(r.id); if (l && l.updated > r.updated) { keepLocal = true; return l; } return r; });
+  for (const l of local.values()) if (!remoteIds.has(l.id) && !storedIds.has(l.id)) { docs.push(l); keepLocal = true; }
+  storedIds = remoteIds;
+  if (keepLocal) scheduleSave();
   const same = active && docs.find(d => d.id === active.id);
   if (same) {
     const changed = same.content !== editor.value;
