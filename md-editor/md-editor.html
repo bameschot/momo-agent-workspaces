@@ -132,6 +132,21 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .tag-chip i{font-style:normal;color:var(--faint);margin-left:4px}
 .tag-chip[aria-pressed="true"]{background:var(--accent);border-color:transparent;color:#fff}
 .tag-chip[aria-pressed="true"] i{color:rgba(255,255,255,.75)}
+.md a.wikilink{text-decoration-style:dotted}
+.md a.wikilink.missing{color:var(--danger);text-decoration-color:color-mix(in srgb, var(--danger) 50%, transparent);text-decoration-style:dashed}
+.backlinks{margin-top:3.2em;padding-top:1.1em;border-top:1px solid var(--border);font-size:14px;line-height:1.5}
+.backlinks h4{margin:0 0 .6em;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.backlinks ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
+.backlinks button{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;padding:6px 10px;margin-left:-10px;border-radius:8px;color:var(--accent-text);font-weight:550}
+.backlinks button:hover{background:var(--hover)}
+.backlinks small{color:var(--faint);font-weight:400;font-size:12px}
+.wl-pop{position:absolute;z-index:6;width:300px;max-width:calc(100% - 16px);padding:4px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow)}
+.wl-item{display:block;width:100%;text-align:left;padding:6px 9px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-item small{display:block;color:var(--faint);font-size:11px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.wl-item[aria-selected="true"]{background:var(--accent-soft)}
+.wl-item mark{background:none;color:var(--accent-text);font-weight:650}
+.wl-new{color:var(--muted)}
+.hl .wl{color:var(--accent-text)}
 .md .tag{color:var(--accent-text);background:var(--accent-soft);border-radius:5px;padding:.05em .35em;font-size:.9em;cursor:pointer;white-space:nowrap}
 .md .tag:hover{text-decoration:underline}
 .hl .tg{color:var(--accent-text)}
@@ -442,7 +457,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff}
   :root{--text:#111;--muted:#555;--faint:#888;--border:#ddd;--border-strong:#ccc;--code-bg:#f5f5f5;--accent-text:#3333aa}
-  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.splitter,.toast,.dropzone,.menu,.cb-bar,.empty,.find,.focus-exit{display:none!important}
+  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.splitter,.toast,.dropzone,.menu,.cb-bar,.empty,.find,.focus-exit,.backlinks,.wl-pop{display:none!important}
   .app,.main,.panes{display:block!important;height:auto!important}
   .pane-preview{display:block!important;overflow:visible!important}
   .md{max-width:none;padding:0;font-size:11.5pt}
@@ -844,6 +859,13 @@ const MD = (() => {
       return ph(`<code>${esc(c)}</code>`);
     });
     s = s.replace(/\\([!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~])/g, (_, c) => ph(esc(c)));
+    // [[Title]] / [[Title|label]] links to other documents
+    s = s.replace(/\[\[([^\[\]|\n]+?)(?:\|([^\[\]\n]+?))?\]\]/g, (all, t, label) => {
+      const title = t.trim();
+      if (!title) return all;
+      const ok = ctx.wiki ? ctx.wiki(title) : true;
+      return ph(`<a class="wikilink${ok ? '' : ' missing'}" href="#" data-wl="${esc(title)}" title="${ok ? esc(title) : esc(`Create “${title}”`)}">${esc((label || t).trim())}</a>`);
+    });
     s = s.replace(/<((?:https?|mailto|ftp):[^\s<>]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)>/gi,
       (_, u) => ph(link(/^[a-z]+:/i.test(u) ? u : 'mailto:' + u, esc(u))));
     s = s.replace(RE_IMG, (_, alt, src, t1, t2) => ph(image(src, alt, t1 || t2)));
@@ -1075,9 +1097,10 @@ const MD = (() => {
     return { html: html + `</${tag}>\n`, next: i };
   }
 
-  function parse(src) {
+  // opts.wiki(title) -> whether a [[link]] target exists (missing ones are styled as such).
+  function parse(src, opts = {}) {
     const lines = src.replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/^\t+/, t => '    '.repeat(t.length)));
-    const ctx = { refs: {}, headings: [], slugs: {} };
+    const ctx = { refs: {}, headings: [], slugs: {}, wiki: opts.wiki };
     let fence = null;
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
@@ -1227,12 +1250,24 @@ Documents live in your browser's local storage, so they stay on this device. Use
 // Strips inline Markdown for titles and search text. Underscores and # inside words
 // (snake_case, C#) are content, not markup, so they are kept.
 const stripInline = s => s
+  .replace(/\[\[([^\[\]|\n]+?)(?:\|([^\[\]\n]+?))?\]\]/g, (_, t, a) => (a || t).trim())
   .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
   .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
   .replace(/[*~`]+/g, '')
   .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '')
   .replace(/(^|\s)#+(?=\s|$)/g, '$1');
-function titleOf(content) {
+const titleOf = content => { const t = titleFull(content); return t.length > 90 ? t.slice(0, 90) + '…' : t; };
+const titleCache = new Map();
+// The full (untruncated) title: what [[links]] resolve against.
+function titleFull(content) {
+  const c = titleCache.get(content);
+  if (c !== undefined) return c;
+  const t = computeTitle(content);
+  if (titleCache.size > 500) titleCache.clear();
+  titleCache.set(content, t);
+  return t;
+}
+function computeTitle(content) {
   const lines = content.split('\n');
   let inFence = false;
   for (const raw of lines) {
@@ -1241,7 +1276,7 @@ function titleOf(content) {
     const t = raw
       .replace(/^\s*(#{1,6}\s+|(?:>\s*)+|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/, '');
     const t2 = stripInline(t).trim();
-    if (t2) return t2.length > 90 ? t2.slice(0, 90) + '…' : t2;
+    if (t2) return t2;
   }
   return 'Untitled';
 }
@@ -1521,8 +1556,8 @@ let renderTimer = 0;
 function renderPreview() {
   clearTimeout(renderTimer); renderTimer = 0;
   if (!active) return;
-  const { html, headings } = MD.parse(active.content);
-  preview.innerHTML = active.content.trim() ? html : '<p class="empty-doc">Nothing to preview yet.</p>';
+  const { html, headings } = MD.parse(active.content, { wiki: t => !!docByTitle(t) });
+  preview.innerHTML = (active.content.trim() ? html : '<p class="empty-doc">Nothing to preview yet.</p>') + backlinksHtml(active);
   lastHeadings = headings;
   if (settings.sideTab === 'outline') renderOutline();
   renderStats();
@@ -1620,6 +1655,7 @@ const RE_HL_INLINE = new RegExp([
   String.raw`(\*\*|__)(?=\S)([\s\S]*?\S)\13`,                                         // 13,14 strong
   String.raw`(~~)(?=\S)([\s\S]*?\S)~~`,                                                // 15,16 strike
   String.raw`(\*|_)(?=[^\s*_])([\s\S]*?[^\s*_])\17`,                                  // 17,18 em
+  String.raw`(\[\[)([^\[\]|\n]+)(\|[^\[\]\n]*)?(\]\])`,                                // 19-22 [[wiki|link]]
 ].join('|'), 'g');
 const RE_HL_TAG = /(^|[\s(])#([\p{L}\p{N}_](?:[\p{L}\p{N}_\/-]*[\p{L}\p{N}_])?)/gu;
 let hlTagsOff = false;
@@ -1656,6 +1692,11 @@ function hlInline(str, off) {
     else if (m[13] !== undefined) out += span('b', span('m', hlText(m[13], o)) + hlInline(m[14], o + 2) + span('m', hlText(m[13], o + 2 + m[14].length)));
     else if (m[15] !== undefined) out += span('s', span('m', hlText('~~', o)) + hlInline(m[16], o + 2) + span('m', hlText('~~', o + 2 + m[16].length)));
     else if (m[17] !== undefined) out += span('i', span('m', hlText(m[17], o)) + hlInline(m[18], o + 1) + span('m', hlText(m[17], o + 1 + m[18].length)));
+    else if (m[19] !== undefined) {
+      const t = m[20], al = m[21] || '';
+      out += span('m', hlText('[[', o)) + span('wl', hlText(t, o + 2)) +
+        (al ? span('m', hlText('|', o + 2 + t.length)) + hlText(al.slice(1), o + 3 + t.length) : '') + span('m', hlText(']]', o + 2 + t.length + al.length));
+    }
     else out += span('u', hlText(all, o));
     last = at + all.length;
   }
@@ -1918,9 +1959,11 @@ function openDoc(id, { focus = false } = {}) {
   flushSave();
   rememberView();
   histFlush();
+  checkRename(); wlClose();
   const doc = docs.find(d => d.id === id && !d.deleted);
   if (!doc) { active = null; settings.activeId = null; saveSettings(); showEmpty(true); renderHeader(); renderList(); renderOutline(); return; }
   active = doc;
+  titleBase = titleFull(doc.content);
   settings.activeId = doc.id;
   for (const f of folderChain(doc.folder)) collapsed.delete(f);   // reveal it in the tree
   settings.collapsed = [...collapsed]; saveSettings();
@@ -1943,6 +1986,7 @@ function openDoc(id, { focus = false } = {}) {
 }
 function newDoc(content = '', folder = active ? folderOf(active) : null) {
   const d = makeDoc(content, folder);
+  if (content) viewState.set(d.id, { s: content.length, e: content.length, ed: 0, pv: 0 });
   docs.push(d);
   saveDocsNow();
   if (search.value) { search.value = ''; setHlTerms(); }
@@ -2100,9 +2144,10 @@ function moveItem(item, target) {
   toast(`Moved to “${name}”`);
 }
 // Promise-based confirmation using the native <dialog>.
-function confirmDialog(title, msg, okLabel) {
+function confirmDialog(title, msg, okLabel, danger = true) {
   const dlg = $('#confirmDialog');
   $('#confirmTitle').textContent = title; $('#confirmMsg').textContent = msg; $('#confirmOk').textContent = okLabel;
+  $('#confirmOk').className = 'btn ' + (danger ? 'danger' : 'primary');
   dlg.returnValue = '';
   dlg.showModal();
   $('#confirmOk').focus();
@@ -2136,6 +2181,8 @@ function onContentChanged() {
   scheduleSave();
   scheduleRender();
   scheduleListRender();
+  wlUpdate();
+  clearTimeout(titleTimer); titleTimer = setTimeout(checkRename, 1200);
 }
 let listTimer = 0;
 function scheduleListRender() {
@@ -2631,6 +2678,7 @@ function handleTab(shift) {
 editor.addEventListener('input', onContentChanged);
 editor.addEventListener('keydown', e => {
   if (e.isComposing || e.keyCode === 229) return;
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && wlKey(e)) { e.preventDefault(); return; }
   const mod = e.metaKey || e.ctrlKey;
   if (e.key === 'Escape') { tabEscape = true; if (find.open) { closeFind(); e.preventDefault(); } return; }
   if (e.key === 'Tab' && !mod && !e.altKey) {
@@ -2873,6 +2921,137 @@ $('#histRestore').addEventListener('click', async () => {
   toast('Version restored. Undo or open history to go back.');
 });
 
+
+/* =====================================================================
+   [[Links]] between documents: resolve by title, backlinks, autocomplete,
+   and rewriting links when a document's title changes.
+   ===================================================================== */
+const RE_WIKI = /\[\[([^\[\]|\n]+?)(?:\|([^\[\]\n]+?))?\]\]/g;
+// Newest live document with this title (case-insensitive).
+function docByTitle(t) {
+  const k = t.trim().toLowerCase();
+  let best = null;
+  for (const d of docs) if (!d.deleted && titleFull(d.content).toLowerCase() === k && (!best || d.updated > best.updated)) best = d;
+  return best;
+}
+const linkCache = new Map();
+function linksOf(doc) {
+  const c = linkCache.get(doc.id);
+  if (c && c.content === doc.content) return c.links;
+  const links = new Set();
+  if (doc.content.includes('[[')) for (const m of doc.content.matchAll(RE_WIKI)) links.add(m[1].trim().toLowerCase());
+  linkCache.set(doc.id, { content: doc.content, links });
+  return links;
+}
+function backlinksHtml(doc) {
+  const k = titleFull(doc.content).toLowerCase();
+  if (docByTitle(k) !== doc) return '';            // another doc with the same title takes the links
+  const from = sortedDocs().filter(d => d !== doc && linksOf(d).has(k));
+  if (!from.length) return '';
+  return `<aside class="backlinks"><h4>Linked from</h4><ul>${from.map(d => `<li><button type="button" data-open="${esc(d.id)}">${esc(titleOf(d.content))}` +
+    `${folderOf(d) ? `<small>${esc(folderPath(d.folder))}</small>` : ''}</button></li>`).join('')}</ul></aside>`;
+}
+async function followWiki(t) {
+  const d = docByTitle(t);
+  if (d) { openDoc(d.id); return; }
+  if (!await confirmDialog(`Create “${t}”?`, 'There is no document with this title yet. Create it in the same folder as this one?', 'Create', false)) return;
+  newDoc(`# ${t}\n\n`, active ? folderOf(active) : null);
+}
+
+/* ---------- Title changes rewrite [[links]] in other documents ---------- */
+let titleBase = null, titleTimer = 0;
+function checkRename() {
+  clearTimeout(titleTimer); titleTimer = 0;
+  if (!active || titleBase === null) return;
+  const old = titleBase, now = titleFull(active.content);
+  if (now === old) return;
+  titleBase = now;
+  if (!old || old === 'Untitled' || /[\[\]|]/.test(now) || now === 'Untitled') return;
+  if (docByTitle(old)) return;                     // another document still answers to the old title
+  const re = new RegExp(String.raw`\[\[\s*` + reEscape(old) + String.raw`\s*(\|[^\[\]\n]*)?\]\]`, 'gi');
+  const changed = [], ts = Date.now();
+  for (const d of docs) {
+    if (d === active || !d.content.includes('[[')) continue;
+    const next = d.content.replace(re, (_, alias) => `[[${now}${alias || ''}]]`);
+    if (next !== d.content) { changed.push({ d, before: d.content, after: next }); d.content = next; d.updated = ts; }
+  }
+  if (!changed.length) return;
+  saveDocsNow(); renderList(); renderPreview();
+  toast(`Updated links in ${changed.length} ${changed.length === 1 ? 'document' : 'documents'}`, {
+    label: 'Undo', fn: () => {
+      for (const c of changed) if (c.d.content === c.after) { c.d.content = c.before; c.d.updated = Date.now(); }
+      saveDocsNow(); renderList(); renderPreview();
+    },
+  });
+}
+
+/* ---------- Autocomplete after typing [[ ---------- */
+const wlPop = document.createElement('div');
+wlPop.className = 'wl-pop'; wlPop.setAttribute('role', 'listbox'); wlPop.hidden = true;
+editorPane.append(wlPop);
+let wlState = null;
+function caretXY(pos) {
+  prepMirror();
+  const sp = document.createElement('span'), v = editor.value;
+  sp.textContent = '​';
+  mirror.replaceChildren(v.slice(0, pos), sp, v.slice(pos) + '​');
+  const r = { x: sp.offsetLeft, y: sp.offsetTop };
+  mirror.replaceChildren();
+  return r;
+}
+function wlClose() { if (wlState) { wlState = null; wlPop.hidden = true; } }
+function wlUpdate() {
+  if (!active || document.activeElement !== editor || editor.selectionStart !== editor.selectionEnd) return wlClose();
+  const v = editor.value, s = editor.selectionStart, ls = v.lastIndexOf('\n', s - 1) + 1;
+  const m = v.slice(ls, s).match(/\[\[([^\[\]|\n]*)$/);
+  if (!m) return wlClose();
+  const q = m[1].trim().toLowerCase();
+  const items = liveDocs().filter(d => d !== active).map(d => ({ d, t: titleFull(d.content) }))
+    .filter(x => !q || x.t.toLowerCase().includes(q))
+    .sort((a, b) => (b.t.toLowerCase().startsWith(q) - a.t.toLowerCase().startsWith(q)) || (b.d.updated - a.d.updated))
+    .slice(0, 8);
+  const exact = items.some(x => x.t.toLowerCase() === q);
+  if (q && !exact) items.push({ t: m[1].trim(), isNew: true });
+  if (!items.length) return wlClose();
+  const sel = wlState && wlState.q === q ? Math.min(wlState.sel, items.length - 1) : 0;
+  wlState = { start: s - m[1].length, items, sel, q };
+  const hi = t => { const i = q ? t.toLowerCase().indexOf(q) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + `<mark>${esc(t.slice(i, i + q.length))}</mark>` + esc(t.slice(i + q.length)); };
+  wlPop.innerHTML = items.map((x, i) => `<button type="button" class="wl-item${x.isNew ? ' wl-new' : ''}" role="option" data-i="${i}" aria-selected="${i === sel}" tabindex="-1">` +
+    (x.isNew ? `Link to new “${esc(x.t)}”<small>Creates it when you follow the link</small>` : hi(x.t) + (folderOf(x.d) ? `<small>${esc(folderPath(x.d.folder))}</small>` : '')) + '</button>').join('');
+  wlPop.hidden = false;
+  const { x, y } = caretXY(wlState.start - 2), lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
+  const top = y - editor.scrollTop + lh + 4, h = wlPop.offsetHeight, w = wlPop.offsetWidth;
+  wlPop.style.left = Math.max(8, Math.min(x, editorPane.clientWidth - w - 8)) + 'px';
+  wlPop.style.top = (top + h > editorPane.clientHeight - 8 ? Math.max(8, top - h - lh - 8) : top) + 'px';
+}
+function wlAccept(i) {
+  const it = wlState && wlState.items[i];
+  if (!it) return;
+  const v = editor.value, s = editor.selectionStart;
+  const end = v.slice(s, s + 2) === ']]' ? s + 2 : s;
+  const start = wlState.start;
+  wlClose();
+  edit(start, end, it.t + ']]');
+}
+function wlKey(e) {
+  if (!wlState) return false;
+  const n = wlState.items.length;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    wlState.sel = (wlState.sel + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+    $$('.wl-item', wlPop).forEach((b, i) => b.setAttribute('aria-selected', String(i === wlState.sel)));
+    return true;
+  }
+  if (e.key === 'Enter' || e.key === 'Tab') { wlAccept(wlState.sel); return true; }
+  if (e.key === 'Escape') { wlClose(); return true; }
+  return false;
+}
+wlPop.addEventListener('mousedown', e => e.preventDefault());
+wlPop.addEventListener('click', e => { const b = e.target.closest('.wl-item'); if (b) wlAccept(+b.dataset.i); });
+editor.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== editor) wlClose(); }, 0));
+editor.addEventListener('scroll', wlClose, { passive: true });
+editor.addEventListener('pointerdown', wlClose);
+editor.addEventListener('keyup', e => { if (wlState && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) wlUpdate(); });
+
 /* =====================================================================
    Find & replace (current document)
    ===================================================================== */
@@ -3063,6 +3242,10 @@ preview.addEventListener('click', e => {
     if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, () => toast('Could not copy to the clipboard.'));
     return;
   }
+  const wl = e.target.closest('a.wikilink');
+  if (wl) { e.preventDefault(); followWiki(wl.dataset.wl); return; }
+  const bl = e.target.closest('.backlinks [data-open]');
+  if (bl) { openDoc(bl.dataset.open); return; }
   const a = e.target.closest('a[href^="#"]');
   if (a) {
     e.preventDefault();
@@ -3270,6 +3453,7 @@ const SHORTCUTS = [
   ['Leave the editor with Tab', 'Esc, then Tab'],
   ['Find', combo('mod', 'F')], ['Replace', isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H')], ['Next / previous match', 'Enter / ' + combo('shift', 'Enter')],
   ['Replace all (in replace field)', combo('mod', 'alt', 'Enter')],
+  ['Link to a document', '[[ then type a title'],
   ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')],
   ['New document', combo('mod', 'alt', 'N')], ['Toggle preview', combo('mod', 'alt', 'P')], ['Search documents', '/'], ['Save now', combo('mod', 'S')],
 ];
@@ -3522,7 +3706,7 @@ window.addEventListener('storage', e => {
   if (same) {
     const changed = same.content !== editor.value;
     active = same;
-    if (changed) { const s = editor.selectionStart; editor.value = same.content; editor.setSelectionRange(s, s); renderEditorHL(); renderPreview(); }
+    if (changed) { const s = editor.selectionStart; editor.value = same.content; editor.setSelectionRange(s, s); titleBase = titleFull(same.content); renderEditorHL(); renderPreview(); }
     renderList(); renderHeader();
   } else if (sortedDocs().length) openDoc(sortedDocs()[0].id);
   else openDoc(null);
