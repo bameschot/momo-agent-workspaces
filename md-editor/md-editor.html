@@ -106,6 +106,26 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .doc-more{position:absolute;right:4px;top:6px;width:28px;height:28px;opacity:0}
 .doc:hover .doc-more,.doc.active .doc-more,.doc-more[aria-expanded="true"],.doc-more:focus-visible{opacity:1}
 .sb-note{color:var(--faint);font-size:12.5px;padding:18px 12px;text-align:center;line-height:1.5}
+.trash-head{display:flex;align-items:center;gap:6px;padding:2px 2px 6px}
+.trash-head .back{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px 0 4px;border-radius:7px;color:var(--muted);font-size:12.5px;font-weight:500}
+.trash-head .back:hover{background:var(--hover);color:var(--text)}
+.trash-head .back .ic{width:15px;height:15px;transform:rotate(180deg)}
+.trash-head h3{flex:1;margin:0;font-size:13px;font-weight:600;text-align:center}
+.trash-head .empty-trash{height:28px;padding:0 8px;border-radius:7px;color:var(--danger);font-size:12.5px;font-weight:500}
+.trash-head .empty-trash:hover{background:var(--hover)}
+.trash-head .empty-trash:disabled{opacity:.4;cursor:default;background:none}
+.trash-note{color:var(--faint);font-size:11.5px;line-height:1.45;padding:0 8px 8px}
+.doc.trashed .doc-main{padding-right:64px}
+.doc.trashed .doc-title{color:var(--muted)}
+.doc-restore{position:absolute;right:34px;top:6px;width:28px;height:28px}
+.doc.trashed .doc-more{opacity:1}
+.foot-badge{position:relative}
+.foot-badge[data-count]::after{content:attr(data-count);position:absolute;top:0;right:-3px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--border-strong);color:var(--text);font:600 9.5px/15px var(--font-ui);text-align:center}
+.foot-badge[aria-pressed="true"]{background:var(--hover);color:var(--text)}
+.confirm-msg{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px}
+.btn.danger{background:var(--danger);color:#fff;border-color:transparent}
+.btn.danger:hover{filter:brightness(1.07);background:var(--danger)}
 .outline{padding:2px 0}
 .ol-item{display:block;width:100%;text-align:left;padding:5px 10px 5px calc(10px + var(--lvl,0) * 14px);border-radius:7px;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ol-item:hover{background:var(--hover);color:var(--text)}
@@ -401,6 +421,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
     <symbol id="i-replace" viewBox="0 0 24 24"><path d="M4 7h11.5M12 3.5 15.5 7 12 10.5M20 17H8.5M12 13.5 8.5 17l3.5 3.5"/></symbol>
     <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 17V7l4.5 5.5L13 7v10M18.5 7v9.5M15.5 13.5l3 3 3-3"/></symbol>
   </defs>
@@ -429,6 +450,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <button class="foot-btn" id="importBtn" type="button" title="Import a JSON backup or Markdown files"><svg class="ic"><use href="#i-upload"/></svg>Import</button>
       <button class="foot-btn" id="exportBtn" type="button" title="Export all documents as a JSON backup"><svg class="ic"><use href="#i-download"/></svg>Export</button>
       <span class="spacer"></span>
+      <button class="icon-btn foot-badge" id="trashBtn" type="button" aria-label="Trash" aria-pressed="false" title="Trash"><svg class="ic"><use href="#i-trash"/></svg></button>
       <button class="icon-btn" id="themeBtn" type="button" aria-label="Theme"></button>
     </div>
     <input type="file" id="fileInput" accept=".json,.md,.markdown,.mdown,.txt,application/json,text/markdown,text/plain" multiple hidden>
@@ -523,6 +545,19 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="dropzone" id="dropzone" aria-hidden="true">Drop to import</div>
+
+<dialog id="confirmDialog" aria-labelledby="confirmTitle">
+  <form method="dialog">
+    <div class="dlg-head"><h2 id="confirmTitle"></h2></div>
+    <div class="dlg-body">
+      <p class="confirm-msg" id="confirmMsg"></p>
+      <div class="dlg-actions">
+        <button class="btn" value="cancel" type="submit">Cancel</button>
+        <button class="btn danger" value="ok" type="submit" id="confirmOk"></button>
+      </div>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="keysDialog" aria-labelledby="keysTitle">
   <div class="dlg-head">
@@ -992,11 +1027,14 @@ function normDoc(d) {
     updated,
     pinned: !!d.pinned,
     pinnedAt: toTime(d.pinnedAt) ?? 0,   // last pin/unpin; 0 = never (older data)
+    deleted: !!d.deleted,                // in the trash
+    deletedAt: toTime(d.deletedAt) ?? 0, // last move to / from the trash; 0 = never
   };
 }
 // Pin state is merged separately from content: it changes without touching `updated`.
 const pinStamp = d => d.pinnedAt || d.updated;
-const stampOf = d => Math.max(d.updated, d.pinnedAt || 0);
+const stampOf = d => Math.max(d.updated, d.pinnedAt || 0, d.deletedAt || 0);
+const TRASH_DAYS = 30;
 
 /* =====================================================================
    State
@@ -1113,8 +1151,10 @@ function relTime(ts) {
   if (diff < 6 * 86400) return d.toLocaleDateString([], { weekday: 'long' });
   return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
 }
-const sortedDocs = () => docs.slice().sort((a, b) => (b.pinned - a.pinned) || (b.updated - a.updated));
-const makeDoc = (content = '') => { const now = Date.now(); return { id: uid(), content, created: now, updated: now, pinned: false, pinnedAt: 0 }; };
+const liveDocs = () => docs.filter(d => !d.deleted);
+const sortedDocs = () => liveDocs().sort((a, b) => (b.pinned - a.pinned) || (b.updated - a.updated));
+const trashDocs = () => docs.filter(d => d.deleted).sort((a, b) => b.deletedAt - a.deletedAt);
+const makeDoc = (content = '') => { const now = Date.now(); return { id: uid(), content, created: now, updated: now, pinned: false, pinnedAt: 0, deleted: false, deletedAt: 0 }; };
 const fileNameOf = (doc, ext) => (titleOf(doc.content).replace(/…$/, '').replace(/[\\/:*?"<>|#]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Untitled') + ext;
 
 /* =====================================================================
@@ -1154,13 +1194,17 @@ function markTerms(text, terms) {
   const re = new RegExp('(' + terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
   return text.split(re).map((p, i) => (i % 2 ? `<mark>${esc(p)}</mark>` : esc(p))).join('');
 }
+let trashView = false;
+const matchesTerms = (d, terms) => { const hay = (titleOf(d.content) + ' ' + plainOf(d)).toLowerCase(); return terms.every(t => hay.includes(t)); };
 function renderList() {
   const q = search.value.trim().toLowerCase();
   const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+  renderTrashBtn();
+  if (trashView) { renderTrash(terms); return; }
   let items = sortedDocs();
-  if (terms.length) items = items.filter(d => { const hay = (titleOf(d.content) + ' ' + plainOf(d)).toLowerCase(); return terms.every(t => hay.includes(t)); });
+  if (terms.length) items = items.filter(d => matchesTerms(d, terms));
   if (!items.length) {
-    docList.innerHTML = `<li class="sb-note">${docs.length ? 'No documents match your search.' : 'No documents yet.'}</li>`;
+    docList.innerHTML = `<li class="sb-note">${liveDocs().length ? 'No documents match your search.' : 'No documents yet.'}</li>`;
     return;
   }
   docList.innerHTML = items.map(d => {
@@ -1181,6 +1225,38 @@ function renderList() {
       <button type="button" class="icon-btn doc-more" data-act="menu" aria-label="Actions for ${esc(title)}" aria-haspopup="menu">${icon('more')}</button>
     </li>`;
   }).join('');
+}
+function renderTrashBtn() {
+  const n = docs.length - liveDocs().length, b = $('#trashBtn');
+  if (n) b.dataset.count = n > 99 ? '99+' : String(n); else delete b.dataset.count;
+  b.setAttribute('aria-pressed', String(trashView));
+  b.setAttribute('aria-label', n ? `Trash, ${n} ${n === 1 ? 'item' : 'items'}` : 'Trash');
+}
+function renderTrash(terms) {
+  const all = trashDocs(), items = terms.length ? all.filter(d => matchesTerms(d, terms)) : all;
+  const head = `<li class="trash-head"><button type="button" class="back" data-act="back">${icon('chev')}Back</button><h3>Trash</h3>` +
+    `<button type="button" class="empty-trash" data-act="empty"${all.length ? '' : ' disabled'}>Empty</button></li>` +
+    `<li class="trash-note">Deleted documents are removed permanently after ${TRASH_DAYS} days.</li>`;
+  if (!items.length) { docList.innerHTML = head + `<li class="sb-note">${all.length ? 'Nothing in the trash matches your search.' : 'The trash is empty.'}</li>`; return; }
+  docList.innerHTML = head + items.map(d => {
+    const title = titleOf(d.content);
+    const left = Math.max(0, Math.ceil((d.deletedAt + TRASH_DAYS * 864e5 - Date.now()) / 864e5));
+    return `<li class="doc trashed" data-id="${esc(d.id)}">
+      <button type="button" class="doc-main" data-act="trashmenu" aria-haspopup="menu">
+        <span class="doc-title"><span>${terms.length ? markTerms(title, terms) : esc(title)}</span></span>
+        <span class="doc-meta">Deleted ${esc(relTime(d.deletedAt).replace(/^Just now$/, 'just now'))} · ${left} ${left === 1 ? 'day' : 'days'} left</span>
+      </button>
+      <button type="button" class="icon-btn doc-restore" data-act="restore" aria-label="Restore ${esc(title)}" title="Restore">${icon('restore')}</button>
+      <button type="button" class="icon-btn doc-more" data-act="trashmenu" aria-label="Actions for ${esc(title)}" aria-haspopup="menu">${icon('more')}</button>
+    </li>`;
+  }).join('');
+}
+function setTrashView(on) {
+  trashView = on;
+  if (on && settings.sideTab !== 'docs') setSideTab('docs');
+  if (on) { if (narrowMQ.matches) openDrawer(); else if (!settings.sidebar) { settings.sidebar = true; saveSettings(); applySidebar(); } }
+  renderList();
+  $('#sbBody').scrollTop = 0;
 }
 function renderOutline() {
   if (!active) { outlineEl.innerHTML = ''; return; }
@@ -1600,7 +1676,7 @@ function showEmpty(on) {
 function openDoc(id, { focus = false } = {}) {
   flushSave();
   rememberView();
-  const doc = docs.find(d => d.id === id);
+  const doc = docs.find(d => d.id === id && !d.deleted);
   if (!doc) { active = null; settings.activeId = null; saveSettings(); showEmpty(true); renderHeader(); renderList(); renderOutline(); return; }
   active = doc;
   settings.activeId = doc.id; saveSettings();
@@ -1629,20 +1705,61 @@ function newDoc(content = '') {
   openDoc(d.id, { focus: true });
   return d;
 }
+// Deleting moves a document to the trash; it is purged after TRASH_DAYS days.
 function deleteDoc(id) {
-  const idx = docs.findIndex(d => d.id === id);
-  if (idx < 0) return;
-  const [removed] = docs.splice(idx, 1);
-  viewState.delete(id);
+  const d = docs.find(x => x.id === id && !x.deleted);
+  if (!d) return;
+  if (active && active.id === id) flushSave();
+  d.deleted = true; d.deletedAt = Date.now();
   saveDocsNow();
   if (active && active.id === id) {
     const next = sortedDocs()[0];
     if (next) openDoc(next.id); else { active = null; openDoc(null); }
   } else renderList();
-  toast(`Deleted “${titleOf(removed.content)}”`, {
-    label: 'Undo', fn: () => { docs.splice(Math.min(idx, docs.length), 0, removed); saveDocsNow(); openDoc(removed.id); },
-  });
+  toast(`Moved “${titleOf(d.content)}” to the trash`, { label: 'Undo', fn: () => restoreDoc(id, true) });
 }
+function restoreDoc(id, open) {
+  const d = docs.find(x => x.id === id && x.deleted);
+  if (!d) return;
+  d.deleted = false; d.deletedAt = Date.now();
+  saveDocsNow();
+  if (open || !active) openDoc(id); else renderList();
+  if (!open) toast(`Restored “${titleOf(d.content)}”`);
+}
+function purgeDocs(ids) {
+  const set = new Set(ids);
+  docs = docs.filter(d => !set.has(d.id));
+  for (const id of ids) { viewState.delete(id); plainCache.delete(id); }
+  saveDocsNow();
+  renderList();
+}
+async function deleteForever(id) {
+  const d = docs.find(x => x.id === id && x.deleted);
+  if (!d) return;
+  if (await confirmDialog('Delete permanently?', `“${titleOf(d.content)}” will be deleted permanently. This cannot be undone.`, 'Delete')) purgeDocs([id]);
+}
+async function emptyTrash() {
+  const ids = trashDocs().map(d => d.id);
+  if (!ids.length) return;
+  if (await confirmDialog('Empty the trash?', `${ids.length} ${ids.length === 1 ? 'document' : 'documents'} will be deleted permanently. This cannot be undone.`, 'Empty trash')) {
+    purgeDocs(ids); toast('Trash emptied');
+  }
+}
+function purgeExpired() {
+  const cutoff = Date.now() - TRASH_DAYS * 864e5;
+  const old = docs.filter(d => d.deleted && d.deletedAt < cutoff).map(d => d.id);
+  if (old.length) purgeDocs(old);
+}
+// Promise-based confirmation using the native <dialog>.
+function confirmDialog(title, msg, okLabel) {
+  const dlg = $('#confirmDialog');
+  $('#confirmTitle').textContent = title; $('#confirmMsg').textContent = msg; $('#confirmOk').textContent = okLabel;
+  dlg.returnValue = '';
+  dlg.showModal();
+  $('#confirmOk').focus();
+  return new Promise(res => dlg.addEventListener('close', () => res(dlg.returnValue === 'ok'), { once: true }));
+}
+$('#confirmDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close('cancel'); });
 function duplicateDoc(id) {
   const src = docs.find(d => d.id === id);
   if (!src) return;
@@ -1688,13 +1805,15 @@ function download(name, text, type) {
 function exportBackup() {
   flushSave();
   if (!docs.length) { toast('There are no documents to export.'); return; }
+  const live = liveDocs().length, trashed = docs.length - live;
   const data = {
     app: 'md-editor', version: 1, exportedAt: new Date().toISOString(),
-    documents: sortedDocs().map(d => ({ id: d.id, title: titleOf(d.content), content: d.content, created: d.created, updated: d.updated, pinned: d.pinned, pinnedAt: d.pinnedAt })),
+    documents: [...sortedDocs(), ...trashDocs()].map(d => ({ id: d.id, title: titleOf(d.content), content: d.content, created: d.created, updated: d.updated,
+      pinned: d.pinned, pinnedAt: d.pinnedAt, ...(d.deleted || d.deletedAt ? { deleted: d.deleted, deletedAt: d.deletedAt } : {}) })),
   };
   const day = new Date().toISOString().slice(0, 10);
   download(`md-editor-backup-${day}.json`, JSON.stringify(data, null, 2), 'application/json');
-  toast(`Exported ${docs.length} ${docs.length === 1 ? 'document' : 'documents'}`);
+  toast(`Exported ${live} ${live === 1 ? 'document' : 'documents'}` + (trashed ? ` and ${trashed} in the trash` : ''));
 }
 function mergeBackup(data) {
   const list = Array.isArray(data) ? data : data && (Array.isArray(data.documents) ? data.documents : Array.isArray(data.docs) ? data.docs : null);
@@ -1708,11 +1827,13 @@ function mergeBackup(data) {
     else {
       let changed = false;
       const newerPin = pinStamp(d) > pinStamp(ex) && d.pinned !== ex.pinned;   // decide before ex.updated changes
+      const newerDel = d.deletedAt > (ex.deletedAt || 0) && d.deleted !== ex.deleted;
       if (d.updated > ex.updated && d.content !== ex.content) {
         ex.content = d.content; ex.updated = d.updated; changed = true;
         if (active && ex.id === active.id) r.activeChanged = true;
       }
       if (newerPin) { ex.pinned = d.pinned; ex.pinnedAt = d.pinnedAt || d.updated; changed = true; }
+      if (newerDel) { ex.deleted = d.deleted; ex.deletedAt = d.deletedAt; changed = true; if (active && ex.id === active.id) r.activeChanged = true; }
       if (changed) r.updated++; else r.same++;
     }
   }
@@ -1742,7 +1863,8 @@ async function importFiles(files) {
   if (lastNew && files.length === 1) openDoc(lastNew.id);
   else if (!active && docs.length) openDoc(sortedDocs()[0].id);
   else {
-    if (activeChanged) { editor.value = active.content; renderEditorHL(); renderPreview(); }
+    if (activeChanged && active.deleted) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); }
+    else if (activeChanged) { editor.value = active.content; renderEditorHL(); renderPreview(); }
     renderList(); renderHeader();
   }
   const parts = [];
@@ -2601,6 +2723,7 @@ $('#emptyNew').addEventListener('click', () => newDoc());
 $('#sidebarBtn').addEventListener('click', toggleSidebar);
 $('#scrim').addEventListener('click', closeDrawer);
 $('#themeBtn').addEventListener('click', cycleTheme);
+$('#trashBtn').addEventListener('click', () => setTrashView(!trashView));
 $('#exportBtn').addEventListener('click', exportBackup);
 const fileInput = $('#fileInput');
 const pickFiles = () => { fileInput.value = ''; fileInput.click(); };
@@ -2608,7 +2731,7 @@ $('#importBtn').addEventListener('click', pickFiles);
 $('#emptyImport').addEventListener('click', pickFiles);
 fileInput.addEventListener('change', () => importFiles(Array.from(fileInput.files)));
 $$('.seg button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
-$$('.sb-tabs [role=tab]').forEach(b => b.addEventListener('click', () => setSideTab(b.dataset.tab)));
+$$('.sb-tabs [role=tab]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'docs' && trashView) setTrashView(false); setSideTab(b.dataset.tab); }));
 $('.sb-tabs').addEventListener('keydown', e => {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   const next = settings.sideTab === 'docs' ? 'outline' : 'docs';
@@ -2617,12 +2740,26 @@ $('.sb-tabs').addEventListener('keydown', e => {
 search.addEventListener('input', () => { if (settings.sideTab !== 'docs') setSideTab('docs'); renderList(); setHlTerms(); });
 search.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (search.value) { search.value = ''; renderList(); setHlTerms(); } else search.blur(); }
-  if (e.key === 'Enter') { const first = docList.querySelector('.doc'); if (first) openDoc(first.dataset.id, { focus: true }); }
+  if (e.key === 'Enter') { const first = docList.querySelector('.doc:not(.trashed)'); if (first) openDoc(first.dataset.id, { focus: true }); }
 });
 
 docList.addEventListener('click', e => {
+  const act0 = e.target.closest('[data-act]');
+  if (act0 && act0.dataset.act === 'back') { setTrashView(false); return; }
+  if (act0 && act0.dataset.act === 'empty') { emptyTrash(); return; }
   const li = e.target.closest('.doc');
   if (!li) return;
+  if (li.classList.contains('trashed')) {
+    const id = li.dataset.id, act = act0 && act0.dataset.act;
+    if (act === 'restore') restoreDoc(id, false);
+    else if (act === 'trashmenu') openMenu(act0, [
+      { label: 'Restore', icon: 'restore', action: () => restoreDoc(id, false) },
+      { label: 'Restore and open', icon: 'file', action: () => { restoreDoc(id, true); setTrashView(false); } },
+      '-',
+      { label: 'Delete permanently', icon: 'trash', danger: true, action: () => deleteForever(id) },
+    ]);
+    return;
+  }
   const id = li.dataset.id, act = e.target.closest('[data-act]');
   if (!act) return;
   if (act.dataset.act === 'open') { if (!active || active.id !== id) openDoc(id); else if (narrowMQ.matches) closeDrawer(); return; }
@@ -2633,7 +2770,7 @@ docList.addEventListener('click', e => {
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
     { label: 'Download .md', icon: 'download', action: () => download(fileNameOf(d, '.md'), d.content, 'text/markdown') },
     '-',
-    { label: 'Delete', icon: 'trash', danger: true, action: () => deleteDoc(id) },
+    { label: 'Move to trash', icon: 'trash', danger: true, action: () => deleteDoc(id) },
   ]);
 });
 outlineEl.addEventListener('click', e => { const b = e.target.closest('.ol-item'); if (b) goToHeading(b.dataset.id, +b.dataset.line); });
@@ -2656,7 +2793,7 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Keyboard shortcuts', icon: 'keyboard', action: showShortcuts },
     installPrompt && { label: 'Install app', icon: 'install', action: async () => { const p = installPrompt; installPrompt = null; p.prompt(); try { await p.userChoice; } catch {} } },
     '-',
-    { label: 'Delete document', icon: 'trash', danger: true, action: () => deleteDoc(id) },
+    { label: 'Move to trash', icon: 'trash', danger: true, action: () => deleteDoc(id) },
   ]);
 });
 
@@ -2718,19 +2855,19 @@ window.addEventListener('storage', e => {
   for (const l of local.values()) if (!remoteIds.has(l.id) && !storedIds.has(l.id)) { docs.push(l); keepLocal = true; }
   storedIds = remoteIds;
   if (keepLocal) scheduleSave();
-  const same = active && docs.find(d => d.id === active.id);
+  const same = active && docs.find(d => d.id === active.id && !d.deleted);
   if (same) {
     const changed = same.content !== editor.value;
     active = same;
     if (changed) { const s = editor.selectionStart; editor.value = same.content; editor.setSelectionRange(s, s); renderEditorHL(); renderPreview(); }
     renderList(); renderHeader();
-  } else if (docs.length) openDoc(sortedDocs()[0].id);
+  } else if (sortedDocs().length) openDoc(sortedDocs()[0].id);
   else openDoc(null);
 });
 
 narrowMQ.addEventListener('change', () => { closeDrawer(); applyView(); });
 darkMQ.addEventListener('change', applyTheme);
-setInterval(() => { if (document.visibilityState === 'visible') { renderHeader(); if (settings.sideTab === 'docs' && !search.value) renderList(); } }, 60000);
+setInterval(() => { if (document.visibilityState === 'visible') { purgeExpired(); renderHeader(); if (settings.sideTab === 'docs' && !search.value) renderList(); } }, 60000);
 
 /* =====================================================================
    Installability: runtime favicon + service worker
@@ -2776,7 +2913,8 @@ applySplit();
 applyView();
 hlGeometry();
 setSideTab(settings.sideTab === 'outline' ? 'outline' : 'docs');
-const startDoc = docs.find(d => d.id === settings.activeId) || sortedDocs()[0];
+purgeExpired();
+const startDoc = docs.find(d => d.id === settings.activeId && !d.deleted) || sortedDocs()[0];
 openDoc(startDoc ? startDoc.id : null);
 })();
 </script>
