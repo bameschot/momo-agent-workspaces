@@ -137,7 +137,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .sel-row span{flex:1}
 .sel-row button{height:26px;padding:0 9px;border-radius:7px;font-size:12.5px;font-weight:550;color:var(--accent-text)}
 .sel-row button:hover{background:var(--hover)}
-.sel-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.sel-actions{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
 .sel-actions button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:8px;font-size:11.5px;color:var(--muted)}
 .sel-actions button .ic{width:17px;height:17px}
 .sel-actions button:hover:not(:disabled){background:var(--hover);color:var(--text)}
@@ -662,12 +662,13 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
         <button type="button" data-sel="move"><svg class="ic"><use href="#i-folder"/></svg>Move</button>
         <button type="button" data-sel="tag"><svg class="ic"><use href="#i-tag"/></svg>Tag</button>
         <button type="button" data-sel="pin"><svg class="ic"><use href="#i-pin"/></svg><span>Pin</span></button>
+        <button type="button" data-sel="export"><svg class="ic"><use href="#i-download"/></svg>Export</button>
         <button type="button" data-sel="trash" class="danger"><svg class="ic"><use href="#i-trash"/></svg>Trash</button>
       </div>
     </div>
     <div class="sb-foot">
       <button class="foot-btn" id="importBtn" type="button" title="Import a JSON backup or Markdown files"><svg class="ic"><use href="#i-upload"/></svg>Import</button>
-      <button class="foot-btn" id="exportBtn" type="button" title="Export all documents as a JSON backup"><svg class="ic"><use href="#i-download"/></svg>Export</button>
+      <button class="foot-btn" id="exportBtn" type="button" title="Export a JSON backup or Markdown files" aria-haspopup="menu"><svg class="ic"><use href="#i-download"/></svg>Export</button>
       <span class="spacer"></span>
       <button class="icon-btn foot-badge" id="trashBtn" type="button" aria-label="Trash" aria-pressed="false" title="Trash"><svg class="ic"><use href="#i-trash"/></svg></button>
       <button class="icon-btn" id="themeBtn" type="button" aria-label="Theme"></button>
@@ -3707,6 +3708,7 @@ const COMMANDS = () => [
   active && { label: 'Print / save as PDF', icon: 'print', run: printDoc },
   active && { label: 'Move document to trash', icon: 'trash', run: () => deleteDoc(active.id) },
   { label: 'Export backup (JSON)', icon: 'download', run: exportBackup },
+  { label: 'Export Markdown files (.zip)', icon: 'download', run: exportAllZip },
   { label: 'Import…', icon: 'upload', run: () => pickFiles() },
   { label: 'Open trash', icon: 'trash', run: () => setTrashView(true) },
   ...Object.entries(SORTS).map(([k, v]) => ({ label: 'Sort by: ' + v, icon: k === sortKey() ? 'check' : 'sort', run: () => setSort(k) })),
@@ -3951,7 +3953,100 @@ $('#selBar').addEventListener('click', e => {
   else if (act === 'tag') tagMany(list);
   else if (act === 'pin') pinMany(list);
   else if (act === 'trash') trashMany(list);
+  else if (act === 'export') exportZip(list, null, `md-editor-${list.length}-documents-${isoDate()}`, false);
 });
+
+
+/* =====================================================================
+   Markdown export as .zip: documents as .md files in folders mirroring
+   the sidebar, images in assets/ with the links rewritten to them.
+   Hand-written ZIP writer: deflate via CompressionStream when available,
+   stored otherwise; UTF-8 names.
+   ===================================================================== */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function deflateRaw(u8) {
+  if (typeof CompressionStream === 'undefined') return null;
+  try { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch { return null; }
+}
+function dosTime(ts) {
+  const d = new Date(Math.max(ts || Date.now(), Date.UTC(1980, 0, 2)));
+  return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() };
+}
+// files: [{ name, data: Uint8Array (omit for a folder entry ending in /), date, store }]
+async function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), dir = f.name.endsWith('/');
+    const data = dir ? new Uint8Array(0) : f.data, crc = dir ? 0 : crc32(data);
+    let method = 0, body = data;
+    if (!dir && !f.store && data.length > 64) { const z = await deflateRaw(data); if (z && z.length < data.length) { method = 8; body = z; } }
+    const { time, date } = dosTime(f.date);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
+    lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, body.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true);
+    parts.push(lh, name, body);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, method, true);
+    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, body.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(38, dir ? 0x10 : 0, true); ch.setUint32(42, offset, true);
+    central.push(ch, name);
+    offset += 30 + name.length + body.length;
+  }
+  const size = central.reduce((a, b) => a + b.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, size, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: 'application/zip' });
+}
+const safeName = n => (n.replace(/[\\/:*?"<>|#\u0000-\u001f]+/g, '').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80) || 'Untitled');
+const IMG_EXT = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'image/avif': 'avif' };
+// list: documents to export; base: folder id the paths are relative to (null = the top level).
+async function exportZip(list, base, zipName, withFolders = true) {
+  flushSave();
+  if (!list.length) { toast('There are no documents to export.'); return; }
+  const enc = new TextEncoder(), files = [], usedNames = new Set();
+  const relDirs = id => { const chain = folderChain(id), i = base ? chain.indexOf(base) : -1; return (base ? (i < 0 ? [] : chain.slice(i + 1)) : chain); };
+  const dirPath = id => relDirs(id).map(x => safeName(folderById(x).name)).join('/');
+  const unique = path => { let p = path, n = 2; while (usedNames.has(p.toLowerCase())) p = path.replace(/(\.[^./]+)?$/, ` (${n++})$1`); usedNames.add(p.toLowerCase()); return p; };
+  // Folder entries (also empty folders) for whole-library and folder exports.
+  if (withFolders) {
+    const scope = base ? subtreeFolders(base).filter(x => x !== base) : liveFolders().map(f => f.id);
+    for (const fid of scope) { const dp = dirPath(fid); if (dp) { usedNames.add(dp.toLowerCase() + '/'); files.push({ name: dp + '/', date: folderById(fid).updated }); } }
+  }
+  // Images used by these documents.
+  const exts = new Map();
+  for (const id of new Set(list.flatMap(d => imageIdsIn(d.content)))) {
+    try {
+      const rec = await IDB.get('images', id);
+      if (!rec || !rec.blob) continue;
+      const ext = IMG_EXT[rec.type || rec.blob.type] || 'png';
+      exts.set(id, ext);
+      files.push({ name: `assets/${id}.${ext}`, data: new Uint8Array(await rec.blob.arrayBuffer()), date: rec.created, store: true });
+    } catch {}
+  }
+  for (const d of list) {
+    const dir = dirPath(d.folder), path = unique((dir ? dir + '/' : '') + fileNameOf(d, '.md'));
+    const up = '../'.repeat(dir ? dir.split('/').length : 0);
+    const text = d.content.replace(RE_IMG_REF, (all, id) => (exts.has(id) ? `(${up}assets/${id}.${exts.get(id)})` : all));
+    files.push({ name: path, data: enc.encode(text), date: d.updated });
+  }
+  const blob = await makeZip(files);
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = safeName(zipName) + '.zip';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  const n = list.length, m = exts.size;
+  toast(`Exported ${n} ${n === 1 ? 'document' : 'documents'}${m ? ` and ${m} ${m === 1 ? 'image' : 'images'}` : ''} as .zip`);
+}
+const exportAllZip = () => exportZip(sortedDocs(), null, `md-editor-${isoDate()}`);
+function exportFolderZip(fid) {
+  const f = folderById(fid); if (!f) return;
+  const set = new Set(subtreeFolders(fid));
+  exportZip(sortedDocs().filter(d => set.has(folderOf(d))), fid, f.name);
+}
 
 /* =====================================================================
    Find & replace (current document)
@@ -4457,7 +4552,10 @@ $('#sidebarBtn').addEventListener('click', toggleSidebar);
 $('#scrim').addEventListener('click', closeDrawer);
 $('#themeBtn').addEventListener('click', cycleTheme);
 $('#trashBtn').addEventListener('click', () => setTrashView(!trashView));
-$('#exportBtn').addEventListener('click', exportBackup);
+$('#exportBtn').addEventListener('click', e => openMenu(e.currentTarget, [
+  { label: 'JSON backup (everything, re-importable)', icon: 'download', action: exportBackup },
+  { label: 'Markdown files (.zip)', icon: 'file', action: exportAllZip },
+]));
 const fileInput = $('#fileInput');
 const pickFiles = () => { fileInput.value = ''; fileInput.click(); };
 $('#importBtn').addEventListener('click', pickFiles);
@@ -4491,6 +4589,7 @@ docList.addEventListener('click', e => {
       { label: 'New folder inside', icon: 'folder-plus', action: () => newFolder(fid) },
       { label: 'Rename', icon: 'file', action: () => renameFolder(fid) },
       { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'folder', id: fid }) },
+      { label: 'Export folder (.zip)', icon: 'download', action: () => exportFolderZip(fid) },
       '-',
       { label: 'Move to trash', icon: 'trash', danger: true, action: () => trashFolder(fid) },
     ]);
