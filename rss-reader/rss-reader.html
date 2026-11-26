@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RSS Reader">
-<link rel="icon" id="faviconLink" href="">
-<link rel="apple-touch-icon" id="appleTouchIconLink" href="">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-maskable-512.png">
 <link rel="manifest" href="manifest.json">
 <style>
   :root{
@@ -772,41 +772,6 @@ document.querySelectorAll('.menu-nav button').forEach(btn => {
 });
 
 /* ---------- Install (PWA) ---------- */
-
-function buildIconDataUrl(size){
-  const canvas = document.createElement('canvas');
-  canvas.width = size; canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#f26522';
-  ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold ' + Math.round(size * 0.56) + 'px Georgia, serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('R', size / 2, size * 0.56);
-  return canvas.toDataURL('image/png');
-}
-
-function setupInstallability(){
-  // The manifest itself is a real static file (manifest.json, linked in
-  // <head>), not built here. Android's WebAPK minting is a server-side step,
-  // separate from the local, always-succeeding beforeinstallprompt
-  // eligibility check — that server needs to independently re-fetch the
-  // manifest by URL later to check for updates, which a data: URI manifest
-  // can't support (nothing for it to re-fetch). Favicon/apple-touch-icon
-  // have no such constraint and can stay dynamically generated data: URIs.
-  //
-  // Icons are drawn with plain canvas primitives (flat fill + fillText)
-  // rather than rasterized from an SVG via drawImage. Switching to this
-  // technique — matching the other three apps in this repo, which were
-  // already confirmed to mint real WebAPKs — is what fixed installation
-  // here too. The exact failure mode of the old SVG-rasterized icon was
-  // never conclusively identified (a direct opacity check on it came back
-  // fine), so treat "match the proven pattern" as the operative fix rather
-  // than a specific diagnosed defect.
-  const icon192 = buildIconDataUrl(192);
-  document.getElementById('faviconLink').setAttribute('href', icon192);
-  document.getElementById('appleTouchIconLink').setAttribute('href', icon192);
-}
 
 if ('serviceWorker' in navigator){
   window.addEventListener('load', () => {
@@ -2530,7 +2495,6 @@ applyTheme();
 applySidebar();
 applyFilterSidebar();
 applyMenuNav();
-setupInstallability();
 runAutoPruneIfDue();
 renderSettingsUI();
 renderFeedList();
