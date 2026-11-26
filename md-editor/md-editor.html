@@ -374,6 +374,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .md blockquote > :last-child{margin-bottom:0}
 .md hr{border:0;height:1px;background:var(--border-strong);margin:2.2em 0}
 .md img{max-width:100%;border-radius:8px}
+.md img.missing-img{display:inline-block;min-width:120px;min-height:40px;padding:10px;border:1px dashed var(--border-strong);color:var(--faint);font-size:12px}
 .md code{font:.86em/1.5 var(--font-mono);font-variant-ligatures:none;background:var(--code-bg);border:1px solid var(--border);border-radius:5px;padding:.12em .38em}
 .md .codeblock{position:relative;background:var(--code-bg);border:1px solid var(--border);border-radius:10px}
 .md .codeblock pre{margin:0;padding:14px 16px;overflow-x:auto;font:13.5px/1.6 var(--font-mono);font-variant-ligatures:none;tab-size:4;scrollbar-width:thin}
@@ -543,6 +544,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <button class="icon-btn" id="themeBtn" type="button" aria-label="Theme"></button>
     </div>
     <input type="file" id="fileInput" accept=".json,.md,.markdown,.mdown,.txt,application/json,text/markdown,text/plain" multiple hidden>
+    <input type="file" id="imgInput" accept="image/*" multiple hidden>
   </aside>
   <div class="scrim" id="scrim"></div>
 
@@ -633,7 +635,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="dropzone" id="dropzone" aria-hidden="true">Drop to import</div>
+<div class="dropzone" id="dropzone" aria-hidden="true">Drop to import, or to add images</div>
 
 <dialog id="confirmDialog" aria-labelledby="confirmTitle">
   <form method="dialog">
@@ -840,8 +842,11 @@ const MD = (() => {
     const ext = !h.startsWith('#');
     return `<a href="${esc(h)}"${title ? ` title="${esc(title)}"` : ''}${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}>${textHtml}</a>`;
   }
-  const image = (src, alt, title) =>
-    `<img src="${esc(safeUrl(src, true))}" alt="${esc(alt)}"${title ? ` title="${esc(title)}"` : ''} loading="lazy">`;
+  // img:<id> refers to an image stored in IndexedDB; the app fills in its src after rendering.
+  const image = (src, alt, title) => {
+    const local = /^img:([\w-]+)$/.exec((src || '').trim());
+    return `<img ${local ? `data-img="${esc(local[1])}"` : `src="${esc(safeUrl(src, true))}"`} alt="${esc(alt)}"${title ? ` title="${esc(title)}"` : ''} loading="lazy">`;
+  };
 
   const LINK_DEST = String.raw`\(\s*<?([^\s<>()]*(?:\([^\s()]*\)[^\s<>()]*)*)>?(?:\s+(?:"([^"]*)"|'([^']*)'))?\s*\)`;
   const RE_IMG = new RegExp(String.raw`!\[([^\]]*)\]` + LINK_DEST, 'g');
@@ -1558,6 +1563,7 @@ function renderPreview() {
   if (!active) return;
   const { html, headings } = MD.parse(active.content, { wiki: t => !!docByTitle(t) });
   preview.innerHTML = (active.content.trim() ? html : '<p class="empty-doc">Nothing to preview yet.</p>') + backlinksHtml(active);
+  resolveImages(preview);
   lastHeadings = headings;
   if (settings.sideTab === 'outline') renderOutline();
   renderStats();
@@ -2200,7 +2206,7 @@ function download(name, text, type) {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-function exportBackup() {
+async function exportBackup() {
   flushSave();
   if (!docs.length) { toast('There are no documents to export.'); return; }
   const live = liveDocs().length, trashed = docs.length - live;
@@ -2211,6 +2217,8 @@ function exportBackup() {
       pinned: d.pinned, pinnedAt: d.pinnedAt, ...(d.deleted || d.deletedAt ? { deleted: d.deleted, deletedAt: d.deletedAt } : {}),
       ...(d.folder || d.movedAt ? { folder: d.folder, movedAt: d.movedAt } : {}), ...(d.trashedWith ? { trashedWith: d.trashedWith } : {}) })),
   };
+  const images = await exportImages(docs.map(d => d.content));
+  if (images.length) data.images = images;
   const day = new Date().toISOString().slice(0, 10);
   download(`md-editor-backup-${day}.json`, JSON.stringify(data, null, 2), 'application/json');
   toast(`Exported ${live} ${live === 1 ? 'document' : 'documents'}` + (trashed ? ` and ${trashed} in the trash` : ''));
@@ -2255,7 +2263,7 @@ function mergeBackup(data) {
 async function importFiles(files) {
   if (!files.length) return;
   flushSave();
-  let added = 0, updated = 0, same = 0, mdAdded = 0, failed = 0, skipped = 0, lastNew = null, activeChanged = false;
+  let imagesAdded = 0, added = 0, updated = 0, same = 0, mdAdded = 0, failed = 0, skipped = 0, lastNew = null, activeChanged = false;
   for (const f of files) {
     try {
       const isJson = /\.json$/i.test(f.name) || f.type === 'application/json';
@@ -2263,7 +2271,9 @@ async function importFiles(files) {
       if (!isJson && !isText) { skipped++; continue; }
       const text = await f.text();
       if (isJson) {
-        const r = mergeBackup(JSON.parse(text));
+        const data = JSON.parse(text);
+        const r = mergeBackup(data);
+        if (data && Array.isArray(data.images)) imagesAdded += await importImages(data.images);
         added += r.added; updated += r.updated; same += r.same; activeChanged = activeChanged || r.activeChanged;
       } else {
         const d = makeDoc(text.replace(/\r\n?/g, '\n'));
@@ -2284,6 +2294,7 @@ async function importFiles(files) {
   if (added) parts.push(`${added} added`);
   if (updated) parts.push(`${updated} updated`);
   if (same) parts.push(`${same} unchanged`);
+  if (imagesAdded) { parts.push(`${imagesAdded} ${imagesAdded === 1 ? 'image' : 'images'} restored`); if (active) renderPreview(); }
   if (mdAdded) parts.push(`${mdAdded} Markdown ${mdAdded === 1 ? 'file' : 'files'} added`);
   if (failed) parts.push(`${failed} could not be read`);
   if (skipped) parts.push(`${skipped} skipped (not Markdown, text or JSON)`);
@@ -2705,6 +2716,9 @@ editor.addEventListener('keydown', e => {
   if (cmd) { e.preventDefault(); runCmd(cmd); }
 });
 editor.addEventListener('paste', e => {
+  // An image on the clipboard (and no text, e.g. a screenshot) is stored and inserted.
+  const imgs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(f => /^image\//.test(f.type));
+  if (imgs.length && !(e.clipboardData.getData('text/plain') || '').trim()) { e.preventDefault(); insertImages(imgs); return; }
   const t = (e.clipboardData && e.clipboardData.getData('text/plain') || '').trim();
   const s = editor.selectionStart, en = editor.selectionEnd;
   if (s === en || !/^https?:\/\/\S+$/.test(t)) return;
@@ -2725,12 +2739,13 @@ const IDB = (() => {
   function open() {
     if (!dbp) dbp = new Promise((res, rej) => {
       if (!window.indexedDB) { rej(new Error('IndexedDB unavailable')); return; }
-      const r = indexedDB.open('md-editor', 1);
+      const r = indexedDB.open('md-editor', 2);
       r.onupgradeneeded = () => {
         const db = r.result;
         if (!db.objectStoreNames.contains('history')) db.createObjectStore('history', { keyPath: ['docId', 'ts'] });
+        if (!db.objectStoreNames.contains('images')) db.createObjectStore('images', { keyPath: 'id' });
       };
-      r.onsuccess = () => res(r.result);
+      r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; res(r.result); };   // let a newer tab upgrade
       r.onerror = () => rej(r.error);
       r.onblocked = () => rej(new Error('IndexedDB blocked'));
     });
@@ -2746,6 +2761,8 @@ const IDB = (() => {
   }
   return {
     getAll: (store, range) => run(store, 'readonly', s => s.getAll(range)),
+    get: (store, key) => run(store, 'readonly', s => s.get(key)),
+    keys: store => run(store, 'readonly', s => s.getAllKeys()),
     put: (store, val) => run(store, 'readwrite', s => s.put(val)),
     del: (store, keyOrRange) => run(store, 'readwrite', s => s.delete(keyOrRange)),
     delMany: (store, keys) => run(store, 'readwrite', s => { for (const k of keys) s.delete(k); }),
@@ -2887,7 +2904,7 @@ function renderHistView() {
   if (!r) { box.innerHTML = ''; return; }
   $('#histRestore').disabled = r.content === active.content;
   if (histMode === 'diff') box.innerHTML = renderDiff(r.content, active.content);
-  else if (histMode === 'preview') box.innerHTML = `<article class="md">${r.content.trim() ? MD.parse(r.content).html : '<p class="empty-doc">This version is empty.</p>'}</article>`;
+  else if (histMode === 'preview') { box.innerHTML = `<article class="md">${r.content.trim() ? MD.parse(r.content).html : '<p class="empty-doc">This version is empty.</p>'}</article>`; resolveImages(box); }
   else box.innerHTML = `<pre class="hist-src">${esc(r.content)}</pre>`;
   box.scrollTop = 0;
 }
@@ -3051,6 +3068,107 @@ editor.addEventListener('blur', () => setTimeout(() => { if (document.activeElem
 editor.addEventListener('scroll', wlClose, { passive: true });
 editor.addEventListener('pointerdown', wlClose);
 editor.addEventListener('keyup', e => { if (wlState && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) wlUpdate(); });
+
+
+/* =====================================================================
+   Images: pasted / dropped / picked images are downscaled (≤ 1600 px, WebP
+   or JPEG) and stored in IndexedDB; the Markdown refers to them as img:<id>.
+   ===================================================================== */
+const IMG_MAX = 1600, RE_IMG_REF = /\(img:([\w-]+)\)/g;
+const imgUrls = new Map();    // id -> object URL (or null when missing), for this session
+async function imgUrl(id) {
+  if (imgUrls.has(id)) return imgUrls.get(id);
+  let url = null;
+  try { const rec = await IDB.get('images', id); if (rec && rec.blob) url = URL.createObjectURL(rec.blob); } catch {}
+  imgUrls.set(id, url);
+  return url;
+}
+function resolveImages(root) {
+  for (const im of root.querySelectorAll('img[data-img]')) {
+    imgUrl(im.dataset.img).then(u => {
+      if (u) im.src = u;
+      else { im.classList.add('missing-img'); im.alt = (im.alt ? im.alt + ' ' : '') + '(image not found)'; }
+    });
+  }
+}
+const canvasBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
+async function compressImage(file) {
+  if (/svg|gif/i.test(file.type)) return { blob: file, w: 0, h: 0 };          // keep vectors and animations as they are
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, IMG_MAX / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.drawImage(bmp, 0, 0, w, h);
+  if (bmp.close) bmp.close();
+  let blob = await canvasBlob(c, 'image/webp', 0.86);
+  if (!blob || blob.type !== 'image/webp') {                                    // no WebP encoder: JPEG on white
+    g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    blob = await canvasBlob(c, 'image/jpeg', 0.86);
+  }
+  if (!blob || (scale === 1 && file.size <= blob.size)) blob = file;              // re-encoding did not help
+  return { blob, w, h };
+}
+async function storeImage(file) {
+  const { blob, w, h } = await compressImage(file);
+  const id = 'i' + uid();
+  await IDB.put('images', { id, blob, type: blob.type, w, h, size: blob.size, created: Date.now() });
+  imgUrls.set(id, URL.createObjectURL(blob));
+  return id;
+}
+async function insertImages(files) {
+  if (!active || !files.length) return;
+  if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split');
+  const parts = [];
+  for (const f of files) {
+    try {
+      const id = await storeImage(f);
+      const alt = f.name && !/^image\.\w+$/i.test(f.name) ? f.name.replace(/\.[^.]+$/, '').replace(/[\[\]\\]/g, '') : 'image';
+      parts.push(`![${alt}](img:${id})`);
+    } catch { toast(window.indexedDB ? 'Could not add that image.' : 'Images need IndexedDB, which this browser does not allow here.'); }
+  }
+  if (!parts.length) return;
+  const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd;
+  const pre = s > 0 && v[s - 1] !== '\n' ? '\n' : '', post = e < v.length && v[e] !== '\n' ? '\n' : '';
+  edit(s, e, pre + parts.join('\n') + post);
+}
+const blobToB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+const b64ToBlob = (b64, type) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type }); };
+const imageIdsIn = text => Array.from(text.matchAll(RE_IMG_REF), m => m[1]);
+// Images used by these texts, as {id, type, w, h, data(base64)} for a JSON backup.
+async function exportImages(texts) {
+  const out = [];
+  for (const id of new Set(texts.flatMap(imageIdsIn))) {
+    try { const rec = await IDB.get('images', id); if (rec) out.push({ id, type: rec.type, w: rec.w, h: rec.h, data: await blobToB64(rec.blob) }); } catch {}
+  }
+  return out;
+}
+async function importImages(list) {
+  let n = 0;
+  for (const im of list || []) {
+    if (!im || typeof im.id !== 'string' || !/^[\w-]+$/.test(im.id) || typeof im.data !== 'string') continue;
+    try {
+      if (await IDB.get('images', im.id)) continue;
+      const blob = b64ToBlob(im.data, typeof im.type === 'string' && /^image\//.test(im.type) ? im.type : 'image/png');
+      await IDB.put('images', { id: im.id, blob, type: blob.type, w: im.w || 0, h: im.h || 0, size: blob.size, created: Date.now() });
+      imgUrls.delete(im.id); n++;
+    } catch {}
+  }
+  return n;
+}
+// Remove stored images no document (trash included) or saved version refers to any more.
+async function imageGC() {
+  try {
+    const keys = await IDB.keys('images');
+    if (!keys.length) return;
+    const used = new Set(docs.flatMap(d => imageIdsIn(d.content)));
+    for (const r of await IDB.getAll('history')) for (const id of imageIdsIn(r.content)) used.add(id);
+    const stale = [];
+    for (const id of keys) if (!used.has(id)) { const rec = await IDB.get('images', id); if (rec && Date.now() - rec.created > 3600e3) stale.push(id); }
+    if (stale.length) await IDB.delMany('images', stale);
+  } catch {}
+}
+$('#imgInput').addEventListener('change', () => { const f = Array.from($('#imgInput').files); $('#imgInput').value = ''; insertImages(f); });
 
 /* =====================================================================
    Find & replace (current document)
@@ -3472,13 +3590,24 @@ const TB_TITLES = {
   strike: `Strikethrough (${combo('mod', 'shift', 'X')})`, quote: `Quote (${combo('mod', 'shift', '.')})`,
   ul: `Bulleted list (${combo('mod', 'shift', '8')})`, ol: `Numbered list (${combo('mod', 'shift', '7')})`,
   task: `Task list (${combo('mod', 'shift', '9')})`, code: `Inline code (${combo('mod', 'E')})`,
-  codeblock: `Code block (${combo('mod', 'alt', 'C')})`, link: `Link (${combo('mod', 'K')})`, image: 'Image', table: 'Table', hr: 'Divider',
+  codeblock: `Code block (${combo('mod', 'alt', 'C')})`, link: `Link (${combo('mod', 'K')})`, image: 'Image (upload, paste or drop one too)', table: 'Table', hr: 'Divider',
 };
 $$('#toolbar [data-cmd]').forEach(b => { b.title = TB_TITLES[b.dataset.cmd] || ''; });
 $('#focusBtn').title = `Focus mode (${combo('mod', 'shift', 'F')})`;
 $('#focusExit').title = 'Leave focus mode (Esc)';
 $('#toolbar').addEventListener('mousedown', e => { if (e.target.closest('[data-cmd]')) e.preventDefault(); });
-$('#toolbar').addEventListener('click', e => { const b = e.target.closest('[data-cmd]'); if (b) runCmd(b.dataset.cmd); });
+$('#toolbar').addEventListener('click', e => {
+  const b = e.target.closest('[data-cmd]');
+  if (!b) return;
+  if (b.dataset.cmd === 'image' && active && app.dataset.view !== 'preview') {
+    openMenu(b, [
+      { label: 'Upload image…', icon: 'upload', action: () => $('#imgInput').click() },
+      { label: 'Image from a URL', icon: 'link', action: () => runCmd('image') },
+    ]);
+    return;
+  }
+  runCmd(b.dataset.cmd);
+});
 
 $('#newBtn').title = `New document (${combo('mod', 'alt', 'N')})`;
 $('#newBtn').addEventListener('click', () => newDoc());
@@ -3672,7 +3801,11 @@ window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth 
 window.addEventListener('drop', e => {
   if (!hasFiles(e)) return;
   e.preventDefault(); dragDepth = 0; dropzone.classList.remove('show');
-  importFiles(Array.from(e.dataTransfer.files));
+  const files = Array.from(e.dataTransfer.files);
+  const imgs = active ? files.filter(f => /^image\//.test(f.type)) : [];
+  if (imgs.length) insertImages(imgs);
+  const rest = files.filter(f => !imgs.includes(f));
+  if (rest.length) importFiles(rest);
 });
 
 // Keep data safe when leaving, and pick up edits made in another tab.
@@ -3761,6 +3894,7 @@ applyView();
 hlGeometry();
 setSideTab(settings.sideTab === 'outline' ? 'outline' : 'docs');
 purgeExpired();
+setTimeout(imageGC, 15000);
 const startDoc = docs.find(d => d.id === settings.activeId && !d.deleted) || sortedDocs()[0];
 openDoc(startDoc ? startDoc.id : null);
 })();
