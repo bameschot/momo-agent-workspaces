@@ -68,13 +68,15 @@ Target modern evergreen browsers (Chrome/Edge, Firefox, Safari — current and o
 ## UI Structure
 
 - **Icons** are an inline SVG `<symbol>` sprite at the top of `<body>` (`#i-*`), used via `<svg class="ic"><use href="#i-…"/></svg>` — no emoji or text glyphs as icons.
-- **Library**: "Continue reading" hero card, a title/author filter, sort chips (Recent / Title / Author — saved as `ereader-library-sort`), a cover grid, and a floating "Add book" button. Import/backup/export live in the "Manage library" (⋯) panel.
+- **Library**: "Continue reading" hero card, a title/author filter, sort chips (Recent / Title / Author — saved as `ereader-library-sort`), a cover grid, and a floating "Add book" button. Each tile is a `div.book-tile` holding two sibling buttons (open, remove) — never nest a button inside a button. The remove button shows on hover on desktop; on touch screens it's hidden and books are removed with a long-press. The hero only shows the most recent *unfinished* book. Import/backup/export live in the "Manage library" (⋯) panel.
 - **Reader**: the top bar (back, title + chapter, bookmark, display settings) and bottom bar (progress scrubber, Contents / Search / Bookmarks / Highlights) float *over* the page (`position:absolute`), so showing/hiding them never resizes `#readerViewport` or triggers repagination. They hide on every page turn; a quiet running header/footer (chapter, pages left, %) stays visible.
 - **Display settings** is a bottom sheet on phones (≤640px) and a side panel on wider screens; changes re-layout behind a small non-blocking spinner (`showLoading(on, text, true)`).
 
 ## Accessibility
 
-- WCAG AA colour contrast target in both themes
+- WCAG AA colour contrast target in all three themes — `--accent` is deliberately a shade deeper than the brand violet `#8b5cf6` (which stays as `--progress`) so text on/in the accent passes 4.5:1; use `--on-accent` / `--on-danger` for text on those fills
+- Panels and the confirm dialog: opening moves focus inside, Tab is trapped, Escape closes the topmost layer, and focus returns to the opener (see `openPanel`/`closePanel` and the capture-phase keydown at the top of `wireEvents`)
+- The progress bar is a `role="slider"`: Home/End and PageUp/PageDown jump through the book
 - Buttons have accessible labels (`aria-label`) and visible `:focus-visible` states
 - Page turning is available via swipe, tap-on-edge, and `ArrowLeft`/`ArrowRight` keys — not touch-only
 
