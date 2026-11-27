@@ -247,6 +247,63 @@
     }
     #gallery.contain-mode .thumb img { object-fit: contain; }
     .thumb img.loading { opacity: 0; }
+    /* Long-press selects: no callout / text selection on thumbnails */
+    .thumb { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+    /* ── SELECTION ── */
+    .sel-check { display: none; position: absolute; top: 6px; left: 6px; z-index: 2; width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid #fff; background: rgba(13,0,16,0.45); box-shadow: 0 1px 4px rgba(0,0,0,0.5); pointer-events: none; }
+    body.selecting .sel-check { display: block; }
+    .thumb.selected .sel-check { background: var(--accent); border-color: #fff; }
+    .thumb.selected .sel-check::after { content: ''; position: absolute; left: 6px; top: 2px; width: 6px; height: 11px;
+      border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+    .thumb.selected { border-color: var(--accent2); box-shadow: inset 0 0 0 3px var(--accent2); }
+    .thumb.selected img { transform: scale(0.9); transition: transform 0.15s; }
+    body.selecting .thumb:hover { transform: none; }
+    body.selecting .fav-btn { display: none; }
+    body.selecting .upscale-badge { left: 36px; }
+    body.selecting #add-fab { display: none !important; }
+    body.selecting #gallery { padding-bottom: 7rem; }
+    #select-bar {
+      position: fixed; z-index: 26; left: 50%; bottom: calc(1rem + var(--sa-b, 0px)); transform: translateX(-50%);
+      display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.55rem 0.45rem 1rem; max-width: calc(100vw - 1rem);
+      background: var(--surface); border: 1px solid var(--accent); border-radius: 14px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.6), 0 0 20px rgba(155,89,182,0.3);
+    }
+    #select-bar[hidden] { display: none; }
+    .sel-head { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+    #sel-count { color: var(--text); font-size: 0.88rem; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 6.5rem; }
+    .sel-link { background: none; border: 0; color: var(--accent2); font-size: 0.8rem; cursor: pointer; padding: 0.3rem 0.4rem; border-radius: 6px; }
+    .sel-link:hover { background: var(--surface2); color: #fff; }
+    .sel-actions { display: flex; gap: 0.3rem; }
+    .sel-btn {
+      display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; cursor: pointer;
+      background: var(--surface2); border: 1px solid var(--border); color: var(--accent2); border-radius: 8px;
+      padding: 0.4rem 0.7rem; font-size: 0.8rem; transition: background 0.15s, border-color 0.15s;
+    }
+    .sel-btn:hover:not(:disabled) { background: var(--glow); color: #fff; border-color: var(--accent); }
+    .sel-btn:disabled { opacity: 0.4; cursor: default; }
+    .sel-btn[hidden] { display: none; }
+    .sel-btn .ic { display: inline-flex; font-size: 1rem; line-height: 1; }
+    .sel-btn .ic svg, .lb-btn .ic svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .lb-btn .ic { display: inline-flex; vertical-align: -0.15em; margin-right: 0.15rem; }
+    .sel-btn.danger:hover:not(:disabled), .lb-btn.danger:hover { background: #7a1f3d; border-color: #e0567f; color: #fff; }
+    @media (max-width: 720px) {
+      /* Phones: a sheet along the bottom; count + links above, icon buttons below */
+      #select-bar { left: 0; right: 0; bottom: 0; transform: none; max-width: none; flex-direction: column; align-items: stretch;
+        gap: 0.35rem; padding: 0.5rem 0.6rem calc(0.55rem + var(--sa-b, 0px)); border-radius: 14px 14px 0 0; border-bottom: 0; }
+      .sel-head { justify-content: space-between; }
+      #sel-count { min-width: 0; margin-right: auto; }
+      .sel-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.3rem; }
+      .sel-btn { flex-direction: column; gap: 0.15rem; padding: 0.4rem 0.2rem; font-size: 0.7rem; }
+      .sel-btn .ic { font-size: 1.2rem; }
+      body.selecting #toast { bottom: calc(7.8rem + var(--sa-b)); }
+    }
+
+    /* ── PICTURE-ONLY VIEW (tap the picture) ── */
+    #lightbox.lb-clean > :not(#lb-img) { display: none !important; }
+    #lightbox.lb-clean #lb-img { cursor: zoom-out; }
+    #lb-img { cursor: pointer; }
     .thumb .overlay {
       position: absolute;
       inset: 0;
@@ -922,7 +979,9 @@
     #enhance-dialog, .modal, #progress-overlay {
       padding: max(1rem, var(--sa-t)) max(1rem, var(--sa-r)) max(1rem, var(--sa-b)) max(1rem, var(--sa-l));
     }
-    #toast { bottom: calc(1.5rem + var(--sa-b)); }
+    #toast { bottom: calc(1.5rem + var(--sa-b)); visibility: hidden; transition: transform 0.3s ease, visibility 0s 0.3s; }
+    #toast.show { visibility: visible; transition: transform 0.3s ease, visibility 0s; }
+    @media (min-width: 721px) { body.selecting #toast { bottom: calc(5.2rem + var(--sa-b)); } }
     @media (max-width: 720px) {
       #toast { bottom: calc(5.2rem + var(--sa-b)); padding: 0.4rem 0.9rem; font-size: 0.76rem; border-radius: 14px;
                max-width: calc(100vw - 2.5rem); background: rgba(45,0,66,0.92);
@@ -1015,6 +1074,11 @@
             <button id="shuffle-btn" class="ss-btn" title="Shuffle the pictures again">🔀 Reshuffle</button>
           </div>
         </div>
+        <div class="menu-row"><span>Select</span>
+          <div class="menu-chips">
+            <button class="ss-btn needs-pictures" id="select-mode-btn" title="Or long-press a picture, or Ctrl/Shift-click">☑ Select pictures</button>
+          </div>
+        </div>
         <div class="menu-row"><span>Slideshow</span>
           <div class="menu-chips">
             <button class="ss-btn" id="ss-toggle">▶ Slideshow</button>
@@ -1043,6 +1107,20 @@
 </div>
 <div id="load-more" aria-live="polite"></div>
 <button type="button" id="add-fab" title="Add pictures" aria-label="Add pictures">+</button>
+<div id="select-bar" role="toolbar" aria-label="Selected pictures" hidden>
+  <div class="sel-head">
+    <span id="sel-count" aria-live="polite">0 selected</span>
+    <button type="button" class="sel-link" id="sel-all">Select all</button>
+    <button type="button" class="sel-link" id="sel-done">Done</button>
+  </div>
+  <div class="sel-actions">
+    <button type="button" class="sel-btn" id="sel-fav"><span class="ic">♥</span><span class="sel-lbl">Favourite</span></button>
+    <button type="button" class="sel-btn" id="sel-enhance"><span class="ic">✨</span><span>Enhance</span></button>
+    <button type="button" class="sel-btn" id="sel-share" hidden><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8 15.8 6.2M8.2 13.2l7.6 4.6"/></svg></span><span>Share</span></button>
+    <button type="button" class="sel-btn" id="sel-download"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></span><span>Download</span></button>
+    <button type="button" class="sel-btn danger" id="sel-delete"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></span><span>Delete</span></button>
+  </div>
+</div>
 
 <!-- Lightbox -->
 <div id="lightbox" role="dialog" aria-modal="true" aria-label="Picture viewer">
@@ -1055,7 +1133,9 @@
     <button class="lb-btn" id="lb-enhance">✨ Enhance</button>
     <button class="lb-btn" id="lb-compare" hidden>⇄ Show original</button>
     <button class="lb-btn" id="lb-fav" title="Favourite (F)">♡ Favourite</button>
-    <button class="lb-btn" id="lb-download" title="Download this picture (D)">⬇ Download</button>
+    <button class="lb-btn" id="lb-download" title="Download this picture (D)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></span>Download</button>
+    <button class="lb-btn" id="lb-share" title="Share this picture" hidden><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8 15.8 6.2M8.2 13.2l7.6 4.6"/></svg></span>Share</button>
+    <button class="lb-btn danger" id="lb-delete" title="Delete this picture (Delete)"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></span>Delete</button>
   </div>
   <div class="lb-nav">
     <button class="lb-btn" id="lb-prev" aria-label="Previous picture" title="Previous (←)">◀</button>
@@ -1967,6 +2047,14 @@ function blobsToImages(items) {
 }
 
 // Change one stored picture's favourite flag (read-modify-write of its record).
+async function storeFavorites(ids, favorite) {
+  if (!ids.length) return;
+  const db = await openDb();
+  await runTx(db, 'readwrite', tx => {
+    const st = tx.objectStore(IMG_STORE);
+    ids.forEach(id => { const req = st.get(id); req.onsuccess = () => { if (req.result) { req.result.favorite = favorite; st.put(req.result); } }; });
+  });
+}
 async function storeFavorite(id, favorite) {
   const db = await openDb();
   await runTx(db, 'readwrite', tx => {
@@ -2089,6 +2177,14 @@ function base64ToBlob(b64, mime) {
 // Name of the loaded set ("Holiday", "picture.png", …), used for the JSON
 // export's file name. Kept separately so it never depends on badge wording.
 let sourceName = '';
+let currentSource = null;                   // {name, kind} or an older stored {label}
+
+// Badge count after pictures were added or deleted
+function refreshSourceBadge() {
+  const total = ALL_IMAGES.reduce((n, img) => n + (img.broken ? 0 : 1), 0);
+  if (!ALL_IMAGES.length) { sourceBadge.textContent = 'No pictures loaded'; sourceBadge.className = ''; return; }
+  setSourceBadge(badgeLabel(currentSource, total));
+}
 
 function setSourceBadge(label) {
   sourceBadge.textContent = label;
@@ -2141,6 +2237,7 @@ async function mergeAndStore(items, src, step, steps) {
   const total = ALL_IMAGES.length + fresh.length;
   const label = badgeLabel(src, total);
   sourceName = src.name || '';
+  currentSource = src;
   const skippedBits = (alreadyHere ? ' · ' + alreadyHere + ' already in gallery' : '')
     + (repeats ? ' · ' + plural(repeats, 'duplicate', 'duplicates') + ' skipped' : '');
   const unique = ' · ' + total + ' unique in gallery';
@@ -2396,6 +2493,7 @@ function setNoPictures(none) {
 }
 
 function updateCount() {
+  if (selecting) updateSelUi();
   const upscaled = filtered.reduce((n, img) => n + (img.upscale ? 1 : 0), 0);
   const favs = filtered.reduce((n, img) => n + (img.favorite ? 1 : 0), 0);
   const total = ALL_IMAGES.reduce((n, img) => n + (img.broken ? 0 : 1), 0);
@@ -2493,12 +2591,25 @@ function makeThumb(img) {
     setFavButton(fav, img.favorite);
     fav.addEventListener('click', e => { e.stopPropagation(); toggleFavorite(img); });
     div.appendChild(fav);
+    const check = document.createElement('span');
+    check.className = 'sel-check';
+    div.appendChild(check);
+    if (selected.has(img)) div.classList.add('selected');
+    if (selecting) ov.setAttribute('aria-pressed', selected.has(img) ? 'true' : 'false');
     // Look the index up at click time: earlier images may have been removed
     // (failed to decode) since this thumbnail was drawn.
-    div.addEventListener('click', () => {
+    div.addEventListener('click', e => {
+      if (longPressFired) { longPressFired = false; return; }       // the press already selected it
+      if (selecting || e.ctrlKey || e.metaKey || e.shiftKey) {
+        if (!selecting) enterSelect();
+        if (e.shiftKey && lastPicked && lastPicked !== img) selectRange(lastPicked, img);
+        else toggleSelect(img);
+        return;
+      }
       const idx = filtered.indexOf(img);
       if (idx !== -1) openLightbox(idx);
     });
+    attachLongPress(div, img);
     return div;
 }
 
@@ -2608,6 +2719,28 @@ async function downloadShown() {
 }
 document.getElementById('lb-download').addEventListener('click', downloadShown);
 
+// Picture shown right now (the original while "Show original" is on)
+function shownPicture() {
+  const img = filtered[lbIndex];
+  if (!img) return null;
+  return lbShowingOriginal && img.upscale ? findImage(img.upscale.of) || img : img;
+}
+document.getElementById('lb-share').addEventListener('click', () => { const img = shownPicture(); if (img) sharePictures([img]); });
+document.getElementById('lb-delete').addEventListener('click', () => { const img = filtered[lbIndex]; if (img) deletePictures([img]); });
+
+// Tap the picture: hide everything but the picture; tap again to bring it back.
+let lbCleanHinted = false;
+function setLbClean(on) {
+  lb.classList.toggle('lb-clean', on);
+  if (on && !lbCleanHinted) { lbCleanHinted = true; showToast('Tap the picture to show the buttons again'); }
+  requestAnimationFrame(fitLbImg);
+}
+lbImg.addEventListener('click', e => {
+  e.stopPropagation();
+  if (Date.now() - lastSwipeAt < 400) return;               // end of a swipe, not a tap
+  setLbClean(!lb.classList.contains('lb-clean'));
+});
+
 lbEnhanceBtn.addEventListener('click', () => {
   const img = filtered[lbIndex];
   if (!img) return;
@@ -2617,7 +2750,7 @@ lbEnhanceBtn.addEventListener('click', () => {
 
 function closeLb() {
   const wasOpen = lb.classList.contains('open');
-  lb.classList.remove('open');
+  lb.classList.remove('open', 'lb-clean');
   stopSlideshow();
   if (!wasOpen) return;
   // Back to the thumbnail of the picture last shown (else whatever had focus)
@@ -2693,6 +2826,7 @@ lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
 // The picture follows the finger and springs back if the swipe is too short.
 // Skipped while the page is pinch-zoomed, so panning a zoomed picture works.
 let lbSwipe = null;
+let lastSwipeAt = 0;
 function resetSwipe(animate) {
   lbImg.classList.toggle('swipe-reset', animate);
   lbImg.style.transform = '';
@@ -2723,6 +2857,7 @@ function endSwipe() {
   if (!lbSwipe) return;
   const { dx, dy, axis } = lbSwipe;
   lbSwipe = null;
+  if (axis) lastSwipeAt = Date.now();
   if (axis === 'x' && Math.abs(dx) > 50) { resetSwipe(false); stepLb(dx < 0 ? 1 : -1); }
   else if (axis === 'y' && dy > 90) { resetSwipe(false); closeLb(); }
   else resetSwipe(true);
@@ -2753,6 +2888,218 @@ document.addEventListener('keydown', e => {
     if (img) toggleFavorite(img);
   }
   else if ((e.key === 'd' || e.key === 'D') && !e.ctrlKey && !e.metaKey && !e.altKey) downloadShown();
+  else if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) setLbClean(!lb.classList.contains('lb-clean'));
+  else if (e.key === 'Delete') { const img = filtered[lbIndex]; if (img) deletePictures([img]); }
+});
+
+// ── SHARE ─────────────────────────────────────────────────────────────────────
+// The device's own share sheet (Web Share with files): messaging apps, photo
+// apps, "Set as wallpaper" where the phone offers it. Buttons stay hidden
+// where the browser can't share files.
+const SHARE_MAX = 30;
+const canShareFiles = (() => {
+  try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], 'x.png', { type: 'image/png' })] })); }
+  catch { return false; }
+})();
+document.getElementById('lb-share').hidden = !canShareFiles;
+async function sharePictures(list) {
+  if (!canShareFiles || !list.length) return;
+  if (list.length > SHARE_MAX) { showToast('Share up to ' + SHARE_MAX + ' pictures at a time.'); return; }
+  try {
+    const files = await Promise.all(list.map(async img => {
+      const blob = await (await fetch(img.url)).blob();
+      return new File([blob], img.name, { type: blob.type || extMime(img.name) });
+    }));
+    if (!navigator.canShare({ files })) { showToast('This browser cannot share these pictures.'); return; }
+    await navigator.share({ files });
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;          // closed the share sheet
+    console.error('Share failed', err);
+    showToast('Sharing failed.');
+  }
+}
+
+// ── DELETE ────────────────────────────────────────────────────────────────────
+// Removes pictures from the gallery and this browser's storage, after a
+// confirmation. Deleting an original also deletes its enhanced copy (a copy
+// without its original can't be enhanced again or compared).
+async function deletePictures(list) {
+  if (!list.length) return false;
+  if (loadBusy) { showToast('Still busy — please wait…'); return false; }
+  const gone = new Set(list);
+  for (const img of list) if (!img.upscale) { const copy = upscaledCopyOf(img); if (copy) gone.add(copy); }
+  const extra = gone.size - list.length;
+  const what = list.length === 1 ? '"' + list[0].name + '"' : plural(list.length, 'picture', 'pictures');
+  if (!confirm('Delete ' + what + ' from this browser?'
+    + (extra ? '\n\nThis also deletes ' + plural(extra, 'enhanced copy', 'enhanced copies') + ' made from ' + (list.length === 1 ? 'it' : 'them') + '.' : '')
+    + '\n\nThis cannot be undone.')) return false;
+  loadBusy = true;
+  try {
+    await imageStoreTx('readwrite', st => { gone.forEach(img => st.delete(img.id)); });
+  } catch (err) {
+    console.error('Deleting pictures failed', err);
+    showToast('Could not delete — storage unavailable.');
+    return false;
+  } finally {
+    loadBusy = false;
+  }
+  for (const img of gone) {
+    removeFromView(img);
+    const i = ALL_IMAGES.indexOf(img);
+    if (i !== -1) ALL_IMAGES.splice(i, 1);
+    URL.revokeObjectURL(img.url);
+    selected.delete(img);
+    shuffleRank.delete(img.id);
+  }
+  imagesGeneration++;
+  syncLightbox();
+  updateCount();
+  refreshSourceBadge();
+  if (selecting) { if (!selected.size) exitSelect(); else updateSelUi(); }
+  showToast('Deleted ' + plural(gone.size, 'picture', 'pictures'));
+  return true;
+}
+
+// ── SELECTION ─────────────────────────────────────────────────────────────────
+// Long-press a thumbnail (touch), Ctrl/⌘/Shift-click (mouse) or View → Select
+// pictures. While selecting, a tap toggles a picture and Shift-click selects
+// a range; the bar at the bottom acts on everything selected. The selection
+// survives searching and filtering.
+const selected = new Set();
+let selecting = false, lastPicked = null, longPressFired = false;
+const selectBar = document.getElementById('select-bar');
+const selCountEl = document.getElementById('sel-count');
+const selAllBtn = document.getElementById('sel-all');
+const selFavBtn = document.getElementById('sel-fav');
+document.getElementById('sel-share').hidden = !canShareFiles;
+
+function markThumb(img) {
+  const t = thumbOf.get(img);
+  if (!t) return;
+  t.classList.toggle('selected', selected.has(img));
+  const ov = t.querySelector('.overlay');
+  if (ov) { if (selecting) ov.setAttribute('aria-pressed', selected.has(img) ? 'true' : 'false'); else ov.removeAttribute('aria-pressed'); }
+}
+function enterSelect() {
+  if (selecting) return;
+  selecting = true;
+  document.body.classList.add('selecting');
+  selectBar.hidden = false;
+  filtered.slice(0, rendered).forEach(markThumb);
+  updateSelUi();
+}
+function exitSelect() {
+  if (!selecting) return;
+  selecting = false;
+  const was = [...selected];
+  selected.clear();
+  lastPicked = null;
+  document.body.classList.remove('selecting');
+  selectBar.hidden = true;
+  was.forEach(markThumb);
+  filtered.slice(0, rendered).forEach(markThumb);
+}
+function toggleSelect(img) {
+  if (selected.has(img)) selected.delete(img); else selected.add(img);
+  lastPicked = img;
+  markThumb(img);
+  updateSelUi();
+}
+function selectRange(from, to) {
+  const a = filtered.indexOf(from), b = filtered.indexOf(to);
+  if (a === -1 || b === -1) { toggleSelect(to); return; }
+  for (let i = Math.min(a, b); i <= Math.max(a, b); i++) { selected.add(filtered[i]); markThumb(filtered[i]); }
+  lastPicked = to;
+  updateSelUi();
+}
+function updateSelUi() {
+  const n = selected.size;
+  selCountEl.textContent = n + ' selected';
+  selectBar.querySelectorAll('.sel-btn').forEach(b => { b.disabled = !n; });
+  const allFav = n && [...selected].every(img => img.favorite);
+  selFavBtn.querySelector('.ic').textContent = allFav ? '♡' : '♥';
+  selFavBtn.querySelector('.sel-lbl').textContent = allFav ? 'Unfavourite' : 'Favourite';
+  selAllBtn.textContent = filtered.length && filtered.every(img => selected.has(img)) ? 'Select none' : 'Select all';
+}
+// Selected pictures in gallery order
+const selectedList = () => ALL_IMAGES.filter(img => selected.has(img));
+
+// Touch long-press (about half a second, finger kept still) starts selecting
+const LONG_PRESS_MS = 500;
+function attachLongPress(div, img) {
+  let timer = null, x0 = 0, y0 = 0;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  div.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    x0 = e.clientX; y0 = e.clientY;
+    longPressFired = false;
+    cancel();
+    timer = setTimeout(() => {
+      timer = null;
+      longPressFired = true;
+      if (!selecting) enterSelect();
+      toggleSelect(img);
+      if (navigator.vibrate) navigator.vibrate(15);
+    }, LONG_PRESS_MS);
+  });
+  div.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) cancel(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => div.addEventListener(t, cancel));
+  div.addEventListener('contextmenu', e => { if (e.pointerType !== 'mouse' && (timer || longPressFired)) e.preventDefault(); });
+}
+
+document.getElementById('select-mode-btn').addEventListener('click', () => {
+  enterSelect();
+  showToast(matchMedia('(hover: none)').matches ? 'Tap pictures to select them' : 'Click pictures to select them · Shift-click for a range');
+});
+document.getElementById('sel-done').addEventListener('click', exitSelect);
+selAllBtn.addEventListener('click', () => {
+  const all = filtered.length && filtered.every(img => selected.has(img));
+  filtered.forEach(img => { if (all) selected.delete(img); else selected.add(img); });
+  filtered.slice(0, rendered).forEach(markThumb);
+  updateSelUi();
+});
+selFavBtn.addEventListener('click', async () => {
+  const list = selectedList();
+  const fav = !list.every(img => img.favorite);
+  const change = list.filter(img => !!img.favorite !== fav);
+  change.forEach(img => {
+    img.favorite = fav;
+    const t = thumbOf.get(img), b = t && t.querySelector('.fav-btn');
+    if (b) setFavButton(b, fav);
+  });
+  updateCount();
+  updateSelUi();
+  try { await storeFavorites(change.map(img => img.id), fav); }
+  catch (err) { console.error('Saving favourites failed', err); showToast('Could not save the favourites (storage unavailable).'); return; }
+  showToast(fav ? 'Added ' + plural(change.length, 'picture', 'pictures') + ' to favourites ♥'
+                : 'Removed ' + plural(change.length, 'picture', 'pictures') + ' from favourites');
+});
+document.getElementById('sel-enhance').addEventListener('click', () => {
+  // An enhanced copy stands for its original, as with Enhance all
+  const set = new Set();
+  selectedList().forEach(img => {
+    const original = img.upscale ? findImage(img.upscale.of) : img;
+    if (original && !original.broken && !original.upscale) set.add(original);
+  });
+  if (!set.size) { showToast('The originals of these pictures are not in this set.'); return; }
+  openEnhanceDialog([...set], set.size === 1 ? 'single' : 'batch', 'selection');
+});
+document.getElementById('sel-share').addEventListener('click', () => sharePictures(selectedList()));
+document.getElementById('sel-download').addEventListener('click', async () => {
+  const list = selectedList();
+  if (list.length === 1) {
+    try { downloadBlob(await (await fetch(list[0].url)).blob(), list[0].name); showToast('Downloaded ' + list[0].name); }
+    catch (err) { console.error('Download failed', err); showToast('Download failed — the picture could not be read.'); }
+    return;
+  }
+  runExport(document.getElementById('sel-download'), 'Building ZIP of the selection', list,
+    (l, onProgress) => zipExport(l, onProgress, 'lumity-selection.zip'));
+});
+document.getElementById('sel-delete').addEventListener('click', () => deletePictures(selectedList()));
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !selecting) return;
+  if (document.querySelector('[role="dialog"].open')) return;   // Escape closes that first
+  exitSelect();
 });
 
 // ── SLIDESHOW ─────────────────────────────────────────────────────────────────
@@ -4980,7 +5327,7 @@ function updateEnhanceSummary() {
   }
 }
 
-function openEnhanceDialog(targets, mode) {
+function openEnhanceDialog(targets, mode, scope = 'view') {
   enhanceTargets = targets;
   enhanceMode = mode;
   const saved = loadEnhanceSettings();
@@ -5018,10 +5365,10 @@ function openEnhanceDialog(targets, mode) {
   document.getElementById('extra-edges').checked = !!savedExtras.edges;
   document.getElementById('extra-aa').checked = !!savedExtras.aa;
   if (savedExtras.aa) document.getElementById('aa-strength').value = savedExtras.aa;
-  document.getElementById('enhance-title').textContent = mode === 'single' ? '✨ Enhance picture' : '✨ Enhance all';
+  document.getElementById('enhance-title').textContent = mode === 'single' ? '✨ Enhance picture' : scope === 'selection' ? '✨ Enhance selection' : '✨ Enhance all';
   document.getElementById('enhance-target').textContent = mode === 'single'
     ? targets[0].name + ' — creates a separate enhanced copy; the original is kept.'
-    : targets.length + ' original picture' + (targets.length === 1 ? '' : 's') + ' in the current view. Each gets a separate enhanced copy; originals are kept.';
+    : targets.length + ' original picture' + (targets.length === 1 ? '' : 's') + (scope === 'selection' ? ' selected' : ' in the current view') + '. Each gets a separate enhanced copy; originals are kept.';
   document.getElementById('skip-row').hidden = mode !== 'batch';
   if (mode === 'batch') (async () => {                 // picture sizes for the time estimate
     for (const t of targets.slice(0, 40)) await getPixelCount(t);
@@ -11244,7 +11591,9 @@ document.getElementById('st-remove-enhanced').addEventListener('click', async ()
     removeFromView(img);
     ALL_IMAGES.splice(ALL_IMAGES.indexOf(img), 1);
     URL.revokeObjectURL(img.url);
+    selected.delete(img);
   }
+  refreshSourceBadge();
   syncLightbox();
   updateCount();
   showToast('Removed ' + copies.length + ' enhanced cop' + (copies.length === 1 ? 'y' : 'ies'));
@@ -11262,6 +11611,7 @@ document.getElementById('st-remove-pictures').addEventListener('click', async ()
   sourceBadge.textContent = 'No pictures loaded';
   sourceBadge.className = '';
   resetFilters();                            // a hidden leftover filter would hide the next load
+  exitSelect();
   resetGallery();
   updateCount();
   showToast('Removed ' + plural(n, 'picture', 'pictures') + ' · the gallery is empty');
@@ -11297,7 +11647,7 @@ menus.forEach(m => {
     }
   });
   panel.addEventListener('click', e => {
-    if (e.target.closest('.menu-item') || e.target.closest('#ss-toggle')) closeMenus();
+    if (e.target.closest('.menu-item') || e.target.closest('#ss-toggle') || e.target.closest('#select-mode-btn')) closeMenus();
     e.stopPropagation();
   });
 });
@@ -11366,6 +11716,7 @@ document.getElementById('install-btn').addEventListener('click', async () => {
       setImages(blobsToImages(items));
       setSourceBadge(badgeLabel(stored.source, items.length));
       sourceName = (stored.source && stored.source.name) || '';
+      currentSource = stored.source || null;
       resetGallery();
       if (check && check.ran) {
         showToast('Duplicate check: ' + (check.removed ? 'removed ' + plural(check.removed, 'duplicate', 'duplicates') : 'no duplicates')
