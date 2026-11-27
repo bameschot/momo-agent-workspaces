@@ -14,21 +14,35 @@
 <link rel="apple-touch-icon" href="icon-maskable-512.png">
 <link rel="manifest" href="manifest.json">
 <style>
+  /* Light (default) — neutral, sharing the violet accent with Dark. Every
+     text/background pair below clears WCAG AA (4.5:1). --accent is the fill
+     behind white text; --accent-2 is accent-coloured text on surfaces;
+     --accent-hover is the darker fill for hovered primary buttons. */
   :root{
-    --bg:#f2e8d5; --surface:#faf3e3; --surface-2:#ecdfc0; --text:#4b3621; --muted:#8a7358;
-    --accent:#a86f2e; --accent-2:#8a5a22; --border:#ddcda3; --danger:#b3423a; --success:#6f8f45;
+    --bg:#f5f6fa; --surface:#ffffff; --surface-2:#eceef4; --text:#1b1e27; --muted:#5d6475;
+    --accent:#6d3fe0; --accent-2:#5b2fcf; --accent-hover:#5a2ec8; --border:#dde0e8; --danger:#c0362c; --success:#3f8f5a;
+    --shadow:0 1px 3px rgba(20,24,40,.10);
+    color-scheme:light;
+  }
+  :root[data-theme="sepia"]{
+    --bg:#f2e8d5; --surface:#faf3e3; --surface-2:#ecdfc0; --text:#4b3621; --muted:#6e5a42;
+    --accent:#8f5a22; --accent-2:#7a4b1a; --accent-hover:#774818; --border:#ddcda3; --danger:#a3362f; --success:#5f7f38;
     --shadow:0 1px 3px rgba(75,54,33,.14);
+    color-scheme:light;
   }
   :root[data-theme="dark"]{
     --bg:#0d0f14; --surface:#171a21; --surface-2:#1e222c; --text:#e8eaf0; --muted:#9aa2b1;
-    --accent:#8b5cf6; --accent-2:#a78bfa; --border:#2a2e3a; --danger:#f26b7d; --success:#34d399;
+    --accent:#7c3aed; --accent-2:#a78bfa; --accent-hover:#6d28d9; --border:#2a2e3a; --danger:#f26b7d; --success:#34d399;
     --shadow:0 1px 3px rgba(0,0,0,.4);
+    color-scheme:dark;
   }
+  /* "System" (no data-theme attribute) follows the OS light/dark setting. */
   @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]){
+    :root:not([data-theme]){
       --bg:#0d0f14; --surface:#171a21; --surface-2:#1e222c; --text:#e8eaf0; --muted:#9aa2b1;
-      --accent:#8b5cf6; --accent-2:#a78bfa; --border:#2a2e3a; --danger:#f26b7d; --success:#34d399;
+      --accent:#7c3aed; --accent-2:#a78bfa; --accent-hover:#6d28d9; --border:#2a2e3a; --danger:#f26b7d; --success:#34d399;
       --shadow:0 1px 3px rgba(0,0,0,.4);
+      color-scheme:dark;
     }
   }
   *{box-sizing:border-box;}
@@ -65,8 +79,36 @@
   }
   .btn:hover{ border-color:var(--accent); }
   .btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
-  .btn.primary:hover{ background:var(--accent-2); border-color:var(--accent-2); }
+  .btn.primary:hover{ background:var(--accent-hover); border-color:var(--accent-hover); }
   .btn.danger{ color:var(--danger); }
+  .btn.danger:hover{ border-color:var(--danger); }
+  .btn:focus-visible, [tabindex]:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible{
+    outline:2px solid var(--accent-2); outline-offset:2px;
+  }
+  /* Inline SVG icons (symbol sprite in the page markup) — one consistent set
+     instead of mixed emoji/text glyphs. */
+  .ic{ width:1.1rem; height:1.1rem; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .btn .ic{ width:1.05rem; height:1.05rem; }
+  .btn.icon{ justify-content:center; min-width:2.1rem; min-height:2.1rem; }
+  .btn.small{ padding:.25rem; min-width:1.85rem; min-height:1.85rem; }
+  .btn.small .ic{ width:.95rem; height:.95rem; }
+  .btn.busy .ic{ animation:spin .9s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  /* On/off switches — every boolean setting uses this, showing state. */
+  .switch{
+    position:relative; width:2.6rem; height:1.5rem; flex:none; border-radius:999px; border:none; padding:0; cursor:pointer;
+    background:var(--border); transition:background-color .15s;
+  }
+  .switch::after{
+    content:''; position:absolute; top:.2rem; left:.2rem; width:1.1rem; height:1.1rem; border-radius:50%;
+    background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.3); transition:transform .15s;
+  }
+  .switch[aria-checked="true"]{ background:var(--accent); }
+  .switch[aria-checked="true"]::after{ transform:translateX(1.1rem); }
+  .switch:disabled{ opacity:.45; cursor:not-allowed; }
+  .seg{ display:flex; background:var(--surface-2); border:1px solid var(--border); border-radius:.5rem; padding:.15rem; gap:.1rem; }
+  .seg button{ flex:1; background:none; border:none; border-radius:.4rem; padding:.35rem .2rem; font-size:.78rem; color:var(--muted); cursor:pointer; }
+  .seg button[aria-checked="true"]{ background:var(--surface); color:var(--text); font-weight:600; box-shadow:var(--shadow); }
   .btn.icon{ padding:.4rem; }
   .btn:disabled{ opacity:.5; cursor:not-allowed; }
   .btn.muted{ opacity:.4; }
@@ -83,10 +125,12 @@
   aside.sidebar{
     position:fixed; top:0; left:0; bottom:0; width:min(20rem, 85vw); z-index:40;
     background:var(--surface); box-shadow:2px 0 16px rgba(0,0,0,.3);
-    transform:translateX(-100%); transition:transform .2s ease;
+    transform:translateX(-100%); transition:transform .2s ease, visibility 0s .2s; visibility:hidden;
     display:flex; flex-direction:column;
   }
-  aside.sidebar.open{ transform:translateX(0); }
+  /* visibility:hidden while closed hides the drawer's shadow at the screen
+     edge and takes its controls out of the tab order. */
+  aside.sidebar.open{ transform:translateX(0); visibility:visible; transition:transform .2s ease; }
   .sidebar-inner{
     width:100%; height:100%; overflow-y:auto;
     display:flex; flex-direction:column;
@@ -95,10 +139,10 @@
   aside.filter-sidebar{
     position:fixed; top:0; right:0; bottom:0; width:min(20rem, 85vw); z-index:40;
     background:var(--surface); box-shadow:-2px 0 16px rgba(0,0,0,.3);
-    transform:translateX(100%); transition:transform .2s ease;
+    transform:translateX(100%); transition:transform .2s ease, visibility 0s .2s; visibility:hidden;
     display:flex; flex-direction:column;
   }
-  aside.filter-sidebar.open{ transform:translateX(0); }
+  aside.filter-sidebar.open{ transform:translateX(0); visibility:visible; transition:transform .2s ease; }
   .drawer-header{
     display:flex; align-items:center; justify-content:space-between;
     padding:.75rem 1rem; border-bottom:1px solid var(--border); flex:none;
@@ -117,6 +161,8 @@
   }
   .menu-nav button:hover{ background:var(--surface-2); }
   .menu-nav button.active{ background:var(--surface-2); color:var(--accent-2); font-weight:600; }
+  .menu-nav button .ic{ color:var(--muted); }
+  .menu-nav button.active .ic{ color:var(--accent-2); }
 
   .sidebar-section{ padding:.85rem 1rem; border-bottom:1px solid var(--border); display:none; }
   .sidebar-section.open{ display:block; }
@@ -139,7 +185,7 @@
   }
   ul.feed-list li.paused{ opacity:.55; }
   ul.feed-list li .name{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  ul.feed-list li .err{ color:var(--danger); font-size:.75rem; cursor:help; }
+  ul.feed-list li .err{ color:var(--danger); display:inline-flex; cursor:help; }
   ul.feed-list li .unread{ background:var(--accent); color:#fff; border-radius:999px; font-size:.68rem; padding:.05rem .4rem; }
   ul.feed-list li .proxy-indicator{
     font-size:.65rem; text-transform:uppercase; letter-spacing:.03em; color:var(--muted);
@@ -162,6 +208,10 @@
   }
   .settings-row.inline{ flex-direction:row; align-items:center; justify-content:space-between; }
   .hint{ font-size:.72rem; color:var(--muted); margin-top:.15rem; }
+  .settings-row.inline > span{ font-size:.82rem; color:var(--text); }
+  .settings-group-title{ font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:1.1rem 0 .55rem; }
+  .settings-group-title:first-child{ margin-top:0; }
+  .settings-actions{ display:flex; gap:.4rem; flex-wrap:wrap; }
 
   /* Filter sidebar rows (selectable feed/bundle list, shared .feed-list look) */
   @keyframes chip-just-added{
@@ -182,7 +232,10 @@
     color:var(--accent-2); font-weight:600;
   }
   ul.feed-list li.filter-row.just-added{ animation:chip-just-added .3s ease; }
-  .feed-row .pause-icon{ font-size:.7rem; opacity:.7; }
+  .feed-row .pause-icon{ display:inline-flex; opacity:.7; }
+  .feed-row .pause-icon .ic, ul.feed-list li .err .ic{ width:.9rem; height:.9rem; }
+  ul.feed-list li.filter-row:focus-visible{ outline:2px solid var(--accent-2); outline-offset:-2px; }
+  .filter-hint{ font-size:.72rem; color:var(--muted); margin:.5rem 0 0; }
   .filter-sidebar-actions{ padding:.75rem 1rem 0; flex:none; }
   .filter-sidebar-actions .btn{ width:100%; justify-content:center; }
   .sidebar-section.filter-sidebar-body{ display:block; }
@@ -191,9 +244,18 @@
 
   /* Item list */
   .content-header{ display:flex; align-items:center; gap:.6rem; margin-bottom:1rem; flex-wrap:wrap; flex:none; }
-  .content-header h2{ margin:0; font-size:1.15rem; }
+  .content-header h2{ margin:0; font-size:1.15rem; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .content-header .spacer{ flex:1; }
+  .search-chip{
+    display:inline-flex; align-items:center; gap:.3rem; max-width:100%;
+    background:var(--surface-2); border:1px solid var(--border); border-radius:999px;
+    padding:.15rem .25rem .15rem .6rem; font-size:.78rem; color:var(--text);
+  }
+  .search-chip .q{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:14rem; }
+  .search-chip button{ background:none; border:none; color:var(--muted); cursor:pointer; display:inline-flex; padding:.15rem; border-radius:50%; }
+  .search-chip button:hover{ color:var(--text); background:var(--border); }
   .empty{ color:var(--muted); text-align:center; padding:3rem 1rem; }
-  .empty .big{ font-size:2rem; display:block; margin-bottom:.5rem; }
+  .empty .big{ display:block; margin:0 auto .6rem; width:2.4rem; height:2.4rem; color:var(--muted); stroke-width:1.5; }
 
   .date-separator{
     font-size:.72rem; font-weight:600; letter-spacing:.03em; text-transform:uppercase;
@@ -211,6 +273,7 @@
     background:var(--surface); border:1px solid var(--border); border-radius:.7rem; padding:.9rem 1rem; margin-bottom:.7rem;
     box-shadow:var(--shadow); cursor:pointer;
   }
+  article.item:focus-visible{ outline:2px solid var(--accent-2); outline-offset:2px; }
   article.item.unread{ border-left:3px solid var(--accent); }
   article.item .item-thumb{
     width:4.5rem; height:4.5rem; flex:none; object-fit:cover; border-radius:.5rem; background:var(--surface-2);
@@ -229,10 +292,12 @@
   /* Toast */
   #toast-wrap{ position:fixed; bottom:1rem; right:1rem; display:flex; flex-direction:column; gap:.5rem; z-index:50; }
   .toast{
-    background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--success);
+    background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--accent);
     color:var(--text); border-radius:.6rem; padding:.6rem .8rem; font-size:.82rem; box-shadow:var(--shadow);
     max-width:20rem; animation:toast-in .15s ease;
   }
+  .toast.success{ border-left-color:var(--success); }
+  .toast.error{ border-left-color:var(--danger); }
   @keyframes toast-in{ from{ opacity:0; transform:translateY(.4rem);} to{ opacity:1; transform:none;} }
 
   dialog{
@@ -291,42 +356,65 @@
     aside.filter-sidebar{
       position:static; width:18rem; flex:none; min-height:0;
       transform:none; box-shadow:none; border-left:1px solid var(--border);
-      transition:none; z-index:auto;
+      transition:none; z-index:auto; visibility:visible;
     }
     #filter-backdrop{ display:none; }
     #btn-toggle-filter-sidebar{ display:none; }
+    #btn-close-filter-sidebar{ display:none; } /* a permanent column has nothing to close */
   }
 </style>
 </head>
 <body>
+<!-- Inline SVG icon set (24px stroke icons), referenced via <use href="#i-…">. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M4.5 19.5h15"/></symbol>
+  <symbol id="i-feeds" viewBox="0 0 24 24"><path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8"/><circle cx="6" cy="18" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".7" fill="currentColor"/><circle cx="4.5" cy="12" r=".7" fill="currentColor"/><circle cx="4.5" cy="18" r=".7" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-check-all" viewBox="0 0 24 24"><path d="M2.5 12.5l4 4L15 8M9.5 16.5l1 1L21.5 7"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5L6 19"/></symbol>
+  <symbol id="i-image-off" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L8 20H4v-4z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-proxy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5a13 13 0 0 1 0 17M12 3.5a13 13 0 0 0 0 17"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4L2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
+  <symbol id="i-bundle" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="4.5" rx="1"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M4.5 19.5h15"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7 9l5-5 5 5M4.5 19.5h15"/></symbol>
+  <symbol id="i-paper" viewBox="0 0 24 24"><path d="M4 5.5h13v12.5a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v9a2 2 0 0 1-4 0M7.5 9h6M7.5 12.5h6M7.5 16h4"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+</svg>
 
 <header class="topbar">
-  <button class="btn icon" id="btn-toggle-sidebar" title="Menu" aria-label="Toggle menu" aria-expanded="false">☰</button>
+  <button class="btn icon" id="btn-toggle-sidebar" title="Menu" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg class="ic"><use href="#i-menu"/></svg></button>
   <h1>RSS <span id="global-badge" class="badge" hidden>0</span></h1>
   <div class="spacer"></div>
-  <button class="btn icon primary" id="btn-install" title="Install App" aria-label="Install App" hidden>⬇️</button>
-  <button class="btn icon" id="btn-refresh" title="Refresh all feeds" aria-label="Refresh all feeds">🔄</button>
-  <button class="btn icon" id="btn-clear-all-new" title="Clear all new flags" aria-label="Clear all new flags">✅</button>
-  <button class="btn icon" id="btn-export" title="Export settings &amp; feeds" aria-label="Export settings and feeds">📤</button>
-  <button class="btn icon" id="btn-import" title="Import settings &amp; feeds" aria-label="Import settings and feeds">📥</button>
-  <input type="file" id="file-import" accept="application/json,.json">
-  <button class="btn icon" id="btn-theme" title="Toggle theme" aria-label="Toggle theme">🌓</button>
-  <button class="btn icon" id="btn-toggle-filter-sidebar" title="Feeds" aria-label="Toggle feeds panel" aria-expanded="false">📚</button>
+  <button class="btn icon primary" id="btn-install" title="Install app" aria-label="Install app" hidden><svg class="ic"><use href="#i-install"/></svg></button>
+  <button class="btn icon" id="btn-refresh" title="Refresh all feeds" aria-label="Refresh all feeds"><svg class="ic"><use href="#i-refresh"/></svg></button>
+  <button class="btn icon" id="btn-toggle-filter-sidebar" title="Feeds" aria-label="Open feeds panel" aria-expanded="false" aria-controls="filter-sidebar"><svg class="ic"><use href="#i-feeds"/></svg></button>
 </header>
 
 <div class="layout">
   <div class="menu-backdrop" id="menu-backdrop"></div>
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="Menu">
    <div class="sidebar-inner">
     <div class="drawer-header">
       <strong>Menu</strong>
-      <button class="btn icon" id="btn-close-sidebar" title="Close menu" aria-label="Close menu">✕</button>
+      <button class="btn icon" id="btn-close-sidebar" title="Close menu" aria-label="Close menu"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
     <nav class="menu-nav">
-      <button type="button" data-section="manage">📋 Manage Feeds</button>
-      <button type="button" data-section="add">➕ Add Feed</button>
-      <button type="button" data-section="settings">⚙️ Settings</button>
-      <button type="button" data-section="search">🔍 Search</button>
+      <button type="button" data-section="manage"><svg class="ic"><use href="#i-list"/></svg>Manage feeds</button>
+      <button type="button" data-section="add"><svg class="ic"><use href="#i-plus"/></svg>Add feed</button>
+      <button type="button" data-section="settings"><svg class="ic"><use href="#i-gear"/></svg>Settings</button>
+      <button type="button" data-section="search"><svg class="ic"><use href="#i-search"/></svg>Search</button>
     </nav>
 
     <div class="sidebar-section" data-section="manage">
@@ -338,12 +426,13 @@
 
     <div class="sidebar-section" data-section="add">
       <form class="add-feed" id="form-add-feed">
-        <input type="url" id="input-feed-url" placeholder="https://example.com/feed.xml" required>
-        <input type="text" id="input-feed-name" placeholder="Display name (optional)">
+        <input type="url" id="input-feed-url" placeholder="https://example.com/feed.xml" aria-label="Feed URL" required>
+        <input type="text" id="input-feed-name" placeholder="Display name (optional)" aria-label="Display name (optional)">
         <label class="check"><input type="checkbox" id="input-feed-proxy"> Use CORS proxy for this feed</label>
         <details class="proxy-adv">
           <summary>Custom proxy URL (optional)</summary>
-          <input type="text" id="input-feed-proxy-url" placeholder="Leave blank to use the default proxy">
+          <input type="text" id="input-feed-proxy-url" placeholder="Leave blank to use the default proxy" aria-label="Custom proxy URL">
+          <span class="hint">Entering a custom proxy turns on the proxy option above.</span>
         </details>
         <label class="check"><input type="checkbox" id="input-feed-show-images" checked> Show feed images in full articles</label>
         <button type="submit" class="btn primary">Add feed</button>
@@ -352,22 +441,63 @@
     </div>
 
     <div class="sidebar-section" data-section="settings">
+      <h3 class="settings-group-title">Appearance</h3>
+      <div class="settings-row">
+        <label id="label-theme">Theme</label>
+        <div class="seg" id="theme-seg" role="radiogroup" aria-labelledby="label-theme">
+          <button type="button" role="radio" data-theme-opt="system" aria-checked="false">System</button>
+          <button type="button" role="radio" data-theme-opt="light" aria-checked="false">Light</button>
+          <button type="button" role="radio" data-theme-opt="sepia" aria-checked="false">Sepia</button>
+          <button type="button" role="radio" data-theme-opt="dark" aria-checked="false">Dark</button>
+        </div>
+      </div>
       <div class="settings-row inline">
-        <label for="btn-auto-refresh" style="font-size:.82rem;color:var(--text);">Auto-refresh</label>
-        <button class="btn" id="btn-auto-refresh">On</button>
+        <span id="label-show-images-list">Show images in main feed</span>
+        <button type="button" class="switch" id="btn-show-images-list" role="switch" aria-checked="true" aria-labelledby="label-show-images-list"></button>
+      </div>
+      <div class="settings-row inline">
+        <span id="label-group-by-hour">Group articles by hour</span>
+        <button type="button" class="switch" id="btn-group-by-hour" role="switch" aria-checked="false" aria-labelledby="label-group-by-hour"></button>
+      </div>
+      <div class="settings-row inline">
+        <span id="label-show-unread-counts">Show unread counts</span>
+        <button type="button" class="switch" id="btn-show-unread-counts" role="switch" aria-checked="true" aria-labelledby="label-show-unread-counts"></button>
       </div>
       <div class="settings-row">
-        <label for="input-poll-interval">Auto-refresh every</label>
-        <select id="input-poll-interval">
-          <option value="0">Off (manual only)</option>
-          <option value="5">5 minutes</option>
-          <option value="15">15 minutes</option>
-          <option value="30">30 minutes</option>
-          <option value="60">60 minutes</option>
+        <label for="input-preview-text-size">Preview text size</label>
+        <select id="input-preview-text-size">
+          <option value="small">Small</option>
+          <option value="medium">Medium</option>
+          <option value="large">Large</option>
+          <option value="full">Full text</option>
         </select>
       </div>
+
+      <h3 class="settings-group-title">Refreshing &amp; alerts</h3>
       <div class="settings-row">
-        <label for="input-default-proxy">Default CORS proxy template</label>
+        <label for="input-poll-interval">Auto-refresh</label>
+        <select id="input-poll-interval">
+          <option value="0">Off (manual only)</option>
+          <option value="5">Every 5 minutes</option>
+          <option value="15">Every 15 minutes</option>
+          <option value="30">Every 30 minutes</option>
+          <option value="60">Every 60 minutes</option>
+        </select>
+        <span class="hint">Paused feeds are skipped by auto-refresh, but still update when you press Refresh.</span>
+      </div>
+      <div class="settings-row inline">
+        <span id="label-toast-notifications">In-app pop-up messages for new items</span>
+        <button type="button" class="switch" id="btn-toast-notifications" role="switch" aria-checked="true" aria-labelledby="label-toast-notifications"></button>
+      </div>
+      <div class="settings-row inline">
+        <span id="label-notifications">Browser notifications</span>
+        <button type="button" class="switch" id="btn-notifications" role="switch" aria-checked="false" aria-labelledby="label-notifications" aria-describedby="notification-status"></button>
+      </div>
+      <p class="hint" id="notification-status"></p>
+
+      <h3 class="settings-group-title">CORS proxy</h3>
+      <div class="settings-row">
+        <label for="input-default-proxy">Default proxy template</label>
         <select id="input-default-proxy-preset" aria-label="Default CORS proxy preset">
           <option value="https://momo-agent-workspaces.ameschot-b.workers.dev/?url={url}&amp;key={key}">My proxy</option>
           <option value="https://api.allorigins.win/raw?url={url}">AllOrigins</option>
@@ -380,46 +510,24 @@
       </div>
       <div class="settings-row">
         <label for="input-default-proxy-key">Proxy key / token</label>
-        <input type="text" id="input-default-proxy-key" placeholder="Paste your proxy's key/token here">
+        <input type="password" id="input-default-proxy-key" placeholder="Paste your proxy's key/token here" autocomplete="off" spellcheck="false">
         <span class="hint">Optional. Substituted into any proxy template's "{key}" placeholder, the same way "{url}" is replaced with the feed URL. Stored only in this browser's local storage, not in the app's source code — but it is included if you use Export settings, so only share exported files with people you trust with this key.</span>
       </div>
-      <div class="settings-row inline">
-        <label for="btn-toast-notifications" style="font-size:.82rem;color:var(--text);">Toast notifications</label>
-        <button class="btn" id="btn-toast-notifications">Enabled</button>
-      </div>
-      <div class="settings-row inline">
-        <label for="input-notifications" style="font-size:.82rem;color:var(--text);">Browser notifications</label>
-        <button class="btn" id="btn-notifications">Enable</button>
-      </div>
-      <p class="hint" id="notification-status"></p>
-      <div class="settings-row inline">
-        <label for="btn-show-unread-counts" style="font-size:.82rem;color:var(--text);">Show unread counts</label>
-        <button class="btn" id="btn-show-unread-counts">On</button>
-      </div>
-      <div class="settings-row inline">
-        <label for="btn-group-by-hour" style="font-size:.82rem;color:var(--text);">Group articles by hour</label>
-        <button class="btn" id="btn-group-by-hour">Off</button>
-      </div>
-      <div class="settings-row inline">
-        <label for="btn-show-images-list" style="font-size:.82rem;color:var(--text);">Show images in main feed</label>
-        <button class="btn" id="btn-show-images-list">On</button>
+
+      <h3 class="settings-group-title">Data</h3>
+      <div class="settings-row">
+        <div class="settings-actions">
+          <button type="button" class="btn" id="btn-export"><svg class="ic"><use href="#i-download"/></svg>Export settings &amp; feeds</button>
+          <button type="button" class="btn" id="btn-import"><svg class="ic"><use href="#i-upload"/></svg>Import…</button>
+        </div>
+        <input type="file" id="file-import" accept="application/json,.json">
       </div>
       <div class="settings-row">
-        <label for="input-preview-text-size">Preview text size</label>
-        <select id="input-preview-text-size">
-          <option value="small">Small</option>
-          <option value="medium">Medium</option>
-          <option value="large">Large</option>
-          <option value="full">Full text</option>
-        </select>
-      </div>
-      <div class="settings-row">
-        <label>Storage</label>
         <span class="hint" id="storage-usage-text">Using 0 B of local storage.</span>
       </div>
       <div class="settings-row">
-        <button type="button" class="btn danger" id="btn-cleanup-old">🗑 Remove articles older than 3 days</button>
-        <span class="hint">Deletes cached article content and read/unread state for articles older than 3 days. Feed subscriptions themselves are kept. Articles older than 5 days are also removed automatically, at most once a day.</span>
+        <button type="button" class="btn danger" id="btn-cleanup-old"><svg class="ic"><use href="#i-trash"/></svg>Remove articles older than 3 days</button>
+        <span class="hint">Removes cached articles older than 3 days and stops them coming back on later refreshes. Feed subscriptions themselves are kept. Articles older than 5 days are also removed automatically, at most once a day.</span>
       </div>
     </div>
 
@@ -427,7 +535,7 @@
       <div class="settings-row">
         <label for="input-search-keywords">Keyword search</label>
         <input type="text" id="input-search-keywords" placeholder='e.g. climate "breaking news" wor?d*'>
-        <span class="hint">Matches article title &amp; full text, case-insensitive. Space-separated words are OR'd together — use "quoted phrases" for an exact match. Wildcards: * = any characters, ? = single character.</span>
+        <span class="hint">Matches article title &amp; full text, case-insensitive. Space-separated words are OR'd together — use "quoted phrases" for an exact match. Wildcards: * = any characters, ? = single character. While a search is active it's shown above the article list, where you can clear it.</span>
       </div>
     </div>
    </div>
@@ -436,6 +544,9 @@
   <main class="content">
     <div class="content-header">
       <h2 id="content-title">All feeds</h2>
+      <span class="search-chip" id="search-chip" hidden><span class="q" id="search-chip-text"></span><button type="button" id="btn-clear-search" aria-label="Clear search" title="Clear search"><svg class="ic"><use href="#i-x"/></svg></button></span>
+      <div class="spacer"></div>
+      <button class="btn" id="btn-clear-all-new" title="Mark everything in this view as read"><svg class="ic"><use href="#i-check-all"/></svg>Mark all read</button>
     </div>
     <div class="item-list-scroll">
       <div id="item-list"></div>
@@ -443,29 +554,30 @@
   </main>
 
   <div class="menu-backdrop" id="filter-backdrop"></div>
-  <aside class="filter-sidebar" id="filter-sidebar">
+  <aside class="filter-sidebar" id="filter-sidebar" aria-label="Feeds">
    <div class="sidebar-inner">
     <div class="drawer-header">
       <strong>Feeds</strong>
-      <button class="btn icon" id="btn-close-filter-sidebar" title="Close" aria-label="Close feeds panel">✕</button>
+      <button class="btn icon" id="btn-close-filter-sidebar" title="Close" aria-label="Close feeds panel"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
     <div class="filter-sidebar-actions">
-      <button type="button" class="btn" id="btn-bundle-feeds" title="Bundle the selected feeds together" disabled>🔗 Bundle</button>
+      <button type="button" class="btn" id="btn-bundle-feeds" title="Bundle the selected feeds together" disabled><svg class="ic"><use href="#i-bundle"/></svg>Bundle selected</button>
+      <p class="filter-hint" id="filter-hint">To select several feeds, Ctrl/⌘-click, long-press, or press Space on them. Then bundle them.</p>
     </div>
     <div class="sidebar-section filter-sidebar-body">
-      <ul class="feed-list" id="filter-all-list"></ul>
+      <ul class="feed-list" id="filter-all-list" aria-label="All feeds"></ul>
       <div id="filter-bundle-group" hidden>
         <h2 style="margin-top:1rem;">Bundles</h2>
-        <ul class="feed-list" id="filter-bundle-list"></ul>
+        <ul class="feed-list" id="filter-bundle-list" aria-label="Bundles"></ul>
       </div>
       <h2 style="margin-top:1rem;">Feeds</h2>
-      <ul class="feed-list" id="filter-feed-list"></ul>
+      <ul class="feed-list" id="filter-feed-list" aria-label="Feeds"></ul>
     </div>
    </div>
   </aside>
 </div>
 
-<div id="toast-wrap"></div>
+<div id="toast-wrap" role="status" aria-live="polite"></div>
 
 <dialog id="dialog-confirm">
   <div class="dialog-body">
@@ -483,7 +595,7 @@
     <form id="dialog-prompt-form">
       <h3 id="dialog-prompt-title">Enter a name</h3>
       <p id="dialog-prompt-message"></p>
-      <input type="text" id="dialog-prompt-input" required>
+      <input type="text" id="dialog-prompt-input" required aria-labelledby="dialog-prompt-title">
       <div class="dialog-actions">
         <button type="button" class="btn" id="dialog-prompt-cancel">Cancel</button>
         <button type="submit" class="btn primary" id="dialog-prompt-ok">OK</button>
@@ -492,15 +604,15 @@
   </div>
 </dialog>
 
-<dialog id="dialog-article">
+<dialog id="dialog-article" aria-labelledby="article-title">
   <div class="article-dialog">
     <div class="article-header">
       <h3 id="article-title"></h3>
-      <button class="btn icon" id="article-close" title="Close" aria-label="Close">✕</button>
+      <button class="btn icon" id="article-close" title="Close" aria-label="Close article"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
     <div class="article-meta">
       <span id="article-meta-text"></span>
-      <a id="article-open-original" target="_blank" rel="noopener noreferrer">Open original ↗</a>
+      <a id="article-open-original" target="_blank" rel="noopener noreferrer">Open original <svg class="ic" style="width:.85rem;height:.85rem;vertical-align:-2px"><use href="#i-external"/></svg></a>
     </div>
     <div class="article-body" id="article-body"></div>
   </div>
@@ -544,7 +656,6 @@ function defaultState(){
       pollIntervalMinutes: 15,
       defaultProxyTemplate: DEFAULT_PROXY_TEMPLATE,
       defaultProxyKey: '',
-      autoRefreshEnabled: true,
       toastNotificationsEnabled: true,
       browserNotificationsEnabled: false,
       showUnreadCounts: true,
@@ -583,6 +694,12 @@ function migrateLegacySettings(settings){
       typeof settings.browserNotificationsEnabled !== 'boolean'){
     settings.browserNotificationsEnabled = settings.notificationsEnabled;
   }
+  // The separate Auto-refresh On/Off toggle was folded into the interval
+  // picker (which has its own "Off"): a disabled toggle becomes interval 0.
+  if (settings && settings.autoRefreshEnabled === false){
+    settings.pollIntervalMinutes = 0;
+  }
+  if (settings) delete settings.autoRefreshEnabled;
   if (settings && !Array.isArray(settings.selectedFeedIds) &&
       typeof settings.selectedFeedId === 'string'){
     settings.selectedFeedIds = [settings.selectedFeedId];
@@ -615,6 +732,7 @@ function loadState(){
     migrateLegacySettings(parsed.settings);
     parsed.settings = Object.assign(base.settings, parsed.settings);
     normalizeBundles(parsed);
+    parsed.feeds.forEach(syncUnreadCount);
     return parsed;
   }catch(e){
     console.error('Failed to load state, resetting.', e);
@@ -687,23 +805,29 @@ function getActiveBundle(){
 
 /* ---------- Theme ---------- */
 
+const THEME_OPTIONS = ['system', 'light', 'sepia', 'dark'];
+const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
 function applyTheme(){
-  const t = state.settings.theme;
-  if (t === 'light' || t === 'dark'){
-    document.documentElement.setAttribute('data-theme', t);
-  } else {
-    document.documentElement.removeAttribute('data-theme');
-  }
+  const t = THEME_OPTIONS.includes(state.settings.theme) ? state.settings.theme : 'system';
+  if (t === 'system') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', t);
+  // Keep the browser/OS bar colour in step with the app's own top bar.
+  document.getElementById('themeColorMeta').setAttribute('content',
+    getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#ffffff');
+  document.querySelectorAll('#theme-seg [data-theme-opt]').forEach(btn => {
+    btn.setAttribute('aria-checked', String(btn.dataset.themeOpt === t));
+  });
 }
 
-document.getElementById('btn-theme').addEventListener('click', () => {
-  const order = ['system', 'light', 'dark'];
-  const idx = order.indexOf(state.settings.theme);
-  state.settings.theme = order[(idx + 1) % order.length];
-  applyTheme();
-  saveState();
-  toast(`Theme: ${state.settings.theme}`);
+document.querySelectorAll('#theme-seg [data-theme-opt]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.settings.theme = btn.dataset.themeOpt;
+    applyTheme();
+    saveState();
+  });
 });
+systemDarkQuery.addEventListener('change', () => { if (state.settings.theme === 'system') applyTheme(); });
 
 /* ---------- Menu drawer (overlay) ---------- */
 
@@ -716,11 +840,31 @@ function applySidebar(){
   sidebar.classList.toggle('open', menuOpen);
   backdrop.classList.toggle('open', menuOpen);
   toggleBtn.setAttribute('aria-expanded', String(menuOpen));
+  toggleBtn.setAttribute('aria-label', menuOpen ? 'Close menu' : 'Open menu');
+}
+
+// Moves focus into a drawer when it opens and back to its toggle button
+// when it closes (only if focus was inside, so a mouse click elsewhere
+// isn't hijacked).
+function focusDrawer(asideId, toggleId, open){
+  const aside = document.getElementById(asideId);
+  if (open){
+    requestAnimationFrame(() => {
+      const target = aside.querySelector('.drawer-header .btn');
+      if (target && !aside.contains(document.activeElement)) target.focus({ preventScroll: true });
+    });
+  } else if (aside.contains(document.activeElement)){
+    const toggle = document.getElementById(toggleId);
+    if (toggle && toggle.offsetParent !== null) toggle.focus({ preventScroll: true });
+    else document.activeElement.blur();
+  }
 }
 
 function setMenuOpen(open){
+  const changed = menuOpen !== open;
   menuOpen = open;
   applySidebar();
+  if (changed) focusDrawer('sidebar', 'btn-toggle-sidebar', open);
   if (open) setFilterDrawerOpen(false);
 }
 
@@ -739,13 +883,28 @@ function applyFilterSidebar(){
   aside.classList.toggle('open', filterDrawerOpen);
   backdrop.classList.toggle('open', filterDrawerOpen);
   toggleBtn.setAttribute('aria-expanded', String(filterDrawerOpen));
+  toggleBtn.setAttribute('aria-label', filterDrawerOpen ? 'Close feeds panel' : 'Open feeds panel');
 }
 
+// On wide screens the feeds panel is a permanent column, not a drawer.
+const wideLayoutQuery = window.matchMedia('(min-width: 900px)');
+
 function setFilterDrawerOpen(open){
+  if (wideLayoutQuery.matches) open = false;
+  const changed = filterDrawerOpen !== open;
   filterDrawerOpen = open;
   applyFilterSidebar();
+  if (changed) focusDrawer('filter-sidebar', 'btn-toggle-filter-sidebar', open);
   if (open) setMenuOpen(false);
 }
+wideLayoutQuery.addEventListener('change', () => { if (wideLayoutQuery.matches) setFilterDrawerOpen(false); });
+
+// Escape closes an open drawer (native <dialog>s handle Escape themselves).
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+  if (menuOpen){ e.preventDefault(); setMenuOpen(false); }
+  else if (filterDrawerOpen){ e.preventDefault(); setFilterDrawerOpen(false); }
+});
 
 document.getElementById('btn-toggle-filter-sidebar').addEventListener('click', () => setFilterDrawerOpen(!filterDrawerOpen));
 document.getElementById('btn-close-filter-sidebar').addEventListener('click', () => setFilterDrawerOpen(false));
@@ -811,10 +970,11 @@ window.addEventListener('appinstalled', () => {
 
 /* ---------- Toasts ---------- */
 
-function toast(message){
+// type: 'info' (default), 'success' or 'error' — sets the accent stripe.
+function toast(message, type){
   const wrap = document.getElementById('toast-wrap');
   const el = document.createElement('div');
-  el.className = 'toast';
+  el.className = 'toast ' + (type || 'info');
   el.textContent = message;
   wrap.appendChild(el);
   setTimeout(() => el.remove(), 5000);
@@ -829,17 +989,24 @@ function confirmDialog(title, message){
     document.getElementById('dialog-message').textContent = message;
     const ok = document.getElementById('dialog-ok');
     const cancel = document.getElementById('dialog-cancel');
-    const cleanup = (result) => {
+    // Settle in the dialog's 'close' event, which fires however it closes —
+    // OK, Cancel, or Escape. Resolving only from the buttons used to leave
+    // an Escape'd dialog's handlers attached, so the *next* confirmation
+    // also re-ran the earlier, cancelled action (e.g. deleting two feeds).
+    let result = false;
+    const onOk = () => { result = true; dlg.close(); };
+    const onCancel = () => dlg.close();
+    const onClose = () => {
       ok.removeEventListener('click', onOk);
       cancel.removeEventListener('click', onCancel);
-      dlg.close();
+      dlg.removeEventListener('close', onClose);
       resolve(result);
     };
-    const onOk = () => cleanup(true);
-    const onCancel = () => cleanup(false);
     ok.addEventListener('click', onOk);
     cancel.addEventListener('click', onCancel);
+    dlg.addEventListener('close', onClose);
     dlg.showModal();
+    cancel.focus();
   });
 }
 
@@ -853,21 +1020,26 @@ function promptDialog(title, message, defaultValue){
     document.getElementById('dialog-prompt-message').hidden = !message;
     input.value = defaultValue || '';
     const cancel = document.getElementById('dialog-prompt-cancel');
-    const cleanup = (result) => {
-      form.removeEventListener('submit', onSubmit);
-      cancel.removeEventListener('click', onCancel);
-      dlg.close();
-      resolve(result);
-    };
+    // Same 'close'-event settling as confirmDialog, so Escape can't leave a
+    // stale submit handler behind to rename a second item later.
+    let result = null;
     const onSubmit = (e) => {
       e.preventDefault();
       const value = input.value.trim();
       if (!value) return;
-      cleanup(value);
+      result = value;
+      dlg.close();
     };
-    const onCancel = () => cleanup(null);
+    const onCancel = () => dlg.close();
+    const onClose = () => {
+      form.removeEventListener('submit', onSubmit);
+      cancel.removeEventListener('click', onCancel);
+      dlg.removeEventListener('close', onClose);
+      resolve(result);
+    };
     form.addEventListener('submit', onSubmit);
     cancel.addEventListener('click', onCancel);
+    dlg.addEventListener('close', onClose);
     dlg.showModal();
     input.focus();
     input.select();
@@ -933,17 +1105,30 @@ function openArticleDialog(feed, item, cardEl){
     cardEl.classList.remove('unread');
     const pill = cardEl.querySelector('.new-pill');
     if (pill) pill.remove();
+    cardEl.setAttribute('aria-label', cardEl.getAttribute('aria-label').replace(/^New: /, ''));
+    document.getElementById('btn-clear-all-new').hidden = !feedsInView().some(f => (f.newItemIds || []).length);
   }
 
   document.getElementById('dialog-article').showModal();
+  // Each article starts at the top, not at the previous article's scroll position.
+  bodyEl.scrollTop = 0;
 }
 
-document.getElementById('item-list').addEventListener('click', (e) => {
-  const card = e.target.closest('article.item[data-item-id]');
-  if (!card) return;
+function openCard(card){
   const feed = state.feeds.find(f => f.id === card.dataset.feedId);
   const item = feed && (feed.items || []).find(it => it.id === card.dataset.itemId);
   if (feed && item) openArticleDialog(feed, item, card);
+}
+document.getElementById('item-list').addEventListener('click', (e) => {
+  const card = e.target.closest('article.item[data-item-id]');
+  if (card) openCard(card);
+});
+document.getElementById('item-list').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const card = e.target.closest('article.item[data-item-id]');
+  if (!card || e.target !== card) return;
+  e.preventDefault();
+  openCard(card);
 });
 
 const articleDialog = document.getElementById('dialog-article');
@@ -1027,9 +1212,7 @@ function extractItemImageUrl(it, baseUrl){
 // safe URL.
 function firstImgSrc(html){
   if (!html) return null;
-  const div = document.createElement('div');
-  div.innerHTML = html;
-  const img = div.querySelector('img[src]');
+  const img = parseInertHtml(html).querySelector('img[src]');
   return img ? img.getAttribute('src') : null;
 }
 
@@ -1046,10 +1229,33 @@ async function hashString(str){
   }
 }
 
+// Untrusted feed HTML must only ever be parsed into an *inert* document:
+// assigning it to innerHTML of an element created in the live page lets
+// event handlers such as <img onerror> run (and starts image downloads),
+// even if the element is never attached. A DOMParser document has no
+// browsing context, so nothing in it executes or loads.
+function parseInertHtml(html){
+  return new DOMParser().parseFromString(html, 'text/html').body;
+}
+
 function stripHtml(html){
-  const div = document.createElement('div');
-  div.innerHTML = html;
-  return (div.textContent || '').replace(/\s+/g, ' ').trim();
+  if (!html) return '';
+  return (parseInertHtml(html).textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+// Plain-text version of an item's content for keyword search, memoised by
+// the HTML string so typing a query doesn't re-parse every article on every
+// keystroke.
+const plainTextCache = new Map();
+function plainTextOf(html){
+  if (!html) return '';
+  let text = plainTextCache.get(html);
+  if (text === undefined){
+    text = stripHtml(html);
+    if (plainTextCache.size > 3000) plainTextCache.clear();
+    plainTextCache.set(html, text);
+  }
+  return text;
 }
 
 const SANITIZE_REMOVE_TAGS = new Set([
@@ -1287,21 +1493,27 @@ async function refreshFeed(feed){
     feed.lastError = null;
     feed.lastFetchedAt = new Date().toISOString();
 
-    const known = new Set(feed.knownItemIds || []);
-    const newItems = wasFirstFetch ? [] : items.filter(it => !known.has(it.id));
+    // Items older than this feed's prune cutoff were removed on purpose
+    // (manual clean-up or the daily auto-prune) — keep them out, and never
+    // count them as new just because they were forgotten.
+    const cutoff = feed.pruneCutoff || 0;
+    const visibleItems = items.filter(it => !isOlderThan(it, cutoff));
 
-    feed.items = items;
+    const known = new Set(feed.knownItemIds || []);
+    const newItems = wasFirstFetch ? [] : visibleItems.filter(it => !known.has(it.id));
+
+    feed.items = visibleItems;
+    // Remember every fetched id (including pruned ones) so none of them is
+    // ever announced as new later.
     feed.knownItemIds = items.map(it => it.id);
 
-    const currentIds = new Set(feed.knownItemIds);
+    const currentIds = new Set(visibleItems.map(it => it.id));
     const stillNew = new Set((feed.newItemIds || []).filter(id => currentIds.has(id)));
     newItems.forEach(it => stillNew.add(it.id));
     feed.newItemIds = Array.from(stillNew);
+    syncUnreadCount(feed);
 
-    if (newItems.length > 0){
-      feed.unreadCount = (feed.unreadCount || 0) + newItems.length;
-      notifyNewItems(feed, newItems);
-    }
+    if (newItems.length > 0) notifyNewItems(feed, newItems);
     return { ok: true, newCount: newItems.length };
   }catch(e){
     feed.lastError = e.message || String(e);
@@ -1310,25 +1522,45 @@ async function refreshFeed(feed){
   }
 }
 
-async function refreshAllFeeds(showToast){
+// manual=true (the Refresh button) updates every feed and reports back;
+// automatic refreshes (polling, startup, import) skip paused feeds, which is
+// all "pause" means — "Pause auto-refresh for this feed".
+let refreshInFlight = null;
+async function refreshAllFeeds(manual){
   if (state.feeds.length === 0){
-    if (showToast) toast('No feeds to refresh yet — add one first.');
+    if (manual) toast('No feeds to refresh yet — add one first.');
     return;
   }
-  const feedsToRefresh = state.feeds.filter(f => !f.refreshPaused);
-  if (feedsToRefresh.length === 0){
-    if (showToast) toast('All feeds are paused — resume a feed to refresh it.');
-    return;
+  // One refresh at a time: a poll landing mid-refresh (or a double-click)
+  // would otherwise fetch everything twice and race on the same state.
+  if (refreshInFlight){
+    if (manual) toast('Already refreshing…');
+    return refreshInFlight;
   }
-  const results = await Promise.all(feedsToRefresh.map(refreshFeed));
-  saveState();
-  renderFeedList();
-  renderItems();
-  updateGlobalBadge();
-  if (showToast){
-    const failed = results.filter(r => !r.ok).length;
-    toast(failed ? `Refreshed with ${failed} feed(s) failing.` : 'All feeds refreshed.');
-  }
+  const feedsToRefresh = manual ? state.feeds : state.feeds.filter(f => !f.refreshPaused);
+  if (feedsToRefresh.length === 0) return;
+  const btn = document.getElementById('btn-refresh');
+  btn.classList.add('busy');
+  btn.setAttribute('aria-busy', 'true');
+  refreshInFlight = (async () => {
+    try{
+      const results = await Promise.all(feedsToRefresh.map(refreshFeed));
+      saveState();
+      renderFeedList();
+      renderItems();
+      updateGlobalBadge();
+      if (manual){
+        const failed = results.filter(r => !r.ok).length;
+        if (failed) toast(`Refreshed — ${failed} feed${failed === 1 ? '' : 's'} failed to load.`, 'error');
+        else toast('All feeds refreshed.', 'success');
+      }
+    }finally{
+      refreshInFlight = null;
+      btn.classList.remove('busy');
+      btn.removeAttribute('aria-busy');
+    }
+  })();
+  return refreshInFlight;
 }
 
 function notifyNewItems(feed, newItems){
@@ -1346,12 +1578,26 @@ function notifyNewItems(feed, newItems){
   }
 }
 
+// The unread count is always derived from the "new" markers rather than
+// tracked separately — a separately incremented counter drifted whenever a
+// new item rolled out of a feed, leaving a badge count with nothing marked new.
+function syncUnreadCount(feed){
+  feed.newItemIds = Array.isArray(feed.newItemIds) ? feed.newItemIds : [];
+  feed.unreadCount = feed.newItemIds.length;
+}
+
+function isOlderThan(item, cutoffMs){
+  if (!cutoffMs) return false;
+  const t = item.date ? Date.parse(item.date) : NaN;
+  return !isNaN(t) && t < cutoffMs;
+}
+
 function markItemRead(feed, itemId){
   if (!feed) return false;
   const idx = (feed.newItemIds || []).indexOf(itemId);
   if (idx === -1) return false;
   feed.newItemIds.splice(idx, 1);
-  feed.unreadCount = Math.max(0, (feed.unreadCount || 0) - 1);
+  syncUnreadCount(feed);
   return true;
 }
 
@@ -1360,16 +1606,16 @@ function pruneOldItems(days){
   let removedCount = 0;
   for (const feed of state.feeds){
     const items = feed.items || [];
-    const kept = items.filter(it => {
-      const t = it.date ? Date.parse(it.date) : NaN;
-      return isNaN(t) || t >= cutoff;
-    });
+    const kept = items.filter(it => !isOlderThan(it, cutoff));
     removedCount += items.length - kept.length;
     feed.items = kept;
     const keptIds = new Set(kept.map(it => it.id));
-    feed.knownItemIds = (feed.knownItemIds || []).filter(id => keptIds.has(id));
+    // knownItemIds is deliberately left alone: forgetting pruned ids made
+    // the next refresh re-add those old articles flagged as *new*. The
+    // cutoff also stops refreshFeed from re-adding them at all.
+    feed.pruneCutoff = Math.max(feed.pruneCutoff || 0, cutoff);
     feed.newItemIds = (feed.newItemIds || []).filter(id => keptIds.has(id));
-    feed.unreadCount = feed.newItemIds.length;
+    syncUnreadCount(feed);
   }
   return removedCount;
 }
@@ -1392,7 +1638,7 @@ function updateGlobalBadge(){
 function restartPolling(){
   if (pollTimer) clearInterval(pollTimer);
   const minutes = Number(state.settings.pollIntervalMinutes) || 0;
-  if (state.settings.autoRefreshEnabled !== false && minutes > 0){
+  if (minutes > 0){
     pollTimer = setInterval(() => refreshAllFeeds(false), minutes * 60 * 1000);
   }
 }
@@ -1401,13 +1647,32 @@ function restartPolling(){
 
 let expandedProxyFeedIds = new Set();
 
+// Small icon-only button with a real accessible name (not just a tooltip).
+function makeIconButton(iconId, label, extraClass){
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn icon small' + (extraClass ? ' ' + extraClass : '');
+  btn.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#${iconId}"/></svg>`;
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  return btn;
+}
+
+function iconSpan(iconId, className, label){
+  const span = document.createElement('span');
+  span.className = className;
+  span.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#${iconId}"/></svg>`;
+  if (label){ span.title = label; span.setAttribute('role', 'img'); span.setAttribute('aria-label', label); }
+  return span;
+}
+
 function renderManageList(){
   const list = document.getElementById('feed-list');
   list.innerHTML = '';
 
   if (state.feeds.length === 0){
     const li = document.createElement('li');
-    li.textContent = 'No feeds yet — add one below.';
+    li.textContent = 'No feeds yet — choose "Add feed" above to subscribe to one.';
     li.style.color = 'var(--muted)';
     list.appendChild(li);
     return;
@@ -1433,11 +1698,7 @@ function renderManageList(){
     feedRow.appendChild(proxySpan);
 
     if (feed.lastError){
-      const err = document.createElement('span');
-      err.className = 'err';
-      err.textContent = '⚠';
-      err.title = feed.lastError;
-      feedRow.appendChild(err);
+      feedRow.appendChild(iconSpan('i-alert', 'err', `Last refresh failed: ${feed.lastError}`));
     }
     if (state.settings.showUnreadCounts && feed.unreadCount > 0){
       const unread = document.createElement('span');
@@ -1450,11 +1711,9 @@ function renderManageList(){
     const actions = document.createElement('div');
     actions.className = 'feed-actions';
 
-    const pause = document.createElement('button');
-    pause.className = 'btn icon';
-    pause.textContent = feed.refreshPaused ? '▶' : '⏸';
-    pause.title = feed.refreshPaused ? 'Resume auto-refresh for this feed' : 'Pause auto-refresh for this feed';
-    pause.style.padding = '.15rem .35rem';
+    const pause = makeIconButton(feed.refreshPaused ? 'i-play' : 'i-pause',
+      feed.refreshPaused ? 'Resume auto-refresh for this feed' : 'Pause auto-refresh for this feed');
+    pause.setAttribute('aria-pressed', String(!!feed.refreshPaused));
     pause.addEventListener('click', (ev) => {
       ev.stopPropagation();
       feed.refreshPaused = !feed.refreshPaused;
@@ -1462,13 +1721,8 @@ function renderManageList(){
       renderFeedList();
     });
     actions.appendChild(pause);
-    const imgToggle = document.createElement('button');
-    imgToggle.className = 'btn icon' + (feed.showImages === false ? ' muted' : '');
-    imgToggle.textContent = '🖼';
-    imgToggle.title = feed.showImages === false
-      ? 'Show feed images in full articles'
-      : 'Hide feed images in full articles';
-    imgToggle.style.padding = '.15rem .35rem';
+    const imgToggle = makeIconButton(feed.showImages === false ? 'i-image-off' : 'i-image',
+      feed.showImages === false ? 'Show feed images in full articles' : 'Hide feed images in full articles');
     imgToggle.addEventListener('click', (ev) => {
       ev.stopPropagation();
       feed.showImages = feed.showImages === false;
@@ -1476,11 +1730,7 @@ function renderManageList(){
       renderFeedList();
     });
     actions.appendChild(imgToggle);
-    const rename = document.createElement('button');
-    rename.className = 'btn icon';
-    rename.textContent = '✏️';
-    rename.title = 'Rename this feed';
-    rename.style.padding = '.15rem .35rem';
+    const rename = makeIconButton('i-pencil', 'Rename this feed');
     rename.addEventListener('click', async (ev) => {
       ev.stopPropagation();
       const name = await promptDialog('Rename feed', '', feed.title || feed.url);
@@ -1491,11 +1741,7 @@ function renderManageList(){
       renderItems();
     });
     actions.appendChild(rename);
-    const editUrl = document.createElement('button');
-    editUrl.className = 'btn icon';
-    editUrl.textContent = '🔗';
-    editUrl.title = "Change this feed's URL";
-    editUrl.style.padding = '.15rem .35rem';
+    const editUrl = makeIconButton('i-link', "Change this feed's URL");
     editUrl.addEventListener('click', async (ev) => {
       ev.stopPropagation();
       const input = await promptDialog('Change feed URL', '', feed.url);
@@ -1509,7 +1755,7 @@ function renderManageList(){
       // used here to validate that the input is a legitimate http(s) URL.
       const newUrl = input.trim();
       if (!safeUrl(newUrl)){
-        toast('Enter a valid http(s) URL.');
+        toast('Enter a valid http(s) URL.', 'error');
         return;
       }
       if (newUrl === feed.url) return;
@@ -1533,14 +1779,11 @@ function renderManageList(){
       renderFeedList();
       renderItems();
       updateGlobalBadge();
-      if (!result.ok) toast(`Could not load feed: ${result.error}`);
+      if (!result.ok) toast(`Could not load feed: ${result.error}`, 'error');
     });
     actions.appendChild(editUrl);
-    const gear = document.createElement('button');
-    gear.className = 'btn icon';
-    gear.textContent = '⚙';
-    gear.title = expandedProxyFeedIds.has(feed.id) ? 'Hide proxy settings' : 'Edit proxy settings for this feed';
-    gear.style.padding = '.15rem .35rem';
+    const gear = makeIconButton('i-proxy', expandedProxyFeedIds.has(feed.id) ? 'Hide proxy settings' : 'Edit proxy settings for this feed');
+    gear.setAttribute('aria-expanded', String(expandedProxyFeedIds.has(feed.id)));
     gear.addEventListener('click', (ev) => {
       ev.stopPropagation();
       if (expandedProxyFeedIds.has(feed.id)) expandedProxyFeedIds.delete(feed.id);
@@ -1548,11 +1791,7 @@ function renderManageList(){
       renderFeedList();
     });
     actions.appendChild(gear);
-    const del = document.createElement('button');
-    del.className = 'btn icon';
-    del.textContent = '✕';
-    del.title = 'Remove feed';
-    del.style.padding = '.15rem .35rem';
+    const del = makeIconButton('i-trash', 'Remove feed', 'danger');
     del.addEventListener('click', async (ev) => {
       ev.stopPropagation();
       const confirmed = await confirmDialog('Remove feed?', `This will remove "${feed.title || feed.url}" and its history.`);
@@ -1586,7 +1825,7 @@ async function applyFeedProxyChange(feed){
   renderFeedList();
   renderItems();
   updateGlobalBadge();
-  if (!result.ok) toast(`Could not load feed: ${result.error}`);
+  if (!result.ok) toast(`Could not load feed: ${result.error}`, 'error');
 }
 
 function buildProxyEditPanel(feed){
@@ -1693,6 +1932,8 @@ function makeFilterRow(label, feedId, unreadCount, hasError, titleAttr, isPaused
     justAddedFeedId = null; // one-shot: consume so a later render doesn't replay it
   }
   li.className = 'filter-row' + stateClass + justAddedClass;
+  li.dataset.key = feedId === null ? 'all' : 'feed:' + feedId;
+  li.setAttribute('aria-pressed', String(!!stateClass.trim()));
   if (titleAttr) li.title = titleAttr;
 
   const row = document.createElement('div');
@@ -1703,18 +1944,8 @@ function makeFilterRow(label, feedId, unreadCount, hasError, titleAttr, isPaused
   labelSpan.textContent = label;
   row.appendChild(labelSpan);
 
-  if (isPaused){
-    const pauseIcon = document.createElement('span');
-    pauseIcon.className = 'pause-icon';
-    pauseIcon.textContent = '⏸';
-    row.appendChild(pauseIcon);
-  }
-  if (hasError){
-    const err = document.createElement('span');
-    err.className = 'err';
-    err.textContent = '⚠';
-    row.appendChild(err);
-  }
+  if (isPaused) row.appendChild(iconSpan('i-pause', 'pause-icon', 'Auto-refresh paused'));
+  if (hasError) row.appendChild(iconSpan('i-alert', 'err', 'Last refresh failed'));
   if (state.settings.showUnreadCounts && unreadCount > 0){
     const unread = document.createElement('span');
     unread.className = 'unread';
@@ -1723,14 +1954,10 @@ function makeFilterRow(label, feedId, unreadCount, hasError, titleAttr, isPaused
   }
   li.appendChild(row);
 
-  function clearUnreadFor(id){
-    if (id === null) return;
-    const feed = state.feeds.find(f => f.id === id);
-    if (feed){
-      feed.unreadCount = 0;
-      feed.newItemIds = [];
-    }
-  }
+  // Selecting a feed no longer clears its "new" markers — that used to wipe
+  // them before the list rendered, so a single-feed view never showed which
+  // items were new. Items are marked read by opening them, or with
+  // "Mark all read".
   function commit(){
     saveState();
     renderFeedList();
@@ -1740,22 +1967,27 @@ function makeFilterRow(label, feedId, unreadCount, hasError, titleAttr, isPaused
   function applyToggleGesture(){
     const wasPresent = feedId !== null && selectedFeedIds.has(feedId);
     toggleFeedInSelection(feedId);
-    if (feedId !== null && !wasPresent){
-      clearUnreadFor(feedId);
-      justAddedFeedId = feedId;
-    }
+    if (feedId !== null && !wasPresent) justAddedFeedId = feedId;
     commit();
   }
 
   wireChipGestures(li, {
-    onTap: () => { selectOnlyFeed(feedId); clearUnreadFor(feedId); commit(); setFilterDrawerOpen(false); },
+    onTap: () => { selectOnlyFeed(feedId); commit(); setFilterDrawerOpen(false); },
     onToggle: applyToggleGesture
   });
   return li;
 }
 
 // Shared tap / Ctrl-Cmd-click / long-press (touch) gesture wiring for filter sidebar rows.
+// Keyboard: Enter selects just this row, Space adds/removes it from a
+// multi-selection (the keyboard equivalent of Ctrl/⌘-click / long-press).
 function wireChipGestures(chip, { onTap, onToggle }){
+  chip.tabIndex = 0;
+  chip.setAttribute('role', 'button');
+  chip.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter'){ e.preventDefault(); (e.ctrlKey || e.metaKey) ? onToggle() : onTap(); refocusChip(chip); }
+    else if (e.key === ' '){ e.preventDefault(); onToggle(); refocusChip(chip); }
+  });
   const LONG_PRESS_MS = 500;
   const MOVE_THRESHOLD_PX = 10;
   let longPressTimer = null;
@@ -1810,11 +2042,23 @@ function wireChipGestures(chip, { onTap, onToggle }){
   });
 }
 
+// Rows are re-rendered after every selection change, so put focus back on
+// the equivalent new row for keyboard users.
+function refocusChip(oldChip){
+  const key = oldChip.dataset.key;
+  requestAnimationFrame(() => {
+    const fresh = document.querySelector(`.filter-row[data-key="${CSS.escape(key)}"]`);
+    if (fresh && fresh.offsetParent !== null) fresh.focus({ preventScroll: true });
+  });
+}
+
 function makeBundleRow(bundle){
   const li = document.createElement('li');
 
   const active = getActiveBundle()?.id === bundle.id;
   li.className = 'filter-row' + (active ? ' active' : '');
+  li.dataset.key = 'bundle:' + bundle.id;
+  li.setAttribute('aria-pressed', String(active));
   const memberTitles = bundle.feedIds
     .map(id => state.feeds.find(f => f.id === id))
     .filter(Boolean)
@@ -1870,7 +2114,7 @@ function renderFilterSidebar(){
   feedList.innerHTML = '';
 
   const totalUnread = state.feeds.reduce((sum, f) => sum + (f.unreadCount || 0), 0);
-  allList.appendChild(makeFilterRow('📚 All feeds', null, totalUnread, false));
+  allList.appendChild(makeFilterRow('All feeds', null, totalUnread, false));
 
   bundleGroup.hidden = state.bundles.length === 0;
   for (const bundle of state.bundles){
@@ -1915,7 +2159,7 @@ function renderBundleManageList(){
 
   if (state.bundles.length === 0){
     const li = document.createElement('li');
-    li.textContent = 'No bundles yet — select 2+ feeds above and click Bundle.';
+    li.textContent = 'No bundles yet — in the Feeds panel, Ctrl/⌘-click or long-press 2+ feeds, then choose "Bundle selected".';
     li.style.color = 'var(--muted)';
     list.appendChild(li);
     return;
@@ -1954,11 +2198,7 @@ function renderBundleManageList(){
     const actions = document.createElement('div');
     actions.className = 'feed-actions';
 
-    const rename = document.createElement('button');
-    rename.className = 'btn icon';
-    rename.textContent = '✏️';
-    rename.title = 'Rename this bundle';
-    rename.style.padding = '.15rem .35rem';
+    const rename = makeIconButton('i-pencil', 'Rename this bundle');
     rename.addEventListener('click', async (ev) => {
       ev.stopPropagation();
       const name = await promptDialog('Rename bundle', '', bundle.name);
@@ -1970,11 +2210,7 @@ function renderBundleManageList(){
     });
     actions.appendChild(rename);
 
-    const del = document.createElement('button');
-    del.className = 'btn icon';
-    del.textContent = '✕';
-    del.title = 'Delete bundle';
-    del.style.padding = '.15rem .35rem';
+    const del = makeIconButton('i-trash', 'Delete bundle', 'danger');
     del.addEventListener('click', async (ev) => {
       ev.stopPropagation();
       const confirmed = await confirmDialog('Delete bundle?', `This removes the "${bundle.name}" bundle. Its member feeds are not affected.`);
@@ -1994,10 +2230,20 @@ function renderBundleManageList(){
   }
 }
 
+// Escapes quotes as well, so the result is safe inside attribute values
+// (the old textContent/innerHTML trick left " and ' untouched).
 function escapeHtml(str){
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+  return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+// Shortens plain text *before* it is escaped (cutting escaped text could
+// split an entity like &amp; into a visible "&am"), ending on a word
+// boundary with an ellipsis.
+function truncateText(text, max){
+  if (!isFinite(max) || text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd() + '…';
 }
 
 /* ---------- Search matching ---------- */
@@ -2028,7 +2274,7 @@ function compileSearchTokens(raw){
 
 function itemMatchesSearch(item, regexes){
   if (regexes.length === 0) return true;
-  const haystack = (item.title || '') + ' ' + stripHtml(item.contentHtml || item.desc || '');
+  const haystack = (item.title || '') + ' ' + (item.contentHtml ? plainTextOf(item.contentHtml) : (item.desc || ''));
   return regexes.some(re => re.test(haystack));
 }
 
@@ -2084,22 +2330,29 @@ function renderItems(){
   }
 
   const hadItemsBeforeSearch = allItems.length > 0;
-  const searchRegexes = compileSearchTokens(state.settings.searchKeywords || '');
+  const searchRaw = (state.settings.searchKeywords || '').trim();
+  const searchRegexes = compileSearchTokens(searchRaw);
+  // An active search is always visible here (and clearable), not only
+  // inside the closed menu — it is saved and survives reloads.
+  document.getElementById('search-chip').hidden = searchRegexes.length === 0;
+  document.getElementById('search-chip-text').textContent = `Search: ${searchRaw}`;
+  document.getElementById('search-chip').title = `Search: ${searchRaw}`;
+  document.getElementById('btn-clear-all-new').hidden = !feedsInView().some(f => (f.newItemIds || []).length);
   if (searchRegexes.length){
     allItems = allItems.filter(item => itemMatchesSearch(item, searchRegexes));
   }
 
   if (feeds.length === 0 || !hadItemsBeforeSearch){
-    listEl.innerHTML = `<div class="empty"><span class="big">🗞️</span>${
+    listEl.innerHTML = `<div class="empty"><svg class="ic big" aria-hidden="true"><use href="#i-paper"/></svg>${
       state.feeds.length === 0
-        ? 'No feeds yet. Open the menu (☰) to add one.'
+        ? 'No feeds yet. Open the menu and choose "Add feed" to subscribe to one.'
         : 'No items loaded yet. Try refreshing.'
     }</div>`;
     return;
   }
 
   if (allItems.length === 0){
-    listEl.innerHTML = `<div class="empty"><span class="big">🔍</span>No articles match your search.</div>`;
+    listEl.innerHTML = `<div class="empty"><svg class="ic big" aria-hidden="true"><use href="#i-search"/></svg>No articles match “${escapeHtml(searchRaw)}”.<br><button type="button" class="btn" style="margin-top:.75rem" data-action="clear-search">Clear search</button></div>`;
     return;
   }
 
@@ -2131,6 +2384,9 @@ function renderItems(){
 
     const el = document.createElement('article');
     el.className = 'item' + (item.isNew ? ' unread' : '');
+    // Focusable and opened with Enter/Space (see the item-list keydown handler).
+    el.tabIndex = 0;
+    el.setAttribute('aria-label', `${item.isNew ? 'New: ' : ''}${item.title} — ${item.feedTitle}`);
     el.dataset.feedId = item.feedId;
     el.dataset.itemId = item.id;
     const dateStr = hasDate ? d.toLocaleString(undefined, { hour12: false }) : '';
@@ -2138,7 +2394,7 @@ function renderItems(){
     const showThumb = state.settings.showImagesInList !== false && item.feedShowImages && item.imageUrl;
     const thumbHtml = showThumb ? `<img class="item-thumb" src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy">` : '';
     const descSameAsTitle = item.titleIsGenerated && (item.desc || '').trim() === item.title;
-    const descHtml = (!item.desc || descSameAsTitle) ? '' : `<div class="desc">${escapeHtml(item.desc || '').slice(0, previewTextLength())}</div>`;
+    const descHtml = (!item.desc || descSameAsTitle) ? '' : `<div class="desc">${escapeHtml(truncateText(item.desc, previewTextLength()))}</div>`;
     el.innerHTML = `
       ${thumbHtml}
       <div class="item-body">
@@ -2160,7 +2416,6 @@ function renderSettingsUI(){
   document.getElementById('input-search-keywords').value = state.settings.searchKeywords || '';
   document.getElementById('input-preview-text-size').value = state.settings.previewTextSize || 'medium';
   syncDefaultProxyPresetSelect();
-  updateAutoRefreshUI();
   updateToastNotificationUI();
   updateNotificationUI();
   updateShowUnreadCountsUI();
@@ -2176,65 +2431,36 @@ function syncDefaultProxyPresetSelect(){
   select.value = match ? match.value : '';
 }
 
-function updateAutoRefreshUI(){
-  const btn = document.getElementById('btn-auto-refresh');
-  const select = document.getElementById('input-poll-interval');
-  const enabled = state.settings.autoRefreshEnabled !== false;
-  btn.textContent = enabled ? 'On' : 'Off';
-  select.disabled = !enabled;
+function setSwitch(id, on){
+  document.getElementById(id).setAttribute('aria-checked', String(!!on));
 }
 
-function updateToastNotificationUI(){
-  const btn = document.getElementById('btn-toast-notifications');
-  btn.textContent = state.settings.toastNotificationsEnabled ? 'Disable' : 'Enable';
-}
-
-function updateShowUnreadCountsUI(){
-  const btn = document.getElementById('btn-show-unread-counts');
-  btn.textContent = state.settings.showUnreadCounts ? 'On' : 'Off';
-}
-
-function updateGroupByHourUI(){
-  const btn = document.getElementById('btn-group-by-hour');
-  btn.textContent = state.settings.groupArticlesByHour ? 'On' : 'Off';
-}
-
-function updateShowImagesInListUI(){
-  const btn = document.getElementById('btn-show-images-list');
-  btn.textContent = state.settings.showImagesInList !== false ? 'On' : 'Off';
-}
+function updateToastNotificationUI(){ setSwitch('btn-toast-notifications', state.settings.toastNotificationsEnabled); }
+function updateShowUnreadCountsUI(){ setSwitch('btn-show-unread-counts', state.settings.showUnreadCounts); }
+function updateGroupByHourUI(){ setSwitch('btn-group-by-hour', state.settings.groupArticlesByHour); }
+function updateShowImagesInListUI(){ setSwitch('btn-show-images-list', state.settings.showImagesInList !== false); }
 
 function updateNotificationUI(){
   const status = document.getElementById('notification-status');
   const btn = document.getElementById('btn-notifications');
-  const supported = 'Notification' in window;
-  if (!supported){
+  if (!('Notification' in window)){
     status.textContent = 'Notifications are not supported in this browser.';
     btn.disabled = true;
+    setSwitch('btn-notifications', false);
     return;
   }
   const perm = Notification.permission;
   if (perm === 'denied'){
     status.textContent = 'Notifications are blocked at the browser level. Enable them in your browser/site settings.';
-    btn.textContent = 'Blocked';
     btn.disabled = true;
-  } else if (state.settings.browserNotificationsEnabled && perm === 'granted'){
-    status.textContent = 'Browser notifications are on.';
-    btn.textContent = 'Disable';
-    btn.disabled = false;
+    setSwitch('btn-notifications', false);
   } else {
-    status.textContent = 'Get an OS notification when a feed has new items.';
-    btn.textContent = 'Enable';
+    const on = state.settings.browserNotificationsEnabled && perm === 'granted';
+    status.textContent = on ? 'You get an OS notification when a feed has new items.' : 'Get an OS notification when a feed has new items.';
     btn.disabled = false;
+    setSwitch('btn-notifications', on);
   }
 }
-
-document.getElementById('btn-auto-refresh').addEventListener('click', () => {
-  state.settings.autoRefreshEnabled = !state.settings.autoRefreshEnabled;
-  saveState();
-  restartPolling();
-  updateAutoRefreshUI();
-});
 
 document.getElementById('btn-toast-notifications').addEventListener('click', () => {
   state.settings.toastNotificationsEnabled = !state.settings.toastNotificationsEnabled;
@@ -2278,7 +2504,7 @@ document.getElementById('btn-cleanup-old').addEventListener('click', async () =>
   renderFeedList();
   renderItems();
   updateGlobalBadge();
-  toast(removed > 0 ? `Removed ${removed} article${removed === 1 ? '' : 's'} older than 3 days.` : 'No articles older than 3 days.');
+  toast(removed > 0 ? `Removed ${removed} article${removed === 1 ? '' : 's'} older than 3 days.` : 'No articles older than 3 days.', removed > 0 ? 'success' : 'info');
 });
 
 const AUTO_PRUNE_MAX_AGE_DAYS = 5;
@@ -2311,7 +2537,7 @@ document.getElementById('btn-notifications').addEventListener('click', async () 
     state.settings.browserNotificationsEnabled = true;
     toast('Browser notifications enabled.');
   } else {
-    toast('Notification permission was not granted.');
+    toast('Notification permission was not granted.', 'error');
   }
   saveState();
   updateNotificationUI();
@@ -2346,6 +2572,17 @@ document.getElementById('input-default-proxy-preset').addEventListener('change',
 
 /* ---------- Search ---------- */
 
+function clearSearch(){
+  state.settings.searchKeywords = '';
+  document.getElementById('input-search-keywords').value = '';
+  saveState();
+  renderItems();
+}
+document.getElementById('btn-clear-search').addEventListener('click', clearSearch);
+document.getElementById('item-list').addEventListener('click', (e) => {
+  if (e.target.closest('[data-action="clear-search"]')) clearSearch();
+});
+
 let searchDebounceTimer = null;
 document.getElementById('input-search-keywords').addEventListener('input', (e) => {
   state.settings.searchKeywords = e.target.value;
@@ -2355,6 +2592,10 @@ document.getElementById('input-search-keywords').addEventListener('input', (e) =
 });
 
 /* ---------- Add feed form ---------- */
+
+document.getElementById('input-feed-proxy-url').addEventListener('input', (e) => {
+  if (e.target.value.trim()) document.getElementById('input-feed-proxy').checked = true;
+});
 
 document.getElementById('form-add-feed').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -2375,7 +2616,9 @@ document.getElementById('form-add-feed').addEventListener('submit', async (e) =>
     id: uuid(),
     url,
     title: nameInput.value.trim(),
-    useProxy: proxyCheck.checked,
+    // A custom proxy URL only works with the proxy option on — entering one
+    // turns it on (see the input listener below) rather than being ignored.
+    useProxy: proxyCheck.checked || !!proxyUrlInput.value.trim(),
     proxyTemplate: proxyUrlInput.value.trim() || null,
     showImages: showImagesCheck.checked,
     lastFetchedAt: null,
@@ -2403,7 +2646,7 @@ document.getElementById('form-add-feed').addEventListener('submit', async (e) =>
   renderItems();
   updateGlobalBadge();
   setMenuOpen(false);
-  if (!result.ok) toast(`Could not load feed: ${result.error}`);
+  if (!result.ok) toast(`Could not load feed: ${result.error}`, 'error');
 });
 
 /* ---------- Import / Export ---------- */
@@ -2443,7 +2686,7 @@ document.getElementById('file-import').addEventListener('change', async (e) => {
       if (!f.id) f.id = uuid();
       if (!Array.isArray(f.knownItemIds)) f.knownItemIds = [];
       if (!Array.isArray(f.newItemIds)) f.newItemIds = [];
-      if (typeof f.unreadCount !== 'number') f.unreadCount = 0;
+      syncUnreadCount(f);
       if (typeof f.refreshPaused !== 'boolean') f.refreshPaused = false;
       if (typeof f.showImages !== 'boolean') f.showImages = true;
     }
@@ -2463,7 +2706,7 @@ document.getElementById('file-import').addEventListener('change', async (e) => {
     toast(`Imported ${state.feeds.length} feed(s).`);
     if (state.feeds.length) refreshAllFeeds(false);
   }catch(err){
-    toast(`Import failed: ${err.message || err}`);
+    toast(`Import failed: ${err.message || err}`, 'error');
   }
 });
 
@@ -2473,20 +2716,28 @@ document.getElementById('btn-refresh').addEventListener('click', () => refreshAl
 
 /* ---------- Clear all new flags ---------- */
 
+// Marks every feed in the current view (all feeds, one feed, a bundle or a
+// multi-selection) as read. Selecting a feed no longer does this implicitly.
+function feedsInView(){
+  return selectedFeedIds.size === 0 ? state.feeds : state.feeds.filter(f => selectedFeedIds.has(f.id));
+}
+
 document.getElementById('btn-clear-all-new').addEventListener('click', () => {
-  if (state.feeds.length === 0){
-    toast('No feeds yet.');
+  const feeds = feedsInView();
+  const count = feeds.reduce((sum, f) => sum + (f.newItemIds || []).length, 0);
+  if (count === 0){
+    toast('Nothing new to mark as read here.');
     return;
   }
-  for (const feed of state.feeds){
-    feed.unreadCount = 0;
+  for (const feed of feeds){
     feed.newItemIds = [];
+    syncUnreadCount(feed);
   }
   saveState();
   renderFeedList();
   renderItems();
   updateGlobalBadge();
-  toast('Cleared all new flags.');
+  toast(`Marked ${count} item${count === 1 ? '' : 's'} as read.`, 'success');
 });
 
 /* ---------- Init ---------- */
