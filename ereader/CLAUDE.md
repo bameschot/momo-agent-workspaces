@@ -61,9 +61,16 @@ Target modern evergreen browsers (Chrome/Edge, Firefox, Safari — current and o
 
 ## Theme System
 
-- Two themes: `light` and `dark`, as CSS custom properties under `:root` and `[data-theme="dark"]`
-- Detected via `window.matchMedia('(prefers-color-scheme: dark)')`, overridable via a toggle in the Settings panel
+- Three themes: `light`, `dark` and `sepia`, as CSS custom properties under `:root`, `[data-theme="dark"]` and `[data-theme="sepia"]`
+- Default is **Auto** (follows `window.matchMedia('(prefers-color-scheme: dark)')`); the theme swatches in the Display settings override it, and picking Auto again clears the override
 - The manual override is persisted in `localStorage` (`ereader-theme`) since it's a device-level preference, not tied to any one book
+
+## UI Structure
+
+- **Icons** are an inline SVG `<symbol>` sprite at the top of `<body>` (`#i-*`), used via `<svg class="ic"><use href="#i-…"/></svg>` — no emoji or text glyphs as icons.
+- **Library**: "Continue reading" hero card, a title/author filter, sort chips (Recent / Title / Author — saved as `ereader-library-sort`), a cover grid, and a floating "Add book" button. Import/backup/export live in the "Manage library" (⋯) panel.
+- **Reader**: the top bar (back, title + chapter, bookmark, display settings) and bottom bar (progress scrubber, Contents / Search / Bookmarks / Highlights) float *over* the page (`position:absolute`), so showing/hiding them never resizes `#readerViewport` or triggers repagination. They hide on every page turn; a quiet running header/footer (chapter, pages left, %) stays visible.
+- **Display settings** is a bottom sheet on phones (≤640px) and a side panel on wider screens; changes re-layout behind a small non-blocking spinner (`showLoading(on, text, true)`).
 
 ## Accessibility
 
