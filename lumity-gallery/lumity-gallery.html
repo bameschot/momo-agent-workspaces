@@ -67,6 +67,21 @@
     .seg-btn[aria-checked="true"] { background: var(--glow); color: #fff; }
     .seg-btn:focus-visible { outline: 2px solid var(--accent2); outline-offset: -2px; }
     .tb-break { display: none; }
+    .tb-sep { width: 1px; align-self: stretch; margin: 0.2rem 0.2rem; background: var(--border); }
+    @media (max-width: 1100px) { .tb-sep { display: none; } }
+    /* Nothing loaded yet: controls that only act on pictures are dimmed and
+       inert, and Open is highlighted as the thing to do first. */
+    body.no-pictures .needs-pictures { opacity: 0.4; pointer-events: none; }
+    body.no-pictures #open-menu-btn { background: var(--glow); color: #fff; border-color: var(--accent); box-shadow: 0 0 12px rgba(155,89,182,0.45); }
+    /* Floating "add pictures" button (phones, once something is loaded) */
+    #add-fab {
+      display: none; position: fixed; z-index: 25;
+      right: calc(1rem + var(--sa-r, 0px)); bottom: calc(1rem + var(--sa-b, 0px));
+      width: 3.4rem; height: 3.4rem; border-radius: 50%;
+      background: var(--glow); color: #fff; border: 1px solid var(--accent); font-size: 1.8rem; line-height: 1; cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5), 0 0 14px rgba(155,89,182,0.45);
+    }
+    @media (max-width: 720px) { body:not(.no-pictures) #add-fab { display: block; } }
     .lbl-short { display: none; }
     .tb-btn {
       display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;
@@ -79,7 +94,7 @@
     .tb-btn .ic { font-size: 0.95em; }
     .tb-menus { display: flex; gap: 0.3rem; margin-left: auto; }
     .count-badge {
-      background: var(--surface2); border: 1px solid var(--border); color: var(--accent2);
+      background: var(--surface2); border: 1px solid var(--border); color: var(--accent2); font-variant-numeric: tabular-nums;
       padding: 0.25rem 0.65rem; border-radius: 20px; font-size: 0.76rem; white-space: nowrap;
     }
     /* Menus */
@@ -104,7 +119,7 @@
       border-bottom: 1px solid var(--border); margin-bottom: 0.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     #source-badge.json-mode { color: var(--accent2); }
-    .menu-view { min-width: 19rem; gap: 0.5rem; padding: 0.7rem; }
+    .menu-view { min-width: 21rem; gap: 0.5rem; padding: 0.7rem; }
     .menu-row { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.8rem; }
     .menu-row select, .menu-chips select {
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
@@ -112,6 +127,7 @@
     }
     .menu-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
     .menu-chips .ss-btn { padding: 0.3rem 0.6rem; font-size: 0.78rem; }
+    #sort-select { flex: 1 1 100%; }
     /* Narrower screens: actions on the first row, filters + count on the second */
     @media (max-width: 1100px) {
       .tb-menus .lbl, #video-btn .lbl { display: none; }
@@ -231,7 +247,7 @@
       font-size: 0.65rem;
       color: var(--accent2);
       line-height: 1.2;
-      word-break: break-all;
+      overflow-wrap: anywhere;
     }
     .thumb .overlay .overlay-date {
       color: var(--text-muted);
@@ -340,6 +356,17 @@
       display: flex;
       gap: 1rem;
       align-items: center;
+    }
+    /* Mouse screens: prev / next sit on the left and right edges, so the
+       picture gets the height that the bottom row used to take. */
+    @media (hover: hover) and (min-width: 721px) {
+      #lb-prev, #lb-next {
+        position: fixed; top: 50%; transform: translateY(-50%); z-index: 1;
+        width: 3.2rem; height: 3.2rem; padding: 0; border-radius: 50%; font-size: 1.2rem;
+        background: rgba(45,0,66,0.75);
+      }
+      #lb-prev { left: calc(1.25rem + var(--sa-l, 0px)); }
+      #lb-next { right: calc(1.25rem + var(--sa-r, 0px)); }
     }
 
     .lb-btn {
@@ -876,6 +903,11 @@
       padding: max(1rem, var(--sa-t)) max(1rem, var(--sa-r)) max(1rem, var(--sa-b)) max(1rem, var(--sa-l));
     }
     #toast { bottom: calc(1.5rem + var(--sa-b)); }
+    @media (max-width: 720px) {
+      #toast { bottom: calc(5.2rem + var(--sa-b)); padding: 0.4rem 0.9rem; font-size: 0.76rem; border-radius: 14px;
+               max-width: calc(100vw - 2.5rem); background: rgba(45,0,66,0.92);
+               transform: translateX(-50%) translateY(calc(100% + 7rem + var(--sa-b))); }
+    }
     .dialog-foot { bottom: min(0px, calc(var(--sa-b) - 1.2rem)); }   /* stays above the navigation bar */
   </style>
 </head>
@@ -891,8 +923,8 @@
 <!-- Top bar: title, search, filters, Enhance all and three menus (sticky) -->
 <header class="topbar" id="controls">
   <h1 class="brand" title="Luz &amp; Amity — The Owl House fan art collection"><span aria-hidden="true">✨</span> Lumity Gallery</h1>
-  <input type="text" id="search" placeholder="Search…" aria-label="Search images" />
-  <div class="tb-group" role="group" aria-label="Filters">
+  <input type="text" id="search" class="needs-pictures" placeholder="Search…" aria-label="Search images" />
+  <div class="tb-group needs-pictures" role="group" aria-label="Filters">
     <div class="seg" role="radiogroup" aria-label="Show">
       <button type="button" class="seg-btn kind-btn" data-kind="all" role="radio" aria-checked="true" title="Show all pictures">All</button>
       <button type="button" class="seg-btn kind-btn" data-kind="upscaled" role="radio" aria-checked="false" title="Show only enhanced copies (upscaled or cleaned)">Enhanced</button>
@@ -900,15 +932,17 @@
     </div>
     <button id="fav-filter-btn" class="tb-btn" aria-pressed="false" title="Show only favourites"><span class="ic">♡</span><span class="lbl">Favourites</span><span class="lbl-short">Favs</span></button>
   </div>
+  <span class="tb-sep" aria-hidden="true"></span>
   <span class="count-badge" id="count-badge">— images</span>
+  <span class="tb-sep" aria-hidden="true"></span>
   <span class="tb-break b1" aria-hidden="true"></span>
   <span class="tb-break b2" aria-hidden="true"></span>
-  <button id="enhance-all-btn" class="tb-btn accent" title="Enhance all original pictures in view"><span class="ic">✨</span><span class="lbl">Enhance all</span></button>
+  <button id="enhance-all-btn" class="tb-btn accent needs-pictures" title="Enhance all original pictures in view"><span class="ic">✨</span><span class="lbl">Enhance all</span></button>
   <button id="video-btn" class="tb-btn" title="Upscale an MP4 video to full HD"><span class="ic">🎬</span><span class="lbl">Video</span></button>
   <input type="file" id="video-file-input" accept="video/mp4,.mp4,.m4v" multiple hidden />
   <nav class="tb-menus" aria-label="Menus">
     <div class="menu">
-      <button type="button" class="tb-btn menu-btn" aria-haspopup="true" aria-expanded="false" title="Open pictures"><span class="ic">📂</span><span class="lbl">Open</span></button>
+      <button type="button" class="tb-btn menu-btn" id="open-menu-btn" aria-haspopup="true" aria-expanded="false" title="Open pictures"><span class="ic">📂</span><span class="lbl">Open</span></button>
       <div class="menu-panel" hidden>
         <div id="source-badge">No images loaded</div>
         <button id="folder-btn" class="menu-item">📁 Open folder…</button>
@@ -923,9 +957,9 @@
     <div class="menu">
       <button type="button" class="tb-btn menu-btn" aria-haspopup="true" aria-expanded="false" title="Download and storage"><span class="ic">⬇</span><span class="lbl">Save</span></button>
       <div class="menu-panel" hidden>
-        <button id="download-btn" class="menu-item">🗜 Download ZIP<small>Pictures in view</small></button>
-        <button id="download-enhanced-btn" class="menu-item">✨ Download ZIP · enhanced only<small>Enhanced copies in view</small></button>
-        <button id="download-json-btn" class="menu-item">📄 Download JSON<small>Pictures in view, can be loaded again</small></button>
+        <button id="download-btn" class="menu-item needs-pictures">🗜 Download ZIP<small>Pictures in view</small></button>
+        <button id="download-enhanced-btn" class="menu-item needs-pictures">✨ Download ZIP · enhanced only<small>Enhanced copies in view</small></button>
+        <button id="download-json-btn" class="menu-item needs-pictures">📄 Download JSON<small>Pictures in view, can be loaded again</small></button>
         <hr>
         <button id="storage-btn" class="menu-item">💾 Storage…<small>Space used in this browser</small></button>
         <button id="gpu-diag-btn" class="menu-item">🩺 GPU diagnostics…<small>What WebGPU does on this device</small></button>
@@ -951,10 +985,14 @@
         </label>
         <div class="menu-row"><span>Sort</span>
           <div class="menu-chips">
-            <button id="sort-dim-btn" class="ss-btn">⇅ Dimensions</button>
-            <button id="sort-ratio-btn" class="ss-btn">⇅ Aspect Ratio</button>
-            <button id="sort-date-btn" class="ss-btn">⇅ File Date</button>
-            <button id="shuffle-btn" class="ss-btn">🔀 Shuffle</button>
+            <select id="sort-select" aria-label="Sort by">
+              <option value="shuffle" selected>Shuffled</option>
+              <option value="date">File date</option>
+              <option value="px">Dimensions</option>
+              <option value="ratio">Aspect ratio</option>
+            </select>
+            <button id="sort-dir-btn" class="ss-btn" title="Reverse the order" hidden>↑ Oldest first</button>
+            <button id="shuffle-btn" class="ss-btn" title="Shuffle the pictures again">🔀 Reshuffle</button>
           </div>
         </div>
         <div class="menu-row"><span>Slideshow</span>
@@ -984,6 +1022,7 @@
   </div>
 </div>
 <div id="load-more" aria-live="polite"></div>
+<button type="button" id="add-fab" title="Add pictures" aria-label="Add pictures">+</button>
 
 <!-- Lightbox -->
 <div id="lightbox" role="dialog" aria-modal="true">
@@ -2226,6 +2265,8 @@ function passesFilter(img) {
 
 function applyFilter() {
   filtered = ALL_IMAGES.filter(passesFilter);
+  sortFiltered();
+  measureAndResort();
 }
 
 kindButtons.forEach(btn => btn.addEventListener('click', () => {
@@ -2241,16 +2282,10 @@ searchInput.addEventListener('input', () => {
   rerender();
 });
 
-function shuffle(arr) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-}
 
 function resetGallery() {
+  if (sortKey === 'shuffle') shuffleRank.clear();   // a new load gets a fresh shuffle
   applyFilter();
-  shuffle(filtered);
   rerender();
 }
 
@@ -2294,10 +2329,25 @@ function updateEmptyState() {
   emptyState.hidden = false;
 }
 
+// With nothing loaded, picture-only controls are dimmed (CSS) and taken out
+// of the tab order, and the Open menu is highlighted.
+function setNoPictures(none) {
+  document.body.classList.toggle('no-pictures', none);
+  document.querySelectorAll('.needs-pictures').forEach(el => {
+    el.setAttribute('aria-disabled', none ? 'true' : 'false');
+    const focusables = el.matches('button, input') ? [el] : [...el.querySelectorAll('button, input')];
+    focusables.forEach(f => { if (none) f.setAttribute('tabindex', '-1'); else f.removeAttribute('tabindex'); });
+  });
+}
+
 function updateCount() {
   const upscaled = filtered.reduce((n, img) => n + (img.upscale ? 1 : 0), 0);
   const favs = filtered.reduce((n, img) => n + (img.favorite ? 1 : 0), 0);
-  countBadge.textContent = filtered.length + ' images' + (upscaled ? ' · ' + upscaled + ' ✨' : '') + (favs ? ' · ' + favs + ' ♥' : '');
+  const total = ALL_IMAGES.reduce((n, img) => n + (img.broken ? 0 : 1), 0);
+  // "14 of 120 images" while a search or filter narrows the view
+  countBadge.textContent = (filtered.length < total ? filtered.length + ' of ' + total : filtered.length)
+    + ' image' + (total === 1 ? '' : 's') + (upscaled ? ' · ' + upscaled + ' ✨' : '') + (favs ? ' · ' + favs + ' ♥' : '');
+  setNoPictures(!total);
   updateEmptyState();
   loadMore.textContent = rendered < filtered.length
     ? 'Loading more… (' + (filtered.length - rendered) + ' remaining)'
@@ -2442,8 +2492,10 @@ function showLb() {
   if (!img) { closeLb(); return; }
   lbShowingOriginal = false;
   lbDim.textContent = '';
+  clearLbFit();
   lbImg.onload = () => { lbDim.textContent = lbImg.naturalWidth + ' × ' + lbImg.naturalHeight + ' px'; };
   lbImg.src = img.url;
+  if (lbImg.complete) requestAnimationFrame(fitLbImg);   // same picture again: no new load event
   lbCaption.textContent = img.name + (img.modified != null ? ' · ' + formatFileDate(img.modified) : '');
   lbCounter.textContent = (lbIndex + 1) + ' / ' + filtered.length;
 
@@ -2508,6 +2560,37 @@ function syncLightbox() {
   lbIndex = Math.max(0, Math.min(lbIndex, filtered.length - 1));
   showLb();
 }
+
+// Size the full-screen picture to the room left by the caption and buttons:
+// as large as fits, small pictures enlarged up to 2× (more just looks blurry).
+// Until it has loaded, the CSS max-width / max-height limits apply.
+const LB_MAX_ZOOM = 2;
+function clearLbFit() {
+  lbImg.style.width = lbImg.style.height = lbImg.style.maxWidth = lbImg.style.maxHeight = '';
+}
+function fitLbImg() {
+  const nw = lbImg.naturalWidth, nh = lbImg.naturalHeight;
+  if (!nw || !nh || !lb.classList.contains('open')) return;
+  const cs = getComputedStyle(lb);
+  const gap = parseFloat(cs.rowGap) || 0;
+  let others = 0, count = 0;
+  for (const el of lb.children) {
+    if (el === lbImg) continue;
+    const st = getComputedStyle(el);
+    if (st.display === 'none' || st.position === 'fixed' || st.position === 'absolute') continue;
+    others += el.offsetHeight; count++;
+  }
+  const sidesArrows = getComputedStyle(document.getElementById('lb-prev')).position === 'fixed';
+  const availW = lb.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (sidesArrows ? 2 * 80 : 0.08 * innerWidth);
+  const availH = lb.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - others - gap * count - 32;
+  const scale = Math.min(availW / nw, availH / nh, LB_MAX_ZOOM);
+  if (!(scale > 0)) return;
+  lbImg.style.maxWidth = lbImg.style.maxHeight = 'none';
+  lbImg.style.width = Math.floor(nw * scale) + 'px';
+  lbImg.style.height = Math.floor(nh * scale) + 'px';
+}
+lbImg.addEventListener('load', fitLbImg);
+window.addEventListener('resize', fitLbImg);
 
 // Single entry point for prev / next (buttons, keys, slideshow).
 function stepLb(delta) {
@@ -2611,13 +2694,6 @@ function stopSlideshow() {
   ssToggle.classList.remove('active');
 }
 
-// ── SHUFFLE ───────────────────────────────────────────────────────────────────
-document.getElementById('shuffle-btn').addEventListener('click', () => {
-  shuffle(filtered);
-  rerender();
-  showToast('Images shuffled 🔀');
-});
-
 
 // ── FOLDER BUTTON ─────────────────────────────────────────────────────────────
 const IMAGE_EXTS = new Set(['jpg','jpeg','png','gif','webp']);
@@ -2673,6 +2749,7 @@ folderFileInput.addEventListener('change', e => {
 const picturesFileInput = document.getElementById('pictures-file-input');
 document.getElementById('pictures-btn').addEventListener('click', () => picturesFileInput.click());
 document.getElementById('empty-pictures-btn').addEventListener('click', () => picturesFileInput.click());
+document.getElementById('add-fab').addEventListener('click', () => picturesFileInput.click());
 picturesFileInput.addEventListener('change', e => {
   const files = [...e.target.files].filter(isImageFile);
   e.target.value = '';
@@ -2897,58 +2974,88 @@ async function getPixelCount(img) {
   return px;
 }
 
-// Measures every visible image, then sorts by `key` ('px' or 'ratio'),
-// toggling direction on each click. If a new set is loaded while measuring,
-// the result is discarded instead of overwriting the new set.
-function setupMeasureSort(btn, key, shortLabel, idleLabel) {
-  let dir = 1;
-  btn.addEventListener('click', async () => {
-    if (!filtered.length) return;
-    const generation = imagesGeneration;
-    btn.disabled = true;
-    btn.textContent = '⏳ Measuring…';
-    try {
-      await Promise.all(filtered.map(img => getDimensions(img.url)));
-      if (generation !== imagesGeneration) {
-        btn.textContent = idleLabel;
-        return;
-      }
-      // Sort whatever is visible *now* (a search may have changed it).
-      const value = img => (dimCache.get(img.url) || { [key]: 0 })[key];
-      filtered = filtered.slice().sort((a, b) => dir * (value(a) - value(b)));
-      dir *= -1;
-      btn.textContent = dir === 1 ? `⇅ ${shortLabel} ↑` : `⇅ ${shortLabel} ↓`;
-      rerender();
-    } finally {
-      btn.disabled = false;
-    }
+// ── SORTING ───────────────────────────────────────────────────────────────────
+// One sort setting (View menu) that stays applied: searching, filtering and
+// loading more pictures keep the chosen order instead of falling back to
+// load order. "Shuffled" uses a random rank per picture, so it stays stable
+// while filtering and only changes on 🔀 Reshuffle (or a new load).
+// Pictures without the value (no file date, not decodable) go last.
+const SORT_DIRS = {
+  date:  ['Oldest first', 'Newest first'],
+  px:    ['Smallest first', 'Largest first'],
+  ratio: ['Tallest first', 'Widest first'],     // ratio = width / height
+};
+let sortKey = 'shuffle', sortDir = 1, sortRun = 0;
+const shuffleRank = new Map();
+const sortSelect = document.getElementById('sort-select');
+const sortDirBtn = document.getElementById('sort-dir-btn');
+
+function rankOf(img) {
+  if (!shuffleRank.has(img.id)) {
+    // An enhanced copy lands right after its original
+    const of = img.upscale && img.upscale.of;
+    shuffleRank.set(img.id, of != null && shuffleRank.has(of) ? shuffleRank.get(of) + 1e-9 : Math.random());
+  }
+  return shuffleRank.get(img.id);
+}
+const isMeasureSort = () => sortKey === 'px' || sortKey === 'ratio';
+function sortValue(img) {
+  if (sortKey === 'shuffle') return rankOf(img);
+  if (sortKey === 'date') return img.modified;
+  const d = dimCache.get(img.url);
+  return d && d.px ? d[sortKey] : null;
+}
+function sortFiltered() {
+  const dir = sortKey === 'shuffle' ? 1 : sortDir;
+  filtered.sort((a, b) => {
+    const av = sortValue(a), bv = sortValue(b);
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    return dir * (av - bv);
   });
 }
-
-setupMeasureSort(document.getElementById('sort-dim-btn'), 'px', 'Dim', '⇅ Dimensions');
-setupMeasureSort(document.getElementById('sort-ratio-btn'), 'ratio', 'Ratio', '⇅ Aspect Ratio');
-
-// ── SORT BY FILE DATE ─────────────────────────────────────────────────────────
-// Oldest-first on the first click, then toggles. Images without a known file
-// date always go to the end, whichever direction is active.
-let dateSortDir = 1;
-const sortDateBtn = document.getElementById('sort-date-btn');
-sortDateBtn.addEventListener('click', () => {
-  if (!filtered.some(img => img.modified != null)) {
-    showToast('These images have no file dates.');
-    return;
-  }
-  filtered = filtered.slice().sort((a, b) => {
-    const am = a.modified, bm = b.modified;
-    if (am == null && bm == null) return 0;
-    if (am == null) return 1;
-    if (bm == null) return -1;
-    return dateSortDir * (am - bm);
-  });
-  showToast(dateSortDir === 1 ? 'Sorted oldest first 📅' : 'Sorted newest first 📅');
-  dateSortDir *= -1;
-  sortDateBtn.textContent = dateSortDir === 1 ? '⇅ Date ↑' : '⇅ Date ↓';
+function updateSortUi(measuring = false) {
+  sortSelect.value = sortKey;
+  sortDirBtn.hidden = sortKey === 'shuffle';
+  sortDirBtn.disabled = measuring;
+  if (sortKey !== 'shuffle') sortDirBtn.textContent = measuring ? '⏳ Measuring…'
+    : (sortDir === 1 ? '↑ ' : '↓ ') + SORT_DIRS[sortKey][sortDir === 1 ? 0 : 1];
+}
+// Dimension sorts need every visible picture measured once; until then the
+// unmeasured ones sit at the end, and the view is re-sorted when done.
+async function measureAndResort() {
+  if (!isMeasureSort()) return;
+  const missing = filtered.filter(img => !dimCache.has(img.url));
+  if (!missing.length) return;
+  const run = ++sortRun;
+  updateSortUi(true);
+  await Promise.all(missing.map(img => getDimensions(img.url)));
+  if (run !== sortRun) return;
+  updateSortUi();
+  if (!isMeasureSort()) return;
+  sortFiltered();
   rerender();
+}
+function applySort() {
+  sortRun++;
+  updateSortUi();
+  sortFiltered();
+  rerender();
+  measureAndResort();
+}
+sortSelect.addEventListener('change', () => {
+  sortKey = sortSelect.value;
+  sortDir = 1;
+  if (sortKey === 'date' && !filtered.some(img => img.modified != null)) showToast('These images have no file dates.');
+  applySort();
+});
+sortDirBtn.addEventListener('click', () => { sortDir *= -1; applySort(); });
+document.getElementById('shuffle-btn').addEventListener('click', () => {
+  sortKey = 'shuffle';
+  shuffleRank.clear();
+  applySort();
+  showToast('Images shuffled 🔀');
 });
 
 // ── UPSCALER ENGINE ───────────────────────────────────────────────────────────
