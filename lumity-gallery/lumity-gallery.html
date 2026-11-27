@@ -242,7 +242,9 @@
       padding: 6px;
       gap: 2px;
     }
-    .thumb:hover .overlay { opacity: 1; }
+    .thumb:hover .overlay, .thumb .overlay:focus-visible { opacity: 1; }
+    .thumb .overlay { border: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: inherit; }
+    .thumb .overlay:focus-visible { outline: 2px solid var(--accent2); outline-offset: -2px; }
     .thumb .overlay span {
       font-size: 0.65rem;
       color: var(--accent2);
@@ -923,7 +925,7 @@
 <!-- Top bar: title, search, filters, Enhance all and three menus (sticky) -->
 <header class="topbar" id="controls">
   <h1 class="brand" title="Luz &amp; Amity — The Owl House fan art collection"><span aria-hidden="true">✨</span> Lumity Gallery</h1>
-  <input type="text" id="search" class="needs-pictures" placeholder="Search…" aria-label="Search images" />
+  <input type="text" id="search" class="needs-pictures" placeholder="Search…" aria-label="Search pictures" />
   <div class="tb-group needs-pictures" role="group" aria-label="Filters">
     <div class="seg" role="radiogroup" aria-label="Show">
       <button type="button" class="seg-btn kind-btn" data-kind="all" role="radio" aria-checked="true" title="Show all pictures">All</button>
@@ -933,7 +935,7 @@
     <button id="fav-filter-btn" class="tb-btn" aria-pressed="false" title="Show only favourites"><span class="ic">♡</span><span class="lbl">Favourites</span><span class="lbl-short">Favs</span></button>
   </div>
   <span class="tb-sep" aria-hidden="true"></span>
-  <span class="count-badge" id="count-badge">— images</span>
+  <span class="count-badge" id="count-badge">— pictures</span>
   <span class="tb-sep" aria-hidden="true"></span>
   <span class="tb-break b1" aria-hidden="true"></span>
   <span class="tb-break b2" aria-hidden="true"></span>
@@ -944,7 +946,7 @@
     <div class="menu">
       <button type="button" class="tb-btn menu-btn" id="open-menu-btn" aria-haspopup="true" aria-expanded="false" title="Open pictures"><span class="ic">📂</span><span class="lbl">Open</span></button>
       <div class="menu-panel" hidden>
-        <div id="source-badge">No images loaded</div>
+        <div id="source-badge">No pictures loaded</div>
         <button id="folder-btn" class="menu-item">📁 Open folder…</button>
         <input type="file" id="folder-file-input" webkitdirectory multiple />
         <button id="pictures-btn" class="menu-item">🖼 Add pictures…<small>Pick one or more image files</small></button>
@@ -1013,7 +1015,7 @@
 <div id="gallery" class="contain-mode"></div>
 <div id="empty-state" hidden>
   <div class="empty-icon" aria-hidden="true">🖼️</div>
-  <p class="empty-title" id="empty-title">No images yet</p>
+  <p class="empty-title" id="empty-title">No pictures yet</p>
   <p class="empty-text" id="empty-text">Open a folder, add individual pictures or load a JSON export. You can also drop pictures or a JSON file anywhere on the page.</p>
   <div class="empty-actions" id="empty-actions">
     <button type="button" id="empty-folder-btn">📁 Open Folder</button>
@@ -1025,7 +1027,7 @@
 <button type="button" id="add-fab" title="Add pictures" aria-label="Add pictures">+</button>
 
 <!-- Lightbox -->
-<div id="lightbox" role="dialog" aria-modal="true">
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Picture viewer">
   <button id="lb-close" aria-label="Close">×</button>
   <img id="lb-img" src="" alt="" />
   <div id="lb-caption"></div>
@@ -1038,9 +1040,9 @@
     <button class="lb-btn" id="lb-download" title="Download this picture (D)">⬇ Download</button>
   </div>
   <div class="lb-nav">
-    <button class="lb-btn" id="lb-prev">◀</button>
+    <button class="lb-btn" id="lb-prev" aria-label="Previous picture" title="Previous (←)">◀</button>
     <span id="lb-counter"></span>
-    <button class="lb-btn" id="lb-next">▶</button>
+    <button class="lb-btn" id="lb-next" aria-label="Next picture" title="Next (→)">▶</button>
   </div>
 </div>
 
@@ -1919,6 +1921,7 @@ let nextImageId = 0;
 function setImages(images) {
   ALL_IMAGES.forEach(img => URL.revokeObjectURL(img.url));
   dimCache.clear();
+  pixelCache.clear();
   ALL_IMAGES = images;
   nextImageId = images.reduce((m, img) => Math.max(m, img.id + 1), 0);
   imagesGeneration++;
@@ -2065,6 +2068,10 @@ function base64ToBlob(b64, mime) {
   return new Blob([bytes], { type: mime });
 }
 
+// Name of the loaded set ("Holiday", "picture.png", …), used for the JSON
+// export's file name. Kept separately so it never depends on badge wording.
+let sourceName = '';
+
 function setSourceBadge(label) {
   sourceBadge.textContent = label;
   sourceBadge.className = 'json-mode';
@@ -2074,9 +2081,9 @@ function setSourceBadge(label) {
 // record ({name, kind} for sets saved by this version, older ones only have
 // a ready-made label whose count is brought up to date).
 function badgeLabel(source, total) {
-  const n = total + ' image' + (total === 1 ? '' : 's');
+  const n = total + ' picture' + (total === 1 ? '' : 's');
   if (source && source.name) return (source.kind === 'json' ? '📦 ' : source.kind === 'pictures' ? '🖼 ' : '📁 ') + source.name + ' — ' + n + (source.kind === 'json' ? ' (JSON)' : '');
-  if (source && source.label) return source.label.replace(/\d+ images?/, n);
+  if (source && source.label) return source.label.replace(/\d+ (?:images?|pictures?)/, n);
   return '💾 Saved gallery — ' + n;
 }
 
@@ -2115,6 +2122,7 @@ async function mergeAndStore(items, src, step, steps) {
 
   const total = ALL_IMAGES.length + fresh.length;
   const label = badgeLabel(src, total);
+  sourceName = src.name || '';
   const skippedBits = (alreadyHere ? ' · ' + alreadyHere + ' already in gallery' : '')
     + (repeats ? ' · ' + plural(repeats, 'duplicate', 'duplicates') + ' skipped' : '');
   const unique = ' · ' + total + ' unique in gallery';
@@ -2183,7 +2191,7 @@ function readFileAsText(file, onProgress) {
 }
 
 async function loadFromJson(file) {
-  if (!file || !file.name.endsWith('.json')) {
+  if (!file || !/\.json$/i.test(file.name)) {
     showToast('Please drop pictures or a .json file.');
     return;
   }
@@ -2205,6 +2213,7 @@ async function loadFromJson(file) {
       showToast('JSON missing "files" array.');
       return;
     }
+    if (!data.files.length) { showToast('That JSON file has no pictures in it.'); return; }
 
     let items;
     try {
@@ -2216,11 +2225,11 @@ async function loadFromJson(file) {
         rawId: f.id,
         rawUpscale: f.upscale,
         favorite: f.favorite === true,
-      }), (done, total) => setProgress('Step 2 of 4 · Decoding images…', done, total));
+      }), (done, total) => setProgress('Step 2 of 4 · Decoding pictures…', done, total));
     } catch { showToast('JSON contains invalid image data.'); return; }
     resolveUpscales(items);
 
-    const folderName = data.folder || file.name.replace('.json','');
+    const folderName = data.folder || file.name.replace(/\.json$/i, '');
     await mergeAndStore(items, { name: folderName, kind: 'json' }, 3, 4);
   } catch (err) {
     console.error('Loading JSON failed', err);
@@ -2269,10 +2278,26 @@ function applyFilter() {
   measureAndResort();
 }
 
+// Radio-group keyboard pattern: one tab stop (the checked segment), arrow
+// keys move the selection.
+function updateSegTabs() {
+  if (document.body.classList.contains('no-pictures')) return;   // all inert while empty
+  kindButtons.forEach(b => b.tabIndex = b.getAttribute('aria-checked') === 'true' ? 0 : -1);
+}
+kindButtons.forEach((btn, i) => btn.addEventListener('keydown', e => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const next = kindButtons[(i + step + kindButtons.length) % kindButtons.length];
+  next.click();
+  next.focus();
+}));
+
 kindButtons.forEach(btn => btn.addEventListener('click', () => {
   if (kindFilter === btn.dataset.kind) return;
   kindFilter = btn.dataset.kind;
   kindButtons.forEach(b => b.setAttribute('aria-checked', b.dataset.kind === kindFilter ? 'true' : 'false'));
+  updateSegTabs();
   applyFilter();
   rerender();
 }));
@@ -2282,6 +2307,17 @@ searchInput.addEventListener('input', () => {
   rerender();
 });
 
+
+// Back to "everything": empty search, All, Favourites off.
+function resetFilters() {
+  searchInput.value = '';
+  favOnly = false;
+  favFilterBtn.setAttribute('aria-pressed', 'false');
+  favFilterBtn.querySelector('.ic').textContent = '♡';
+  kindFilter = 'all';
+  kindButtons.forEach(b => b.setAttribute('aria-checked', b.dataset.kind === 'all' ? 'true' : 'false'));
+  updateSegTabs();
+}
 
 function resetGallery() {
   if (sortKey === 'shuffle') shuffleRank.clear();   // a new load gets a fresh shuffle
@@ -2314,15 +2350,15 @@ function updateEmptyState() {
   } else if (usable && (searchInput.value || kindFilter !== 'all' || favOnly)) {
     emptyTitle.textContent = 'No matches';
     emptyText.textContent = kindFilter === 'upscaled' && !searchInput.value && !favOnly
-      ? 'No upscaled pictures yet. Open a picture and press ✨ Enhance, or use ✨ Enhance all.'
-      : 'No images match the current search or filters.';
+      ? 'No enhanced copies yet. Open a picture and press ✨ Enhance, or use ✨ Enhance all.'
+      : 'No pictures match the current search or filters.';
     emptyActions.hidden = true;
   } else if (ALL_IMAGES.length && !usable) {
     emptyTitle.textContent = 'Nothing could be displayed';
-    emptyText.textContent = 'None of the loaded files could be shown as images. Try another folder or JSON export.';
+    emptyText.textContent = 'None of the loaded files could be shown as pictures. Try another folder or JSON export.';
     emptyActions.hidden = false;
   } else {
-    emptyTitle.textContent = 'No images yet';
+    emptyTitle.textContent = 'No pictures yet';
     emptyText.textContent = 'Open a folder, add individual pictures or load a JSON export. You can also drop pictures or a JSON file anywhere on the page.';
     emptyActions.hidden = false;
   }
@@ -2338,6 +2374,7 @@ function setNoPictures(none) {
     const focusables = el.matches('button, input') ? [el] : [...el.querySelectorAll('button, input')];
     focusables.forEach(f => { if (none) f.setAttribute('tabindex', '-1'); else f.removeAttribute('tabindex'); });
   });
+  updateSegTabs();
 }
 
 function updateCount() {
@@ -2346,7 +2383,7 @@ function updateCount() {
   const total = ALL_IMAGES.reduce((n, img) => n + (img.broken ? 0 : 1), 0);
   // "14 of 120 images" while a search or filter narrows the view
   countBadge.textContent = (filtered.length < total ? filtered.length + ' of ' + total : filtered.length)
-    + ' image' + (total === 1 ? '' : 's') + (upscaled ? ' · ' + upscaled + ' ✨' : '') + (favs ? ' · ' + favs + ' ♥' : '');
+    + ' picture' + (total === 1 ? '' : 's') + (upscaled ? ' · ' + upscaled + ' ✨' : '') + (favs ? ' · ' + favs + ' ♥' : '');
   setNoPictures(!total);
   updateEmptyState();
   loadMore.textContent = rendered < filtered.length
@@ -2403,8 +2440,10 @@ function makeThumb(img) {
     });
     el.addEventListener('error', () => removeBrokenImage(img));
 
-    const ov = document.createElement('div');
+    const ov = document.createElement('button');
+    ov.type = 'button';
     ov.className = 'overlay';
+    ov.setAttribute('aria-label', 'Open ' + img.name);
     const sp = document.createElement('span');
     sp.textContent = img.name;
     ov.appendChild(dimSpan);
@@ -2422,7 +2461,7 @@ function makeThumb(img) {
       const badge = document.createElement('span');
       badge.className = 'upscale-badge';
       badge.textContent = '✨ ' + upscaleLabelText(img.upscale.label);
-      badge.title = 'Upscaled copy';
+      badge.title = 'Enhanced copy';
       div.appendChild(badge);
     }
     const fav = document.createElement('button');
@@ -2446,11 +2485,14 @@ const loadMoreObserver = new IntersectionObserver(entries => {
 loadMoreObserver.observe(loadMore);
 
 // ── LIGHTBOX ──────────────────────────────────────────────────────────────────
+let lbReturnFocus = null;                   // what had focus before opening, to go back to
 function openLightbox(idx) {
   if (!filtered.length) return;
   lbIndex = idx;
   showLb();
+  if (!lb.classList.contains('open')) lbReturnFocus = document.activeElement;
   lb.classList.add('open');
+  document.getElementById('lb-close').focus({ preventScroll: true });
 }
 
 const lbDim = document.getElementById('lb-dim');
@@ -2487,9 +2529,12 @@ function describeUpscale(u) {
   return parts.join(' · ');
 }
 
+let lbCurrent = null;                       // the picture the lightbox shows
 function showLb() {
   const img = filtered[lbIndex];
   if (!img) { closeLb(); return; }
+  lbCurrent = img;
+  lbImg.alt = img.name;
   lbShowingOriginal = false;
   lbDim.textContent = '';
   clearLbFit();
@@ -2519,7 +2564,7 @@ lbCompareBtn.addEventListener('click', () => {
   if (!original) return;
   lbShowingOriginal = !lbShowingOriginal;
   lbImg.src = lbShowingOriginal ? original.url : img.url;
-  lbCompareBtn.textContent = lbShowingOriginal ? (img.upscale.label === 'cleaned' ? '⇄ Show cleaned' : '⇄ Show upscaled') : '⇄ Show original';
+  lbCompareBtn.textContent = lbShowingOriginal ? (img.upscale.label === 'cleaned' ? '⇄ Show cleaned' : '⇄ Show enhanced') : '⇄ Show original';
   lbCompareBtn.classList.toggle('active', lbShowingOriginal);
 });
 
@@ -2548,17 +2593,27 @@ lbEnhanceBtn.addEventListener('click', () => {
 });
 
 function closeLb() {
+  const wasOpen = lb.classList.contains('open');
   lb.classList.remove('open');
   stopSlideshow();
+  if (!wasOpen) return;
+  // Back to the thumbnail of the picture last shown (else whatever had focus)
+  const thumb = lbCurrent && thumbOf.get(lbCurrent);
+  const target = thumb && thumb.isConnected ? thumb.querySelector('.overlay') : lbReturnFocus;
+  if (target && target.isConnected && typeof target.focus === 'function') target.focus({ preventScroll: !thumb });
+  lbReturnFocus = null;
 }
 
-// After `filtered` changed: close the lightbox if nothing is left, otherwise
-// clamp its index and refresh what it shows.
+// After `filtered` changed (sort, filter, removal): close the lightbox if
+// nothing is left; otherwise stay on the same picture if it is still in the
+// list (re-sorting must not swap it), else clamp the index.
 function syncLightbox() {
   if (!lb.classList.contains('open')) return;
   if (!filtered.length) { closeLb(); return; }
-  lbIndex = Math.max(0, Math.min(lbIndex, filtered.length - 1));
-  showLb();
+  const at = lbCurrent ? filtered.indexOf(lbCurrent) : -1;
+  lbIndex = at !== -1 ? at : Math.max(0, Math.min(lbIndex, filtered.length - 1));
+  ensureRendered(lbIndex);
+  showLb();                                  // also refreshes its buttons (copies may have changed)
 }
 
 // Size the full-screen picture to the room left by the caption and buttons:
@@ -2659,6 +2714,14 @@ document.addEventListener('keydown', e => {
   }
   if (progress.overlay.classList.contains('open')) return;
   if (!lb.classList.contains('open')) return;
+  if (e.key === 'Tab') {                     // keep focus inside the viewer
+    const items = [...lb.querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent !== null);
+    if (!items.length) return;
+    const i = items.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
+    else if (!e.shiftKey && (i === -1 || i === items.length - 1)) { e.preventDefault(); items[0].focus(); }
+    return;
+  }
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') stepLb(1);
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') stepLb(-1);
   else if (e.key === 'Escape') closeLb();
@@ -2674,7 +2737,7 @@ const ssToggle = document.getElementById('ss-toggle');
 ssToggle.addEventListener('click', () => {
   if (ssTimer) stopSlideshow();
   else {
-    if (!filtered.length) { showToast('No images to show.'); return; }
+    if (!filtered.length) { showToast('No pictures to show.'); return; }
     if (!lb.classList.contains('open')) openLightbox(0);
     startSlideshow();
   }
@@ -2686,6 +2749,10 @@ function startSlideshow() {
   ssToggle.classList.add('active');
   ssTimer = setInterval(() => stepLb(1), speed);
 }
+
+document.getElementById('ss-speed').addEventListener('change', () => {
+  if (ssTimer) { clearInterval(ssTimer); startSlideshow(); }
+});
 
 function stopSlideshow() {
   clearInterval(ssTimer);
@@ -2719,7 +2786,7 @@ async function loadImageFiles(files, src, emptyMsg) {
       name: f.name,
       blob: new Blob([f], { type: f.type || extMime(f.name) }),
       modified: f.lastModified || null
-    }), (done, total) => setProgress('Step 1 of 3 · Preparing images…', done, total));
+    }), (done, total) => setProgress('Step 1 of 3 · Preparing pictures…', done, total));
     resolveUpscales(items);   // "name.upscaled-2x.png" files keep their marker
 
     await mergeAndStore(items, src, 2, 3);
@@ -2742,7 +2809,7 @@ folderFileInput.addEventListener('change', e => {
   const files = [...e.target.files].filter(isImageFile);
   e.target.value = '';
   const folderName = (files[0] && files[0].webkitRelativePath.split('/')[0]) || 'Folder';
-  loadImageFiles(files, { name: folderName, kind: 'folder' }, 'No images found in folder.');
+  loadImageFiles(files, { name: folderName, kind: 'folder' }, 'No pictures found in that folder.');
 });
 
 // ── PICTURES BUTTON ───────────────────────────────────────────────────────────
@@ -2784,14 +2851,17 @@ document.addEventListener('dragleave', () => {
 
 document.addEventListener('dragover', e => e.preventDefault());
 
-document.addEventListener('drop', e => {
+document.addEventListener('drop', async e => {
   e.preventDefault();
   dragCounter = 0;
   dropOverlay.classList.remove('active');
   const dropped = [...e.dataTransfer.files];
   const pictures = dropped.filter(isImageFile);
-  if (pictures.length) loadImageFiles(pictures, picturesSource(pictures), '');
-  else if (dropped[0]) loadFromJson(dropped[0]);
+  const jsons = dropped.filter(f => /\.json$/i.test(f.name));
+  // Pictures and JSON exports dropped together are loaded one after the other
+  if (pictures.length) await loadImageFiles(pictures, picturesSource(pictures), '');
+  for (const f of jsons) await loadFromJson(f);
+  if (!pictures.length && !jsons.length && dropped[0]) loadFromJson(dropped[0]);   // explains what is accepted
 });
 
 // ── DOWNLOAD HELPERS ──────────────────────────────────────────────────────────
@@ -2817,7 +2887,7 @@ async function fetchImageBytes(img) {
 // restores the button — even if a read fails (e.g. a new set was loaded
 // mid-export, which releases the old images).
 async function runExport(btn, title, list, work) {
-  if (!list.length) { showToast('No images to download.'); return; }
+  if (!list.length) { showToast('No pictures to download.'); return; }
   if (loadBusy) { showToast('Still busy — please wait…'); return; }
   loadBusy = true;
   btn.disabled = true;
@@ -2826,7 +2896,7 @@ async function runExport(btn, title, list, work) {
     await work(list, (i, total) => setProgress('Reading picture ' + i + ' of ' + total, i, total));
   } catch (err) {
     console.error('Export failed', err);
-    showToast('Download failed — the images changed or could not be read.');
+    showToast('Download failed — the pictures changed or could not be read.');
   } finally {
     hideProgress();
     loadBusy = false;
@@ -2866,7 +2936,7 @@ async function zipExport(list, onProgress, fileName) {
   setProgress('Building ZIP…', null);
   await yieldToBrowser();
   downloadBlob(buildZip(entries), fileName);
-  showToast('Downloaded ' + entries.length + ' images ✨');
+  showToast('Downloaded ' + plural(entries.length, 'picture', 'pictures') + ' ✨');
 }
 
 // Spreading a large typed array straight into String.fromCharCode(...bytes)
@@ -2894,6 +2964,12 @@ function hashBase64(b64) {
 }
 
 // ── DOWNLOAD JSON ─────────────────────────────────────────────────────────────
+// File name for the JSON export: the set's name without a picture extension,
+// with characters that file systems refuse replaced. Falls back to "lumity".
+function exportBaseName() {
+  const base = stripExt(sourceName || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/^[\s.]+|[\s.]+$/g, '');
+  return base || 'lumity';
+}
 const downloadJsonBtn = document.getElementById('download-json-btn');
 downloadJsonBtn.addEventListener('click', () => runExport(downloadJsonBtn, 'Building JSON', filtered.slice(), async (list, onProgress) => {
   const files = [];
@@ -2917,10 +2993,10 @@ downloadJsonBtn.addEventListener('click', () => runExport(downloadJsonBtn, 'Buil
     files.push(entry);
   }
 
-  const folderName = sourceBadge.textContent.replace(/📁|📦|\s*—.*$/g, '').trim() || 'lumity';
+  const folderName = exportBaseName();
   const payload = JSON.stringify({ folder: folderName, files });
   downloadBlob(new Blob([payload], { type: 'application/json' }), folderName + '.json');
-  showToast('Downloaded ' + files.length + ' images as JSON'
+  showToast('Downloaded ' + plural(files.length, 'picture', 'pictures') + ' as JSON'
     + (duplicates ? ` (${duplicates} duplicate${duplicates === 1 ? '' : 's'} skipped)` : '')
     + ' ✨');
 }));
@@ -3047,7 +3123,7 @@ function applySort() {
 sortSelect.addEventListener('change', () => {
   sortKey = sortSelect.value;
   sortDir = 1;
-  if (sortKey === 'date' && !filtered.some(img => img.modified != null)) showToast('These images have no file dates.');
+  if (sortKey === 'date' && !filtered.some(img => img.modified != null)) showToast('These pictures have no file dates.');
   applySort();
 });
 sortDirBtn.addEventListener('click', () => { sortDir *= -1; applySort(); });
@@ -3055,7 +3131,7 @@ document.getElementById('shuffle-btn').addEventListener('click', () => {
   sortKey = 'shuffle';
   shuffleRank.clear();
   applySort();
-  showToast('Images shuffled 🔀');
+  showToast('Pictures shuffled 🔀');
 });
 
 // ── UPSCALER ENGINE ───────────────────────────────────────────────────────────
@@ -4868,7 +4944,7 @@ function updateEnhanceSummary() {
         : size
         ? probe.naturalWidth + '×' + probe.naturalHeight + ' → ' + size.W + '×' + size.H +
           (size.capped ? ' (limited to the browser maximum)' : size.aiLimited ? ' (AI goes up to 4×)' : '') +
-          (upscaledCopyOf(t) ? ' · replaces the current upscaled copy' : '')
+          (upscaledCopyOf(t) ? ' · replaces the current enhanced copy' : '')
         : 'This picture is already at least that size.';
     };
     probe.src = t.url;
@@ -4876,7 +4952,7 @@ function updateEnhanceSummary() {
     const existing = enhanceTargets.filter(t => upscaledCopyOf(t)).length;
     const todo = st.skipExisting ? enhanceTargets.length - existing : enhanceTargets.length;
     summary.textContent = todo + ' picture' + (todo === 1 ? '' : 's') + ' to enhance' +
-      (existing ? (st.skipExisting ? ' · ' + existing + ' skipped (already upscaled)' : ' · ' + existing + ' upscaled copies will be replaced') : '') +
+      (existing ? (st.skipExisting ? ' · ' + existing + ' skipped (already enhanced)' : ' · ' + existing + ' enhanced copies will be replaced') : '') +
       ' · ' + batchTimeText(st) + '.';
   }
 }
@@ -11159,8 +11235,10 @@ document.getElementById('st-remove-pictures').addEventListener('click', async ()
   catch (err) { console.error('Removing pictures failed', err); showToast('Could not remove the pictures.'); return; }
   storageChecked = true;                     // nothing stored, so nothing to check
   setImages([]);
-  sourceBadge.textContent = 'No images loaded';
+  sourceName = '';
+  sourceBadge.textContent = 'No pictures loaded';
   sourceBadge.className = '';
+  resetFilters();                            // a hidden leftover filter would hide the next load
   resetGallery();
   updateCount();
   showToast('Removed ' + plural(n, 'picture', 'pictures') + ' · the gallery is empty');
@@ -11264,6 +11342,7 @@ document.getElementById('install-btn').addEventListener('click', async () => {
       catch (err) { console.warn('Duplicate check failed', err); }
       setImages(blobsToImages(items));
       setSourceBadge(badgeLabel(stored.source, items.length));
+      sourceName = (stored.source && stored.source.name) || '';
       resetGallery();
       if (check && check.ran) {
         showToast('Duplicate check: ' + (check.removed ? 'removed ' + plural(check.removed, 'duplicate', 'duplicates') : 'no duplicates')
