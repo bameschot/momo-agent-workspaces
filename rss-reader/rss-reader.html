@@ -20,19 +20,19 @@
      --accent-hover is the darker fill for hovered primary buttons. */
   :root{
     --bg:#f5f6fa; --surface:#ffffff; --surface-2:#eceef4; --text:#1b1e27; --muted:#5d6475;
-    --accent:#6d3fe0; --accent-2:#5b2fcf; --accent-hover:#5a2ec8; --border:#dde0e8; --danger:#c0362c; --success:#3f8f5a;
+    --accent:#6d3fe0; --accent-2:#5b2fcf; --accent-hover:#5a2ec8; --accent-soft:rgba(109,63,224,.10); --border:#dde0e8; --danger:#c0362c; --success:#3f8f5a;
     --shadow:0 1px 3px rgba(20,24,40,.10);
     color-scheme:light;
   }
   :root[data-theme="sepia"]{
     --bg:#f2e8d5; --surface:#faf3e3; --surface-2:#ecdfc0; --text:#4b3621; --muted:#6e5a42;
-    --accent:#8f5a22; --accent-2:#7a4b1a; --accent-hover:#774818; --border:#ddcda3; --danger:#a3362f; --success:#5f7f38;
+    --accent:#8f5a22; --accent-2:#7a4b1a; --accent-hover:#774818; --accent-soft:rgba(143,90,34,.12); --border:#ddcda3; --danger:#a3362f; --success:#5f7f38;
     --shadow:0 1px 3px rgba(75,54,33,.14);
     color-scheme:light;
   }
   :root[data-theme="dark"]{
     --bg:#0d0f14; --surface:#171a21; --surface-2:#1e222c; --text:#e8eaf0; --muted:#9aa2b1;
-    --accent:#7c3aed; --accent-2:#a78bfa; --accent-hover:#6d28d9; --border:#2a2e3a; --danger:#f26b7d; --success:#34d399;
+    --accent:#7c3aed; --accent-2:#a78bfa; --accent-hover:#6d28d9; --accent-soft:rgba(167,139,250,.14); --border:#2a2e3a; --danger:#f26b7d; --success:#34d399;
     --shadow:0 1px 3px rgba(0,0,0,.4);
     color-scheme:dark;
   }
@@ -40,7 +40,7 @@
   @media (prefers-color-scheme: dark){
     :root:not([data-theme]){
       --bg:#0d0f14; --surface:#171a21; --surface-2:#1e222c; --text:#e8eaf0; --muted:#9aa2b1;
-      --accent:#7c3aed; --accent-2:#a78bfa; --accent-hover:#6d28d9; --border:#2a2e3a; --danger:#f26b7d; --success:#34d399;
+      --accent:#7c3aed; --accent-2:#a78bfa; --accent-hover:#6d28d9; --accent-soft:rgba(167,139,250,.14); --border:#2a2e3a; --danger:#f26b7d; --success:#34d399;
       --shadow:0 1px 3px rgba(0,0,0,.4);
       color-scheme:dark;
     }
@@ -51,50 +51,57 @@
   body{
     margin:0; background:var(--bg); color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-    display:flex; flex-direction:column; transition:background-color .15s ease,color .15s ease;
+    font-size:15px; line-height:1.4; -webkit-font-smoothing:antialiased;
+    display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
   }
-  button, input, select{ font-family:inherit; font-size:.9rem; }
+  button, input, select, textarea{ font-family:inherit; font-size:.9rem; color:inherit; }
   a{ color:var(--accent-2); }
+  h1,h2,h3{ margin:0; }
 
-  /* Top bar */
-  header.topbar{
-    position:relative; z-index:36; /* above the drawer backdrops (35) so its own toggle
-      buttons stay reachable and one drawer can be switched to the other directly */
-    display:flex; align-items:center; gap:.5rem; padding:.6rem .75rem;
-    background:var(--surface); border-bottom:1px solid var(--border); flex-wrap:nowrap;
-  }
-  header.topbar h1{
-    font-size:1.05rem; margin:0; display:flex; align-items:center; gap:.4rem;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;
-  }
-  .spacer{ flex:1; }
-  header.topbar .btn.icon{ flex:none; }
-  .badge{
-    display:inline-flex; align-items:center; justify-content:center; min-width:1.3rem; height:1.3rem;
-    padding:0 .35rem; border-radius:999px; background:var(--accent); color:#fff; font-size:.72rem; font-weight:700;
-  }
+  /* ---------- Buttons & controls ---------- */
   .btn{
-    display:inline-flex; align-items:center; gap:.35rem; background:var(--surface-2); color:var(--text);
-    border:1px solid var(--border); border-radius:.5rem; padding:.4rem .65rem; cursor:pointer; font-size:.82rem;
+    display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
+    background:var(--surface-2); color:var(--text); border:1px solid transparent; border-radius:.6rem;
+    padding:.45rem .75rem; cursor:pointer; font-size:.84rem; font-weight:550; line-height:1.2; text-decoration:none;
+    transition:background-color .15s, border-color .15s, color .15s;
   }
-  .btn:hover{ border-color:var(--accent); }
-  .btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
-  .btn.primary:hover{ background:var(--accent-hover); border-color:var(--accent-hover); }
+  .btn:hover{ border-color:var(--border); }
+  .btn.primary{ background:var(--accent); color:#fff; }
+  .btn.primary:hover{ background:var(--accent-hover); border-color:transparent; }
   .btn.danger{ color:var(--danger); }
   .btn.danger:hover{ border-color:var(--danger); }
-  .btn:focus-visible, [tabindex]:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible{
+  .btn.ghost{ background:none; }
+  .btn.ghost:hover{ background:var(--surface-2); border-color:transparent; }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn.icon{ padding:0; width:2.25rem; height:2.25rem; border-radius:.6rem; flex:none; }
+  .btn.small{ padding:.3rem .55rem; font-size:.8rem; }
+  .btn.icon.small{ width:1.9rem; height:1.9rem; padding:0; }
+  .btn.small .ic{ width:.95rem; height:.95rem; }
+  .btn:focus-visible, [tabindex]:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, button:focus-visible{
     outline:2px solid var(--accent-2); outline-offset:2px;
   }
-  /* Inline SVG icons (symbol sprite in the page markup) — one consistent set
-     instead of mixed emoji/text glyphs. */
-  .ic{ width:1.1rem; height:1.1rem; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
-  .btn .ic{ width:1.05rem; height:1.05rem; }
-  .btn.icon{ justify-content:center; min-width:2.1rem; min-height:2.1rem; }
-  .btn.small{ padding:.25rem; min-width:1.85rem; min-height:1.85rem; }
-  .btn.small .ic{ width:.95rem; height:.95rem; }
   .btn.busy .ic{ animation:spin .9s linear infinite; }
   @keyframes spin{ to{ transform:rotate(360deg); } }
-  /* On/off switches — every boolean setting uses this, showing state. */
+  /* Inline SVG icons (symbol sprite in the page markup). */
+  .ic{ width:1.15rem; height:1.15rem; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+
+  .badge{
+    display:inline-flex; align-items:center; justify-content:center; min-width:1.25rem; height:1.25rem;
+    padding:0 .35rem; border-radius:999px; background:var(--accent); color:#fff; font-size:.7rem; font-weight:700;
+  }
+  .count{ margin-left:auto; font-size:.74rem; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .count.has-new{ color:var(--accent-2); }
+
+  input[type=text], input[type=url], input[type=search], input[type=password], select, textarea{
+    background:var(--surface); border:1px solid var(--border); color:var(--text);
+    border-radius:.6rem; padding:.5rem .65rem; width:100%;
+  }
+  input[type=file]{ display:none; }
+  label.check{ display:flex; align-items:center; gap:.45rem; font-size:.84rem; color:var(--text); }
+  details.proxy-adv{ font-size:.8rem; color:var(--muted); }
+  details.proxy-adv input{ margin-top:.4rem; }
+
   .switch{
     position:relative; width:2.6rem; height:1.5rem; flex:none; border-radius:999px; border:none; padding:0; cursor:pointer;
     background:var(--border); transition:background-color .15s;
@@ -106,266 +113,271 @@
   .switch[aria-checked="true"]{ background:var(--accent); }
   .switch[aria-checked="true"]::after{ transform:translateX(1.1rem); }
   .switch:disabled{ opacity:.45; cursor:not-allowed; }
-  .seg{ display:flex; background:var(--surface-2); border:1px solid var(--border); border-radius:.5rem; padding:.15rem; gap:.1rem; }
-  .seg button{ flex:1; background:none; border:none; border-radius:.4rem; padding:.35rem .2rem; font-size:.78rem; color:var(--muted); cursor:pointer; }
-  .seg button[aria-checked="true"]{ background:var(--surface); color:var(--text); font-weight:600; box-shadow:var(--shadow); }
-  .btn.icon{ padding:.4rem; }
-  .btn:disabled{ opacity:.5; cursor:not-allowed; }
-  .btn.muted{ opacity:.4; }
+  .seg{ display:flex; background:var(--surface-2); border-radius:.6rem; padding:.18rem; gap:.1rem; }
+  .seg button{ flex:1; background:none; border:none; border-radius:.45rem; padding:.32rem .65rem; font-size:.8rem; font-weight:550; color:var(--muted); cursor:pointer; white-space:nowrap; }
+  .seg button[aria-checked="true"]{ background:var(--surface); color:var(--text); box-shadow:var(--shadow); }
 
-  /* Layout */
-  .layout{ flex:1; display:flex; flex-direction:column; min-height:0; }
-
-  .menu-backdrop{
-    position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:35;
-    opacity:0; pointer-events:none; transition:opacity .2s ease;
+  /* ---------- App bar ---------- */
+  header.appbar{
+    flex:none; display:flex; align-items:center; gap:.35rem; height:3.25rem; padding:0 .6rem 0 .5rem;
+    background:var(--surface); border-bottom:1px solid var(--border); position:relative; z-index:20;
   }
-  .menu-backdrop.open{ opacity:1; pointer-events:auto; }
+  .brand{ display:flex; align-items:center; gap:.5rem; font-weight:700; font-size:1rem; letter-spacing:-.01em; min-width:0; }
+  .brand .logo{
+    width:1.75rem; height:1.75rem; border-radius:.5rem; flex:none; display:flex; align-items:center; justify-content:center;
+    background:#f26b21; color:#fff;
+  }
+  .brand .logo .ic{ width:1.05rem; height:1.05rem; stroke-width:2.4; }
+  .spacer{ flex:1; }
 
-  aside.sidebar{
-    position:fixed; top:0; left:0; bottom:0; width:min(20rem, 85vw); z-index:40;
-    background:var(--surface); box-shadow:2px 0 16px rgba(0,0,0,.3);
-    transform:translateX(-100%); transition:transform .2s ease, visibility 0s .2s; visibility:hidden;
+  /* ---------- Panes ----------
+     Phones: one column (the list); feeds are a drawer and an article opens
+     as a full-screen reader. ≥900px: list | reader side by side, feeds in a
+     drawer. ≥1200px: feeds | list | reader, like a mail app. */
+  .panes{ flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); position:relative; }
+  #feeds-pane{
+    position:fixed; top:0; left:0; bottom:0; width:min(19rem, 86vw); z-index:40;
+    background:var(--surface); box-shadow:2px 0 24px rgba(0,0,0,.25);
+    transform:translateX(-100%); visibility:hidden; transition:transform .22s ease, visibility 0s .22s;
     display:flex; flex-direction:column;
   }
-  /* visibility:hidden while closed hides the drawer's shadow at the screen
-     edge and takes its controls out of the tab order. */
-  aside.sidebar.open{ transform:translateX(0); visibility:visible; transition:transform .2s ease; }
-  .sidebar-inner{
-    width:100%; height:100%; overflow-y:auto;
-    display:flex; flex-direction:column;
+  #feeds-pane.open{ transform:none; visibility:visible; transition:transform .22s ease; }
+  #list-pane{ display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--bg); }
+  #reader-pane{
+    position:fixed; inset:0; z-index:30; background:var(--surface); display:flex; flex-direction:column;
+    transform:translateX(100%); visibility:hidden; transition:transform .22s ease, visibility 0s .22s;
+  }
+  body.reading #reader-pane{ transform:none; visibility:visible; transition:transform .22s ease; }
+  .backdrop{
+    position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:35;
+    opacity:0; pointer-events:none; transition:opacity .2s;
+  }
+  .backdrop.open{ opacity:1; pointer-events:auto; }
+  #btn-close-reader-desktop{ display:none; }
+  @media (min-width:900px){
+    .panes{ grid-template-columns:minmax(21rem, 27rem) minmax(0,1fr); }
+    #list-pane{ border-right:1px solid var(--border); }
+    #reader-pane{ position:static; transform:none; visibility:visible; transition:none; z-index:auto; }
+    #btn-reader-back{ display:none; }
+    #btn-close-reader-desktop{ display:inline-flex; }
+  }
+  @media (min-width:1200px){
+    .panes{ grid-template-columns:16.5rem minmax(22rem, 27rem) minmax(0,1fr); }
+    #feeds-pane{ position:static; transform:none; visibility:visible; transition:none; box-shadow:none; width:auto; z-index:auto; border-right:1px solid var(--border); }
+    #feeds-backdrop, #btn-toggle-feeds, #btn-close-feeds, #feed-chips{ display:none !important; }
   }
 
-  aside.filter-sidebar{
-    position:fixed; top:0; right:0; bottom:0; width:min(20rem, 85vw); z-index:40;
-    background:var(--surface); box-shadow:-2px 0 16px rgba(0,0,0,.3);
-    transform:translateX(100%); transition:transform .2s ease, visibility 0s .2s; visibility:hidden;
-    display:flex; flex-direction:column;
+  /* ---------- Feeds pane ---------- */
+  .pane-head{ flex:none; display:flex; align-items:center; gap:.4rem; padding:.75rem .75rem .5rem 1rem; }
+  .pane-head h2{ font-size:1rem; font-weight:700; }
+  .feeds-scroll{ flex:1; overflow-y:auto; padding:.25rem .5rem 1rem; }
+  .nav-group{ margin-top:.9rem; }
+  .nav-group-head{ display:flex; align-items:center; justify-content:space-between; padding:0 .5rem .3rem; }
+  .nav-group-head h3{ font-size:.68rem; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  .nav-group-head .btn{ font-size:.75rem; padding:.2rem .45rem; background:none; color:var(--accent-2); }
+  .nav-empty{ font-size:.8rem; color:var(--muted); padding:.2rem .5rem .4rem; }
+  ul.nav{ list-style:none; margin:0; padding:0; }
+  .nav-row{
+    display:flex; align-items:center; gap:.6rem; padding:.42rem .45rem .42rem .5rem; border-radius:.6rem;
+    cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; font-size:.88rem; min-height:2.35rem;
   }
-  aside.filter-sidebar.open{ transform:translateX(0); visibility:visible; transition:transform .2s ease; }
-  .drawer-header{
-    display:flex; align-items:center; justify-content:space-between;
-    padding:.75rem 1rem; border-bottom:1px solid var(--border); flex:none;
+  .nav-row:hover{ background:var(--surface-2); }
+  .nav-row.active{ background:var(--accent-soft, var(--surface-2)); color:var(--accent-2); font-weight:650; }
+  .nav-row.multi{ box-shadow:inset 0 0 0 2px var(--accent-2); }
+  .nav-row.paused .name{ opacity:.6; }
+  .nav-row .name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .nav-row .count{ margin-left:0; }
+  .nav-row .row-menu-btn{ width:1.75rem; height:1.75rem; margin:-.2rem -.1rem -.2rem 0; color:var(--muted); background:none; }
+  .nav-row .row-menu-btn:hover{ background:var(--border); }
+  @media (hover:hover){
+    .nav-row .row-menu-btn{ opacity:0; }
+    .nav-row:hover .row-menu-btn, .nav-row:focus-within .row-menu-btn, .nav-row .row-menu-btn[aria-expanded="true"]{ opacity:1; }
   }
+  .nav-row .status{ display:inline-flex; color:var(--muted); }
+  .nav-row .status.err{ color:var(--danger); }
+  .nav-row .status .ic{ width:.9rem; height:.9rem; }
+  .avatar{
+    width:1.5rem; height:1.5rem; border-radius:.45rem; flex:none; display:flex; align-items:center; justify-content:center;
+    font-size:.72rem; font-weight:700; color:#fff;
+  }
+  .avatar.all{ background:var(--surface-2); color:var(--text); }
+  .avatar.all .ic{ width:.9rem; height:.9rem; }
+  .bundle-dot{ width:.65rem; height:.65rem; border-radius:50%; margin:0 .42rem; flex:none; }
+  .feeds-foot{ flex:none; border-top:1px solid var(--border); padding:.5rem; display:flex; gap:.25rem; }
+  .feeds-foot .btn{ flex:1; justify-content:flex-start; background:none; font-weight:500; }
+  .feeds-foot .btn:hover{ background:var(--surface-2); border-color:transparent; }
 
-  main.content{
-    flex:1; display:flex; flex-direction:column; min-width:0; min-height:0;
-    padding:1rem 1.25rem 0;
+  /* ---------- List pane ---------- */
+  #feed-chips{
+    flex:none; display:flex; gap:.4rem; overflow-x:auto; padding:.6rem .75rem .1rem; scrollbar-width:none;
   }
-  .item-list-scroll{ flex:1; overflow-y:auto; padding-bottom:2rem; }
+  #feed-chips::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex:none; display:inline-flex; align-items:center; gap:.35rem; border:1px solid var(--border); background:var(--surface);
+    color:var(--text); border-radius:999px; padding:.32rem .75rem; font-size:.8rem; font-weight:550; cursor:pointer; white-space:nowrap;
+  }
+  .chip .n{ font-size:.7rem; color:var(--accent-2); font-weight:700; }
+  .chip.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .chip.active .n{ color:#fff; opacity:.85; }
+  .chip .bundle-dot{ margin:0; width:.55rem; height:.55rem; }
+  .list-head{ flex:none; padding:.75rem .9rem .55rem; display:flex; flex-direction:column; gap:.6rem; }
+  .list-title-row{ display:flex; align-items:flex-start; gap:.5rem; }
+  .list-title{ flex:1; min-width:0; }
+  .list-title h2{ font-size:1.3rem; font-weight:750; letter-spacing:-.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .list-title .sub{ font-size:.74rem; color:var(--muted); margin-top:.1rem; }
+  .list-tools{ display:flex; gap:.5rem; align-items:center; }
+  .search-box{ position:relative; flex:1; min-width:0; }
+  .search-box > .ic{ position:absolute; left:.65rem; top:50%; transform:translateY(-50%); width:1rem; height:1rem; color:var(--muted); pointer-events:none; }
+  .search-box input{ padding-left:2.1rem; padding-right:2rem; border-radius:.65rem; background:var(--surface); }
+  .search-box input::-webkit-search-cancel-button{ display:none; }
+  .search-box .clear{
+    position:absolute; right:.3rem; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer;
+    color:var(--muted); width:1.6rem; height:1.6rem; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  }
+  .search-box .clear:hover{ background:var(--surface-2); color:var(--text); }
+  .search-box .clear .ic{ width:.9rem; height:.9rem; }
 
-  .menu-nav{ display:flex; flex-direction:column; padding:.5rem; border-bottom:1px solid var(--border); }
-  .menu-nav button{
-    display:flex; align-items:center; gap:.5rem; width:100%; text-align:left; background:none; border:none;
-    border-radius:.5rem; padding:.55rem .6rem; font-size:.85rem; color:var(--text); cursor:pointer;
+  .item-scroll{ flex:1; overflow-y:auto; overscroll-behavior-y:contain; padding:0 .5rem 2rem; position:relative; }
+  .ptr{
+    height:0; overflow:hidden; display:flex; align-items:flex-end; justify-content:center; gap:.4rem;
+    font-size:.76rem; color:var(--muted); padding-bottom:.4rem;
   }
-  .menu-nav button:hover{ background:var(--surface-2); }
-  .menu-nav button.active{ background:var(--surface-2); color:var(--accent-2); font-weight:600; }
-  .menu-nav button .ic{ color:var(--muted); }
-  .menu-nav button.active .ic{ color:var(--accent-2); }
-
-  .sidebar-section{ padding:.85rem 1rem; border-bottom:1px solid var(--border); display:none; }
-  .sidebar-section.open{ display:block; }
-  .sidebar-section h2{ font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:0 0 .5rem; }
-
-  ul.feed-list{ list-style:none; margin:0; padding:0; }
-  ul.feed-list li{
-    padding:.55rem .5rem;
-    color:var(--text); font-size:.85rem;
-  }
-  ul.feed-list li:not(:last-child){ border-bottom:1px solid var(--border); }
-  ul.feed-list li .feed-row{
-    display:flex; align-items:center; gap:.4rem;
-  }
-  ul.feed-list li .feed-actions{
-    display:flex; align-items:center; gap:.3rem; flex-wrap:wrap; margin-top:.4rem;
-  }
-  ul.feed-list li .proxy-edit-panel{
-    margin-top:.5rem; padding-top:.5rem; border-top:1px solid var(--border);
-  }
-  ul.feed-list li.paused{ opacity:.55; }
-  ul.feed-list li .name{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  ul.feed-list li .err{ color:var(--danger); display:inline-flex; cursor:help; }
-  ul.feed-list li .unread{ background:var(--accent); color:#fff; border-radius:999px; font-size:.68rem; padding:.05rem .4rem; }
-  ul.feed-list li .proxy-indicator{
-    font-size:.65rem; text-transform:uppercase; letter-spacing:.03em; color:var(--muted);
-    border:1px solid var(--border); border-radius:.35rem; padding:.05rem .35rem; flex:none; cursor:help;
-  }
-  ul.feed-list li .proxy-indicator.proxy-on{ color:var(--accent-2); border-color:var(--accent-2); }
-
-  form.add-feed{ display:flex; flex-direction:column; gap:.4rem; }
-  form.add-feed input[type=text], form.add-feed input[type=url]{
-    background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:.4rem; padding:.4rem .5rem; width:100%;
-  }
-  label.check{ display:flex; align-items:center; gap:.4rem; font-size:.8rem; color:var(--muted); }
-  details.proxy-adv{ font-size:.78rem; color:var(--muted); }
-  details.proxy-adv input{ margin-top:.35rem; }
-
-  .settings-row{ display:flex; flex-direction:column; gap:.25rem; margin-bottom:.65rem; font-size:.82rem; }
-  .settings-row label{ color:var(--muted); font-size:.75rem; }
-  .settings-row select, .settings-row input[type=text]{
-    background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:.4rem; padding:.35rem .5rem;
-  }
-  .settings-row.inline{ flex-direction:row; align-items:center; justify-content:space-between; }
-  .hint{ font-size:.72rem; color:var(--muted); margin-top:.15rem; }
-  .settings-row.inline > span{ font-size:.82rem; color:var(--text); }
-  .settings-group-title{ font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:1.1rem 0 .55rem; }
-  .settings-group-title:first-child{ margin-top:0; }
-  .settings-actions{ display:flex; gap:.4rem; flex-wrap:wrap; }
-
-  /* Filter sidebar rows (selectable feed/bundle list, shared .feed-list look) */
-  @keyframes chip-just-added{
-    0%{ transform:scale(1); filter:brightness(1); }
-    35%{ transform:scale(1.12); filter:brightness(1.35); }
-    100%{ transform:scale(1); filter:brightness(1); }
-  }
-  ul.feed-list li.filter-row{
-    cursor:pointer; user-select:none; -webkit-touch-callout:none;
-    border-radius:.5rem; margin-bottom:.25rem;
-  }
-  ul.feed-list li.filter-row:not(:last-child){ border-bottom:none; }
-  ul.feed-list li.filter-row:hover{ background:var(--surface-2); }
-  ul.feed-list li.filter-row.active{ background:var(--accent); color:#fff; }
-  ul.feed-list li.filter-row.active .unread{ background:rgba(255,255,255,.3); }
-  ul.feed-list li.filter-row.multi-selected{
-    background:var(--surface-2); box-shadow:inset 0 0 0 2px var(--accent-2);
-    color:var(--accent-2); font-weight:600;
-  }
-  ul.feed-list li.filter-row.just-added{ animation:chip-just-added .3s ease; }
-  .feed-row .pause-icon{ display:inline-flex; opacity:.7; }
-  .feed-row .pause-icon .ic, ul.feed-list li .err .ic{ width:.9rem; height:.9rem; }
-  ul.feed-list li.filter-row:focus-visible{ outline:2px solid var(--accent-2); outline-offset:-2px; }
-  .filter-hint{ font-size:.72rem; color:var(--muted); margin:.5rem 0 0; }
-  .filter-sidebar-actions{ padding:.75rem 1rem 0; flex:none; }
-  .filter-sidebar-actions .btn{ width:100%; justify-content:center; }
-  .sidebar-section.filter-sidebar-body{ display:block; }
-  .color-dot{ width:.55rem; height:.55rem; border-radius:50%; flex:none; display:inline-block; }
-  .bundle-members{ font-size:.72rem; color:var(--muted); margin:.2rem 0 0; }
-
-  /* Item list */
-  .content-header{ display:flex; align-items:center; gap:.6rem; margin-bottom:1rem; flex-wrap:wrap; flex:none; }
-  .content-header h2{ margin:0; font-size:1.15rem; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .content-header .spacer{ flex:1; }
-  .search-chip{
-    display:inline-flex; align-items:center; gap:.3rem; max-width:100%;
-    background:var(--surface-2); border:1px solid var(--border); border-radius:999px;
-    padding:.15rem .25rem .15rem .6rem; font-size:.78rem; color:var(--text);
-  }
-  .search-chip .q{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:14rem; }
-  .search-chip button{ background:none; border:none; color:var(--muted); cursor:pointer; display:inline-flex; padding:.15rem; border-radius:50%; }
-  .search-chip button:hover{ color:var(--text); background:var(--border); }
-  .empty{ color:var(--muted); text-align:center; padding:3rem 1rem; }
-  .empty .big{ display:block; margin:0 auto .6rem; width:2.4rem; height:2.4rem; color:var(--muted); stroke-width:1.5; }
+  .ptr .ic{ width:1rem; height:1rem; transition:transform .15s; }
+  .ptr.armed .ic{ transform:rotate(180deg); }
+  .ptr.loading .ic{ animation:spin .9s linear infinite; }
+  .ptr.animate{ transition:height .2s ease; }
 
   .date-separator{
-    font-size:.72rem; font-weight:600; letter-spacing:.03em; text-transform:uppercase;
-    color:var(--muted); margin:1.1rem 0 .6rem; padding-bottom:.35rem;
-    border-bottom:1px solid var(--border);
+    position:sticky; top:0; z-index:1; background:var(--bg);
+    font-size:.68rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted);
+    padding:.7rem .45rem .35rem;
   }
-  .date-separator:first-child{ margin-top:0; }
-  .date-separator.hour-separator{
-    margin:.5rem 0 .5rem; padding-bottom:0; border-bottom:none;
-    font-size:.68rem; font-weight:500; text-transform:none; opacity:.85;
+  .date-separator.hour-separator{ position:static; text-transform:none; letter-spacing:0; font-weight:600; padding:.35rem .45rem .2rem; }
+  article.row{
+    display:flex; gap:.75rem; align-items:flex-start; padding:.7rem .55rem .75rem; border-radius:.7rem; cursor:pointer;
+    position:relative;
   }
+  article.row + article.row::before{
+    content:''; position:absolute; top:0; left:.55rem; right:.55rem; border-top:1px solid var(--border);
+  }
+  article.row:hover{ background:var(--surface); }
+  article.row:hover::before, article.row:hover + article.row::before, article.row.selected::before, article.row.selected + article.row::before{ border-color:transparent; }
+  article.row.selected{ background:var(--surface); box-shadow:inset 3px 0 0 var(--accent); }
+  article.row:focus-visible{ outline:2px solid var(--accent-2); outline-offset:-2px; }
+  .row-main{ flex:1; min-width:0; }
+  .row-meta{ display:flex; align-items:center; gap:.35rem; font-size:.74rem; color:var(--muted); margin-bottom:.2rem; min-width:0; }
+  .row-meta .src{ font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .row-meta .time{ flex:none; }
+  .row-meta .time::before{ content:'·'; margin-right:.35rem; }
+  .dot{ width:.5rem; height:.5rem; border-radius:50%; background:var(--accent); flex:none; }
+  article.row:not(.unread) .dot{ display:none; }
+  .row-title{ font-size:.95rem; line-height:1.3; font-weight:450; color:var(--text);
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  article.row.unread .row-title{ font-weight:700; color:var(--text); }
+  .row-snippet{ margin:.25rem 0 0; font-size:.84rem; line-height:1.4; color:var(--muted);
+    display:-webkit-box; -webkit-line-clamp:var(--snippet-lines, 2); -webkit-box-orient:vertical; overflow:hidden; }
+  body.snippet-full .row-snippet{ display:block; }
+  .row-thumb{ width:4.5rem; height:4.5rem; flex:none; object-fit:cover; border-radius:.55rem; background:var(--surface-2); }
+  article.row:not(.unread) .row-thumb{ opacity:.85; }
 
-  article.item{
-    display:flex; align-items:flex-start; gap:.8rem;
-    background:var(--surface); border:1px solid var(--border); border-radius:.7rem; padding:.9rem 1rem; margin-bottom:.7rem;
-    box-shadow:var(--shadow); cursor:pointer;
-  }
-  article.item:focus-visible{ outline:2px solid var(--accent-2); outline-offset:2px; }
-  article.item.unread{ border-left:3px solid var(--accent); }
-  article.item .item-thumb{
-    width:4.5rem; height:4.5rem; flex:none; object-fit:cover; border-radius:.5rem; background:var(--surface-2);
-  }
-  article.item .item-body{ flex:1; min-width:0; }
-  .new-pill{
-    display:inline-flex; align-items:center; background:var(--accent); color:#fff;
-    font-size:.62rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
-    border-radius:999px; padding:.1rem .5rem; margin-left:.45rem; vertical-align:middle;
-  }
-  article.item h3{ margin:0 0 .3rem; font-size:.98rem; }
-  article.item .meta{ font-size:.75rem; color:var(--muted); margin-bottom:.4rem; }
-  article.item .desc{ font-size:.85rem; color:var(--text); opacity:.9; line-height:1.45; }
-  article.item .desc *{ max-width:100%; }
+  .empty{ color:var(--muted); text-align:center; padding:3rem 1.25rem; font-size:.9rem; }
+  .empty .big{ display:block; margin:0 auto .7rem; width:2.6rem; height:2.6rem; stroke-width:1.5; }
+  .empty .btn{ margin-top:.9rem; }
 
-  /* Toast */
-  #toast-wrap{ position:fixed; bottom:1rem; right:1rem; display:flex; flex-direction:column; gap:.5rem; z-index:50; }
-  .toast{
-    background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--accent);
-    color:var(--text); border-radius:.6rem; padding:.6rem .8rem; font-size:.82rem; box-shadow:var(--shadow);
-    max-width:20rem; animation:toast-in .15s ease;
+  /* ---------- Reader pane ---------- */
+  .reader-bar{
+    flex:none; display:flex; align-items:center; gap:.25rem; height:3.25rem; padding:0 .5rem;
+    border-bottom:1px solid var(--border); background:var(--surface);
   }
-  .toast.success{ border-left-color:var(--success); }
-  .toast.error{ border-left-color:var(--danger); }
-  @keyframes toast-in{ from{ opacity:0; transform:translateY(.4rem);} to{ opacity:1; transform:none;} }
+  .reader-bar .pos{ font-size:.75rem; color:var(--muted); margin:0 .35rem; font-variant-numeric:tabular-nums; }
+  .reader-scroll{ flex:1; overflow-y:auto; overscroll-behavior:contain; }
+  .reader-inner{ max-width:42rem; margin:0 auto; padding:1.5rem 1.25rem 4rem; }
+  .reader-meta{ font-size:.8rem; color:var(--muted); display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; }
+  .reader-meta .src{ font-weight:650; color:var(--accent-2); }
+  #article-title{ font-size:1.6rem; line-height:1.2; letter-spacing:-.02em; margin:.5rem 0 1.1rem; font-weight:750; }
+  .article-body{ font-size:1.04rem; line-height:1.65; overflow-wrap:break-word; }
+  .article-body img{ max-width:100%; height:auto; border-radius:.6rem; }
+  .article-body img.article-hero-img{ display:block; margin-bottom:1.1rem; width:100%; max-height:24rem; object-fit:cover; }
+  .article-body pre{ overflow-x:auto; background:var(--surface-2); padding:.7rem .9rem; border-radius:.5rem; }
+  .article-body table{ display:block; overflow-x:auto; border-collapse:collapse; max-width:100%; }
+  .article-body blockquote{ margin:.75rem 0; padding:.2rem 0 .2rem 1rem; border-left:3px solid var(--border); color:var(--muted); }
+  .article-body a{ color:var(--accent-2); }
+  .reader-foot{ margin-top:2rem; padding-top:1rem; border-top:1px solid var(--border); display:flex; gap:.5rem; flex-wrap:wrap; }
+  .reader-placeholder{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); gap:.4rem; padding:2rem; text-align:center; }
+  .reader-placeholder .ic{ width:3rem; height:3rem; stroke-width:1.3; margin-bottom:.4rem; }
+  .reader-placeholder kbd, .kbd{ font-family:inherit; font-size:.72rem; border:1px solid var(--border); border-bottom-width:2px; border-radius:.3rem; padding:.05rem .35rem; background:var(--surface); }
 
+  /* ---------- Settings drawer ---------- */
+  #settings-panel{
+    position:fixed; top:0; right:0; bottom:0; width:min(24rem, 92vw); z-index:45; background:var(--surface);
+    box-shadow:-2px 0 24px rgba(0,0,0,.25); display:flex; flex-direction:column;
+    transform:translateX(100%); visibility:hidden; transition:transform .22s ease, visibility 0s .22s;
+  }
+  #settings-panel.open{ transform:none; visibility:visible; transition:transform .22s ease; }
+  .settings-scroll{ flex:1; overflow-y:auto; padding:0 1rem 2rem; }
+  .settings-group-title{ font-size:.68rem; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin:1.25rem 0 .6rem; font-weight:700; }
+  .settings-group-title:first-child{ margin-top:.25rem; }
+  .settings-row{ display:flex; flex-direction:column; gap:.35rem; margin-bottom:.8rem; font-size:.85rem; }
+  .settings-row > label{ color:var(--muted); font-size:.76rem; font-weight:600; }
+  .settings-row.inline{ flex-direction:row; align-items:center; justify-content:space-between; gap:.75rem; }
+  .settings-row.inline > span{ font-size:.87rem; color:var(--text); }
+  .settings-actions{ display:flex; gap:.4rem; flex-wrap:wrap; }
+  .hint{ font-size:.74rem; color:var(--muted); line-height:1.4; }
+
+  /* ---------- Popover menu ---------- */
+  #row-menu{
+    position:fixed; z-index:60; min-width:13rem; max-width:18rem; background:var(--surface); border:1px solid var(--border);
+    border-radius:.7rem; box-shadow:0 10px 30px rgba(0,0,0,.2); padding:.3rem; display:none;
+  }
+  #row-menu.open{ display:block; }
+  #row-menu .menu-note{ font-size:.74rem; color:var(--danger); padding:.35rem .6rem .45rem; border-bottom:1px solid var(--border); margin-bottom:.25rem; }
+  #row-menu button{
+    display:flex; align-items:center; gap:.6rem; width:100%; text-align:left; background:none; border:none; cursor:pointer;
+    padding:.5rem .6rem; border-radius:.45rem; font-size:.85rem; color:var(--text);
+  }
+  #row-menu button:hover, #row-menu button:focus-visible{ background:var(--surface-2); outline:none; }
+  #row-menu button.danger{ color:var(--danger); }
+  #row-menu .sep{ border-top:1px solid var(--border); margin:.25rem 0; }
+  #row-menu .ic{ width:1rem; height:1rem; color:var(--muted); }
+  #row-menu button.danger .ic{ color:var(--danger); }
+
+  /* ---------- Dialogs ---------- */
   dialog{
-    border:none; border-radius:.7rem; padding:0; background:var(--surface); color:var(--text);
-    box-shadow:0 8px 30px rgba(0,0,0,.3); max-width:26rem; width:90vw;
+    border:none; border-radius:1rem; padding:0; background:var(--surface); color:var(--text);
+    box-shadow:0 20px 50px rgba(0,0,0,.3); max-width:28rem; width:calc(100vw - 2rem);
   }
   dialog::backdrop{ background:rgba(0,0,0,.45); }
-  .dialog-body{ padding:1.1rem 1.2rem; }
-  .dialog-body h3{ margin-top:0; }
-  .dialog-body input[type=text]{
-    background:var(--bg); border:1px solid var(--border); color:var(--text);
-    border-radius:.4rem; padding:.4rem .5rem; width:100%; margin-top:.4rem;
-  }
+  .dialog-body{ padding:1.25rem; }
+  .dialog-body h3{ font-size:1.1rem; margin-bottom:.4rem; }
+  .dialog-body > p, .dialog-body form > p{ color:var(--muted); font-size:.88rem; margin:.2rem 0 .6rem; }
+  .dialog-body form{ display:flex; flex-direction:column; gap:.6rem; }
   .dialog-actions{ display:flex; justify-content:flex-end; gap:.5rem; margin-top:1rem; }
+  .bundle-pick{ list-style:none; margin:.2rem 0 0; padding:0; max-height:45vh; overflow-y:auto; border:1px solid var(--border); border-radius:.6rem; }
+  .bundle-pick li + li{ border-top:1px solid var(--border); }
+  .bundle-pick label{ display:flex; align-items:center; gap:.6rem; padding:.55rem .7rem; font-size:.88rem; cursor:pointer; }
+  .proxy-edit-panel{ display:flex; flex-direction:column; gap:.6rem; }
+  .proxy-status{ font-size:.78rem; color:var(--muted); }
 
-  dialog#dialog-article{ max-width:92vw; width:92vw; max-height:88vh; height:88vh; padding:0; }
-  dialog#dialog-article[open]{ display:flex; flex-direction:column; }
-  .article-dialog{ display:flex; flex-direction:column; height:100%; min-height:0; }
-  .article-header{
-    flex:none; display:flex; align-items:center; justify-content:space-between; gap:.5rem;
-    padding:.9rem 1.1rem; border-bottom:1px solid var(--border);
+  /* ---------- Toasts ---------- */
+  #toast-wrap{ position:fixed; bottom:calc(1rem + env(safe-area-inset-bottom, 0px)); right:1rem; display:flex; flex-direction:column; gap:.5rem; z-index:70; pointer-events:none; }
+  .toast{
+    background:var(--text); color:var(--bg); border-radius:.7rem; padding:.6rem .9rem; font-size:.84rem;
+    box-shadow:0 8px 24px rgba(0,0,0,.25); max-width:22rem; animation:toast-in .18s ease;
+    display:flex; align-items:center; gap:.5rem;
   }
-  .article-header h3{ margin:0; font-size:1.05rem; }
-  .article-meta{
-    flex:none; display:flex; gap:.5rem; flex-wrap:wrap; align-items:center;
-    padding:.5rem 1.1rem; font-size:.8rem; color:var(--muted); border-bottom:1px solid var(--border);
+  .toast::before{ content:''; width:.5rem; height:.5rem; border-radius:50%; flex:none; background:var(--accent-2); }
+  .toast.success::before{ background:var(--success); }
+  .toast.error::before{ background:var(--danger); }
+  @keyframes toast-in{ from{ opacity:0; transform:translateY(.4rem);} to{ opacity:1; transform:none;} }
+  @media (max-width:600px){
+    #toast-wrap{ left:1rem; right:1rem; align-items:center; }
   }
-  .article-body{ flex:1; min-height:0; overflow-y:auto; padding:1rem 1.2rem 2rem; line-height:1.55; }
-  .article-body img{ max-width:100%; height:auto; border-radius:.4rem; }
-  .article-body img.article-hero-img{ display:block; margin-bottom:.9rem; }
-  .article-body pre{ overflow-x:auto; background:var(--surface-2); padding:.6rem .8rem; border-radius:.4rem; }
-  .article-body table{ display:block; overflow-x:auto; border-collapse:collapse; max-width:100%; }
-  .article-body blockquote{ margin:.5rem 0; padding:.3rem 0 .3rem .8rem; border-left:3px solid var(--border); color:var(--muted); }
-
-  input[type=file]{ display:none; }
-
-  @media (max-width: 480px){
-    header.topbar{ gap:.3rem; padding:.5rem .55rem; }
-    header.topbar .btn.icon{ padding:.4rem .45rem; }
-  }
-
-  /* Some phones report a CSS viewport width well past 480px (higher-res
-     screens at a lower device pixel ratio), so gate the fullscreen reader
-     on a much more generous breakpoint than the topbar tweaks above —
-     otherwise the dialog stays at 92vw/88vh and the app's own header/list
-     peek out around its edges. */
-  @media (max-width: 700px){
-    dialog#dialog-article{ width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; }
-  }
-
-  /* Wide screens: the feed/bundle panel becomes a persistent right-hand
-     column instead of a slide-in drawer, so the mobile-only toggle and
-     backdrop are hidden and the layout switches to a row. */
-  @media (min-width: 900px){
-    .layout{ flex-direction:row; }
-    aside.filter-sidebar{
-      position:static; width:18rem; flex:none; min-height:0;
-      transform:none; box-shadow:none; border-left:1px solid var(--border);
-      transition:none; z-index:auto; visibility:visible;
-    }
-    #filter-backdrop{ display:none; }
-    #btn-toggle-filter-sidebar{ display:none; }
-    #btn-close-filter-sidebar{ display:none; } /* a permanent column has nothing to close */
+  @media (prefers-reduced-motion:reduce){
+    *{ transition-duration:0s !important; animation-duration:0s !important; }
   }
 </style>
 </head>
 <body>
-<!-- Inline SVG icon set (24px stroke icons), referenced via <use href="#i-…">. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
@@ -391,193 +403,259 @@
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7 9l5-5 5 5M4.5 19.5h15"/></symbol>
   <symbol id="i-paper" viewBox="0 0 24 24"><path d="M4 5.5h13v12.5a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v9a2 2 0 0 1-4 0M7.5 9h6M7.5 12.5h6M7.5 16h4"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-rss" viewBox="0 0 24 24"><path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8"/><circle cx="6" cy="18" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.5 13.5l2.5-8h12l2.5 8V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M3.5 13.5h5l1 2h5l1-2h5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 12.5l8.5 4.5 8.5-4.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
 
-<header class="topbar">
-  <button class="btn icon" id="btn-toggle-sidebar" title="Menu" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg class="ic"><use href="#i-menu"/></svg></button>
-  <h1>RSS <span id="global-badge" class="badge" hidden>0</span></h1>
+<header class="appbar">
+  <button class="btn icon ghost" id="btn-toggle-feeds" title="Feeds" aria-label="Open feeds" aria-expanded="false" aria-controls="feeds-pane"><svg class="ic"><use href="#i-menu"/></svg></button>
+  <div class="brand"><span class="logo" aria-hidden="true"><svg class="ic"><use href="#i-rss"/></svg></span><h1 style="font-size:inherit">Reader</h1><span id="global-badge" class="badge" hidden>0</span></div>
   <div class="spacer"></div>
   <button class="btn icon primary" id="btn-install" title="Install app" aria-label="Install app" hidden><svg class="ic"><use href="#i-install"/></svg></button>
-  <button class="btn icon" id="btn-refresh" title="Refresh all feeds" aria-label="Refresh all feeds"><svg class="ic"><use href="#i-refresh"/></svg></button>
-  <button class="btn icon" id="btn-toggle-filter-sidebar" title="Feeds" aria-label="Open feeds panel" aria-expanded="false" aria-controls="filter-sidebar"><svg class="ic"><use href="#i-feeds"/></svg></button>
+  <button class="btn icon ghost" id="btn-refresh" title="Refresh all feeds" aria-label="Refresh all feeds"><svg class="ic"><use href="#i-refresh"/></svg></button>
+  <button class="btn icon ghost" id="btn-open-settings" title="Settings" aria-label="Settings" aria-controls="settings-panel" aria-expanded="false"><svg class="ic"><use href="#i-gear"/></svg></button>
 </header>
 
-<div class="layout">
-  <div class="menu-backdrop" id="menu-backdrop"></div>
-  <aside class="sidebar" id="sidebar" aria-label="Menu">
-   <div class="sidebar-inner">
-    <div class="drawer-header">
-      <strong>Menu</strong>
-      <button class="btn icon" id="btn-close-sidebar" title="Close menu" aria-label="Close menu"><svg class="ic"><use href="#i-x"/></svg></button>
-    </div>
-    <nav class="menu-nav">
-      <button type="button" data-section="manage"><svg class="ic"><use href="#i-list"/></svg>Manage feeds</button>
-      <button type="button" data-section="add"><svg class="ic"><use href="#i-plus"/></svg>Add feed</button>
-      <button type="button" data-section="settings"><svg class="ic"><use href="#i-gear"/></svg>Settings</button>
-      <button type="button" data-section="search"><svg class="ic"><use href="#i-search"/></svg>Search</button>
-    </nav>
-
-    <div class="sidebar-section" data-section="manage">
-      <h2>Bundles</h2>
-      <ul class="feed-list" id="bundle-list"></ul>
-      <h2 style="margin-top:1rem;">Feeds</h2>
-      <ul class="feed-list" id="feed-list"></ul>
-    </div>
-
-    <div class="sidebar-section" data-section="add">
-      <form class="add-feed" id="form-add-feed">
-        <input type="url" id="input-feed-url" placeholder="https://example.com/feed.xml" aria-label="Feed URL" required>
-        <input type="text" id="input-feed-name" placeholder="Display name (optional)" aria-label="Display name (optional)">
-        <label class="check"><input type="checkbox" id="input-feed-proxy"> Use CORS proxy for this feed</label>
-        <details class="proxy-adv">
-          <summary>Custom proxy URL (optional)</summary>
-          <input type="text" id="input-feed-proxy-url" placeholder="Leave blank to use the default proxy" aria-label="Custom proxy URL">
-          <span class="hint">Entering a custom proxy turns on the proxy option above.</span>
-        </details>
-        <label class="check"><input type="checkbox" id="input-feed-show-images" checked> Show feed images in full articles</label>
-        <button type="submit" class="btn primary">Add feed</button>
-      </form>
-      <p class="hint">If a feed fails to load, it's likely blocked by the browser's cross-origin policy — try enabling the proxy option above.</p>
-    </div>
-
-    <div class="sidebar-section" data-section="settings">
-      <h3 class="settings-group-title">Appearance</h3>
-      <div class="settings-row">
-        <label id="label-theme">Theme</label>
-        <div class="seg" id="theme-seg" role="radiogroup" aria-labelledby="label-theme">
-          <button type="button" role="radio" data-theme-opt="system" aria-checked="false">System</button>
-          <button type="button" role="radio" data-theme-opt="light" aria-checked="false">Light</button>
-          <button type="button" role="radio" data-theme-opt="sepia" aria-checked="false">Sepia</button>
-          <button type="button" role="radio" data-theme-opt="dark" aria-checked="false">Dark</button>
-        </div>
-      </div>
-      <div class="settings-row inline">
-        <span id="label-show-images-list">Show images in main feed</span>
-        <button type="button" class="switch" id="btn-show-images-list" role="switch" aria-checked="true" aria-labelledby="label-show-images-list"></button>
-      </div>
-      <div class="settings-row inline">
-        <span id="label-group-by-hour">Group articles by hour</span>
-        <button type="button" class="switch" id="btn-group-by-hour" role="switch" aria-checked="false" aria-labelledby="label-group-by-hour"></button>
-      </div>
-      <div class="settings-row inline">
-        <span id="label-show-unread-counts">Show unread counts</span>
-        <button type="button" class="switch" id="btn-show-unread-counts" role="switch" aria-checked="true" aria-labelledby="label-show-unread-counts"></button>
-      </div>
-      <div class="settings-row">
-        <label for="input-preview-text-size">Preview text size</label>
-        <select id="input-preview-text-size">
-          <option value="small">Small</option>
-          <option value="medium">Medium</option>
-          <option value="large">Large</option>
-          <option value="full">Full text</option>
-        </select>
-      </div>
-
-      <h3 class="settings-group-title">Refreshing &amp; alerts</h3>
-      <div class="settings-row">
-        <label for="input-poll-interval">Auto-refresh</label>
-        <select id="input-poll-interval">
-          <option value="0">Off (manual only)</option>
-          <option value="5">Every 5 minutes</option>
-          <option value="15">Every 15 minutes</option>
-          <option value="30">Every 30 minutes</option>
-          <option value="60">Every 60 minutes</option>
-        </select>
-        <span class="hint">Paused feeds are skipped by auto-refresh, but still update when you press Refresh.</span>
-      </div>
-      <div class="settings-row inline">
-        <span id="label-toast-notifications">In-app pop-up messages for new items</span>
-        <button type="button" class="switch" id="btn-toast-notifications" role="switch" aria-checked="true" aria-labelledby="label-toast-notifications"></button>
-      </div>
-      <div class="settings-row inline">
-        <span id="label-notifications">Browser notifications</span>
-        <button type="button" class="switch" id="btn-notifications" role="switch" aria-checked="false" aria-labelledby="label-notifications" aria-describedby="notification-status"></button>
-      </div>
-      <p class="hint" id="notification-status"></p>
-
-      <h3 class="settings-group-title">CORS proxy</h3>
-      <div class="settings-row">
-        <label for="input-default-proxy">Default proxy template</label>
-        <select id="input-default-proxy-preset" aria-label="Default CORS proxy preset">
-          <option value="https://momo-agent-workspaces.ameschot-b.workers.dev/?url={url}&amp;key={key}">My proxy</option>
-          <option value="https://api.allorigins.win/raw?url={url}">AllOrigins</option>
-          <option value="https://corsproxy.io/?url={url}">corsproxy.io</option>
-          <option value="https://api.codetabs.com/v1/proxy?quest={url}">CodeTabs</option>
-          <option value="">Custom…</option>
-        </select>
-        <input type="text" id="input-default-proxy" placeholder="https://example.com/proxy?url={url}">
-        <span class="hint">"{url}" is replaced with the encoded feed URL. Used by feeds with the proxy checkbox on and no custom proxy of their own.</span>
-      </div>
-      <div class="settings-row">
-        <label for="input-default-proxy-key">Proxy key / token</label>
-        <input type="password" id="input-default-proxy-key" placeholder="Paste your proxy's key/token here" autocomplete="off" spellcheck="false">
-        <span class="hint">Optional. Substituted into any proxy template's "{key}" placeholder, the same way "{url}" is replaced with the feed URL. Stored only in this browser's local storage, not in the app's source code — but it is included if you use Export settings, so only share exported files with people you trust with this key.</span>
-      </div>
-
-      <h3 class="settings-group-title">Data</h3>
-      <div class="settings-row">
-        <div class="settings-actions">
-          <button type="button" class="btn" id="btn-export"><svg class="ic"><use href="#i-download"/></svg>Export settings &amp; feeds</button>
-          <button type="button" class="btn" id="btn-import"><svg class="ic"><use href="#i-upload"/></svg>Import…</button>
-        </div>
-        <input type="file" id="file-import" accept="application/json,.json">
-      </div>
-      <div class="settings-row">
-        <span class="hint" id="storage-usage-text">Using 0 B of local storage.</span>
-      </div>
-      <div class="settings-row">
-        <button type="button" class="btn danger" id="btn-cleanup-old"><svg class="ic"><use href="#i-trash"/></svg>Remove articles older than 3 days</button>
-        <span class="hint">Removes cached articles older than 3 days and stops them coming back on later refreshes. Feed subscriptions themselves are kept. Articles older than 5 days are also removed automatically, at most once a day.</span>
-      </div>
-    </div>
-
-    <div class="sidebar-section" data-section="search">
-      <div class="settings-row">
-        <label for="input-search-keywords">Keyword search</label>
-        <input type="text" id="input-search-keywords" placeholder='e.g. climate "breaking news" wor?d*'>
-        <span class="hint">Matches article title &amp; full text, case-insensitive. Space-separated words are OR'd together — use "quoted phrases" for an exact match. Wildcards: * = any characters, ? = single character. While a search is active it's shown above the article list, where you can clear it.</span>
-      </div>
-    </div>
-   </div>
-  </aside>
-
-  <main class="content">
-    <div class="content-header">
-      <h2 id="content-title">All feeds</h2>
-      <span class="search-chip" id="search-chip" hidden><span class="q" id="search-chip-text"></span><button type="button" id="btn-clear-search" aria-label="Clear search" title="Clear search"><svg class="ic"><use href="#i-x"/></svg></button></span>
+<div class="panes">
+  <div class="backdrop" id="feeds-backdrop"></div>
+  <!-- Feeds: a drawer below 1200px, a permanent left column above it. -->
+  <nav id="feeds-pane" aria-label="Feeds">
+    <div class="pane-head">
+      <h2>Feeds</h2>
       <div class="spacer"></div>
-      <button class="btn" id="btn-clear-all-new" title="Mark everything in this view as read"><svg class="ic"><use href="#i-check-all"/></svg>Mark all read</button>
+      <button class="btn small" id="btn-add-feed" title="Add feed"><svg class="ic"><use href="#i-plus"/></svg>Add</button>
+      <button class="btn icon small ghost" id="btn-close-feeds" title="Close" aria-label="Close feeds"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
-    <div class="item-list-scroll">
+    <div class="feeds-scroll">
+      <ul class="nav" id="nav-all"></ul>
+      <div class="nav-group">
+        <div class="nav-group-head"><h3>Bundles</h3><button type="button" class="btn" id="btn-new-bundle">+ New bundle</button></div>
+        <ul class="nav" id="nav-bundles"></ul>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-head"><h3>Feeds</h3></div>
+        <ul class="nav" id="nav-feeds"></ul>
+      </div>
+    </div>
+    <div class="feeds-foot">
+      <button type="button" class="btn" id="btn-open-settings-2"><svg class="ic"><use href="#i-gear"/></svg>Settings</button>
+    </div>
+  </nav>
+
+  <main id="list-pane">
+    <div id="feed-chips" role="toolbar" aria-label="Choose feed"></div>
+    <div class="list-head">
+      <div class="list-title-row">
+        <div class="list-title">
+          <h2 id="content-title">All articles</h2>
+          <div class="sub" id="updated-label"></div>
+        </div>
+        <button class="btn icon ghost" id="btn-clear-all-new" title="Mark all as read" aria-label="Mark all in this view as read"><svg class="ic"><use href="#i-check-all"/></svg></button>
+      </div>
+      <div class="list-tools">
+        <div class="search-box">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="input-search-keywords" placeholder="Search articles" aria-label="Search articles" autocomplete="off"
+            title='Matches title and text, case-insensitive. Words are OR&apos;d; use "quoted phrases" for exact matches; * and ? are wildcards. Press / to focus.'>
+          <button type="button" class="clear" id="btn-clear-search" aria-label="Clear search" title="Clear search" hidden><svg class="ic"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="seg" id="list-filter-seg" role="radiogroup" aria-label="Show">
+          <button type="button" role="radio" data-filter="all" aria-checked="true">All</button>
+          <button type="button" role="radio" data-filter="unread" aria-checked="false">Unread</button>
+        </div>
+      </div>
+    </div>
+    <div class="item-scroll" id="item-scroll">
+      <div class="ptr" id="ptr" aria-hidden="true"><svg class="ic"><use href="#i-arrow-down"/></svg><span id="ptr-text">Pull to refresh</span></div>
       <div id="item-list"></div>
     </div>
   </main>
 
-  <div class="menu-backdrop" id="filter-backdrop"></div>
-  <aside class="filter-sidebar" id="filter-sidebar" aria-label="Feeds">
-   <div class="sidebar-inner">
-    <div class="drawer-header">
-      <strong>Feeds</strong>
-      <button class="btn icon" id="btn-close-filter-sidebar" title="Close" aria-label="Close feeds panel"><svg class="ic"><use href="#i-x"/></svg></button>
+  <!-- Reader: full-screen on phones, the right-hand pane from 900px. -->
+  <section id="reader-pane" aria-label="Article">
+    <div class="reader-bar">
+      <button class="btn icon ghost" id="btn-reader-back" title="Back to list" aria-label="Back to list"><svg class="ic"><use href="#i-back"/></svg></button>
+      <button class="btn icon ghost" id="btn-prev-article" title="Previous article (K)" aria-label="Previous article"><svg class="ic"><use href="#i-up"/></svg></button>
+      <button class="btn icon ghost" id="btn-next-article" title="Next article (J)" aria-label="Next article"><svg class="ic"><use href="#i-down"/></svg></button>
+      <span class="pos" id="reader-pos"></span>
+      <div class="spacer"></div>
+      <a class="btn ghost" id="article-open-original" target="_blank" rel="noopener noreferrer"><svg class="ic"><use href="#i-external"/></svg><span>Original</span></a>
+      <button class="btn icon ghost" id="btn-close-reader-desktop" title="Close article" aria-label="Close article"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
-    <div class="filter-sidebar-actions">
-      <button type="button" class="btn" id="btn-bundle-feeds" title="Bundle the selected feeds together" disabled><svg class="ic"><use href="#i-bundle"/></svg>Bundle selected</button>
-      <p class="filter-hint" id="filter-hint">To select several feeds, Ctrl/⌘-click, long-press, or press Space on them. Then bundle them.</p>
-    </div>
-    <div class="sidebar-section filter-sidebar-body">
-      <ul class="feed-list" id="filter-all-list" aria-label="All feeds"></ul>
-      <div id="filter-bundle-group" hidden>
-        <h2 style="margin-top:1rem;">Bundles</h2>
-        <ul class="feed-list" id="filter-bundle-list" aria-label="Bundles"></ul>
+    <div class="reader-scroll" id="reader-scroll">
+      <article class="reader-inner" id="reader-article" hidden>
+        <div class="reader-meta"><span class="src" id="article-source"></span><span aria-hidden="true">·</span><time id="article-date"></time></div>
+        <h1 id="article-title"></h1>
+        <div class="article-body" id="article-body"></div>
+        <div class="reader-foot">
+          <button type="button" class="btn" id="btn-next-article-foot"><svg class="ic"><use href="#i-down"/></svg>Next article</button>
+        </div>
+      </article>
+      <div class="reader-placeholder" id="reader-placeholder">
+        <svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>
+        <div>Select an article to read it here.</div>
+        <div class="hint"><span class="kbd">J</span> / <span class="kbd">K</span> next / previous · <span class="kbd">/</span> search</div>
       </div>
-      <h2 style="margin-top:1rem;">Feeds</h2>
-      <ul class="feed-list" id="filter-feed-list" aria-label="Feeds"></ul>
     </div>
-   </div>
-  </aside>
+  </section>
 </div>
 
+<div class="backdrop" id="settings-backdrop"></div>
+<aside id="settings-panel" aria-label="Settings">
+  <div class="pane-head">
+    <h2>Settings</h2>
+    <div class="spacer"></div>
+    <button class="btn icon small ghost" id="btn-close-settings" title="Close settings" aria-label="Close settings"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="settings-scroll">
+    <h3 class="settings-group-title">Appearance</h3>
+    <div class="settings-row">
+      <label id="label-theme">Theme</label>
+      <div class="seg" id="theme-seg" role="radiogroup" aria-labelledby="label-theme">
+        <button type="button" role="radio" data-theme-opt="system" aria-checked="false">System</button>
+        <button type="button" role="radio" data-theme-opt="light" aria-checked="false">Light</button>
+        <button type="button" role="radio" data-theme-opt="sepia" aria-checked="false">Sepia</button>
+        <button type="button" role="radio" data-theme-opt="dark" aria-checked="false">Dark</button>
+      </div>
+    </div>
+    <div class="settings-row inline">
+      <span id="label-show-images-list">Thumbnails in the article list</span>
+      <button type="button" class="switch" id="btn-show-images-list" role="switch" aria-checked="true" aria-labelledby="label-show-images-list"></button>
+    </div>
+    <div class="settings-row inline">
+      <span id="label-group-by-hour">Group articles by hour</span>
+      <button type="button" class="switch" id="btn-group-by-hour" role="switch" aria-checked="false" aria-labelledby="label-group-by-hour"></button>
+    </div>
+    <div class="settings-row inline">
+      <span id="label-show-unread-counts">Show unread counts</span>
+      <button type="button" class="switch" id="btn-show-unread-counts" role="switch" aria-checked="true" aria-labelledby="label-show-unread-counts"></button>
+    </div>
+    <div class="settings-row">
+      <label for="input-preview-text-size">Preview text in the list</label>
+      <select id="input-preview-text-size">
+        <option value="small">1 line</option>
+        <option value="medium">2 lines</option>
+        <option value="large">4 lines</option>
+        <option value="full">Full text</option>
+      </select>
+    </div>
+
+    <h3 class="settings-group-title">Refreshing &amp; alerts</h3>
+    <div class="settings-row">
+      <label for="input-poll-interval">Auto-refresh</label>
+      <select id="input-poll-interval">
+        <option value="0">Off (manual only)</option>
+        <option value="5">Every 5 minutes</option>
+        <option value="15">Every 15 minutes</option>
+        <option value="30">Every 30 minutes</option>
+        <option value="60">Every 60 minutes</option>
+      </select>
+      <span class="hint">Paused feeds are skipped by auto-refresh, but still update when you refresh by hand.</span>
+    </div>
+    <div class="settings-row inline">
+      <span id="label-toast-notifications">In-app messages for new items</span>
+      <button type="button" class="switch" id="btn-toast-notifications" role="switch" aria-checked="true" aria-labelledby="label-toast-notifications"></button>
+    </div>
+    <div class="settings-row inline">
+      <span id="label-notifications">Browser notifications</span>
+      <button type="button" class="switch" id="btn-notifications" role="switch" aria-checked="false" aria-labelledby="label-notifications" aria-describedby="notification-status"></button>
+    </div>
+    <p class="hint" id="notification-status" style="margin:-.4rem 0 .8rem"></p>
+
+    <h3 class="settings-group-title">CORS proxy</h3>
+    <div class="settings-row">
+      <label for="input-default-proxy">Default proxy template</label>
+      <select id="input-default-proxy-preset" aria-label="Default CORS proxy preset">
+        <option value="https://momo-agent-workspaces.ameschot-b.workers.dev/?url={url}&amp;key={key}">My proxy</option>
+        <option value="https://api.allorigins.win/raw?url={url}">AllOrigins</option>
+        <option value="https://corsproxy.io/?url={url}">corsproxy.io</option>
+        <option value="https://api.codetabs.com/v1/proxy?quest={url}">CodeTabs</option>
+        <option value="">Custom…</option>
+      </select>
+      <input type="text" id="input-default-proxy" placeholder="https://example.com/proxy?url={url}">
+      <span class="hint">"{url}" is replaced with the encoded feed URL. Used by feeds with the proxy option on and no custom proxy of their own.</span>
+    </div>
+    <div class="settings-row">
+      <label for="input-default-proxy-key">Proxy key / token</label>
+      <input type="password" id="input-default-proxy-key" placeholder="Paste your proxy's key/token here" autocomplete="off" spellcheck="false">
+      <span class="hint">Optional. Substituted into any proxy template's "{key}" placeholder. Stored only in this browser — but it is included in exports, so only share exported files with people you trust with this key.</span>
+    </div>
+
+    <h3 class="settings-group-title">Data</h3>
+    <div class="settings-row">
+      <div class="settings-actions">
+        <button type="button" class="btn" id="btn-export"><svg class="ic"><use href="#i-download"/></svg>Export</button>
+        <button type="button" class="btn" id="btn-import"><svg class="ic"><use href="#i-upload"/></svg>Import…</button>
+      </div>
+      <input type="file" id="file-import" accept="application/json,.json">
+      <span class="hint">Exports your feeds, bundles and settings (not cached articles).</span>
+    </div>
+    <div class="settings-row">
+      <span class="hint" id="storage-usage-text">Using 0 B of local storage.</span>
+    </div>
+    <div class="settings-row">
+      <button type="button" class="btn danger" id="btn-cleanup-old" style="align-self:flex-start"><svg class="ic"><use href="#i-trash"/></svg>Remove articles older than 3 days</button>
+      <span class="hint">Removes cached articles older than 3 days and stops them coming back on later refreshes. Feed subscriptions are kept. Articles older than 5 days are also removed automatically, at most once a day.</span>
+    </div>
+  </div>
+</aside>
+
+<div id="row-menu" role="menu"></div>
 <div id="toast-wrap" role="status" aria-live="polite"></div>
+
+<dialog id="dialog-add-feed" aria-labelledby="add-feed-title">
+  <div class="dialog-body">
+    <form id="form-add-feed">
+      <h3 id="add-feed-title">Add a feed</h3>
+      <input type="url" id="input-feed-url" placeholder="https://example.com/feed.xml" aria-label="Feed URL" required>
+      <input type="text" id="input-feed-name" placeholder="Display name (optional)" aria-label="Display name (optional)">
+      <label class="check"><input type="checkbox" id="input-feed-show-images" checked> Show feed images in articles</label>
+      <label class="check"><input type="checkbox" id="input-feed-proxy"> Load through the CORS proxy</label>
+      <details class="proxy-adv">
+        <summary>Custom proxy URL (optional)</summary>
+        <input type="text" id="input-feed-proxy-url" placeholder="Leave blank to use the default proxy" aria-label="Custom proxy URL">
+        <span class="hint">Entering a custom proxy turns on the proxy option.</span>
+      </details>
+      <span class="hint">If a feed fails to load, it's usually blocked by the browser's cross-origin policy — try the proxy option.</span>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="btn-add-feed-cancel">Cancel</button>
+        <button type="submit" class="btn primary">Add feed</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="dialog-bundle" aria-labelledby="bundle-dialog-title">
+  <div class="dialog-body">
+    <form id="form-bundle">
+      <h3 id="bundle-dialog-title">New bundle</h3>
+      <p>A bundle shows several feeds together as one list.</p>
+      <input type="text" id="input-bundle-name" placeholder="Bundle name" aria-label="Bundle name" required>
+      <ul class="bundle-pick" id="bundle-pick" aria-label="Feeds in this bundle"></ul>
+      <span class="hint" id="bundle-pick-hint">Choose at least 2 feeds.</span>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="btn-bundle-cancel">Cancel</button>
+        <button type="submit" class="btn primary" id="btn-bundle-save">Create bundle</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="dialog-proxy" aria-labelledby="proxy-dialog-title">
+  <div class="dialog-body">
+    <h3 id="proxy-dialog-title">Proxy settings</h3>
+    <p id="proxy-dialog-feed"></p>
+    <div id="proxy-dialog-content"></div>
+    <div class="dialog-actions"><button type="button" class="btn primary" id="btn-proxy-done">Done</button></div>
+  </div>
+</dialog>
 
 <dialog id="dialog-confirm">
   <div class="dialog-body">
@@ -601,20 +679,6 @@
         <button type="submit" class="btn primary" id="dialog-prompt-ok">OK</button>
       </div>
     </form>
-  </div>
-</dialog>
-
-<dialog id="dialog-article" aria-labelledby="article-title">
-  <div class="article-dialog">
-    <div class="article-header">
-      <h3 id="article-title"></h3>
-      <button class="btn icon" id="article-close" title="Close" aria-label="Close article"><svg class="ic"><use href="#i-x"/></svg></button>
-    </div>
-    <div class="article-meta">
-      <span id="article-meta-text"></span>
-      <a id="article-open-original" target="_blank" rel="noopener noreferrer">Open original <svg class="ic" style="width:.85rem;height:.85rem;vertical-align:-2px"><use href="#i-external"/></svg></a>
-    </div>
-    <div class="article-body" id="article-body"></div>
   </div>
 </dialog>
 
@@ -662,6 +726,7 @@ function defaultState(){
       groupArticlesByHour: false,
       showImagesInList: true,
       previewTextSize: 'medium',
+      listFilter: 'all',
       selectedFeedIds: [],
       searchKeywords: '',
       lastAutoPruneAt: null
@@ -766,7 +831,6 @@ let selectedFeedIds = new Set(
 );
 state.settings.selectedFeedIds = Array.from(selectedFeedIds);
 let pollTimer = null;
-let justAddedFeedId = null; // transient: which chip should play the "just added" pulse on its next render only
 
 function selectOnlyFeed(id){ // plain click: id === null clears to "All feeds"
   selectedFeedIds.clear();
@@ -829,105 +893,119 @@ document.querySelectorAll('#theme-seg [data-theme-opt]').forEach(btn => {
 });
 systemDarkQuery.addEventListener('change', () => { if (state.settings.theme === 'system') applyTheme(); });
 
-/* ---------- Menu drawer (overlay) ---------- */
+/* ---------- Drawers (feeds below 1200px, settings everywhere) ---------- */
 
-let menuOpen = false;
+const feedsColumnQuery = window.matchMedia('(min-width: 1200px)');
+const splitViewQuery = window.matchMedia('(min-width: 900px)');
 
-function applySidebar(){
-  const sidebar = document.getElementById('sidebar');
-  const backdrop = document.getElementById('menu-backdrop');
-  const toggleBtn = document.getElementById('btn-toggle-sidebar');
-  sidebar.classList.toggle('open', menuOpen);
-  backdrop.classList.toggle('open', menuOpen);
-  toggleBtn.setAttribute('aria-expanded', String(menuOpen));
-  toggleBtn.setAttribute('aria-label', menuOpen ? 'Close menu' : 'Open menu');
-}
-
-// Moves focus into a drawer when it opens and back to its toggle button
-// when it closes (only if focus was inside, so a mouse click elsewhere
-// isn't hijacked).
-function focusDrawer(asideId, toggleId, open){
-  const aside = document.getElementById(asideId);
-  if (open){
-    requestAnimationFrame(() => {
-      const target = aside.querySelector('.drawer-header .btn');
-      if (target && !aside.contains(document.activeElement)) target.focus({ preventScroll: true });
+// A slide-in panel with a backdrop. Focus moves to its close button when it
+// opens and back to whatever opened it when it closes.
+function makeDrawer(panelId, backdropId, toggleIds){
+  const panel = document.getElementById(panelId);
+  const backdrop = document.getElementById(backdropId);
+  let open = false;
+  let returnFocus = null;
+  function set(next){
+    if (next === open) return;
+    open = next;
+    panel.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    toggleIds.forEach(id => {
+      const t = document.getElementById(id);
+      if (t) t.setAttribute('aria-expanded', String(open));
     });
-  } else if (aside.contains(document.activeElement)){
-    const toggle = document.getElementById(toggleId);
-    if (toggle && toggle.offsetParent !== null) toggle.focus({ preventScroll: true });
-    else document.activeElement.blur();
+    if (open){
+      returnFocus = document.activeElement;
+      requestAnimationFrame(() => {
+        const closeBtn = panel.querySelector('[id^="btn-close"]');
+        if (closeBtn && !panel.contains(document.activeElement)) closeBtn.focus({ preventScroll: true });
+      });
+    } else if (panel.contains(document.activeElement)){
+      if (returnFocus && document.contains(returnFocus) && returnFocus.offsetParent !== null) returnFocus.focus({ preventScroll: true });
+      else document.activeElement.blur();
+    }
   }
+  backdrop.addEventListener('click', () => set(false));
+  return { get open(){ return open; }, set, toggle(){ set(!open); } };
 }
 
-function setMenuOpen(open){
-  const changed = menuOpen !== open;
-  menuOpen = open;
-  applySidebar();
-  if (changed) focusDrawer('sidebar', 'btn-toggle-sidebar', open);
-  if (open) setFilterDrawerOpen(false);
+const feedsDrawer = makeDrawer('feeds-pane', 'feeds-backdrop', ['btn-toggle-feeds']);
+const settingsDrawer = makeDrawer('settings-panel', 'settings-backdrop', ['btn-open-settings']);
+
+document.getElementById('btn-toggle-feeds').addEventListener('click', () => feedsDrawer.toggle());
+document.getElementById('btn-close-feeds').addEventListener('click', () => feedsDrawer.set(false));
+function openSettings(){ feedsDrawer.set(false); settingsDrawer.set(true); }
+document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+document.getElementById('btn-open-settings-2').addEventListener('click', openSettings);
+document.getElementById('btn-close-settings').addEventListener('click', () => settingsDrawer.set(false));
+// When the feeds pane becomes a permanent column, it is no longer a drawer.
+feedsColumnQuery.addEventListener('change', () => { if (feedsColumnQuery.matches) feedsDrawer.set(false); });
+
+/* ---------- Row "⋯" menus (feeds and bundles) ---------- */
+
+const rowMenu = document.getElementById('row-menu');
+let rowMenuAnchor = null;
+
+// items: [{ label, icon, run, danger }] or 'sep'. note: optional text shown
+// at the top (e.g. the feed's last error).
+function openRowMenu(anchor, items, note){
+  closeRowMenu(false);
+  rowMenu.innerHTML = '';
+  if (note){
+    const n = document.createElement('div');
+    n.className = 'menu-note';
+    n.textContent = note;
+    rowMenu.appendChild(n);
+  }
+  for (const it of items){
+    if (it === 'sep'){
+      const s = document.createElement('div');
+      s.className = 'sep';
+      rowMenu.appendChild(s);
+      continue;
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    if (it.danger) b.className = 'danger';
+    b.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#${it.icon}"/></svg><span></span>`;
+    b.lastChild.textContent = it.label;
+    b.addEventListener('click', (e) => { e.stopPropagation(); closeRowMenu(false); it.run(); });
+    rowMenu.appendChild(b);
+  }
+  rowMenuAnchor = anchor;
+  anchor.setAttribute('aria-expanded', 'true');
+  rowMenu.classList.add('open');
+  const r = anchor.getBoundingClientRect();
+  const mw = rowMenu.offsetWidth, mh = rowMenu.offsetHeight;
+  const left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8));
+  let top = r.bottom + 4;
+  if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+  rowMenu.style.left = left + 'px';
+  rowMenu.style.top = top + 'px';
+  const first = rowMenu.querySelector('button');
+  if (first) first.focus({ preventScroll: true });
 }
 
-document.getElementById('btn-toggle-sidebar').addEventListener('click', () => setMenuOpen(!menuOpen));
-document.getElementById('btn-close-sidebar').addEventListener('click', () => setMenuOpen(false));
-document.getElementById('menu-backdrop').addEventListener('click', () => setMenuOpen(false));
-
-/* ---------- Filter sidebar (persistent column on wide screens, overlay drawer on mobile) ---------- */
-
-let filterDrawerOpen = false;
-
-function applyFilterSidebar(){
-  const aside = document.getElementById('filter-sidebar');
-  const backdrop = document.getElementById('filter-backdrop');
-  const toggleBtn = document.getElementById('btn-toggle-filter-sidebar');
-  aside.classList.toggle('open', filterDrawerOpen);
-  backdrop.classList.toggle('open', filterDrawerOpen);
-  toggleBtn.setAttribute('aria-expanded', String(filterDrawerOpen));
-  toggleBtn.setAttribute('aria-label', filterDrawerOpen ? 'Close feeds panel' : 'Open feeds panel');
+function closeRowMenu(restoreFocus){
+  if (!rowMenu.classList.contains('open')) return;
+  rowMenu.classList.remove('open');
+  if (rowMenuAnchor){
+    rowMenuAnchor.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && document.contains(rowMenuAnchor)) rowMenuAnchor.focus({ preventScroll: true });
+  }
+  rowMenuAnchor = null;
 }
 
-// On wide screens the feeds panel is a permanent column, not a drawer.
-const wideLayoutQuery = window.matchMedia('(min-width: 900px)');
-
-function setFilterDrawerOpen(open){
-  if (wideLayoutQuery.matches) open = false;
-  const changed = filterDrawerOpen !== open;
-  filterDrawerOpen = open;
-  applyFilterSidebar();
-  if (changed) focusDrawer('filter-sidebar', 'btn-toggle-filter-sidebar', open);
-  if (open) setMenuOpen(false);
-}
-wideLayoutQuery.addEventListener('change', () => { if (wideLayoutQuery.matches) setFilterDrawerOpen(false); });
-
-// Escape closes an open drawer (native <dialog>s handle Escape themselves).
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-  if (menuOpen){ e.preventDefault(); setMenuOpen(false); }
-  else if (filterDrawerOpen){ e.preventDefault(); setFilterDrawerOpen(false); }
-});
-
-document.getElementById('btn-toggle-filter-sidebar').addEventListener('click', () => setFilterDrawerOpen(!filterDrawerOpen));
-document.getElementById('btn-close-filter-sidebar').addEventListener('click', () => setFilterDrawerOpen(false));
-document.getElementById('filter-backdrop').addEventListener('click', () => setFilterDrawerOpen(false));
-
-/* ---------- Menu nav (accordion) ---------- */
-
-let activeMenuSection = 'manage';
-
-function applyMenuNav(){
-  document.querySelectorAll('.menu-nav button').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.section === activeMenuSection);
-  });
-  document.querySelectorAll('.sidebar-section[data-section]').forEach(panel => {
-    panel.classList.toggle('open', panel.dataset.section === activeMenuSection);
-  });
-}
-
-document.querySelectorAll('.menu-nav button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    activeMenuSection = btn.dataset.section;
-    applyMenuNav();
-  });
+document.addEventListener('click', (e) => { if (!rowMenu.contains(e.target)) closeRowMenu(false); });
+window.addEventListener('resize', () => closeRowMenu(false));
+rowMenu.addEventListener('keydown', (e) => {
+  const buttons = Array.from(rowMenu.querySelectorAll('button'));
+  const i = buttons.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown'){ e.preventDefault(); buttons[(i + 1) % buttons.length].focus(); }
+  else if (e.key === 'ArrowUp'){ e.preventDefault(); buttons[(i - 1 + buttons.length) % buttons.length].focus(); }
+  else if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeRowMenu(true); }
+  else if (e.key === 'Tab'){ closeRowMenu(true); }
 });
 
 /* ---------- Install (PWA) ---------- */
@@ -1046,7 +1124,7 @@ function promptDialog(title, message, defaultValue){
   });
 }
 
-/* ---------- Article reader dialog ---------- */
+/* ---------- Article reader ---------- */
 
 // Ignores WordPress-style resized filenames (photo-1024x683.jpg vs photo.jpg)
 // and query strings so a hero image isn't inserted on top of the same photo
@@ -1061,11 +1139,30 @@ function normalizeImgUrl(url){
   }
 }
 
-function openArticleDialog(feed, item, cardEl){
+let currentArticle = null; // { feedId, itemId } of the article in the reader
+let listOrder = [];         // [{ feedId, itemId }] in the order the list shows them
+let readerHistoryPushed = false;
+
+// Below 900px the reader is a full-screen layer over the list.
+function isOverlayReader(){ return !splitViewQuery.matches; }
+
+function formatFullDate(ms){
+  return new Date(ms).toLocaleString(undefined, { weekday:'short', year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false });
+}
+
+function openArticle(feedId, itemId){
+  const feed = state.feeds.find(f => f.id === feedId);
+  const item = feed && (feed.items || []).find(it => it.id === itemId);
+  if (!feed || !item) return;
+  currentArticle = { feedId, itemId };
+
   document.getElementById('article-title').textContent = item.title || '(untitled)';
-  const dateStr = item.date && !isNaN(Date.parse(item.date)) ? new Date(item.date).toLocaleString(undefined, { hour12: false }) : '';
-  document.getElementById('article-meta-text').textContent =
-    [feed.title || feed.url, dateStr].filter(Boolean).join(' · ');
+  document.getElementById('article-source').textContent = feed.title || feed.url;
+  const t = item.date ? Date.parse(item.date) : NaN;
+  const dateEl = document.getElementById('article-date');
+  dateEl.textContent = isNaN(t) ? '' : formatFullDate(t);
+  if (isNaN(t)) dateEl.removeAttribute('datetime'); else dateEl.dateTime = new Date(t).toISOString();
+  dateEl.previousElementSibling.hidden = isNaN(t);
 
   const openOriginal = document.getElementById('article-open-original');
   const originalHref = safeUrl(item.link);
@@ -1073,18 +1170,18 @@ function openArticleDialog(feed, item, cardEl){
     openOriginal.href = originalHref;
     openOriginal.hidden = false;
   } else {
+    openOriginal.removeAttribute('href');
     openOriginal.hidden = true;
   }
 
   const bodyEl = document.getElementById('article-body');
   if (item.contentHtml && item.contentHtml.trim()){
-    bodyEl.innerHTML = item.contentHtml;
+    bodyEl.innerHTML = item.contentHtml; // already sanitized at parse time
   } else if (item.desc && item.desc.trim()){
     bodyEl.textContent = item.desc;
   } else {
     bodyEl.textContent = 'No content available for this article.';
   }
-
   if (feed.showImages !== false && item.imageUrl){
     const alreadyShown = Array.from(bodyEl.querySelectorAll('img'))
       .some(img => normalizeImgUrl(img.src) === normalizeImgUrl(item.imageUrl));
@@ -1098,43 +1195,134 @@ function openArticleDialog(feed, item, cardEl){
     }
   }
 
+  document.getElementById('reader-article').hidden = false;
+  document.getElementById('reader-placeholder').hidden = true;
+  document.getElementById('reader-scroll').scrollTop = 0;
+
   if (markItemRead(feed, item.id)){
+    // Keep it in an "Unread" list until the view changes, so it doesn't
+    // vanish from under the reader the moment it's opened.
+    keepVisibleKeys.add(itemKey(feed.id, item.id));
     saveState();
     renderFeedList();
     updateGlobalBadge();
-    cardEl.classList.remove('unread');
-    const pill = cardEl.querySelector('.new-pill');
-    if (pill) pill.remove();
-    cardEl.setAttribute('aria-label', cardEl.getAttribute('aria-label').replace(/^New: /, ''));
-    document.getElementById('btn-clear-all-new').hidden = !feedsInView().some(f => (f.newItemIds || []).length);
   }
 
-  document.getElementById('dialog-article').showModal();
-  // Each article starts at the top, not at the previous article's scroll position.
-  bodyEl.scrollTop = 0;
+  if (isOverlayReader() && !document.body.classList.contains('reading')){
+    document.body.classList.add('reading');
+    // A history entry so the phone's Back gesture closes the article
+    // instead of leaving the app.
+    history.pushState({ rssReaderArticle: true }, '');
+    readerHistoryPushed = true;
+    requestAnimationFrame(() => document.getElementById('btn-reader-back').focus({ preventScroll: true }));
+  }
+  syncRowStates();
+  updateReaderNav();
 }
 
-function openCard(card){
-  const feed = state.feeds.find(f => f.id === card.dataset.feedId);
-  const item = feed && (feed.items || []).find(it => it.id === card.dataset.itemId);
-  if (feed && item) openArticleDialog(feed, item, card);
+function closeReader(fromPopstate){
+  const wasOverlay = document.body.classList.contains('reading');
+  const last = currentArticle;
+  currentArticle = null;
+  document.getElementById('reader-article').hidden = true;
+  document.getElementById('reader-placeholder').hidden = false;
+  document.body.classList.remove('reading');
+  if (readerHistoryPushed){
+    readerHistoryPushed = false;
+    if (wasOverlay && !fromPopstate) history.back();
+  }
+  syncRowStates();
+  updateReaderNav();
+  if (last){
+    const row = rowFor(last);
+    if (row) row.focus({ preventScroll: true });
+  }
 }
+
+window.addEventListener('popstate', () => {
+  if (document.body.classList.contains('reading')) closeReader(true);
+});
+
+function rowFor(ref){
+  return document.querySelector(`article.row[data-key="${CSS.escape(itemKey(ref.feedId, ref.itemId))}"]`);
+}
+
+function currentIndex(){
+  if (!currentArticle) return -1;
+  return listOrder.findIndex(r => r.feedId === currentArticle.feedId && r.itemId === currentArticle.itemId);
+}
+
+// dir: +1 next / -1 previous, in list order. With nothing open, J starts at
+// the top of the list.
+function stepArticle(dir){
+  if (listOrder.length === 0) return;
+  const i = currentIndex();
+  const target = i === -1 ? (dir > 0 ? 0 : listOrder.length - 1) : i + dir;
+  if (target < 0 || target >= listOrder.length){
+    toast(dir > 0 ? "That's the last article in this list." : "That's the first article in this list.");
+    return;
+  }
+  openArticle(listOrder[target].feedId, listOrder[target].itemId);
+  const row = rowFor(listOrder[target]);
+  if (row){
+    row.scrollIntoView({ block: 'nearest' });
+    if (!isOverlayReader()) row.focus({ preventScroll: true });
+  }
+}
+
+function updateReaderNav(){
+  const i = currentIndex();
+  const has = !!currentArticle;
+  document.getElementById('btn-prev-article').disabled = !has || i <= 0;
+  document.getElementById('btn-next-article').disabled = !has || i === -1 || i >= listOrder.length - 1;
+  document.getElementById('btn-next-article-foot').hidden = !has || i === -1 || i >= listOrder.length - 1;
+  document.getElementById('reader-pos').textContent = has && i !== -1 ? `${i + 1} of ${listOrder.length}` : '';
+  // Nothing to step through until an article is open.
+  document.getElementById('btn-prev-article').hidden = !has;
+  document.getElementById('btn-next-article').hidden = !has;
+  document.getElementById('btn-close-reader-desktop').hidden = !has;
+  document.getElementById('article-open-original').style.visibility = has ? '' : 'hidden';
+}
+
+document.getElementById('btn-reader-back').addEventListener('click', () => closeReader());
+document.getElementById('btn-close-reader-desktop').addEventListener('click', () => closeReader());
+document.getElementById('btn-prev-article').addEventListener('click', () => stepArticle(-1));
+document.getElementById('btn-next-article').addEventListener('click', () => stepArticle(1));
+document.getElementById('btn-next-article-foot').addEventListener('click', () => stepArticle(1));
+
+function openRow(row){ openArticle(row.dataset.feedId, row.dataset.itemId); }
+
 document.getElementById('item-list').addEventListener('click', (e) => {
-  const card = e.target.closest('article.item[data-item-id]');
-  if (card) openCard(card);
+  const action = e.target.closest('[data-action]');
+  if (action){ runListAction(action.dataset.action); return; }
+  const row = e.target.closest('article.row');
+  if (row) openRow(row);
 });
 document.getElementById('item-list').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
-  const card = e.target.closest('article.item[data-item-id]');
-  if (!card || e.target !== card) return;
+  const row = e.target.closest('article.row');
+  if (!row || e.target !== row) return;
   e.preventDefault();
-  openCard(card);
+  openRow(row);
 });
 
-const articleDialog = document.getElementById('dialog-article');
-document.getElementById('article-close').addEventListener('click', () => articleDialog.close());
-articleDialog.addEventListener('click', (e) => {
-  if (e.target === articleDialog) articleDialog.close();
+// Keyboard: Escape closes the top layer; J/K step through articles; / searches.
+document.addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]')) return; // native dialogs handle their own keys
+  if (e.key === 'Escape'){
+    if (rowMenu.classList.contains('open')){ e.preventDefault(); closeRowMenu(true); return; }
+    if (settingsDrawer.open){ e.preventDefault(); settingsDrawer.set(false); return; }
+    if (feedsDrawer.open){ e.preventDefault(); feedsDrawer.set(false); return; }
+    if (e.target.id === 'input-search-keywords') return; // native: clears the field
+    if (currentArticle){ e.preventDefault(); closeReader(); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+  if (settingsDrawer.open || feedsDrawer.open) return;
+  if (e.key === 'j'){ e.preventDefault(); stepArticle(1); }
+  else if (e.key === 'k'){ e.preventDefault(); stepArticle(-1); }
+  else if (e.key === '/'){ e.preventDefault(); document.getElementById('input-search-keywords').focus(); }
 });
 
 /* ---------- Feed parsing ---------- */
@@ -1542,6 +1730,8 @@ async function refreshAllFeeds(manual){
   const btn = document.getElementById('btn-refresh');
   btn.classList.add('busy');
   btn.setAttribute('aria-busy', 'true');
+  isRefreshing = true;
+  updateUpdatedLabel();
   refreshInFlight = (async () => {
     try{
       const results = await Promise.all(feedsToRefresh.map(refreshFeed));
@@ -1556,8 +1746,10 @@ async function refreshAllFeeds(manual){
       }
     }finally{
       refreshInFlight = null;
+      isRefreshing = false;
       btn.classList.remove('busy');
       btn.removeAttribute('aria-busy');
+      updateUpdatedLabel();
     }
   })();
   return refreshInFlight;
@@ -1626,11 +1818,11 @@ function updateGlobalBadge(){
   if (state.settings.showUnreadCounts && total > 0){
     badge.hidden = false;
     badge.textContent = total > 99 ? '99+' : String(total);
-    document.title = `(${total > 99 ? '99+' : total}) RSS Reader`;
   } else {
     badge.hidden = true;
-    document.title = 'RSS Reader';
   }
+  const view = document.getElementById('content-title').textContent || 'RSS Reader';
+  document.title = (state.settings.showUnreadCounts && total > 0 ? `(${total > 99 ? '99+' : total}) ` : '') + `${view} · RSS Reader`;
 }
 
 /* ---------- Polling ---------- */
@@ -1643,9 +1835,7 @@ function restartPolling(){
   }
 }
 
-/* ---------- Rendering ---------- */
-
-let expandedProxyFeedIds = new Set();
+/* ---------- Rendering: shared helpers ---------- */
 
 // Small icon-only button with a real accessible name (not just a tooltip).
 function makeIconButton(iconId, label, extraClass){
@@ -1666,158 +1856,16 @@ function iconSpan(iconId, className, label){
   return span;
 }
 
-function renderManageList(){
-  const list = document.getElementById('feed-list');
-  list.innerHTML = '';
-
-  if (state.feeds.length === 0){
-    const li = document.createElement('li');
-    li.textContent = 'No feeds yet — choose "Add feed" above to subscribe to one.';
-    li.style.color = 'var(--muted)';
-    list.appendChild(li);
-    return;
-  }
-
-  for (const feed of state.feeds){
-    const li = document.createElement('li');
-    li.classList.toggle('paused', !!feed.refreshPaused);
-    const feedRow = document.createElement('div');
-    feedRow.className = 'feed-row';
-    const nameSpan = document.createElement('span');
-    nameSpan.className = 'name';
-    nameSpan.textContent = feed.title || feed.url;
-    nameSpan.title = feed.url;
-    feedRow.appendChild(nameSpan);
-
-    const proxySpan = document.createElement('span');
-    proxySpan.className = 'proxy-indicator';
-    const proxyTemplate = resolveProxyTemplate(feed);
-    proxySpan.classList.toggle('proxy-on', !!proxyTemplate);
-    proxySpan.textContent = proxyTemplate ? 'Proxy' : 'Direct';
-    proxySpan.title = proxyTemplate ? `Via proxy: ${proxyTemplate}` : 'Fetched directly (no proxy)';
-    feedRow.appendChild(proxySpan);
-
-    if (feed.lastError){
-      feedRow.appendChild(iconSpan('i-alert', 'err', `Last refresh failed: ${feed.lastError}`));
-    }
-    if (state.settings.showUnreadCounts && feed.unreadCount > 0){
-      const unread = document.createElement('span');
-      unread.className = 'unread';
-      unread.textContent = feed.unreadCount > 99 ? '99+' : feed.unreadCount;
-      feedRow.appendChild(unread);
-    }
-    li.appendChild(feedRow);
-
-    const actions = document.createElement('div');
-    actions.className = 'feed-actions';
-
-    const pause = makeIconButton(feed.refreshPaused ? 'i-play' : 'i-pause',
-      feed.refreshPaused ? 'Resume auto-refresh for this feed' : 'Pause auto-refresh for this feed');
-    pause.setAttribute('aria-pressed', String(!!feed.refreshPaused));
-    pause.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      feed.refreshPaused = !feed.refreshPaused;
-      saveState();
-      renderFeedList();
-    });
-    actions.appendChild(pause);
-    const imgToggle = makeIconButton(feed.showImages === false ? 'i-image-off' : 'i-image',
-      feed.showImages === false ? 'Show feed images in full articles' : 'Hide feed images in full articles');
-    imgToggle.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      feed.showImages = feed.showImages === false;
-      saveState();
-      renderFeedList();
-    });
-    actions.appendChild(imgToggle);
-    const rename = makeIconButton('i-pencil', 'Rename this feed');
-    rename.addEventListener('click', async (ev) => {
-      ev.stopPropagation();
-      const name = await promptDialog('Rename feed', '', feed.title || feed.url);
-      if (name === null) return;
-      feed.title = name;
-      saveState();
-      renderFeedList();
-      renderItems();
-    });
-    actions.appendChild(rename);
-    const editUrl = makeIconButton('i-link', "Change this feed's URL");
-    editUrl.addEventListener('click', async (ev) => {
-      ev.stopPropagation();
-      const input = await promptDialog('Change feed URL', '', feed.url);
-      if (input === null) return;
-      // Compare/store the raw trimmed string, not safeUrl()'s normalized form
-      // (e.g. it adds a trailing slash to bare domains) — feed.url elsewhere
-      // is always stored exactly as typed via Add Feed, and comparing a
-      // normalized value against that raw one would treat an unmodified
-      // resubmit as a "change", or falsely collide with another feed whose
-      // raw URL happens to need the same normalization. safeUrl() is only
-      // used here to validate that the input is a legitimate http(s) URL.
-      const newUrl = input.trim();
-      if (!safeUrl(newUrl)){
-        toast('Enter a valid http(s) URL.', 'error');
-        return;
-      }
-      if (newUrl === feed.url) return;
-      if (state.feeds.some(f => f.id !== feed.id && f.url === newUrl)){
-        toast('That feed is already in your list.');
-        return;
-      }
-      feed.url = newUrl;
-      feed.lastFetchedAt = null;
-      feed.lastError = null;
-      feed.knownItemIds = [];
-      feed.newItemIds = [];
-      feed.unreadCount = 0;
-      feed.items = [];
-      saveState();
-      renderFeedList();
-      renderItems();
-      toast('Fetching updated feed…');
-      const result = await refreshFeed(feed);
-      saveState();
-      renderFeedList();
-      renderItems();
-      updateGlobalBadge();
-      if (!result.ok) toast(`Could not load feed: ${result.error}`, 'error');
-    });
-    actions.appendChild(editUrl);
-    const gear = makeIconButton('i-proxy', expandedProxyFeedIds.has(feed.id) ? 'Hide proxy settings' : 'Edit proxy settings for this feed');
-    gear.setAttribute('aria-expanded', String(expandedProxyFeedIds.has(feed.id)));
-    gear.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      if (expandedProxyFeedIds.has(feed.id)) expandedProxyFeedIds.delete(feed.id);
-      else expandedProxyFeedIds.add(feed.id);
-      renderFeedList();
-    });
-    actions.appendChild(gear);
-    const del = makeIconButton('i-trash', 'Remove feed', 'danger');
-    del.addEventListener('click', async (ev) => {
-      ev.stopPropagation();
-      const confirmed = await confirmDialog('Remove feed?', `This will remove "${feed.title || feed.url}" and its history.`);
-      if (!confirmed) return;
-      state.feeds = state.feeds.filter(f => f.id !== feed.id);
-      if (selectedFeedIds.has(feed.id)){
-        selectedFeedIds.delete(feed.id);
-        state.settings.selectedFeedIds = Array.from(selectedFeedIds);
-      }
-      state.bundles = state.bundles
-        .map(b => ({ ...b, feedIds: b.feedIds.filter(id => id !== feed.id) }))
-        .filter(b => b.feedIds.length >= 2);
-      saveState();
-      renderFeedList();
-      renderItems();
-      updateGlobalBadge();
-    });
-    actions.appendChild(del);
-    li.appendChild(actions);
-
-    if (expandedProxyFeedIds.has(feed.id)){
-      li.appendChild(buildProxyEditPanel(feed));
-    }
-    list.appendChild(li);
-  }
+// Feeds have no icons of their own, so each gets a coloured letter tile
+// derived from its id (stable across renames).
+const AVATAR_COLORS = ['#d9534f', '#e07a2e', '#c9a227', '#3f9b5f', '#2f8f9d', '#3d6fd6', '#7357d6', '#b34fa3'];
+function feedColor(feed){
+  let h = 0;
+  for (const c of String(feed.id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
+function feedLabel(feed){ return feed.title || feed.url; }
+function itemKey(feedId, itemId){ return feedId + '\n' + itemId; }
 
 async function applyFeedProxyChange(feed){
   const result = await refreshFeed(feed);
@@ -1915,68 +1963,7 @@ function buildProxyEditPanel(feed){
   return panel;
 }
 
-function makeFilterRow(label, feedId, unreadCount, hasError, titleAttr, isPaused){
-  const li = document.createElement('li');
-
-  let stateClass = '';
-  if (selectedFeedIds.size === 0){
-    stateClass = feedId === null ? ' active' : '';
-  } else if (selectedFeedIds.size === 1){
-    stateClass = selectedFeedIds.has(feedId) ? ' active' : '';
-  } else {
-    stateClass = selectedFeedIds.has(feedId) ? ' multi-selected' : '';
-  }
-  let justAddedClass = '';
-  if (feedId !== null && justAddedFeedId === feedId){
-    justAddedClass = ' just-added';
-    justAddedFeedId = null; // one-shot: consume so a later render doesn't replay it
-  }
-  li.className = 'filter-row' + stateClass + justAddedClass;
-  li.dataset.key = feedId === null ? 'all' : 'feed:' + feedId;
-  li.setAttribute('aria-pressed', String(!!stateClass.trim()));
-  if (titleAttr) li.title = titleAttr;
-
-  const row = document.createElement('div');
-  row.className = 'feed-row';
-
-  const labelSpan = document.createElement('span');
-  labelSpan.className = 'name';
-  labelSpan.textContent = label;
-  row.appendChild(labelSpan);
-
-  if (isPaused) row.appendChild(iconSpan('i-pause', 'pause-icon', 'Auto-refresh paused'));
-  if (hasError) row.appendChild(iconSpan('i-alert', 'err', 'Last refresh failed'));
-  if (state.settings.showUnreadCounts && unreadCount > 0){
-    const unread = document.createElement('span');
-    unread.className = 'unread';
-    unread.textContent = unreadCount > 99 ? '99+' : unreadCount;
-    row.appendChild(unread);
-  }
-  li.appendChild(row);
-
-  // Selecting a feed no longer clears its "new" markers — that used to wipe
-  // them before the list rendered, so a single-feed view never showed which
-  // items were new. Items are marked read by opening them, or with
-  // "Mark all read".
-  function commit(){
-    saveState();
-    renderFeedList();
-    renderItems();
-    updateGlobalBadge();
-  }
-  function applyToggleGesture(){
-    const wasPresent = feedId !== null && selectedFeedIds.has(feedId);
-    toggleFeedInSelection(feedId);
-    if (feedId !== null && !wasPresent) justAddedFeedId = feedId;
-    commit();
-  }
-
-  wireChipGestures(li, {
-    onTap: () => { selectOnlyFeed(feedId); commit(); setFilterDrawerOpen(false); },
-    onToggle: applyToggleGesture
-  });
-  return li;
-}
+/* ---------- Feeds pane & phone chips ---------- */
 
 // Shared tap / Ctrl-Cmd-click / long-press (touch) gesture wiring for filter sidebar rows.
 // Keyboard: Enter selects just this row, Space adds/removes it from a
@@ -2042,196 +2029,359 @@ function wireChipGestures(chip, { onTap, onToggle }){
   });
 }
 
+
 // Rows are re-rendered after every selection change, so put focus back on
 // the equivalent new row for keyboard users.
 function refocusChip(oldChip){
   const key = oldChip.dataset.key;
   requestAnimationFrame(() => {
-    const fresh = document.querySelector(`.filter-row[data-key="${CSS.escape(key)}"]`);
+    const fresh = document.querySelector(`.nav-main[data-key="${CSS.escape(key)}"]`);
     if (fresh && fresh.offsetParent !== null) fresh.focus({ preventScroll: true });
   });
 }
 
-function makeBundleRow(bundle){
-  const li = document.createElement('li');
-
-  const active = getActiveBundle()?.id === bundle.id;
-  li.className = 'filter-row' + (active ? ' active' : '');
-  li.dataset.key = 'bundle:' + bundle.id;
-  li.setAttribute('aria-pressed', String(active));
-  const memberTitles = bundle.feedIds
-    .map(id => state.feeds.find(f => f.id === id))
-    .filter(Boolean)
-    .map(f => f.title || f.url);
-  li.title = `Bundle: ${memberTitles.join(', ')}`;
-
-  const row = document.createElement('div');
-  row.className = 'feed-row';
-
-  const dot = document.createElement('span');
-  dot.className = 'color-dot';
-  dot.style.backgroundColor = bundle.color;
-  row.appendChild(dot);
-
-  const labelSpan = document.createElement('span');
-  labelSpan.className = 'name';
-  labelSpan.textContent = bundle.name;
-  row.appendChild(labelSpan);
-
-  const unreadCount = bundle.feedIds.reduce((sum, id) => {
-    const feed = state.feeds.find(f => f.id === id);
-    return sum + (feed ? (feed.unreadCount || 0) : 0);
-  }, 0);
-  if (state.settings.showUnreadCounts && unreadCount > 0){
-    const unread = document.createElement('span');
-    unread.className = 'unread';
-    unread.textContent = unreadCount > 99 ? '99+' : unreadCount;
-    row.appendChild(unread);
-  }
-  li.appendChild(row);
-
-  function commit(){
-    saveState();
-    renderFeedList();
-    renderItems();
-    updateGlobalBadge();
-  }
-
-  wireChipGestures(li, {
-    onTap: () => { selectOnlyFeeds(bundle.feedIds); commit(); setFilterDrawerOpen(false); },
-    onToggle: () => { toggleFeedGroupInSelection(bundle.feedIds); commit(); }
-  });
-  return li;
-}
-
-function renderFilterSidebar(){
-  const allList = document.getElementById('filter-all-list');
-  const bundleGroup = document.getElementById('filter-bundle-group');
-  const bundleList = document.getElementById('filter-bundle-list');
-  const feedList = document.getElementById('filter-feed-list');
-  allList.innerHTML = '';
-  bundleList.innerHTML = '';
-  feedList.innerHTML = '';
-
-  const totalUnread = state.feeds.reduce((sum, f) => sum + (f.unreadCount || 0), 0);
-  allList.appendChild(makeFilterRow('All feeds', null, totalUnread, false));
-
-  bundleGroup.hidden = state.bundles.length === 0;
-  for (const bundle of state.bundles){
-    bundleList.appendChild(makeBundleRow(bundle));
-  }
-
-  for (const feed of state.feeds){
-    feedList.appendChild(makeFilterRow(feed.title || feed.url, feed.id, feed.unreadCount || 0, !!feed.lastError, feed.url, !!feed.refreshPaused));
-  }
-  updateBundleButtonState();
-}
-
-function updateBundleButtonState(){
-  document.getElementById('btn-bundle-feeds').disabled = selectedFeedIds.size < 2;
-}
-
-document.getElementById('btn-bundle-feeds').addEventListener('click', async () => {
-  if (selectedFeedIds.size < 2) return;
-  const name = await promptDialog('Bundle these feeds', 'Name this bundle:');
-  if (!name) return;
-  state.bundles.push({
-    id: uuid(),
-    name,
-    feedIds: Array.from(selectedFeedIds),
-    color: nextBundleColor()
-  });
+// Applies a selection change everywhere. closeDrawer: a plain tap picks a
+// view and (on phones) goes straight back to the list.
+function commitSelection(closeDrawer){
   saveState();
   renderFeedList();
   renderItems();
-  toast(`Bundle "${name}" created.`);
-});
-
-function renderFeedList(){
-  renderManageList();
-  renderBundleManageList();
-  renderFilterSidebar();
+  updateGlobalBadge();
+  if (closeDrawer) feedsDrawer.set(false);
 }
 
-function renderBundleManageList(){
-  const list = document.getElementById('bundle-list');
-  list.innerHTML = '';
+function unreadOf(feeds){ return feeds.reduce((sum, f) => sum + (f.unreadCount || 0), 0); }
+function formatCount(n){ return n > 999 ? '999+' : String(n); }
 
+// One row of the feeds pane: a focusable "main" area (tap = show this view,
+// Ctrl/⌘-click / long-press / Space = add to a multi-selection) plus an
+// optional ⋯ menu button as a *sibling*, never nested inside it.
+function makeNavRow({ key, label, lead, count, active, multi, statuses, onTap, onToggle, menu, title, paused }){
+  const li = document.createElement('li');
+  li.className = 'nav-row' + (active ? ' active' : '') + (multi ? ' multi' : '') + (paused ? ' paused' : '');
+  const main = document.createElement('div');
+  main.className = 'nav-main';
+  main.dataset.key = key;
+  main.style.cssText = 'display:flex;align-items:center;gap:.6rem;flex:1;min-width:0;align-self:stretch;border-radius:.5rem;';
+  if (active || multi) main.setAttribute('aria-current', 'true');
+  if (title) main.title = title;
+  if (lead) main.appendChild(lead);
+  const name = document.createElement('span');
+  name.className = 'name';
+  name.textContent = label;
+  main.appendChild(name);
+  (statuses || []).forEach(s => main.appendChild(s));
+  if (state.settings.showUnreadCounts && count > 0){
+    const c = document.createElement('span');
+    c.className = 'count has-new';
+    c.textContent = formatCount(count);
+    c.setAttribute('aria-label', `${count} unread`);
+    main.appendChild(c);
+  }
+  main.setAttribute('aria-label', label + (count > 0 ? `, ${count} unread` : ''));
+  li.appendChild(main);
+  wireChipGestures(main, { onTap, onToggle: onToggle || onTap });
+  if (menu){
+    const btn = makeIconButton('i-more', `Options for ${label}`, 'row-menu-btn');
+    btn.setAttribute('aria-haspopup', 'menu');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (rowMenuAnchor === btn){ closeRowMenu(true); return; }
+      menu(btn);
+    });
+    li.appendChild(btn);
+  }
+  return li;
+}
+
+function renderFeedsPane(){
+  const allList = document.getElementById('nav-all');
+  const bundleList = document.getElementById('nav-bundles');
+  const feedList = document.getElementById('nav-feeds');
+  allList.innerHTML = ''; bundleList.innerHTML = ''; feedList.innerHTML = '';
+  const multiMode = selectedFeedIds.size > 1 && !getActiveBundle();
+
+  const allLead = document.createElement('span');
+  allLead.className = 'avatar all';
+  allLead.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>';
+  allList.appendChild(makeNavRow({
+    key: 'all', label: 'All articles', lead: allLead, count: unreadOf(state.feeds),
+    active: selectedFeedIds.size === 0,
+    onTap: () => { selectOnlyFeed(null); commitSelection(true); }
+  }));
+
+  const activeBundle = getActiveBundle();
   if (state.bundles.length === 0){
-    const li = document.createElement('li');
-    li.textContent = 'No bundles yet — in the Feeds panel, Ctrl/⌘-click or long-press 2+ feeds, then choose "Bundle selected".';
-    li.style.color = 'var(--muted)';
-    list.appendChild(li);
-    return;
+    const p = document.createElement('li');
+    p.className = 'nav-empty';
+    p.textContent = 'Group feeds into one list with “New bundle”.';
+    bundleList.appendChild(p);
+  }
+  for (const bundle of state.bundles){
+    const members = bundle.feedIds.map(id => state.feeds.find(f => f.id === id)).filter(Boolean);
+    const dot = document.createElement('span');
+    dot.className = 'bundle-dot';
+    dot.style.background = bundle.color;
+    bundleList.appendChild(makeNavRow({
+      key: 'bundle:' + bundle.id, label: bundle.name, lead: dot, count: unreadOf(members),
+      active: !!activeBundle && activeBundle.id === bundle.id,
+      title: `${bundle.name}: ${members.map(feedLabel).join(', ')}`,
+      onTap: () => { selectOnlyFeeds(bundle.feedIds); commitSelection(true); },
+      onToggle: () => { toggleFeedGroupInSelection(bundle.feedIds); commitSelection(false); },
+      menu: (btn) => openRowMenu(btn, bundleMenuItems(bundle))
+    }));
   }
 
-  for (const bundle of state.bundles){
-    const li = document.createElement('li');
-    const row = document.createElement('div');
-    row.className = 'feed-row';
+  if (state.feeds.length === 0){
+    const p = document.createElement('li');
+    p.className = 'nav-empty';
+    p.textContent = 'No feeds yet — use “Add” above.';
+    feedList.appendChild(p);
+  }
+  for (const feed of state.feeds){
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    avatar.style.background = feedColor(feed);
+    avatar.textContent = (feedLabel(feed).replace(/^https?:\/\/(www\.)?/, '')[0] || '?').toUpperCase();
+    avatar.setAttribute('aria-hidden', 'true');
+    const statuses = [];
+    if (feed.refreshPaused) statuses.push(iconSpan('i-pause', 'status', 'Auto-refresh paused'));
+    if (feed.lastError) statuses.push(iconSpan('i-alert', 'status err', `Last refresh failed: ${feed.lastError}`));
+    feedList.appendChild(makeNavRow({
+      key: 'feed:' + feed.id, label: feedLabel(feed), lead: avatar, count: feed.unreadCount || 0,
+      active: selectedFeedIds.size === 1 && selectedFeedIds.has(feed.id),
+      multi: multiMode && selectedFeedIds.has(feed.id),
+      paused: feed.refreshPaused, statuses,
+      title: `${feed.url}\nCtrl/⌘-click or long-press to view several feeds together`,
+      onTap: () => { selectOnlyFeed(feed.id); commitSelection(true); },
+      onToggle: () => { toggleFeedInSelection(feed.id); commitSelection(false); },
+      menu: (btn) => openRowMenu(btn, feedMenuItems(feed), feed.lastError ? `Last refresh failed: ${feed.lastError}` : null)
+    }));
+  }
+}
 
-    const dot = document.createElement('span');
-    dot.className = 'color-dot';
-    dot.style.backgroundColor = bundle.color;
-    row.appendChild(dot);
-
-    const nameSpan = document.createElement('span');
-    nameSpan.className = 'name';
-    nameSpan.textContent = bundle.name;
-    row.appendChild(nameSpan);
-
-    const memberFeeds = bundle.feedIds.map(id => state.feeds.find(f => f.id === id)).filter(Boolean);
-    const totalUnread = memberFeeds.reduce((sum, f) => sum + (f.unreadCount || 0), 0);
-    if (state.settings.showUnreadCounts && totalUnread > 0){
-      const unread = document.createElement('span');
-      unread.className = 'unread';
-      unread.textContent = totalUnread > 99 ? '99+' : totalUnread;
-      row.appendChild(unread);
+// Horizontal feed switcher above the list on phones/tablets (the feeds
+// column replaces it from 1200px).
+function renderChips(){
+  const wrap = document.getElementById('feed-chips');
+  wrap.innerHTML = '';
+  wrap.hidden = state.feeds.length === 0;
+  const activeBundle = getActiveBundle();
+  const chip = (label, count, active, onClick, lead) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (active ? ' active' : '');
+    b.setAttribute('aria-pressed', String(active));
+    if (lead) b.appendChild(lead);
+    b.appendChild(document.createTextNode(label));
+    if (state.settings.showUnreadCounts && count > 0){
+      const n = document.createElement('span');
+      n.className = 'n';
+      n.textContent = formatCount(count);
+      b.appendChild(n);
     }
-    li.appendChild(row);
+    b.addEventListener('click', () => { onClick(); commitSelection(false); });
+    wrap.appendChild(b);
+    return b;
+  };
+  chip('All', unreadOf(state.feeds), selectedFeedIds.size === 0, () => selectOnlyFeed(null));
+  for (const bundle of state.bundles){
+    const dot = document.createElement('span');
+    dot.className = 'bundle-dot';
+    dot.style.background = bundle.color;
+    const members = bundle.feedIds.map(id => state.feeds.find(f => f.id === id)).filter(Boolean);
+    chip(bundle.name, unreadOf(members), !!activeBundle && activeBundle.id === bundle.id, () => selectOnlyFeeds(bundle.feedIds), dot);
+  }
+  for (const feed of state.feeds){
+    chip(feedLabel(feed), feed.unreadCount || 0, selectedFeedIds.size === 1 && selectedFeedIds.has(feed.id), () => selectOnlyFeed(feed.id));
+  }
+  const active = wrap.querySelector('.chip.active');
+  if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
 
-    const members = document.createElement('div');
-    members.className = 'bundle-members';
-    members.textContent = memberFeeds.map(f => f.title || f.url).join(', ');
-    li.appendChild(members);
+function renderFeedList(){
+  renderFeedsPane();
+  renderChips();
+}
 
-    const actions = document.createElement('div');
-    actions.className = 'feed-actions';
+/* ---------- Feed & bundle actions ---------- */
 
-    const rename = makeIconButton('i-pencil', 'Rename this bundle');
-    rename.addEventListener('click', async (ev) => {
-      ev.stopPropagation();
+function afterFeedChange(){
+  saveState();
+  renderFeedList();
+  renderItems();
+  updateGlobalBadge();
+}
+
+function feedMenuItems(feed){
+  return [
+    { label: 'Mark as read', icon: 'i-check', run: () => {
+      feed.newItemIds = []; syncUnreadCount(feed); afterFeedChange();
+    } },
+    { label: 'Rename…', icon: 'i-pencil', run: async () => {
+      const name = await promptDialog('Rename feed', '', feedLabel(feed));
+      if (name === null) return;
+      feed.title = name; afterFeedChange();
+    } },
+    { label: 'Change URL…', icon: 'i-link', run: () => changeFeedUrl(feed) },
+    { label: 'Proxy settings…', icon: 'i-proxy', run: () => openProxyDialog(feed) },
+    'sep',
+    { label: feed.refreshPaused ? 'Resume auto-refresh' : 'Pause auto-refresh', icon: feed.refreshPaused ? 'i-play' : 'i-pause', run: () => {
+      feed.refreshPaused = !feed.refreshPaused; afterFeedChange();
+    } },
+    { label: feed.showImages === false ? 'Show images in articles' : 'Hide images in articles', icon: feed.showImages === false ? 'i-image' : 'i-image-off', run: () => {
+      feed.showImages = feed.showImages === false; afterFeedChange();
+    } },
+    'sep',
+    { label: 'Remove feed…', icon: 'i-trash', danger: true, run: () => removeFeed(feed) }
+  ];
+}
+
+async function changeFeedUrl(feed){
+  const input = await promptDialog('Change feed URL', '', feed.url);
+  if (input === null) return;
+  // Stored exactly as typed (like Add feed); safeUrl() only validates.
+  const newUrl = input.trim();
+  if (!safeUrl(newUrl)){ toast('Enter a valid http(s) URL.', 'error'); return; }
+  if (newUrl === feed.url) return;
+  if (state.feeds.some(f => f.id !== feed.id && f.url === newUrl)){ toast('That feed is already in your list.'); return; }
+  Object.assign(feed, { url: newUrl, lastFetchedAt: null, lastError: null, knownItemIds: [], newItemIds: [], unreadCount: 0, items: [], pruneCutoff: 0 });
+  afterFeedChange();
+  toast('Fetching updated feed…');
+  const result = await refreshFeed(feed);
+  afterFeedChange();
+  if (!result.ok) toast(`Could not load feed: ${result.error}`, 'error');
+}
+
+async function removeFeed(feed){
+  const confirmed = await confirmDialog('Remove feed?', `This will remove "${feedLabel(feed)}" and its history.`);
+  if (!confirmed) return;
+  state.feeds = state.feeds.filter(f => f.id !== feed.id);
+  if (selectedFeedIds.has(feed.id)){
+    selectedFeedIds.delete(feed.id);
+    state.settings.selectedFeedIds = Array.from(selectedFeedIds);
+  }
+  state.bundles = state.bundles
+    .map(b => ({ ...b, feedIds: b.feedIds.filter(id => id !== feed.id) }))
+    .filter(b => b.feedIds.length >= 2);
+  if (currentArticle && currentArticle.feedId === feed.id) closeReader();
+  afterFeedChange();
+  toast(`Removed "${feedLabel(feed)}".`, 'success');
+}
+
+function bundleMenuItems(bundle){
+  return [
+    { label: 'Rename…', icon: 'i-pencil', run: async () => {
       const name = await promptDialog('Rename bundle', '', bundle.name);
       if (!name) return;
-      bundle.name = name;
-      saveState();
-      renderFeedList();
-      renderItems();
-    });
-    actions.appendChild(rename);
-
-    const del = makeIconButton('i-trash', 'Delete bundle', 'danger');
-    del.addEventListener('click', async (ev) => {
-      ev.stopPropagation();
-      const confirmed = await confirmDialog('Delete bundle?', `This removes the "${bundle.name}" bundle. Its member feeds are not affected.`);
+      bundle.name = name; afterFeedChange();
+    } },
+    { label: 'Edit feeds…', icon: 'i-list', run: () => openBundleDialog(bundle) },
+    'sep',
+    { label: 'Delete bundle…', icon: 'i-trash', danger: true, run: async () => {
+      const confirmed = await confirmDialog('Delete bundle?', `This removes the "${bundle.name}" bundle. Its feeds are not affected.`);
       if (!confirmed) return;
       const wasActive = getActiveBundle()?.id === bundle.id;
       state.bundles = state.bundles.filter(b => b.id !== bundle.id);
       if (wasActive) selectOnlyFeed(null);
-      saveState();
-      renderFeedList();
-      renderItems();
-      updateGlobalBadge();
-    });
-    actions.appendChild(del);
-
-    li.appendChild(actions);
-    list.appendChild(li);
-  }
+      afterFeedChange();
+    } }
+  ];
 }
 
-// Escapes quotes as well, so the result is safe inside attribute values
-// (the old textContent/innerHTML trick left " and ' untouched).
+/* ---------- Dialogs: add feed, bundle, proxy ---------- */
+
+const addFeedDialog = document.getElementById('dialog-add-feed');
+function openAddFeedDialog(){
+  feedsDrawer.set(false);
+  addFeedDialog.showModal();
+  document.getElementById('input-feed-url').focus();
+}
+document.getElementById('btn-add-feed').addEventListener('click', openAddFeedDialog);
+document.getElementById('btn-add-feed-cancel').addEventListener('click', () => addFeedDialog.close());
+
+const bundleDialog = document.getElementById('dialog-bundle');
+let editingBundle = null;
+
+// New bundle (pre-ticking any feeds currently multi-selected) or edit an
+// existing bundle's name and members — replaces the old hidden
+// "multi-select, then Bundle" flow.
+function openBundleDialog(bundle){
+  editingBundle = bundle || null;
+  if (state.feeds.length < 2){ toast('Add at least 2 feeds before making a bundle.'); return; }
+  feedsDrawer.set(false);
+  document.getElementById('bundle-dialog-title').textContent = bundle ? 'Edit bundle' : 'New bundle';
+  document.getElementById('btn-bundle-save').textContent = bundle ? 'Save' : 'Create bundle';
+  document.getElementById('input-bundle-name').value = bundle ? bundle.name : '';
+  const preset = new Set(bundle ? bundle.feedIds : (selectedFeedIds.size > 1 ? selectedFeedIds : []));
+  const list = document.getElementById('bundle-pick');
+  list.innerHTML = '';
+  for (const feed of state.feeds){
+    const li = document.createElement('li');
+    const label = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.value = feed.id;
+    cb.checked = preset.has(feed.id);
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(feedLabel(feed)));
+    li.appendChild(label);
+    list.appendChild(li);
+  }
+  updateBundlePickHint();
+  bundleDialog.showModal();
+  document.getElementById('input-bundle-name').focus();
+}
+function pickedBundleFeedIds(){
+  return Array.from(document.querySelectorAll('#bundle-pick input:checked')).map(cb => cb.value);
+}
+function updateBundlePickHint(){
+  const n = pickedBundleFeedIds().length;
+  document.getElementById('bundle-pick-hint').textContent = n < 2 ? 'Choose at least 2 feeds.' : `${n} feeds selected.`;
+  document.getElementById('btn-bundle-save').disabled = n < 2;
+}
+document.getElementById('bundle-pick').addEventListener('change', updateBundlePickHint);
+document.getElementById('btn-new-bundle').addEventListener('click', () => openBundleDialog(null));
+document.getElementById('btn-bundle-cancel').addEventListener('click', () => bundleDialog.close());
+document.getElementById('form-bundle').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = document.getElementById('input-bundle-name').value.trim();
+  const ids = pickedBundleFeedIds();
+  if (!name || ids.length < 2) return;
+  if (editingBundle){
+    editingBundle.name = name;
+    editingBundle.feedIds = ids;
+  } else {
+    const bundle = { id: uuid(), name, feedIds: ids, color: nextBundleColor() };
+    state.bundles.push(bundle);
+    selectOnlyFeeds(ids);
+  }
+  bundleDialog.close();
+  afterFeedChange();
+  toast(editingBundle ? `Bundle "${name}" updated.` : `Bundle "${name}" created.`, 'success');
+});
+
+const proxyDialog = document.getElementById('dialog-proxy');
+function openProxyDialog(feed){
+  document.getElementById('proxy-dialog-feed').textContent = feedLabel(feed);
+  const content = document.getElementById('proxy-dialog-content');
+  content.innerHTML = '';
+  const panel = buildProxyEditPanel(feed);
+  const status = document.createElement('div');
+  status.className = 'proxy-status';
+  const updateStatus = () => {
+    const tpl = resolveProxyTemplate(feed);
+    status.textContent = tpl ? `Currently loaded via proxy: ${tpl}` : 'Currently loaded directly (no proxy).';
+  };
+  updateStatus();
+  panel.addEventListener('change', () => setTimeout(updateStatus, 0));
+  content.appendChild(panel);
+  content.appendChild(status);
+  proxyDialog.showModal();
+}
+document.getElementById('btn-proxy-done').addEventListener('click', () => proxyDialog.close());
+
 function escapeHtml(str){
   return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 }
@@ -2285,7 +2435,7 @@ function dateSeparatorDayLabel(d, hasDate){
   const diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86400000);
   if (diffDays === 0) return 'Today';
   if (diffDays === 1) return 'Yesterday';
-  const opts = { weekday: 'short', month: 'short', day: 'numeric' };
+  const opts = { weekday: 'long', month: 'short', day: 'numeric' };
   if (d.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
   return d.toLocaleDateString(undefined, opts);
 }
@@ -2301,111 +2451,253 @@ function buildDateSeparatorEl(label, isHour){
   return div;
 }
 
+/* ---------- Relative times ---------- */
+
+function clockTime(ms){
+  return new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+// Short label for a list row. The day itself is in the separator above, so
+// older items just show their clock time.
+function rowTimeLabel(ms){
+  const diff = Date.now() - ms;
+  if (diff >= 0 && diff < 60e3) return 'Just now';
+  if (diff >= 0 && diff < 3600e3) return `${Math.floor(diff / 60e3)} min ago`;
+  if (diff >= 0 && diff < 6 * 3600e3) return `${Math.floor(diff / 3600e3)} h ago`;
+  return clockTime(ms);
+}
+
+function agoLabel(ms){
+  const diff = Math.max(0, Date.now() - ms);
+  if (diff < 60e3) return 'just now';
+  if (diff < 3600e3) return `${Math.floor(diff / 60e3)} min ago`;
+  if (diff < 86400e3) return `${Math.floor(diff / 3600e3)} h ago`;
+  const days = Math.floor(diff / 86400e3);
+  return days === 1 ? 'yesterday' : `${days} days ago`;
+}
+
+let isRefreshing = false;
+function updateUpdatedLabel(){
+  const el = document.getElementById('updated-label');
+  if (isRefreshing){ el.textContent = 'Refreshing…'; return; }
+  const times = state.feeds.map(f => Date.parse(f.lastFetchedAt)).filter(t => !isNaN(t));
+  const failing = state.feeds.filter(f => f.lastError).length;
+  el.textContent = times.length
+    ? `Updated ${agoLabel(Math.max(...times))}` + (failing ? ` · ${failing} feed${failing === 1 ? '' : 's'} failing` : '')
+    : '';
+}
+
+// Keeps "5 min ago" style labels honest without re-rendering the list.
+function refreshRelativeTimes(){
+  document.querySelectorAll('#item-list .time[data-ms]').forEach(el => { el.textContent = rowTimeLabel(Number(el.dataset.ms)); });
+  updateUpdatedLabel();
+}
+setInterval(refreshRelativeTimes, 30000);
+
+/* ---------- Article list ---------- */
+
+// Items read while the "Unread" filter is on stay listed until the view
+// changes, so they don't disappear the moment they're opened.
+const keepVisibleKeys = new Set();
+let lastViewKey = '';
+
+const SNIPPET_LINES = { small: 1, medium: 2, large: 4 };
+
 function renderItems(){
   const titleEl = document.getElementById('content-title');
   const listEl = document.getElementById('item-list');
-  listEl.innerHTML = '';
+  const scroller = document.getElementById('item-scroll');
+  // Remember a focused row so keyboard users keep their place across re-renders.
+  const focusedKey = document.activeElement && document.activeElement.matches && document.activeElement.matches('article.row')
+    ? document.activeElement.dataset.key : null;
+
+  const filter = state.settings.listFilter === 'unread' ? 'unread' : 'all';
+  const searchRaw = (state.settings.searchKeywords || '').trim();
+  const viewKey = [Array.from(selectedFeedIds).sort().join(','), filter, searchRaw].join('|');
+  const viewChanged = viewKey !== lastViewKey;
+  if (viewChanged){ keepVisibleKeys.clear(); lastViewKey = viewKey; }
 
   let feeds;
   if (selectedFeedIds.size === 0){
-    titleEl.textContent = 'All feeds';
+    titleEl.textContent = 'All articles';
     feeds = state.feeds;
   } else if (selectedFeedIds.size === 1){
     const onlyId = selectedFeedIds.values().next().value;
     const feed = state.feeds.find(f => f.id === onlyId);
-    titleEl.textContent = feed ? (feed.title || feed.url) : 'Feed';
+    titleEl.textContent = feed ? feedLabel(feed) : 'Feed';
     feeds = feed ? [feed] : [];
   } else {
     feeds = state.feeds.filter(f => selectedFeedIds.has(f.id));
     const activeBundle = getActiveBundle();
-    titleEl.textContent = activeBundle ? activeBundle.name : `${feeds.length} feeds selected`;
+    titleEl.textContent = activeBundle ? activeBundle.name : `${feeds.length} feeds`;
   }
+  updateGlobalBadge();
+
+  document.querySelectorAll('#list-filter-seg [data-filter]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.filter === filter)));
+  document.getElementById('btn-clear-search').hidden = !searchRaw;
+  document.getElementById('btn-clear-all-new').hidden = !feeds.some(f => (f.newItemIds || []).length);
+  updateUpdatedLabel();
 
   let allItems = [];
   for (const feed of feeds){
-    const newIds = feed.newItemIds || [];
+    const newIds = new Set(feed.newItemIds || []);
     for (const item of (feed.items || [])){
-      allItems.push({ ...item, feedTitle: feed.title || feed.url, feedId: feed.id, isNew: newIds.includes(item.id), feedShowImages: feed.showImages !== false });
+      allItems.push({ ...item, feedTitle: feedLabel(feed), feedId: feed.id, isNew: newIds.has(item.id), feedShowImages: feed.showImages !== false });
     }
   }
-
-  const hadItemsBeforeSearch = allItems.length > 0;
-  const searchRaw = (state.settings.searchKeywords || '').trim();
+  const hadItems = allItems.length > 0;
   const searchRegexes = compileSearchTokens(searchRaw);
-  // An active search is always visible here (and clearable), not only
-  // inside the closed menu — it is saved and survives reloads.
-  document.getElementById('search-chip').hidden = searchRegexes.length === 0;
-  document.getElementById('search-chip-text').textContent = `Search: ${searchRaw}`;
-  document.getElementById('search-chip').title = `Search: ${searchRaw}`;
-  document.getElementById('btn-clear-all-new').hidden = !feedsInView().some(f => (f.newItemIds || []).length);
-  if (searchRegexes.length){
-    allItems = allItems.filter(item => itemMatchesSearch(item, searchRegexes));
-  }
+  if (searchRegexes.length) allItems = allItems.filter(item => itemMatchesSearch(item, searchRegexes));
+  const matchedBeforeFilter = allItems.length;
+  if (filter === 'unread') allItems = allItems.filter(it => it.isNew || keepVisibleKeys.has(itemKey(it.feedId, it.id)));
 
-  if (feeds.length === 0 || !hadItemsBeforeSearch){
-    listEl.innerHTML = `<div class="empty"><svg class="ic big" aria-hidden="true"><use href="#i-paper"/></svg>${
-      state.feeds.length === 0
-        ? 'No feeds yet. Open the menu and choose "Add feed" to subscribe to one.'
-        : 'No items loaded yet. Try refreshing.'
-    }</div>`;
-    return;
-  }
+  listEl.innerHTML = '';
+  listOrder = [];
+  const empty = (icon, html) => {
+    listEl.innerHTML = `<div class="empty"><svg class="ic big" aria-hidden="true"><use href="#${icon}"/></svg>${html}</div>`;
+    updateReaderNav();
+  };
+  if (state.feeds.length === 0) return empty('i-rss', 'No feeds yet.<br>Add a feed to start reading.<br><button type="button" class="btn primary" data-action="add-feed"><svg class="ic"><use href="#i-plus"/></svg>Add feed</button>');
+  if (!hadItems) return empty('i-paper', 'No articles loaded yet.<br><button type="button" class="btn" data-action="refresh"><svg class="ic"><use href="#i-refresh"/></svg>Refresh</button>');
+  if (matchedBeforeFilter === 0) return empty('i-search', `No articles match “${escapeHtml(searchRaw)}”.<br><button type="button" class="btn" data-action="clear-search">Clear search</button>`);
+  if (allItems.length === 0) return empty('i-check-all', 'You’re all caught up.<br><button type="button" class="btn" data-action="show-all">Show all articles</button>');
 
-  if (allItems.length === 0){
-    listEl.innerHTML = `<div class="empty"><svg class="ic big" aria-hidden="true"><use href="#i-search"/></svg>No articles match “${escapeHtml(searchRaw)}”.<br><button type="button" class="btn" style="margin-top:.75rem" data-action="clear-search">Clear search</button></div>`;
-    return;
-  }
+  allItems.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
 
-  allItems.sort((a, b) => {
-    const ta = Date.parse(a.date) || 0;
-    const tb = Date.parse(b.date) || 0;
-    return tb - ta;
-  });
+  const lines = SNIPPET_LINES[state.settings.previewTextSize] || 2;
+  const fullSnippets = state.settings.previewTextSize === 'full';
+  document.body.classList.toggle('snippet-full', fullSnippets);
+  listEl.style.setProperty('--snippet-lines', String(lines));
 
-  let lastDayKey;
-  let lastHourKey;
-
+  const frag = document.createDocumentFragment();
+  let lastDayKey, lastHourKey;
   for (const item of allItems){
     const parsedMs = item.date ? Date.parse(item.date) : NaN;
     const hasDate = !isNaN(parsedMs);
     const d = hasDate ? new Date(parsedMs) : null;
     const dayKey = hasDate ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : 'undated';
     const hourKey = hasDate ? `${dayKey}-${d.getHours()}` : 'undated';
-
     if (dayKey !== lastDayKey){
-      listEl.appendChild(buildDateSeparatorEl(dateSeparatorDayLabel(d, hasDate), false));
+      frag.appendChild(buildDateSeparatorEl(dateSeparatorDayLabel(d, hasDate), false));
       lastDayKey = dayKey;
-      lastHourKey = undefined; // force an hour separator right after a day separator too
+      lastHourKey = undefined;
     }
     if (state.settings.groupArticlesByHour && hasDate && hourKey !== lastHourKey){
-      listEl.appendChild(buildDateSeparatorEl(dateSeparatorHourLabel(d), true));
+      frag.appendChild(buildDateSeparatorEl(dateSeparatorHourLabel(d), true));
       lastHourKey = hourKey;
     }
 
+    const key = itemKey(item.feedId, item.id);
+    listOrder.push({ feedId: item.feedId, itemId: item.id });
     const el = document.createElement('article');
-    el.className = 'item' + (item.isNew ? ' unread' : '');
-    // Focusable and opened with Enter/Space (see the item-list keydown handler).
+    el.className = 'row' + (item.isNew ? ' unread' : '');
     el.tabIndex = 0;
-    el.setAttribute('aria-label', `${item.isNew ? 'New: ' : ''}${item.title} — ${item.feedTitle}`);
     el.dataset.feedId = item.feedId;
     el.dataset.itemId = item.id;
-    const dateStr = hasDate ? d.toLocaleString(undefined, { hour12: false }) : '';
-    const newPill = item.isNew ? '<span class="new-pill">New</span>' : '';
+    el.dataset.key = key;
     const showThumb = state.settings.showImagesInList !== false && item.feedShowImages && item.imageUrl;
-    const thumbHtml = showThumb ? `<img class="item-thumb" src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy">` : '';
     const descSameAsTitle = item.titleIsGenerated && (item.desc || '').trim() === item.title;
-    const descHtml = (!item.desc || descSameAsTitle) ? '' : `<div class="desc">${escapeHtml(truncateText(item.desc, previewTextLength()))}</div>`;
+    const snippet = (!item.desc || descSameAsTitle) ? '' : (fullSnippets ? item.desc : truncateText(item.desc, 420));
     el.innerHTML = `
-      ${thumbHtml}
-      <div class="item-body">
-        <h3>${escapeHtml(item.title)}${newPill}</h3>
-        <div class="meta">${escapeHtml(item.feedTitle)}${dateStr ? ' · ' + escapeHtml(dateStr) : ''}</div>
-        ${descHtml}
+      <div class="row-main">
+        <div class="row-meta"><span class="dot" aria-hidden="true"></span><span class="src">${escapeHtml(item.feedTitle)}</span>${
+          hasDate ? `<span class="time" data-ms="${parsedMs}" title="${escapeHtml(formatFullDate(parsedMs))}">${escapeHtml(rowTimeLabel(parsedMs))}</span>` : ''}</div>
+        <h3 class="row-title">${escapeHtml(item.title)}</h3>
+        ${snippet ? `<p class="row-snippet">${escapeHtml(snippet)}</p>` : ''}
       </div>
-    `;
-    listEl.appendChild(el);
+      ${showThumb ? `<img class="row-thumb" src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" decoding="async">` : ''}`;
+    el.setAttribute('aria-label', `${item.isNew ? 'Unread: ' : ''}${item.title}, ${item.feedTitle}${hasDate ? ', ' + formatFullDate(parsedMs) : ''}`);
+    frag.appendChild(el);
+  }
+  listEl.appendChild(frag);
+  syncRowStates();
+  updateReaderNav();
+  if (viewChanged) scroller.scrollTop = 0;
+  if (focusedKey){
+    const again = listEl.querySelector(`article.row[data-key="${CSS.escape(focusedKey)}"]`);
+    if (again) again.focus({ preventScroll: true });
   }
 }
+
+// Updates selection/unread styling in place (no re-render, so focus and
+// scroll position are untouched) — used when an article is opened.
+function syncRowStates(){
+  const newSets = new Map(state.feeds.map(f => [f.id, new Set(f.newItemIds || [])]));
+  document.querySelectorAll('#item-list article.row').forEach(row => {
+    const isNew = !!(newSets.get(row.dataset.feedId) || new Set()).has(row.dataset.itemId);
+    const selected = !!currentArticle && currentArticle.feedId === row.dataset.feedId && currentArticle.itemId === row.dataset.itemId;
+    row.classList.toggle('unread', isNew);
+    row.classList.toggle('selected', selected);
+    if (selected) row.setAttribute('aria-current', 'true'); else row.removeAttribute('aria-current');
+    const label = row.getAttribute('aria-label') || '';
+    row.setAttribute('aria-label', (isNew ? 'Unread: ' : '') + label.replace(/^Unread: /, ''));
+  });
+  const feeds = selectedFeedIds.size === 0 ? state.feeds : state.feeds.filter(f => selectedFeedIds.has(f.id));
+  document.getElementById('btn-clear-all-new').hidden = !feeds.some(f => (f.newItemIds || []).length);
+}
+
+function runListAction(action){
+  if (action === 'add-feed') openAddFeedDialog();
+  else if (action === 'refresh') refreshAllFeeds(true);
+  else if (action === 'clear-search') clearSearch();
+  else if (action === 'show-all') setListFilter('all');
+}
+
+function setListFilter(filter){
+  state.settings.listFilter = filter;
+  saveState();
+  renderItems();
+}
+document.querySelectorAll('#list-filter-seg [data-filter]').forEach(b => {
+  b.addEventListener('click', () => setListFilter(b.dataset.filter));
+});
+
+/* ---------- Pull to refresh (touch) ---------- */
+
+(function wirePullToRefresh(){
+  const scroller = document.getElementById('item-scroll');
+  const ptr = document.getElementById('ptr');
+  const text = document.getElementById('ptr-text');
+  const THRESHOLD = 64, MAX = 96;
+  let startY = null, pulling = false, dist = 0;
+  const reset = () => {
+    pulling = false; startY = null; dist = 0;
+    ptr.classList.add('animate'); ptr.classList.remove('armed');
+    ptr.style.height = '0px';
+  };
+  scroller.addEventListener('touchstart', (e) => {
+    startY = (scroller.scrollTop <= 0 && e.touches.length === 1 && !isRefreshing) ? e.touches[0].clientY : null;
+    pulling = false; dist = 0;
+  }, { passive: true });
+  scroller.addEventListener('touchmove', (e) => {
+    if (startY === null) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy <= 0 || scroller.scrollTop > 0){ if (pulling) reset(); else startY = null; return; }
+    pulling = true;
+    e.preventDefault(); // stop the browser's own overscroll while we pull
+    dist = Math.min(MAX, dy * 0.5);
+    ptr.classList.remove('animate');
+    ptr.style.height = dist + 'px';
+    ptr.classList.toggle('armed', dist >= THRESHOLD);
+    text.textContent = dist >= THRESHOLD ? 'Release to refresh' : 'Pull to refresh';
+  }, { passive: false });
+  scroller.addEventListener('touchend', async () => {
+    if (!pulling){ startY = null; return; }
+    const go = dist >= THRESHOLD;
+    pulling = false; startY = null;
+    ptr.classList.add('animate'); ptr.classList.remove('armed');
+    if (go){
+      ptr.style.height = '2.6rem';
+      ptr.classList.add('loading');
+      text.textContent = 'Refreshing…';
+      await refreshAllFeeds(true);
+      ptr.classList.remove('loading');
+    }
+    ptr.style.height = '0px';
+    text.textContent = 'Pull to refresh';
+  });
+  scroller.addEventListener('touchcancel', reset);
+})();
 
 /* ---------- Settings UI wiring ---------- */
 
@@ -2574,18 +2866,18 @@ document.getElementById('input-default-proxy-preset').addEventListener('change',
 
 function clearSearch(){
   state.settings.searchKeywords = '';
-  document.getElementById('input-search-keywords').value = '';
+  const input = document.getElementById('input-search-keywords');
+  input.value = '';
   saveState();
   renderItems();
+  input.focus();
 }
 document.getElementById('btn-clear-search').addEventListener('click', clearSearch);
-document.getElementById('item-list').addEventListener('click', (e) => {
-  if (e.target.closest('[data-action="clear-search"]')) clearSearch();
-});
 
 let searchDebounceTimer = null;
 document.getElementById('input-search-keywords').addEventListener('input', (e) => {
   state.settings.searchKeywords = e.target.value;
+  document.getElementById('btn-clear-search').hidden = !e.target.value.trim();
   saveState();
   clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(renderItems, 200);
@@ -2632,6 +2924,7 @@ document.getElementById('form-add-feed').addEventListener('submit', async (e) =>
   state.feeds.push(feed);
   saveState();
   renderFeedList();
+  addFeedDialog.close();
 
   urlInput.value = '';
   nameInput.value = '';
@@ -2641,12 +2934,14 @@ document.getElementById('form-add-feed').addEventListener('submit', async (e) =>
 
   toast('Fetching new feed…');
   const result = await refreshFeed(feed);
+  // Show the new feed straight away.
+  selectOnlyFeed(feed.id);
   saveState();
   renderFeedList();
   renderItems();
   updateGlobalBadge();
-  setMenuOpen(false);
-  if (!result.ok) toast(`Could not load feed: ${result.error}`, 'error');
+  if (result.ok) toast(`Added "${feedLabel(feed)}".`, 'success');
+  else toast(`Could not load feed: ${result.error}`, 'error');
 });
 
 /* ---------- Import / Export ---------- */
@@ -2743,9 +3038,6 @@ document.getElementById('btn-clear-all-new').addEventListener('click', () => {
 /* ---------- Init ---------- */
 
 applyTheme();
-applySidebar();
-applyFilterSidebar();
-applyMenuNav();
 runAutoPruneIfDue();
 renderSettingsUI();
 renderFeedList();
