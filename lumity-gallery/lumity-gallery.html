@@ -91,7 +91,9 @@
     }
     .tb-btn:hover, .tb-btn[aria-expanded="true"] { background: var(--glow); color: #fff; border-color: var(--accent); }
     .tb-btn.accent { border-color: var(--accent); }
-    .tb-btn .ic { font-size: 0.95em; }
+    .tb-btn .ic { font-size: 0.95em; display: inline-flex; }
+    .tb-btn .ic svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .cnt-short { display: none; }
     .tb-menus { display: flex; gap: 0.3rem; margin-left: auto; }
     .count-badge {
       background: var(--surface2); border: 1px solid var(--border); color: var(--accent2); font-variant-numeric: tabular-nums;
@@ -159,7 +161,23 @@
       #enhance-all-btn .lbl { display: inline; }
       #fav-filter-btn .lbl { display: none; }
       #fav-filter-btn .lbl-short { display: inline; }
-      .tb-btn, .seg-btn { padding: 0.4rem 0.55rem; font-size: 0.82rem; }
+      /* every control on one 36px grid, so the rows line up */
+      .topbar { --tb-h: 2.25rem; }
+      .tb-btn, .seg-btn { padding: 0 0.6rem; font-size: 0.82rem; height: var(--tb-h); justify-content: center; }
+      .seg { height: var(--tb-h); }
+      .seg-btn { height: 100%; }
+      #search { height: var(--tb-h); font-size: 0.9rem; }
+      .tb-menus .tb-btn, #video-btn { width: var(--tb-h); padding: 0; }
+      .tb-btn .ic svg { width: 1.25em; height: 1.25em; }
+      .brand { font-size: 1.05rem; }
+      .count-badge { padding: 0 0.6rem; height: var(--tb-h); display: inline-flex; align-items: center; font-size: 0.8rem; border-radius: 8px; }
+      .count-badge .cnt-full { display: none; }
+      .count-badge .cnt-short { display: inline; }
+    }
+    @media (max-width: 380px) {
+      .topbar { column-gap: 0.35rem; }
+      .seg-btn, #fav-filter-btn, .count-badge { padding: 0 0.42rem; font-size: 0.76rem; }
+      .tb-group { gap: 0.25rem; }
       .menu-panel { position: fixed; left: 0.5rem; right: 0.5rem; top: var(--menu-top, 6rem); min-width: 0; }
     }
 
@@ -935,16 +953,16 @@
     <button id="fav-filter-btn" class="tb-btn" aria-pressed="false" title="Show only favourites"><span class="ic">♡</span><span class="lbl">Favourites</span><span class="lbl-short">Favs</span></button>
   </div>
   <span class="tb-sep" aria-hidden="true"></span>
-  <span class="count-badge" id="count-badge">— pictures</span>
+  <span class="count-badge" id="count-badge"><span class="cnt-full">— pictures</span><span class="cnt-short">—</span></span>
   <span class="tb-sep" aria-hidden="true"></span>
   <span class="tb-break b1" aria-hidden="true"></span>
   <span class="tb-break b2" aria-hidden="true"></span>
   <button id="enhance-all-btn" class="tb-btn accent needs-pictures" title="Enhance all original pictures in view"><span class="ic">✨</span><span class="lbl">Enhance all</span></button>
-  <button id="video-btn" class="tb-btn" title="Upscale an MP4 video to full HD"><span class="ic">🎬</span><span class="lbl">Video</span></button>
+  <button id="video-btn" class="tb-btn" title="Upscale an MP4 video to full HD"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10.5 21 7v10l-6-3.5z"/></svg></span><span class="lbl">Video</span></button>
   <input type="file" id="video-file-input" accept="video/mp4,.mp4,.m4v" multiple hidden />
   <nav class="tb-menus" aria-label="Menus">
     <div class="menu">
-      <button type="button" class="tb-btn menu-btn" id="open-menu-btn" aria-haspopup="true" aria-expanded="false" title="Open pictures"><span class="ic">📂</span><span class="lbl">Open</span></button>
+      <button type="button" class="tb-btn menu-btn" id="open-menu-btn" aria-haspopup="true" aria-expanded="false" title="Open pictures"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></span><span class="lbl">Open</span></button>
       <div class="menu-panel" hidden>
         <div id="source-badge">No pictures loaded</div>
         <button id="folder-btn" class="menu-item">📁 Open folder…</button>
@@ -957,7 +975,7 @@
       </div>
     </div>
     <div class="menu">
-      <button type="button" class="tb-btn menu-btn" aria-haspopup="true" aria-expanded="false" title="Download and storage"><span class="ic">⬇</span><span class="lbl">Save</span></button>
+      <button type="button" class="tb-btn menu-btn" aria-haspopup="true" aria-expanded="false" title="Download and storage"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></span><span class="lbl">Save</span></button>
       <div class="menu-panel" hidden>
         <button id="download-btn" class="menu-item needs-pictures">🗜 Download ZIP<small>Pictures in view</small></button>
         <button id="download-enhanced-btn" class="menu-item needs-pictures">✨ Download ZIP · enhanced only<small>Enhanced copies in view</small></button>
@@ -968,7 +986,7 @@
       </div>
     </div>
     <div class="menu">
-      <button type="button" class="tb-btn menu-btn" aria-haspopup="true" aria-expanded="false" title="Thumbnails, sorting and slideshow"><span class="ic">⚙</span><span class="lbl">View</span></button>
+      <button type="button" class="tb-btn menu-btn" aria-haspopup="true" aria-expanded="false" title="Thumbnails, sorting and slideshow"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="lbl">View</span></button>
       <div class="menu-panel menu-view" hidden>
         <label class="menu-row"><span>Size</span>
           <select id="size-select">
@@ -2382,8 +2400,13 @@ function updateCount() {
   const favs = filtered.reduce((n, img) => n + (img.favorite ? 1 : 0), 0);
   const total = ALL_IMAGES.reduce((n, img) => n + (img.broken ? 0 : 1), 0);
   // "14 of 120 images" while a search or filter narrows the view
-  countBadge.textContent = (filtered.length < total ? filtered.length + ' of ' + total : filtered.length)
+  const full = (filtered.length < total ? filtered.length + ' of ' + total : filtered.length)
     + ' picture' + (total === 1 ? '' : 's') + (upscaled ? ' · ' + upscaled + ' ✨' : '') + (favs ? ' · ' + favs + ' ♥' : '');
+  countBadge.querySelector('.cnt-full').textContent = full;
+  // Phones: just the number ("10 / 1083" while filtered); the rest is in the tooltip
+  countBadge.querySelector('.cnt-short').textContent = filtered.length < total ? filtered.length + ' / ' + total : String(total);
+  countBadge.title = full;
+  countBadge.setAttribute('aria-label', full);
   setNoPictures(!total);
   updateEmptyState();
   loadMore.textContent = rendered < filtered.length
