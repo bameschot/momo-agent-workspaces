@@ -36,7 +36,7 @@
 
     /* ── TOP BAR ── one slim, sticky row (two on phones) */
     .topbar {
-      position: sticky; top: 0; z-index: 20;
+      position: sticky; top: 0; z-index: 20; transition: transform 0.2s ease;
       display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
       padding: 0.5rem 1rem;
       background: linear-gradient(180deg, #1a0028 0%, var(--surface) 100%);
@@ -55,7 +55,19 @@
       padding: 0.4rem 0.85rem; border-radius: 20px; font-size: 0.85rem; outline: none; transition: border-color 0.2s;
     }
     #search:focus { border-color: var(--accent); }
-    .tb-group { display: flex; gap: 0.3rem; }
+    .tb-group { display: flex; gap: 0.3rem; align-items: center; }
+    /* Kind filter: one segmented control, exactly one segment on */
+    .seg { display: inline-flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .seg-btn {
+      background: none; border: 0; border-left: 1px solid var(--border); color: var(--accent2); cursor: pointer;
+      padding: 0.38rem 0.7rem; font-size: 0.8rem; line-height: 1.2; white-space: nowrap; transition: background 0.15s;
+    }
+    .seg-btn:first-child { border-left: 0; }
+    .seg-btn:hover { background: var(--glow); color: #fff; }
+    .seg-btn[aria-checked="true"] { background: var(--glow); color: #fff; }
+    .seg-btn:focus-visible { outline: 2px solid var(--accent2); outline-offset: -2px; }
+    .tb-break { display: none; }
+    .lbl-short { display: none; }
     .tb-btn {
       display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;
       background: var(--surface2); border: 1px solid var(--border); color: var(--accent2);
@@ -100,18 +112,38 @@
     }
     .menu-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
     .menu-chips .ss-btn { padding: 0.3rem 0.6rem; font-size: 0.78rem; }
-    @media (max-width: 1100px) { .tb-group .lbl, .tb-menus .lbl { display: none; } }
+    /* Narrower screens: actions on the first row, filters + count on the second */
+    @media (max-width: 1100px) {
+      .tb-menus .lbl, #video-btn .lbl { display: none; }
+      .brand { order: 0; }
+      #search { order: 1; }
+      #video-btn { order: 2; }
+      #enhance-all-btn { order: 3; }
+      .tb-menus { order: 4; }
+      .tb-break.b2 { display: block; flex-basis: 100%; height: 0; order: 5; }
+      .tb-group { order: 6; }
+      .count-badge { order: 7; }
+    }
+    /* Phones: three compact rows (title + menus / search + actions / filters
+       + count), and the bar slides away while scrolling down. */
     @media (max-width: 720px) {
-      .topbar { padding: 0.45rem 0.6rem; row-gap: 0.4rem; }
+      .topbar { padding: 0.4rem 0.6rem; row-gap: 0.35rem; }
+      .topbar.tb-hidden { transform: translateY(-100%); }
+      .tb-break { display: block; flex-basis: 100%; height: 0; }
       .brand { font-size: 1rem; order: 0; }
-      .count-badge { order: 1; }
-      .tb-menus { order: 2; }
-      #search { order: 3; flex: 1 1 8rem; max-width: none; }
-      .tb-group { order: 4; }
+      .tb-menus { order: 1; }
+      .tb-break.b1 { order: 2; }
+      #search { order: 3; flex: 1 1 6rem; max-width: none; }
+      #video-btn { order: 4; }
       #enhance-all-btn { order: 5; }
+      .tb-break.b2 { order: 6; }
+      .tb-group { order: 7; }
+      .count-badge { order: 8; margin-left: auto; }
       .tb-btn .lbl { display: none; }
-      #enhance-all-btn .lbl { display: inline; }        /* ✨ alone would look like the Upscaled filter */
-      .tb-btn { padding: 0.42rem 0.6rem; font-size: 0.85rem; }
+      #enhance-all-btn .lbl { display: inline; }
+      #fav-filter-btn .lbl { display: none; }
+      #fav-filter-btn .lbl-short { display: inline; }
+      .tb-btn, .seg-btn { padding: 0.4rem 0.55rem; font-size: 0.82rem; }
       .menu-panel { position: fixed; left: 0.5rem; right: 0.5rem; top: var(--menu-top, 6rem); min-width: 0; }
     }
 
@@ -149,9 +181,12 @@
     #gallery {
       padding: 1rem;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(var(--col-size, 180px), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(calc(var(--col-size, 180px) * var(--col-scale, 1)), 1fr));
       gap: 10px;
     }
+    /* Phones: the size choices map to smaller columns, so Medium gives three
+       across instead of one full-width card. */
+    @media (max-width: 600px) { #gallery { --col-scale: 0.6; padding: 0.5rem; gap: 6px; } }
 
     .thumb {
       position: relative;
@@ -221,7 +256,6 @@
     .fav-btn.on { color: #ff6fa8; }
     .fav-btn:hover { transform: scale(1.12); }
     @media (hover: none) { .fav-btn { opacity: 0.75; } }
-    .kind-btn[aria-pressed="true"],
     #fav-filter-btn[aria-pressed="true"] { background: var(--glow); color: #fff; border-color: var(--accent); }
     #lb-fav.on { color: #ff6fa8; }
 
@@ -257,6 +291,9 @@
       backdrop-filter: blur(6px);
     }
     #lightbox.open { display: flex; }
+    /* Pinch-zoom stays available; one-finger drags are swipes, not page pulls */
+    #lightbox { touch-action: pinch-zoom; overscroll-behavior: contain; }
+    #lb-img.swipe-reset { transition: transform 0.2s ease, opacity 0.2s ease; }
 
     #lightbox img {
       max-width: 92vw;
@@ -272,7 +309,7 @@
       font-size: 0.8rem;
       max-width: 80vw;
       text-align: center;
-      word-break: break-all;
+      overflow-wrap: anywhere;
     }
     #lb-dim {
       color: var(--accent2);
@@ -829,7 +866,8 @@
       .topbar { padding-top: calc(0.45rem + var(--sa-t)); padding-left: calc(0.6rem + var(--sa-l)); padding-right: calc(0.6rem + var(--sa-r)); }
       .menu-panel { left: calc(0.5rem + var(--sa-l)); right: calc(0.5rem + var(--sa-r)); max-height: calc(100vh - var(--menu-top, 6rem) - var(--sa-b) - 0.5rem); overflow-y: auto; }
     }
-    #gallery, #empty-state, #load-more { margin-left: var(--sa-l); margin-right: var(--sa-r); }
+    #gallery, #load-more { margin-left: var(--sa-l); margin-right: var(--sa-r); }
+    #empty-state { padding-left: calc(1rem + var(--sa-l)); padding-right: calc(1rem + var(--sa-r)); }
     footer { padding-bottom: calc(1.5rem + var(--sa-b)); }
     #lightbox { padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l); }
     #lightbox img { max-height: min(82vh, calc(100vh - 14rem - var(--sa-t) - var(--sa-b))); }
@@ -855,11 +893,16 @@
   <h1 class="brand" title="Luz &amp; Amity — The Owl House fan art collection"><span aria-hidden="true">✨</span> Lumity Gallery</h1>
   <input type="text" id="search" placeholder="Search…" aria-label="Search images" />
   <div class="tb-group" role="group" aria-label="Filters">
-    <button id="fav-filter-btn" class="tb-btn" aria-pressed="false" title="Show only favourites"><span class="ic">♡</span><span class="lbl">Favourites</span></button>
-    <button id="upscaled-filter-btn" class="tb-btn kind-btn" data-kind="upscaled" aria-pressed="false" title="Show only enhanced copies (upscaled or cleaned)"><span class="ic">✨</span><span class="lbl">Upscaled</span></button>
-    <button id="original-filter-btn" class="tb-btn kind-btn" data-kind="original" aria-pressed="false" title="Show only originals"><span class="ic">🖼</span><span class="lbl">Originals</span></button>
+    <div class="seg" role="radiogroup" aria-label="Show">
+      <button type="button" class="seg-btn kind-btn" data-kind="all" role="radio" aria-checked="true" title="Show all pictures">All</button>
+      <button type="button" class="seg-btn kind-btn" data-kind="upscaled" role="radio" aria-checked="false" title="Show only enhanced copies (upscaled or cleaned)">Enhanced</button>
+      <button type="button" class="seg-btn kind-btn" data-kind="original" role="radio" aria-checked="false" title="Show only originals">Originals</button>
+    </div>
+    <button id="fav-filter-btn" class="tb-btn" aria-pressed="false" title="Show only favourites"><span class="ic">♡</span><span class="lbl">Favourites</span><span class="lbl-short">Favs</span></button>
   </div>
   <span class="count-badge" id="count-badge">— images</span>
+  <span class="tb-break b1" aria-hidden="true"></span>
+  <span class="tb-break b2" aria-hidden="true"></span>
   <button id="enhance-all-btn" class="tb-btn accent" title="Enhance all original pictures in view"><span class="ic">✨</span><span class="lbl">Enhance all</span></button>
   <button id="video-btn" class="tb-btn" title="Upscale an MP4 video to full HD"><span class="ic">🎬</span><span class="lbl">Video</span></button>
   <input type="file" id="video-file-input" accept="video/mp4,.mp4,.m4v" multiple hidden />
@@ -2164,8 +2207,8 @@ const searchInput = document.getElementById('search');
 
 // Images that failed to decode are flagged `broken` and left out of every
 // later filter, so they don't keep reappearing and failing again.
-// Kind filter: 'all', 'upscaled' or 'original' — set by the ✨ Upscaled and
-// 🖼 Originals toggle buttons (at most one is on; both off = everything).
+// Kind filter: 'all', 'upscaled' or 'original' — set by the All / Enhanced /
+// Originals segmented control (exactly one segment is on).
 let kindFilter = 'all';
 const kindButtons = [...document.querySelectorAll('.kind-btn')];
 
@@ -2186,8 +2229,9 @@ function applyFilter() {
 }
 
 kindButtons.forEach(btn => btn.addEventListener('click', () => {
-  kindFilter = kindFilter === btn.dataset.kind ? 'all' : btn.dataset.kind;
-  kindButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kindFilter ? 'true' : 'false'));
+  if (kindFilter === btn.dataset.kind) return;
+  kindFilter = btn.dataset.kind;
+  kindButtons.forEach(b => b.setAttribute('aria-checked', b.dataset.kind === kindFilter ? 'true' : 'false'));
   applyFilter();
   rerender();
 }));
@@ -2482,6 +2526,48 @@ document.getElementById('lb-prev').addEventListener('click', () => stepLb(-1));
 document.getElementById('lb-next').addEventListener('click', () => stepLb(1));
 
 lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+
+// ── LIGHTBOX SWIPE ────────────────────────────────────────────────────────────
+// One finger: swipe left / right for next / previous, swipe down to close.
+// The picture follows the finger and springs back if the swipe is too short.
+// Skipped while the page is pinch-zoomed, so panning a zoomed picture works.
+let lbSwipe = null;
+function resetSwipe(animate) {
+  lbImg.classList.toggle('swipe-reset', animate);
+  lbImg.style.transform = '';
+  lbImg.style.opacity = '';
+}
+lb.addEventListener('touchstart', e => {
+  const zoomed = window.visualViewport && visualViewport.scale > 1.01;
+  if (e.touches.length !== 1 || zoomed || e.target.closest('button')) { lbSwipe = null; return; }
+  const t = e.touches[0];
+  lbSwipe = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, axis: null };
+  lbImg.classList.remove('swipe-reset');
+}, { passive: true });
+lb.addEventListener('touchmove', e => {
+  if (!lbSwipe) return;
+  if (e.touches.length !== 1) { lbSwipe = null; resetSwipe(true); return; }
+  const t = e.touches[0];
+  lbSwipe.dx = t.clientX - lbSwipe.x;
+  lbSwipe.dy = t.clientY - lbSwipe.y;
+  if (!lbSwipe.axis && Math.hypot(lbSwipe.dx, lbSwipe.dy) > 10)
+    lbSwipe.axis = Math.abs(lbSwipe.dx) > Math.abs(lbSwipe.dy) ? 'x' : 'y';
+  if (lbSwipe.axis === 'x') lbImg.style.transform = 'translateX(' + lbSwipe.dx + 'px)';
+  else if (lbSwipe.axis === 'y' && lbSwipe.dy > 0) {
+    lbImg.style.transform = 'translateY(' + lbSwipe.dy + 'px)';
+    lbImg.style.opacity = String(Math.max(0.3, 1 - lbSwipe.dy / 400));
+  }
+}, { passive: true });
+function endSwipe() {
+  if (!lbSwipe) return;
+  const { dx, dy, axis } = lbSwipe;
+  lbSwipe = null;
+  if (axis === 'x' && Math.abs(dx) > 50) { resetSwipe(false); stepLb(dx < 0 ? 1 : -1); }
+  else if (axis === 'y' && dy > 90) { resetSwipe(false); closeLb(); }
+  else resetSwipe(true);
+}
+lb.addEventListener('touchend', endSwipe);
+lb.addEventListener('touchcancel', () => { lbSwipe = null; resetSwipe(true); });
 
 document.addEventListener('keydown', e => {
   if (enhanceDialog.classList.contains('open')) {
@@ -11009,6 +11095,21 @@ menus.forEach(m => {
 });
 document.addEventListener('click', closeMenus);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
+
+// Phones: slide the top bar away while scrolling down and bring it back on
+// any scroll up, near the top, or while a menu or the search box is in use.
+const phoneBar = matchMedia('(max-width: 720px)');
+let barLastY = window.scrollY;
+window.addEventListener('scroll', () => {
+  const y = window.scrollY;
+  const busy = menus.some(m => !m.querySelector('.menu-panel').hidden) || document.activeElement === searchInput;
+  if (!phoneBar.matches || busy || y < 80) topbar.classList.remove('tb-hidden');
+  else if (y > barLastY + 6) topbar.classList.add('tb-hidden');
+  else if (y < barLastY - 6) topbar.classList.remove('tb-hidden');
+  else return;                       // tiny moves: keep comparing against the same point
+  barLastY = y;
+}, { passive: true });
+phoneBar.addEventListener('change', () => topbar.classList.remove('tb-hidden'));
 
 // ── INSTALLABILITY ────────────────────────────────────────────────────────────
 if ('serviceWorker' in navigator) {
