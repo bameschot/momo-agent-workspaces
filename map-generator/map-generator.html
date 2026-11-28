@@ -673,7 +673,7 @@ details[open] .legend-arrow { transform: rotate(180deg); }
       <div style="margin-top:8px;">
         <button class="radio-btn" id="btn-biome-reroll" style="width:100%;text-align:center;">&#x1F3B2; Reroll Pattern</button>
       </div>
-      <div class="gen-desc" style="margin-top:6px;line-height:1.4;">Paints a procedurally-generated patch in the same noise style &amp; resolution as Generate Map. Requires a generated map.</div>
+      <div class="gen-desc" style="margin-top:6px;line-height:1.4;">Paints a procedurally-generated patch in the same noise style &amp; resolution as Generate Map. Without a generated map it uses the current Generate sliders.</div>
     </details>
 
     <!-- Roads Panel -->
@@ -750,7 +750,8 @@ details[open] .legend-arrow { transform: rotate(180deg); }
       <summary class="panel-title" style="list-style:none;cursor:pointer;display:flex;align-items:center;margin-bottom:0;"><span style="flex:1;">Select / Pan</span><span class="legend-arrow">&#x25BC;</span></summary>
       <div style="font-size:10px;color:#5a3010;line-height:1.6;">
         &#x2022; Click to select items<br>
-        &#x2022; Drag selected to move<br>
+        &#x2022; Drag stamps &amp; labels to move<br>
+        &#x2022; Zones &amp; roads: click to select, then drag to move<br>
         &#x2022; Space+Drag or Middle-click to pan<br>
         &#x2022; Right-click for options<br>
         &#x2022; Del/Backspace to delete
@@ -762,7 +763,7 @@ details[open] .legend-arrow { transform: rotate(180deg); }
       <div class="panel-title">&#x2726; Generate Map</div>
       <div class="gen-row">
         <div class="gen-label"><span>Seed</span></div>
-        <input class="tb-input" id="gen-seed" type="text" inputmode="text" spellcheck="false" autocomplete="off" maxlength="18" placeholder="Random (hex)" style="width:100%;box-sizing:border-box;text-transform:uppercase;">
+        <input class="tb-input" id="gen-seed" type="text" inputmode="text" spellcheck="false" autocomplete="off" maxlength="19" placeholder="Random (hex)" style="width:100%;box-sizing:border-box;text-transform:uppercase;">
         <button class="tb-btn" id="btn-gen-seed-reroll" type="button" style="width:100%;margin-top:6px;font-size:11px;padding:5px;" title="Roll a brand-new random seed and recipe">&#x21bb; Random Seed</button>
         <div class="gen-desc"><span>Hex code encodes all settings below — same seed = same map &amp; sliders</span><span></span></div>
       </div>
@@ -1424,18 +1425,6 @@ const STAMPS = {
   }
 };
 
-// ── TERRAIN TYPES ────────────────────────────────────────────────────────────
-const TERRAINS = [
-  { id:'grass',    label:'Grass',    color:'#7a9a40', bg:'rgba(122,154,64,0.75)',  text:'#1a2a00' },
-  { id:'water',    label:'Water',    color:'#3a78c0', bg:'rgba(58,120,192,0.75)',  text:'#001040' },
-  { id:'sand',     label:'Desert',   color:'#d4a855', bg:'rgba(212,168,85,0.75)', text:'#4a2a00' },
-  { id:'mountain', label:'Mountain', color:'#8a8070', bg:'rgba(138,128,112,0.7)', text:'#2a2018' },
-  { id:'forest',   label:'Forest',   color:'#2a6030', bg:'rgba(42,96,48,0.75)',   text:'#f0f0e0' },
-  { id:'snow',     label:'Snow',     color:'#dce8f0', bg:'rgba(220,232,240,0.8)', text:'#2a3a4a' },
-  { id:'swamp',    label:'Swamp',    color:'#5a7040', bg:'rgba(90,112,64,0.75)',  text:'#f0f0d0' },
-  { id:'lava',     label:'Lava',     color:'#c03010', bg:'rgba(192,48,16,0.75)',  text:'#f5e0a0' }
-];
-
 // ── BIOME PAINTER PRESETS ────────────────────────────────────────────────────
 // Each preset biases the same fbm noise used by Generate Map toward a target
 // height/moisture range, so painted patches share the generated map's look.
@@ -1538,6 +1527,7 @@ const state = {
   isDraggingSelected: false,
   dragStartCanvasX: 0, dragStartCanvasY: 0,
   dragStartItemX: 0, dragStartItemY: 0,
+  dragStartPoints: null,   // original points of a zone/road being dragged
   lastMouseX: 0, lastMouseY: 0,
   isDrawingRoad: false
 };
@@ -1549,13 +1539,45 @@ const dctx = displayCanvas.getContext('2d');
 // Offscreen layers
 let terrainCanvas, terrainCtx;
 let roadsCanvas, roadsCtx;
+// Pre-rendered blank parchment at map size. Drawing it is a single drawImage,
+// whereas drawParchmentBackground() does a full-canvas getImageData/putImageData
+// pass — far too slow to run every frame (and putImageData ignores the pan/zoom
+// transform, so it can't be drawn straight onto the display canvas anyway).
+let parchmentCanvas;
+// Shared context for text measurement (hit-testing, selection boxes, overlaps)
+const measureCtx = document.createElement('canvas').getContext('2d');
+
+// Canvas size limits — mirrored by the min/max on the topbar width/height inputs
+const CANVAS_MIN = 500, CANVAS_MAX_W = 8000, CANVAS_MAX_H = 6000;
+function clampCanvasSize(w, h) {
+  const cw = Math.round(Number(w)), ch = Math.round(Number(h));
+  return {
+    w: Math.max(CANVAS_MIN, Math.min(CANVAS_MAX_W, Number.isFinite(cw) ? cw : 2000)),
+    h: Math.max(CANVAS_MIN, Math.min(CANVAS_MAX_H, Number.isFinite(ch) ? ch : 1500))
+  };
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Resets the terrain layer to blank parchment
+function clearTerrainToParchment() {
+  terrainCtx.clearRect(0, 0, state.canvasW, state.canvasH);
+  terrainCtx.drawImage(parchmentCanvas, 0, 0);
+}
 
 function initCanvases() {
+  parchmentCanvas = document.createElement('canvas');
+  parchmentCanvas.width = state.canvasW;
+  parchmentCanvas.height = state.canvasH;
+  drawParchmentBackground(parchmentCanvas.getContext('2d'), state.canvasW, state.canvasH);
+
   terrainCanvas = document.createElement('canvas');
   terrainCanvas.width = state.canvasW;
   terrainCanvas.height = state.canvasH;
   terrainCtx = terrainCanvas.getContext('2d');
-  drawParchmentBackground(terrainCtx, state.canvasW, state.canvasH);
+  terrainCtx.drawImage(parchmentCanvas, 0, 0);
 
   roadsCanvas = document.createElement('canvas');
   roadsCanvas.width = state.canvasW;
@@ -1612,11 +1634,16 @@ function render() {
   // canvas renders crisply on high-DPI/retina displays instead of being upscaled
   // and blurred by the browser; the dpr scale below maps drawing back to CSS-pixel
   // coordinates so all existing pan/zoom/draw code is unaffected.
+  // Only reallocate the backing store when the size actually changes —
+  // assigning width/height always reallocates, even to the same value.
   const dpr = window.devicePixelRatio || 1;
-  displayCanvas.width = cw * dpr;
-  displayCanvas.height = ch * dpr;
-  displayCanvas.style.width = cw+'px';
-  displayCanvas.style.height = ch+'px';
+  const bw = Math.round(cw * dpr), bh = Math.round(ch * dpr);
+  if (displayCanvas.width !== bw || displayCanvas.height !== bh) {
+    displayCanvas.width = bw;
+    displayCanvas.height = bh;
+    displayCanvas.style.width = cw+'px';
+    displayCanvas.style.height = ch+'px';
+  }
 
   dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dctx.clearRect(0,0,cw,ch);
@@ -1631,7 +1658,7 @@ function render() {
     dctx.drawImage(terrainCanvas, 0, 0);
   } else {
     // Still draw parchment so map isn't black
-    drawParchmentBackground(dctx, state.canvasW, state.canvasH);
+    dctx.drawImage(parchmentCanvas, 0, 0);
   }
 
   // Roads layer
@@ -1639,7 +1666,7 @@ function render() {
     dctx.drawImage(roadsCanvas, 0, 0);
     // Draw in-progress road
     if(state.isDrawingRoad && state.currentRoad && state.currentRoad.points.length > 1) {
-      drawRoadPath(dctx, state.currentRoad, false);
+      drawRoadPath(dctx, state.currentRoad);
     }
   }
 
@@ -1685,6 +1712,9 @@ function render() {
 
   dctx.restore();
 
+  // Keep the open label text box pinned to its map position while panning/zooming
+  positionLabelInput();
+
   // Update status
   const mp = screenToCanvas(state.lastMouseX, state.lastMouseY);
   document.getElementById('status-coords').textContent = `Pos: ${Math.round(mp.x)}, ${Math.round(mp.y)}`;
@@ -1723,19 +1753,26 @@ function renderZones(ctx) {
     if(z.name) {
       const cx = z.points.reduce((s,p)=>s+p.x,0)/z.points.length;
       const cy = z.points.reduce((s,p)=>s+p.y,0)/z.points.length;
+      const fs = zoneNameFontSize();
       ctx.save();
-      ctx.font = `bold ${14/state.zoom}px Palatino, Georgia, serif`;
+      // Sized in map units (not screen pixels) so the name keeps the same size
+      // relative to the map at every zoom level and in the exported PNG.
+      ctx.font = `bold ${fs}px Palatino, Georgia, serif`;
       ctx.fillStyle = `rgb(${Math.max(0,r-60)},${Math.max(0,g2-60)},${Math.max(0,b-60)})`;
       ctx.globalAlpha = 0.85;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       // subtle text shadow
       ctx.shadowColor = 'rgba(255,240,200,0.8)';
-      ctx.shadowBlur = 3/state.zoom;
+      ctx.shadowBlur = fs * 0.2;
       ctx.fillText(z.name, cx, cy);
       ctx.restore();
     }
   });
+}
+
+function zoneNameFontSize() {
+  return Math.max(14, Math.round(Math.min(state.canvasW, state.canvasH) / 50));
 }
 
 function renderZonePreview(ctx) {
@@ -1778,46 +1815,64 @@ function renderStamps(ctx) {
   });
 }
 
+function labelFont(l) {
+  return `${l.style === 'italic' ? 'italic' : 'bold'} ${l.size}px Palatino, 'Book Antiqua', Georgia, serif`;
+}
+
+// Draws one label. `zoom` is the scale the context is drawn at (state.zoom on
+// screen, 1 for PNG export) so the halo keeps the same visual weight.
+function drawLabel(ctx, l, isSelected, zoom) {
+  ctx.save();
+  const isItalic = l.style === 'italic';
+  ctx.font = labelFont(l);
+  ctx.textBaseline = 'top';
+  ctx.lineJoin = 'round';
+  if(isSelected) {
+    ctx.shadowColor = '#f5d060';
+    ctx.shadowBlur = 8/zoom;
+    ctx.strokeStyle = '#f5d060';
+    ctx.lineWidth = 2/zoom;
+    ctx.strokeText(l.text, l.x, l.y);
+  } else {
+    // Cream/white halo makes labels legible against any terrain or water background.
+    // Italic labels (biome/water) get a slightly thicker halo; settlement labels thinner.
+    ctx.strokeStyle = isItalic ? 'rgba(255,252,235,0.45)' : 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = (isItalic ? 2 : 1.8) / zoom;
+    ctx.strokeText(l.text, l.x, l.y);
+  }
+  ctx.fillStyle = l.color;
+  ctx.fillText(l.text, l.x, l.y);
+  ctx.restore();
+}
+
 function renderLabels(ctx) {
   state.labels.forEach((l,i)=>{
-    ctx.save();
-    const isItalic = l.style === 'italic';
-    ctx.font = `${isItalic ? 'italic' : 'bold'} ${l.size}px Palatino, 'Book Antiqua', Georgia, serif`;
-    ctx.textBaseline = 'top';
-    ctx.lineJoin = 'round';
-    if(state.selected && state.selected.type==='label' && state.selected.index===i) {
-      ctx.shadowColor = '#f5d060';
-      ctx.shadowBlur = 8/state.zoom;
-      ctx.strokeStyle = '#f5d060';
-      ctx.lineWidth = 2/state.zoom;
-      ctx.strokeText(l.text, l.x, l.y);
-    } else {
-      // Cream/white halo makes labels legible against any terrain or water background.
-      // Italic labels (biome/water) get a slightly thicker halo; settlement labels thinner.
-      ctx.strokeStyle = isItalic ? 'rgba(255,252,235,0.45)' : 'rgba(255,255,255,0.55)';
-      ctx.lineWidth = (isItalic ? 2 : 1.8) / state.zoom;
-      ctx.strokeText(l.text, l.x, l.y);
-    }
-    ctx.fillStyle = l.color;
-    ctx.fillText(l.text, l.x, l.y);
-    ctx.restore();
+    const sel = !!(state.selected && state.selected.type==='label' && state.selected.index===i);
+    drawLabel(ctx, l, sel, state.zoom);
   });
 }
 
-function drawRoadPath(ctx, road, asOffscreen) {
+// Traces a road's smoothed path (quadratic curves through segment midpoints)
+// — shared by road drawing and the selection highlight so both follow the same curve.
+function traceRoadPath(ctx, pts) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let k = 1; k < pts.length - 1; k++) {
+    const mx = (pts[k].x + pts[k+1].x) / 2;
+    const my = (pts[k].y + pts[k+1].y) / 2;
+    ctx.quadraticCurveTo(pts[k].x, pts[k].y, mx, my);
+  }
+  ctx.lineTo(pts[pts.length-1].x, pts[pts.length-1].y);
+}
+
+function drawRoadPath(ctx, road) {
   if(road.points.length < 2) return;
   const rt = ROAD_TYPES.find(r=>r.id===road.type) || ROAD_TYPES[0];
   const pts = road.points;
+  const width = road.width || rt.width;
 
   function strokePath() {
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (let k = 1; k < pts.length - 1; k++) {
-      const mx = (pts[k].x + pts[k+1].x) / 2;
-      const my = (pts[k].y + pts[k+1].y) / 2;
-      ctx.quadraticCurveTo(pts[k].x, pts[k].y, mx, my);
-    }
-    ctx.lineTo(pts[pts.length-1].x, pts[pts.length-1].y);
+    traceRoadPath(ctx, pts);
     ctx.stroke();
   }
 
@@ -1826,14 +1881,14 @@ function drawRoadPath(ctx, road, asOffscreen) {
   ctx.lineJoin = 'round';
 
   ctx.strokeStyle = rt.color;
-  ctx.lineWidth = road.width || rt.width;
-  if (rt.id === 'dirt') ctx.setLineDash([4, 4]);
+  ctx.lineWidth = width;
+  ctx.setLineDash(rt.dash);
 
   strokePath();
 
   if (rt.id === 'highway') {
     ctx.strokeStyle = 'rgba(255,250,220,0.5)';
-    ctx.lineWidth = Math.max(1, (road.width||5)-2);
+    ctx.lineWidth = Math.max(1, width-2);
     ctx.setLineDash([]);
     strokePath();
   }
@@ -1843,7 +1898,7 @@ function drawRoadPath(ctx, road, asOffscreen) {
 
 function redrawRoadsCanvas() {
   roadsCtx.clearRect(0,0,state.canvasW,state.canvasH);
-  state.roads.forEach(r=>drawRoadPath(roadsCtx,r,true));
+  state.roads.forEach(r=>drawRoadPath(roadsCtx,r));
 }
 
 function renderSelectionHighlight(ctx) {
@@ -1864,9 +1919,8 @@ function renderSelectionHighlight(ctx) {
   } else if(sel.type==='label') {
     const l = state.labels[sel.index];
     if(l) {
-      ctx.font = `bold ${l.size}px Palatino, Georgia, serif`;
-      const m = ctx.measureText(l.text);
-      ctx.strokeRect(l.x-2, l.y-2, m.width+4, l.size+4);
+      const b = labelBox(l, measureCtx);
+      ctx.strokeRect(b.x-2, b.y-2, b.right-b.x+4, l.size+4);
     }
   } else if(sel.type==='zone') {
     const z = state.zones[sel.index];
@@ -1879,14 +1933,14 @@ function renderSelectionHighlight(ctx) {
     }
   } else if(sel.type==='road') {
     const r = state.roads[sel.index];
-    if(r) {
+    if(r && r.points.length >= 2) {
       ctx.globalAlpha = 0.5;
       ctx.strokeStyle = '#f5d060';
       ctx.lineWidth = (r.width||3) + 6/state.zoom;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.moveTo(r.points[0].x, r.points[0].y);
-      r.points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));
+      traceRoadPath(ctx, r.points);
       ctx.stroke();
     }
   }
@@ -1977,8 +2031,11 @@ function sampleBiomeHV(presetId, n1, n2, gp) {
 }
 
 function paintBiomeAt(cx, cy) {
-  if (!genParams) return;
-  const gp   = genParams;
+  // Without a generated map (blank canvas, Clear All, or a loaded map that had
+  // no terrain) fall back to parameters derived from the current sliders so the
+  // painter still works. This is a local copy only — genParams stays null so
+  // saving doesn't claim the map has regenerable terrain.
+  const gp   = genParams || deriveGenParams(1, 0x80000, state.canvasW, state.canvasH);
   const size = state.biomeSize;
   // Domain warp displaces coords by up to ±1.5×size — pad must cover that plus edge noise
   const pad  = size * 2.8;
@@ -2042,34 +2099,41 @@ function paintBiomeAt(cx, cy) {
 // ═══════════════════════════════════════════════════════════
 //  HIT TESTING
 // ═══════════════════════════════════════════════════════════
+// Only items on visible layers can be hit — hidden items can't be selected,
+// dragged or deleted.
 function hitTestAt(cx, cy) {
   // Labels (top priority)
-  for(let i=state.labels.length-1;i>=0;i--) {
-    const l = state.labels[i];
-    const fakeCtx = document.createElement('canvas').getContext('2d');
-    fakeCtx.font = `bold ${l.size}px Palatino, Georgia, serif`;
-    const w = fakeCtx.measureText(l.text).width;
-    if(cx >= l.x-2 && cx <= l.x+w+2 && cy >= l.y-2 && cy <= l.y+l.size+2) {
-      return {type:'label', index:i};
+  if(state.layers.labels) {
+    for(let i=state.labels.length-1;i>=0;i--) {
+      const b = labelBox(state.labels[i], measureCtx);
+      if(cx >= b.x-2 && cx <= b.right+2 && cy >= b.y-2 && cy <= b.bottom+2) {
+        return {type:'label', index:i};
+      }
     }
   }
   // Stamps
-  for(let i=state.stamps.length-1;i>=0;i--) {
-    const s = state.stamps[i];
-    const dx = cx-s.x, dy = cy-s.y;
-    if(dx*dx+dy*dy <= (s.size/2+4)*(s.size/2+4)) return {type:'stamp', index:i};
+  if(state.layers.stamps) {
+    for(let i=state.stamps.length-1;i>=0;i--) {
+      const s = state.stamps[i];
+      const dx = cx-s.x, dy = cy-s.y;
+      if(dx*dx+dy*dy <= (s.size/2+4)*(s.size/2+4)) return {type:'stamp', index:i};
+    }
   }
   // Zones
-  for(let i=state.zones.length-1;i>=0;i--) {
-    const z = state.zones[i];
-    if(isZoneVisible(z) && z.points.length >= 3 && pointInPolygon(cx,cy,z.points)) {
-      return {type:'zone', index:i};
+  if(state.layers.zones) {
+    for(let i=state.zones.length-1;i>=0;i--) {
+      const z = state.zones[i];
+      if(isZoneVisible(z) && z.points.length >= 3 && pointInPolygon(cx,cy,z.points)) {
+        return {type:'zone', index:i};
+      }
     }
   }
   // Roads
-  for(let i=state.roads.length-1;i>=0;i--) {
-    const r = state.roads[i];
-    if(pointNearPath(cx,cy,r.points,(r.width||3)+6)) return {type:'road', index:i};
+  if(state.layers.roads) {
+    for(let i=state.roads.length-1;i>=0;i--) {
+      const r = state.roads[i];
+      if(pointNearPath(cx,cy,r.points,(r.width||3)+6)) return {type:'road', index:i};
+    }
   }
   return null;
 }
@@ -2099,7 +2163,7 @@ function distToSegment(px,py,ax,ay,bx,by) {
 }
 
 function labelBox(l, mctx) {
-  mctx.font = `${l.style==='italic'?'italic':'bold'} ${l.size}px Palatino, 'Book Antiqua', Georgia, serif`;
+  mctx.font = labelFont(l);
   const w = mctx.measureText(l.text).width;
   return { x: l.x, y: l.y, right: l.x + w, bottom: l.y + l.size };
 }
@@ -2132,7 +2196,7 @@ function edgeOverlapArea(box, W, H) {
 function resolveLabelOverlaps() {
   const labels = state.labels;
   if (labels.length < 2) return;
-  const mctx = document.createElement('canvas').getContext('2d');
+  const mctx = measureCtx;
   const W = state.canvasW, H = state.canvasH;
   const stampBoxes = state.stamps.map(stampBox);
 
@@ -2187,7 +2251,7 @@ function resolveLabelOverlaps() {
 }
 
 function isZoneVisible(z) {
-  if(!state.filterTypes[z.type]) return false;
+  if(state.filterTypes[z.type] === false) return false;
   if(state.filterNames[z.name] === false) return false;
   return true;
 }
@@ -2197,9 +2261,21 @@ function isZoneVisible(z) {
 // ═══════════════════════════════════════════════════════════
 const container = document.getElementById('canvas-container');
 
+// True while a pointer gesture started on the canvas is still in progress
+function isGestureActive() {
+  return state.isPanning || state.isPainting || state.isDrawingRoad || state.isDraggingSelected;
+}
+
 container.addEventListener('mousedown', onMouseDown);
-container.addEventListener('mousemove', onMouseMove);
-container.addEventListener('mouseup', onMouseUp);
+// Move/up are listened for on the window so a gesture that leaves the canvas
+// (e.g. releasing the mouse over a sidebar) still continues and ends cleanly
+// instead of leaving the canvas stuck panning/painting/dragging.
+window.addEventListener('mousemove', e => {
+  if (isGestureActive() || container.contains(e.target)) onMouseMove(e);
+});
+window.addEventListener('mouseup', e => {
+  if (isGestureActive()) onMouseUp(e);
+});
 container.addEventListener('wheel', onWheel, {passive:false});
 container.addEventListener('contextmenu', onContextMenu);
 container.addEventListener('dblclick', onDblClick);
@@ -2219,6 +2295,9 @@ document.addEventListener('keyup', onKeyUp);
 function onMouseDown(e) {
   e.preventDefault();
   hideContextMenu();
+  // preventDefault() above keeps the label text box focused, so its blur
+  // handler never fires — commit any open label explicitly before acting.
+  if(isLabelInputOpen()) confirmLabel();
 
   const sx = e.clientX, sy = e.clientY;
   const cp = screenToCanvas(sx, sy);
@@ -2240,7 +2319,6 @@ function onMouseDown(e) {
     // Begin a freehand road: start a polyline at the click point; subsequent
     // moves append points (see onMouseMove), mouseup commits it to state.roads
     state.isDrawingRoad = true;
-    const rt = ROAD_TYPES.find(r=>r.id===state.roadType);
     state.currentRoad = {
       type: state.roadType,
       width: state.roadWidth,
@@ -2250,13 +2328,16 @@ function onMouseDown(e) {
     // One-shot: drop a single stamp of the currently-selected type/size
     const st = {type:state.stampType, x:cp.x, y:cp.y, size:state.stampSize};
     state.stamps.push(st);
-    updateZoneFilters();
     render();
   } else if(state.tool === 'zone') {
     // Click-to-add-vertex: each click appends a polygon point; the zone is
-    // finished by double-click (see onDblClick/finishZone), not on mouseup
+    // finished by double-click (see onDblClick/finishZone), not on mouseup.
+    // A repeat click on the same spot (the second press of the closing
+    // double-click) is skipped so that point isn't added twice.
     if(!state.isDrawingZone) { state.isDrawingZone = true; state.currentZonePoints = []; }
-    state.currentZonePoints.push({x:cp.x, y:cp.y});
+    const zp = state.currentZonePoints, lastZp = zp[zp.length-1];
+    if(e.detail >= 2 && lastZp && Math.hypot(cp.x-lastZp.x, cp.y-lastZp.y) * state.zoom < 6) return;
+    zp.push({x:cp.x, y:cp.y});
     render();
   } else if(state.tool === 'label') {
     // One-shot: open the inline text-input popup anchored at the click
@@ -2264,9 +2345,14 @@ function onMouseDown(e) {
   } else if(state.tool === 'select') {
     // Hit-test under the cursor; if something is hit, select it and start a
     // potential drag (recording its start position so onMouseMove can compute
-    // a delta); otherwise clear selection and fall back to panning the canvas
+    // a delta); otherwise clear selection and fall back to panning the canvas.
+    // Zones and roads are large (generated countries cover all land), so they
+    // only drag once already selected — pressing on an unselected one selects
+    // it and pans, so the map can still be panned by dragging anywhere.
     const hit = hitTestAt(cp.x, cp.y);
-    if(hit) {
+    const sel = state.selected;
+    const alreadySelected = !!(hit && sel && sel.type === hit.type && sel.index === hit.index);
+    if(hit && (hit.type === 'stamp' || hit.type === 'label' || alreadySelected)) {
       state.selected = hit;
       state.isDraggingSelected = true;
       state.dragStartCanvasX = cp.x;
@@ -2277,8 +2363,16 @@ function onMouseDown(e) {
       } else if(hit.type === 'label') {
         const l = state.labels[hit.index];
         state.dragStartItemX = l.x; state.dragStartItemY = l.y;
+      } else {
+        const item = getArrayForType(hit.type)[hit.index];
+        state.dragStartPoints = item.points.map(p => ({x:p.x, y:p.y}));
       }
       updateSelectionPanel();
+    } else if(hit) {
+      state.selected = hit;
+      state.isDraggingSelected = false;
+      updateSelectionPanel();
+      startPan(sx, sy);
     } else {
       state.selected = null;
       state.isDraggingSelected = false;
@@ -2326,6 +2420,12 @@ function onMouseMove(e) {
       const l = state.labels[state.selected.index];
       l.x = state.dragStartItemX + dx;
       l.y = state.dragStartItemY + dy;
+    } else if(state.dragStartPoints) {
+      const item = getArrayForType(state.selected.type)[state.selected.index];
+      if(item) {
+        item.points = state.dragStartPoints.map(p => ({x:p.x+dx, y:p.y+dy}));
+        if(state.selected.type === 'road') redrawRoadsCanvas();
+      }
     }
   }
   render();
@@ -2346,7 +2446,11 @@ function onMouseUp(e) {
     state.isDrawingRoad = false;
   }
 
-  if(state.isDraggingSelected) { state.isDraggingSelected = false; }
+  if(state.isDraggingSelected) {
+    state.isDraggingSelected = false;
+    state.dragStartPoints = null;
+    updateSelectionPanel(); // refresh the position shown after the move
+  }
 
   render();
 }
@@ -2424,13 +2528,17 @@ function stopPan() {
 //  ZONES
 // ═══════════════════════════════════════════════════════════
 function finishZone() {
-  if(state.currentZonePoints.length < 3) { cancelZone(); return; }
+  // Drop consecutive duplicate vertices (e.g. a repeated click on one spot)
+  const pts = state.currentZonePoints.filter((p, i, a) =>
+    i === 0 || Math.hypot(p.x - a[i-1].x, p.y - a[i-1].y) > 0.5);
+  if(pts.length > 1 && Math.hypot(pts[0].x - pts[pts.length-1].x, pts[0].y - pts[pts.length-1].y) <= 0.5) pts.pop();
+  if(pts.length < 3) { cancelZone(); return; }
   state.zones.push({
-    name: state.zoneName,
+    name: state.zoneName.trim() || 'New Zone',
     type: state.zoneType,
     color: state.zoneColor,
     opacity: state.zoneOpacity,
-    points: [...state.currentZonePoints]
+    points: pts
   });
   state.isDrawingZone = false;
   state.currentZonePoints = [];
@@ -2449,13 +2557,26 @@ function cancelZone() {
 // ═══════════════════════════════════════════════════════════
 let _pendingLabelX = 0, _pendingLabelY = 0;
 
+function isLabelInputOpen() {
+  return document.getElementById('label-input-overlay').style.display === 'block';
+}
+
+// Places the text box over its pending map position (called from render() so
+// it follows pan/zoom while open)
+function positionLabelInput() {
+  if(!isLabelInputOpen()) return;
+  const overlay = document.getElementById('label-input-overlay');
+  const sp = canvasToScreen(_pendingLabelX, _pendingLabelY);
+  overlay.style.left = sp.x + 'px';
+  overlay.style.top = sp.y + 'px';
+}
+
 function showLabelInput(sx, sy, cx, cy) {
   _pendingLabelX = cx; _pendingLabelY = cy;
   const overlay = document.getElementById('label-input-overlay');
   const inp = document.getElementById('label-input');
   overlay.style.display = 'block';
-  overlay.style.left = sx + 'px';
-  overlay.style.top = sy + 'px';
+  positionLabelInput();
   inp.value = '';
   inp.style.fontSize = state.labelSize + 'px';
   inp.style.color = state.labelColor;
@@ -2472,7 +2593,8 @@ document.getElementById('label-input').addEventListener('keydown', function(e) {
 
 document.getElementById('label-input').addEventListener('blur', function() {
   setTimeout(()=>{
-    if(document.getElementById('label-input-overlay').style.display !== 'none') {
+    // Skip if the box was closed meanwhile, or re-opened and focused again
+    if(isLabelInputOpen() && document.activeElement !== this) {
       confirmLabel();
     }
   }, 100);
@@ -2486,7 +2608,6 @@ function confirmLabel() {
       text, x: _pendingLabelX, y: _pendingLabelY,
       size: state.labelSize, color: state.labelColor
     });
-    updateZoneFilters();
   }
   cancelLabel();
   render();
@@ -2517,19 +2638,21 @@ function updateSelectionPanel() {
   if(!state.selected) { panel.style.display='none'; return; }
   panel.style.display = 'block';
   const sel = state.selected;
-  let html = `Type: <b>${sel.type}</b><br>`;
+  // All item text is escaped — labels/names can come from a loaded .mmap file
+  const esc = escapeHtml;
+  let html = `Type: <b>${esc(sel.type)}</b><br>`;
   if(sel.type==='stamp') {
     const s = state.stamps[sel.index];
-    if(s) html += `Stamp: ${STAMPS[s.type]?.label||s.type}<br>Pos: ${Math.round(s.x)}, ${Math.round(s.y)}`;
+    if(s) html += `Stamp: ${esc(STAMPS[s.type]?.label||s.type)}<br>Pos: ${Math.round(s.x)}, ${Math.round(s.y)}`;
   } else if(sel.type==='label') {
     const l = state.labels[sel.index];
-    if(l) html += `Text: "${l.text}"<br>Pos: ${Math.round(l.x)}, ${Math.round(l.y)}`;
+    if(l) html += `Text: "${esc(l.text)}"<br>Pos: ${Math.round(l.x)}, ${Math.round(l.y)}`;
   } else if(sel.type==='zone') {
     const z = state.zones[sel.index];
-    if(z) html += `Name: ${z.name}<br>Type: ${z.type}`;
+    if(z) html += `Name: ${esc(z.name)}<br>Type: ${esc(z.type)}`;
   } else if(sel.type==='road') {
     const r = state.roads[sel.index];
-    if(r) html += `Type: ${r.type}<br>Points: ${r.points.length}`;
+    if(r) html += `Type: ${esc(r.type)}<br>Points: ${r.points.length}`;
   }
   info.innerHTML = html;
 }
@@ -2557,13 +2680,17 @@ document.getElementById('ctx-edit').addEventListener('click', ()=>{
     const l = state.labels[sel.index];
     if(l) {
       const ns = prompt('Edit label text:', l.text);
-      if(ns !== null) { l.text = ns; render(); }
+      if(ns !== null) {
+        // Same rule as placing a label: empty text means no label
+        if(ns.trim()) { l.text = ns.trim(); updateSelectionPanel(); render(); }
+        else deleteSelected();
+      }
     }
   } else if(sel.type==='zone') {
     const z = state.zones[sel.index];
     if(z) {
       const ns = prompt('Edit zone name:', z.name);
-      if(ns !== null) { z.name = ns; updateZoneFilters(); render(); }
+      if(ns !== null) { z.name = ns.trim(); updateZoneFilters(); updateSelectionPanel(); render(); }
     }
   }
 });
@@ -2577,6 +2704,7 @@ document.getElementById('ctx-bring-front').addEventListener('click', ()=>{
     arr.push(item);
     sel.index = arr.length-1;
     if(sel.type==='road') redrawRoadsCanvas();
+    updateSelectionPanel();
     render();
   }
 });
@@ -2590,6 +2718,7 @@ document.getElementById('ctx-send-back').addEventListener('click', ()=>{
     arr.unshift(item);
     sel.index = 0;
     if(sel.type==='road') redrawRoadsCanvas();
+    updateSelectionPanel();
     render();
   }
 });
@@ -2614,7 +2743,10 @@ function updateZoneFilters() {
   // Type filters
   const ftDiv = document.getElementById('filter-by-type');
   ftDiv.innerHTML = '';
-  ZONE_TYPES.forEach(t=>{
+  // Built-in types plus any other type found on a zone (e.g. from a loaded
+  // file), so every zone can be shown/hidden from here
+  const types = [...new Set([...ZONE_TYPES, ...state.zones.map(z=>z.type)])];
+  types.forEach(t=>{
     if(state.filterTypes[t]===undefined) state.filterTypes[t]=true;
     const div = document.createElement('div'); div.className='filter-item';
     const cb = document.createElement('input'); cb.type='checkbox'; cb.checked=state.filterTypes[t]; cb.id='ft-'+t;
@@ -2627,7 +2759,7 @@ function updateZoneFilters() {
   // Name filters
   const fnDiv = document.getElementById('filter-by-name');
   fnDiv.innerHTML = '';
-  const names = [...new Set(state.zones.map(z=>z.name))];
+  const names = [...new Set(state.zones.map(z=>z.name).filter(n=>n))];
   names.forEach(n=>{
     if(state.filterNames[n]===undefined) state.filterNames[n]=true;
     const div = document.createElement('div'); div.className='filter-item';
@@ -2750,7 +2882,13 @@ function buildUI() {
   layerDefs.forEach(ld=>{
     const row = document.createElement('div'); row.className='layer-row';
     const cb = document.createElement('input'); cb.type='checkbox'; cb.checked=state.layers[ld.id];
-    cb.addEventListener('change',()=>{ state.layers[ld.id]=cb.checked; render(); });
+    cb.addEventListener('change',()=>{
+      state.layers[ld.id]=cb.checked;
+      // Hidden items can't be selected, so drop a selection on a layer being hidden
+      const layerOfSel = state.selected && ({stamp:'stamps', label:'labels', zone:'zones', road:'roads'})[state.selected.type];
+      if(!cb.checked && layerOfSel === ld.id) { state.selected = null; updateSelectionPanel(); }
+      render();
+    });
     const icon = document.createElement('span'); icon.className='layer-icon'; icon.textContent=ld.icon;
     const name = document.createElement('span'); name.className='layer-name'; name.textContent=ld.label;
     row.appendChild(cb); row.appendChild(icon); row.appendChild(name);
@@ -2784,6 +2922,7 @@ function createStampSVGPreview(id, stampDef) {
 document.querySelectorAll('.tool-btn').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const tool = btn.dataset.tool;
+    if(isLabelInputOpen()) confirmLabel();
     state.tool = tool;
     if(state.isDrawingZone && tool !== 'zone') cancelZone();
     document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
@@ -2801,7 +2940,7 @@ document.querySelectorAll('.tool-btn').forEach(btn=>{
   });
 });
 
-// ── ERASE BUTTON ─────────────────────────────────────────────────────────────
+// ── BIOME REROLL BUTTON ──────────────────────────────────────────────────────
 document.getElementById('btn-biome-reroll').addEventListener('click',function(){
   state.biomeSeed = (Math.random() * 99999) | 0;
 });
@@ -2864,8 +3003,13 @@ document.getElementById('btn-zoom-out').addEventListener('click',()=>{
   state.offsetY = cy - (cy - state.offsetY)*(nz/state.zoom);
   state.zoom = nz; render();
 });
+// 1:1 — zoom to 100% around the centre of the view
 document.getElementById('btn-zoom-reset').addEventListener('click',()=>{
-  state.zoom=1; fitToView(); render();
+  const c = document.getElementById('canvas-container');
+  const cx = c.clientWidth/2, cy = c.clientHeight/2;
+  state.offsetX = cx - (cx - state.offsetX)/state.zoom;
+  state.offsetY = cy - (cy - state.offsetY)/state.zoom;
+  state.zoom = 1; render();
 });
 document.getElementById('btn-fit').addEventListener('click',()=>{ fitToView(); render(); });
 
@@ -2879,8 +3023,9 @@ function fitToView() {
 }
 
 document.getElementById('btn-resize').addEventListener('click',()=>{
-  const nw = parseInt(document.getElementById('inp-width').value)||2000;
-  const nh = parseInt(document.getElementById('inp-height').value)||1500;
+  const wi = document.getElementById('inp-width'), hi = document.getElementById('inp-height');
+  const { w: nw, h: nh } = clampCanvasSize(parseInt(wi.value, 10), parseInt(hi.value, 10));
+  wi.value = nw; hi.value = nh; // show the clamped size actually used
   if(!confirm(`Resize canvas to ${nw}×${nh}? A new map will be generated at the new size.`)) return;
   state.canvasW = nw; state.canvasH = nh;
   initCanvases();
@@ -2893,8 +3038,10 @@ document.getElementById('btn-clear').addEventListener('click',()=>{
   if(!confirm('Clear all map data?')) return;
   state.roads=[]; state.stamps=[]; state.zones=[]; state.labels=[];
   state.selected=null;
+  state.filterNames={};
+  if(state.isDrawingZone) cancelZone();
   redrawRoadsCanvas();
-  drawParchmentBackground(terrainCtx, state.canvasW, state.canvasH);
+  clearTerrainToParchment();
   updateZoneFilters();
   updateSelectionPanel();
   render();
@@ -2911,7 +3058,7 @@ function exportPNG() {
 
   // Terrain
   if(state.layers.terrain) ctx.drawImage(terrainCanvas,0,0);
-  else { drawParchmentBackground(ctx, state.canvasW, state.canvasH); }
+  else ctx.drawImage(parchmentCanvas,0,0);
 
   // Roads
   if(state.layers.roads) ctx.drawImage(roadsCanvas,0,0);
@@ -2933,13 +3080,9 @@ function exportPNG() {
   }
 
   // Labels
+  // Labels — same drawing (incl. legibility halo) as on screen, at zoom 1
   if(state.layers.labels) {
-    state.labels.forEach(l=>{
-      ctx.font = `${l.style === 'italic' ? 'italic' : 'bold'} ${l.size}px Palatino, 'Book Antiqua', Georgia, serif`;
-      ctx.fillStyle = l.color;
-      ctx.textBaseline='top';
-      ctx.fillText(l.text, l.x, l.y);
-    });
+    state.labels.forEach(l=>drawLabel(ctx, l, false, 1));
   }
 
   const a = document.createElement('a');
@@ -3014,9 +3157,11 @@ function probeH(px, py) {
 // fewer octaves than height, so wet/dry regions form independently of and at
 // a different scale than the elevation features — clamped to [0,1] since fbm's
 // normalized output can occasionally drift slightly outside that range.
+// The moisture bias from the Wet/Dry + Cold/Hot sliders is applied exactly as
+// in paintTerrainFromParams(), so placement matches the painted terrain.
 function probeM(px, py) {
   return Math.max(0, Math.min(1,
-    fbm(px * genParams.scale * 0.65, py * genParams.scale * 0.65, genParams.seed2, 5)));
+    fbm(px * genParams.scale * 0.65, py * genParams.scale * 0.65, genParams.seed2, 5) + (genParams.moistBias || 0)));
 }
 
 // ── Procedural name pools ────────────────────────────────────────────────────
@@ -4840,11 +4985,37 @@ function paintTerrainFromParams(p) {
       d[idx+3] = 218;
     }
   }
-  drawParchmentBackground(terrainCtx, W, H);
+  clearTerrainToParchment();
   const tmpC = document.createElement('canvas');
   tmpC.width = W; tmpC.height = H;
   tmpC.getContext('2d').putImageData(imgData, 0, 0);
   terrainCtx.drawImage(tmpC, 0, 0);
+}
+
+// Translates the generation sliders into the noise/threshold parameters the
+// terrain pipeline consumes. Also used by the Biome Painter when no map has
+// been generated, so it can paint with the current slider settings.
+function deriveGenParams(seed1, seed2, W, H) {
+  // Scale: ~4 "noise units" across the shorter dimension
+  const scale = 4.0 / Math.min(W, H);
+
+  const landSea = document.getElementById('gen-landsea').value / 100;  // 0–1
+  const wetDry  = document.getElementById('gen-wetdry').value  / 100;  // 0–1
+  const mtns    = document.getElementById('gen-mountains').value / 100; // 0–1
+  const coldHot = document.getElementById('gen-temp').value / 100;      // 0=polar, 1=tropical
+
+  // seaLevel: 0→0.65 (near-total ocean), 1→0.25 (vast landmass)
+  const seaLevel  = 0.65 - landSea * 0.40;
+  // moistureBias: -0.45 (desert world) → +0.45 (swamp/jungle world); cold/hot adds secondary ±0.11
+  const moistBias = (wetDry - 0.5) * 0.90 + (0.5 - coldHot) * 0.22;
+  // mountainThresh: landRange×0.15 (nearly all land is mountains) → landRange×0.57 (only peaks are mountains)
+  const landRange = 1 - seaLevel;
+  const mtThresh  = seaLevel + landRange * (0.15 + (1 - mtns) * 0.42);
+  // snowThresh: polar→snow blankets most highland; tropical→far above max height (no snow)
+  const snowFactor = 0.02 + coldHot * 1.08;  // 0.02 (polar) → 1.10 (tropical)
+  const snowThresh = mtThresh + landRange * snowFactor;
+
+  return { seed1, seed2, scale, seaLevel, mtThresh, snowThresh, coldHot, moistBias };
 }
 
 function generateMap() {
@@ -4862,6 +5033,8 @@ function generateMap() {
   // Clear all content for a fresh map
   state.roads = []; state.stamps = []; state.zones = []; state.labels = [];
   state.selected = null;
+  state.filterNames = {};
+  if (state.isDrawingZone) cancelZone();
   roadsCtx.clearRect(0, 0, state.canvasW, state.canvasH);
   updateZoneFilters(); updateSelectionPanel();
 
@@ -4890,26 +5063,7 @@ function generateMap() {
     const seed1 = (rngFold % 0xFFFFF) + 1;
     const seed2 = ((Math.imul(rngFold, 2654435761) >>> 0) % 0xFFFFF) + 0x80000;
     if (seedField) seedField.value = composite.toString(16).toUpperCase();
-    // Scale: ~4 "noise units" across the shorter dimension
-    const scale = 4.0 / Math.min(W, H);
-
-    const landSea = document.getElementById('gen-landsea').value / 100;  // 0–1
-    const wetDry  = document.getElementById('gen-wetdry').value  / 100;  // 0–1
-    const mtns    = document.getElementById('gen-mountains').value / 100; // 0–1
-    const coldHot = document.getElementById('gen-temp').value / 100;      // 0=polar, 1=tropical
-
-    // seaLevel: 0→0.65 (near-total ocean), 1→0.25 (vast landmass)
-    const seaLevel  = 0.65 - landSea * 0.40;
-    // moistureBias: -0.45 (desert world) → +0.45 (swamp/jungle world); cold/hot adds secondary ±0.11
-    const moistBias = (wetDry - 0.5) * 0.90 + (0.5 - coldHot) * 0.22;
-    // mountainThresh: landRange×0.15 (nearly all land is mountains) → landRange×0.57 (only peaks are mountains)
-    const landRange = 1 - seaLevel;
-    const mtThresh  = seaLevel + landRange * (0.15 + (1 - mtns) * 0.42);
-    // snowThresh: polar→snow blankets most highland; tropical→far above max height (no snow)
-    const snowFactor = 0.02 + coldHot * 1.08;  // 0.02 (polar) → 1.10 (tropical)
-    const snowThresh = mtThresh + landRange * snowFactor;
-
-    genParams = { seed1, seed2, scale, seaLevel, mtThresh, snowThresh, coldHot, moistBias };
+    genParams = deriveGenParams(seed1, seed2, W, H);
     paintTerrainFromParams(genParams);
     document.getElementById('status-tool').textContent = 'Tool: ' +
       document.querySelector('.tool-btn.active').textContent.trim();
@@ -4935,6 +5089,7 @@ document.getElementById('btn-gen-go').addEventListener('click', generateMap);
 // (Setting `.value` via JS never fires `input`, so these directions can't
 // trigger each other and cause a feedback loop.)
 const seedField = document.getElementById('gen-seed');
+seedField.maxLength = SEED_MAX_HEX_LEN; // longest possible seed — must never truncate a valid one
 seedField.addEventListener('input', () => {
   const hex = seedField.value.replace(/[^0-9a-fA-F]/g, '').toUpperCase();
   if (hex !== seedField.value) seedField.value = hex;
@@ -4946,7 +5101,7 @@ document.getElementById('btn-gen-seed-reroll').addEventListener('click', () => {
     wetDry:    Math.floor(Math.random() * 101),
     mountains: Math.floor(Math.random() * 101),
     temp:      Math.floor(Math.random() * 101),
-    density:   1 + Math.floor(Math.random() * 250),
+    density:   1 + Math.floor(Math.random() * 500),
     countries: 2 + Math.floor(Math.random() * 29)
   };
   seedField.value = encodeSeed(rollRng(), p.landSea, p.wetDry, p.mountains, p.temp, p.density, p.countries).toString(16).toUpperCase();
@@ -4989,7 +5144,8 @@ function exportMap(withTerrain) {
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
   a.href = url; a.download = 'fantasy-map.mmap'; a.click();
-  URL.revokeObjectURL(url);
+  // Revoking immediately can cancel the download in Firefox/Safari
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 function showImportDialog(data) {
@@ -5023,6 +5179,15 @@ function handleImportFileSelected(e) {
       const parsed = JSON.parse(ev.target.result);
       if (parsed.momo !== 1) throw new Error('Unknown format version');
       if (!parsed.canvas || !parsed.canvas.w || !parsed.canvas.h) throw new Error('Missing canvas dimensions');
+      const { w, h } = parsed.canvas;
+      if (!Number.isFinite(w) || !Number.isFinite(h) ||
+          w < CANVAS_MIN || w > CANVAS_MAX_W || h < CANVAS_MIN || h > CANVAS_MAX_H) {
+        throw new Error(`Canvas size must be ${CANVAS_MIN}–${CANVAS_MAX_W} × ${CANVAS_MIN}–${CANVAS_MAX_H}`);
+      }
+      parsed.canvas = { w: Math.round(w), h: Math.round(h) };
+      for (const key of ['roads', 'stamps', 'zones', 'labels']) {
+        if (parsed[key] !== undefined && !Array.isArray(parsed[key])) throw new Error(`"${key}" must be a list`);
+      }
       pendingImport = parsed;
       showImportDialog(pendingImport);
     } catch(err) { alert('Invalid map file: ' + err.message); }
@@ -5042,6 +5207,8 @@ function _finishImport(data) {
   state.zones  = data.zones  || [];
   state.labels = data.labels || [];
   state.selected = null;
+  state.filterNames = {};
+  if (state.isDrawingZone) cancelZone();
   roadsCtx.clearRect(0, 0, state.canvasW, state.canvasH);
   updateZoneFilters();
   updateSelectionPanel();
@@ -5061,6 +5228,7 @@ function applyImport(data) {
     if (wi) wi.value = state.canvasW;
     if (hi) hi.value = state.canvasH;
     initCanvases();
+    fitToView();
   }
 
   if (data.terrainData) {
@@ -5078,7 +5246,7 @@ function applyImport(data) {
     genParams = data.genParams;
     paintTerrainFromParams(genParams);
   } else {
-    drawParchmentBackground(terrainCtx, state.canvasW, state.canvasH);
+    clearTerrainToParchment();
     genParams = null;
   }
 
@@ -5129,7 +5297,6 @@ document.getElementById('sidebar-backdrop').addEventListener('click', closeSideb
   let pinching = false, lastPinchDist = 0, lastMidX = 0, lastMidY = 0;
   let touchActive = false;
   let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
-  let touchStartX = 0, touchStartY = 0, touchMoved = false;
 
   function pinchDist(t) {
     return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -5148,6 +5315,7 @@ document.getElementById('sidebar-backdrop').addEventListener('click', closeSideb
       state.isPainting = false;
       if (state.isDrawingRoad) { state.currentRoad = null; state.isDrawingRoad = false; }
       if (state.isPanning) stopPan();
+      if (state.isDraggingSelected) { state.isDraggingSelected = false; state.dragStartPoints = null; }
       touchActive = false;
 
       pinching = true;
@@ -5158,27 +5326,24 @@ document.getElementById('sidebar-backdrop').addEventListener('click', closeSideb
     } else if (touches.length === 1 && !pinching) {
       const t = touches[0];
 
-      // Double-tap → finish zone
+      // Double-tap → finish zone (only while drawing one, so quick repeated
+      // taps with other tools — e.g. placing stamps — are never swallowed)
       const now = Date.now();
-      if (now - lastTapTime < 280 &&
+      if (state.tool === 'zone' && state.isDrawingZone &&
+          now - lastTapTime < 280 &&
           Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 32) {
-        if (state.tool === 'zone' && state.isDrawingZone) finishZone();
+        finishZone();
         lastTapTime = 0;
         return;
       }
       lastTapTime = now; lastTapX = t.clientX; lastTapY = t.clientY;
 
       touchActive = true;
-      touchStartX = t.clientX; touchStartY = t.clientY;
-      touchMoved = false;
 
-      if (state.tool === 'select') {
-        // In select mode single-finger always pans; selection happens on tap-end
-        startPan(t.clientX, t.clientY);
-      } else {
-        onMouseDown({ clientX: t.clientX, clientY: t.clientY,
-                      button: 0, preventDefault() {} });
-      }
+      // Same behaviour as the mouse for every tool — in Select mode this
+      // selects/drags items and pans when touching empty map.
+      onMouseDown({ clientX: t.clientX, clientY: t.clientY, detail: 1,
+                    button: 0, preventDefault() {} });
     }
   }, { passive: false });
 
@@ -5209,10 +5374,6 @@ document.getElementById('sidebar-backdrop').addEventListener('click', closeSideb
 
     } else if (touches.length === 1 && !pinching && touchActive) {
       const t = touches[0];
-      if (!touchMoved &&
-          Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY) > 6) {
-        touchMoved = true;
-      }
       state.lastMouseX = t.clientX; state.lastMouseY = t.clientY;
       onMouseMove({ clientX: t.clientX, clientY: t.clientY });
     }
@@ -5229,20 +5390,7 @@ document.getElementById('sidebar-backdrop').addEventListener('click', closeSideb
 
     if (remaining.length === 0 && touchActive) {
       touchActive = false;
-
-      if (state.tool === 'select') {
-        if (state.isPanning) stopPan();
-        if (!touchMoved) {
-          // Tap without drag → hit-test for selection
-          const cp = screenToCanvas(touchStartX, touchStartY);
-          const hit = hitTestAt(cp.x, cp.y);
-          if (hit) { state.selected = hit; } else { state.selected = null; }
-          updateSelectionPanel();
-          render();
-        }
-      } else {
-        onMouseUp({ button: 0 });
-      }
+      onMouseUp({ button: 0 });
     }
   }, { passive: false });
 
@@ -5250,6 +5398,7 @@ document.getElementById('sidebar-backdrop').addEventListener('click', closeSideb
     state.isPainting = false;
     if (state.isDrawingRoad) { state.currentRoad = null; state.isDrawingRoad = false; }
     if (state.isPanning) stopPan();
+    if (state.isDraggingSelected) { state.isDraggingSelected = false; state.dragStartPoints = null; }
     pinching = false; touchActive = false;
     render();
   }, { passive: false });
@@ -5269,8 +5418,8 @@ function init() {
 
   render();
 
-  // Mouse move for cursor update
-  container.addEventListener('mousemove', ()=>render());
+  // Repaint when the pointer leaves (clears hover-only previews such as the biome
+  // brush outline). Mouse moves already render via onMouseMove.
   container.addEventListener('mouseleave', ()=>render());
 
   // Generate a starter map on load
