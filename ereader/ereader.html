@@ -1595,7 +1595,10 @@ class ZipWriter{
     this.central.push({name:nameBytes, crc, size:data.length, offset:localOffset, time, day});
   }
 
-  finish(){
+  /* mimeType matters for downloads: mobile browsers (Android Chrome, iOS
+     Safari) rename the saved file to match the Blob's type, so an .epub
+     typed as application/zip would land on the device as a .zip. */
+  finish(mimeType='application/zip'){
     const centralStart=this.offset;
     this.central.forEach(rec=>{
       const central=new Uint8Array(46+rec.name.length);
@@ -1635,7 +1638,7 @@ class ZipWriter{
     dv.setUint16(20, 0, true);
     this.parts.push(eocd);
 
-    return new Blob(this.parts, {type:'application/zip'});
+    return new Blob(this.parts, {type:mimeType});
   }
 }
 
@@ -3350,7 +3353,7 @@ async function buildEpubBlobForBook(book){
   }
   const entries=await buildEpubEntriesForBook(book);
   entries.forEach(e=>zip.addEntry(e.name, e.data));
-  return zip.finish();
+  return zip.finish('application/epub+zip');
 }
 
 /* Only parseEpub populates hrefToChapterIndex (used for in-book link
