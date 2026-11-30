@@ -2095,12 +2095,88 @@ function parseTxt(text, filename){
     toc.push({label: rc.title, chapterIndex, anchorId:0});
   });
 
+  const book={chapters, toc};
+  splitLargeTxtChapters(book);
   return {
     title: filename ? filename.replace(/\.[^.]+$/,'') : 'Untitled text',
     author: 'Unknown author',
     coverDataUrl: null,
-    chapters, toc
+    chapters: book.chapters, toc: book.toc
   };
+}
+
+/* Splits oversized text-file chapters into sections of at most about
+   TXT_SECTION_MAX_CHARS, at paragraph boundaries. The reader lays out the
+   whole chapter on screen whenever a book opens or the layout changes, so
+   a .txt with no chapter markers (one giant "chapter") or a very long
+   chapter made opening slow; sections keep that work small.
+   - The anchors in each section are renumbered from 0 (txt anchors are one
+     per paragraph, in order), and every stored reference — TOC, reading
+     position, bookmarks, highlights — is remapped to {section, anchor}.
+     Paragraphs are never cut, so highlight character offsets stay valid.
+   - A split book that had a single chapter gets a TOC entry per section
+     ("Section 3 · first words…"); a split chapter keeps its one TOC entry,
+     and its sections keep the chapter's title for the running header.
+   Used by parseTxt at import, and by openBook to migrate .txt books
+   imported before this existed. Returns true if anything changed. */
+const TXT_SECTION_MAX_CHARS=60000;
+function splitLargeTxtChapters(book){
+  if(!book.chapters.some(c=>(c.html||'').length>TXT_SECTION_MAX_CHARS)) return false;
+  const holder=document.implementation.createHTMLDocument('').body;
+  const newChapters=[];
+  const remap=[]; // old chapter index -> [{index, start}] (start = first old anchor in that section)
+  const sectionExcerpts=[];
+  book.chapters.forEach((ch, ci)=>{
+    const html=ch.html||'';
+    if(html.length<=TXT_SECTION_MAX_CHARS){
+      remap[ci]=[{index:newChapters.length, start:0}];
+      newChapters.push(ch);
+      return;
+    }
+    holder.innerHTML=html;
+    const els=Array.from(holder.children);
+    const parts=[];
+    let cur=null;
+    els.forEach((el, i)=>{
+      const oldAnchor=Number(el.getAttribute('data-anchor'));
+      if(!cur || (cur.size>0 && cur.size+el.outerHTML.length>TXT_SECTION_MAX_CHARS)){
+        cur={start: Number.isFinite(oldAnchor) ? oldAnchor : i, html:'', size:0, n:0, excerpt: el.textContent.trim().slice(0,40)};
+        parts.push(cur);
+      }
+      el.setAttribute('data-anchor', String(cur.n++));
+      const out=el.outerHTML;
+      cur.html+=out; cur.size+=out.length;
+    });
+    remap[ci]=parts.map(p=>({index:newChapters.length+parts.indexOf(p), start:p.start}));
+    parts.forEach(p=>{
+      sectionExcerpts[newChapters.length]=p.excerpt;
+      newChapters.push({title: ch.title, html: p.html || '<p data-anchor="0"></p>'});
+    });
+  });
+  holder.innerHTML='';
+
+  const mapRef=(chapterIndex, anchorId)=>{
+    const parts=remap[chapterIndex];
+    if(!parts) return {chapterIndex, anchorId};
+    if(anchorId==null) return {chapterIndex: parts[0].index, anchorId};
+    let part=parts[0];
+    parts.forEach(p=>{ if(p.start<=anchorId) part=p; });
+    return {chapterIndex: part.index, anchorId: anchorId-part.start};
+  };
+  const wasSingleChapter=book.chapters.length===1;
+  book.chapters=newChapters;
+  if(wasSingleChapter && newChapters.length>1){
+    book.toc=newChapters.map((c,i)=>({
+      label: 'Section '+(i+1)+(sectionExcerpts[i] ? ' · '+sectionExcerpts[i]+'…' : ''),
+      chapterIndex: i, anchorId: 0
+    }));
+  }else{
+    book.toc=(book.toc||[]).map(t=>({...t, ...mapRef(t.chapterIndex, t.anchorId)}));
+  }
+  if(book.position) book.position={...book.position, ...mapRef(book.position.chapterIndex||0, book.position.anchorId||0)};
+  (book.bookmarks||[]).forEach(b=>Object.assign(b, mapRef(b.chapterIndex, b.anchorId)));
+  (book.highlights||[]).forEach(h=>Object.assign(h, mapRef(h.chapterIndex, h.anchorId)));
+  return true;
 }
 
 /* === SECTION: AO3 HTML IMPORT === */
@@ -4120,6 +4196,12 @@ async function openBook(id){
     book.bookmarks=book.bookmarks||[];
     book.highlights=book.highlights||[];
     book.settings=book.settings||{fontScale: state.fontScale};
+    /* .txt books imported before oversized chapters were split at import
+       time are migrated once, here (see splitLargeTxtChapters). */
+    if(inferBookFormat(book)==='txt' && splitLargeTxtChapters(book)){
+      forgetStoredPageCounts(book.id);
+      try{ await dbPut(book); }catch(err){ console.error('Could not save the split text book', err); }
+    }
     /* Let the overlay actually paint before the potentially slow synchronous
        pagination work below — without yielding to the browser here, the
        show/hide of the CSS class would happen within the same frame and the
