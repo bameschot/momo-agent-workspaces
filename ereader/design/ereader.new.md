@@ -81,6 +81,11 @@ All CSS lives in a `<style>` block in `<head>`. All JavaScript lives in `<script
    - Walk the resulting DOM and assign a sequential `data-anchor="N"` attribute to every block-level element (`p`, `h1`–`h6`, `li`, `blockquote`, `img`, `figure`, `table`) — this is the pagination-independent position marker described next.
 7. Store the fully-parsed result (title, author, cover, ordered chapters' HTML, TOC) in IndexedDB so re-opening the book later never re-parses the ZIP/XML.
 
+**Archive of Our Own HTML downloads (`.html`)**
+1. Parsed with `DOMParser` (`text/html`): title/author/tags/summary/notes from `#preface .meta`, chapters from `#chapters` (a heading — `h2.toc-heading` or a `.meta` block with `h2.heading` — starts a chapter; `.meta` blocks before the `div.userstuff` text are chapter notes, after it end notes), work end notes from `#afterword .meta`.
+2. Selecting several files combines them into one book, in a user-chosen order: each work contributes a title page plus its chapters; the TOC lists works at level 0 and their chapters at level 1.
+3. Stored as an EPUB-format book with a generated typographic cover, and optionally downloaded right away as a real `.epub` (EPUB 3 nav + EPUB 2 NCX, so the TOC works on e-ink readers that only read the NCX).
+
 ### Storage (IndexedDB)
 
 One object store, `books`, keyed by an auto-generated id:
