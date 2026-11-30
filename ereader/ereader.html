@@ -211,6 +211,11 @@ h1,h2,h3{margin:0;}
   -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
 }
 .tile-menu-btn .ic{width:1rem; height:1rem;}
+.tile-download-btn{right:2.5rem;}
+.book-actions-modal .list-entry{display:flex; align-items:center; gap:.75rem; margin-top:.15rem;}
+.book-actions-modal .list-entry .ic{width:1.2rem; height:1.2rem; flex:none;}
+.book-actions-modal .list-entry.danger{color:var(--danger);}
+.book-actions-modal .entries{margin:.9rem -.5rem 0;}
 @media (hover:hover){
   .tile-menu-btn{opacity:0;}
   .book-tile:hover .tile-menu-btn, .tile-menu-btn:focus-visible{opacity:1;}
@@ -310,6 +315,17 @@ h1,h2,h3{margin:0;}
 .reader-page img{max-width:100%; max-height:100%; height:auto; object-fit:contain;}
 .reader-page mark.highlight{border-radius:.15em; padding:0 .05em;}
 .reader-page a{color:var(--accent);}
+/* Title pages and notes of books made from AO3 HTML downloads (see the
+   AO3 HTML IMPORT section). The same rules, theme-neutral, ship inside the
+   exported .epub as its stylesheet. */
+.reader-page .ao3-title{text-align:center; font-size:1.6em; line-height:1.25; margin:1.2em 0 .35em;}
+.reader-page .ao3-byline{text-align:center; font-style:italic; margin:0 0 1.6em; color:var(--muted);}
+.reader-page .ao3-tag{font-size:.82em; margin:0 0 .45em; text-align:left; line-height:1.45;}
+.reader-page .ao3-label{font-weight:700; margin:1.3em 0 .4em;}
+.reader-page .ao3-notes{margin:0 0 1em; padding-left:.9em; border-left:2px solid var(--border); font-size:.95em;}
+.reader-page .ao3-source{font-size:.78em; margin-top:2em; color:var(--muted); overflow-wrap:anywhere;}
+.reader-page .ao3-chapter-title{text-align:center; font-size:1.3em; line-height:1.3; margin:.6em 0 1.2em;}
+.reader-page .ao3-divider{border:0; border-top:1px solid var(--border); width:40%; margin:1.6em auto;}
 body.justify-text .reader-page{text-align:justify;}
 body.hyphenate-text .reader-page{hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word;}
 #chapterContainer{position:absolute; overflow:hidden;}
@@ -417,7 +433,7 @@ body.hyphenate-text .reader-page{hyphens:auto; -webkit-hyphens:auto; overflow-wr
   display:block; width:100%; text-align:left; padding:.75rem .75rem; border-radius:var(--radius-md);
 }
 .list-entry + .list-entry{margin-top:.15rem;}
-.toc-entry{display:flex; align-items:center; gap:.75rem; font-size:.92rem;}
+.toc-entry{display:flex; align-items:center; gap:.75rem; font-size:.92rem; padding-left:calc(.75rem + var(--toc-level, 0) * 1.25rem);}
 .toc-entry .num{flex:none; width:1.6rem; color:var(--muted); font-size:.78rem; font-variant-numeric:tabular-nums;}
 .toc-entry.current{background:var(--accent-soft); color:var(--accent); font-weight:650;}
 .toc-entry.current .num{color:var(--accent);}
@@ -518,6 +534,22 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
 .modal h3{margin-bottom:.4rem; font-size:1.1rem;}
 .modal p{color:var(--muted); font-size:.9rem; margin:0;}
 .modal .modal-actions{display:flex; justify-content:flex-end; gap:.5rem; margin-top:1.25rem;}
+.modal.ao3-modal{max-width:30rem; max-height:calc(100% - 1rem); display:flex; flex-direction:column;}
+.ao3-modal .ao3-modal-body{overflow-y:auto; min-height:0; margin:0 -.25rem; padding:0 .25rem;}
+.ao3-modal .field-label{display:block; font-size:.78rem; font-weight:650; color:var(--muted); margin:.9rem 0 .3rem;}
+.ao3-modal input[type="text"]{width:100%; border-radius:var(--radius-md);}
+.ao3-work-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.35rem;}
+.ao3-work-list li{display:flex; align-items:center; gap:.6rem; background:var(--surface-2); border-radius:var(--radius-md); padding:.45rem .45rem .45rem .7rem;}
+.ao3-work-list .num{flex:none; width:1.2rem; color:var(--muted); font-size:.78rem; font-variant-numeric:tabular-nums;}
+.ao3-work-list .info{flex:1; min-width:0;}
+.ao3-work-list .info .t{font-weight:600; font-size:.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.ao3-work-list .info .s{font-size:.76rem; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.ao3-work-list .icon-btn{width:2rem; height:2rem; flex:none;}
+.ao3-work-list .icon-btn:disabled{opacity:.3; cursor:default;}
+.ao3-work-list .up .ic{transform:rotate(180deg);}
+.ao3-modal .check-row{display:flex; align-items:center; gap:.55rem; margin-top:1rem; font-size:.9rem; cursor:pointer;}
+.ao3-modal .check-row input{width:1.1rem; height:1.1rem; accent-color:var(--accent);}
+.ao3-modal .ao3-skipped{margin-top:.6rem; font-size:.8rem; color:var(--danger);}
 @keyframes fade{from{opacity:0;}}
 @keyframes pop{from{opacity:0; transform:scale(.96);}}
 
@@ -613,7 +645,7 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
         <div id="libraryEmpty" class="lib-empty">
           <div class="art"><svg class="ic"><use href="#i-book"/></svg></div>
           <h2>Your library is empty</h2>
-          <p>Add EPUB or plain-text books from this device. Everything stays offline, in this browser.</p>
+          <p>Add EPUB or plain-text books, or Archive of Our Own HTML downloads, from this device. Everything stays offline, in this browser.</p>
           <div class="actions">
             <button type="button" class="btn btn-primary" id="emptyAddBtn"><svg class="ic"><use href="#i-plus"/></svg>Add a book</button>
             <button type="button" class="btn ghost-btn" id="emptyImportBtn"><svg class="ic"><use href="#i-files"/></svg>Import several</button>
@@ -622,9 +654,10 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
         </div>
       </div>
     </div>
-    <input type="file" id="fileInput" accept=".epub,.txt,application/epub+zip,text/plain" class="visually-hidden">
-    <input type="file" id="folderInput" multiple accept=".epub,.txt,application/epub+zip,text/plain" class="visually-hidden">
+    <input type="file" id="fileInput" accept=".epub,.txt,.html,.htm,application/epub+zip,text/plain,text/html" class="visually-hidden">
+    <input type="file" id="folderInput" multiple accept=".epub,.txt,.html,.htm,application/epub+zip,text/plain,text/html" class="visually-hidden">
     <input type="file" id="folderPickerInput" webkitdirectory directory multiple class="visually-hidden">
+    <input type="file" id="ao3Input" multiple accept=".html,.htm,text/html" class="visually-hidden">
     <input type="file" id="restoreInput" accept="application/json,.json,application/gzip,.gz" class="visually-hidden">
   </section>
   <button type="button" id="addBookFab" class="btn btn-primary fab"><svg class="ic"><use href="#i-plus"/></svg>Add book</button>
@@ -638,6 +671,7 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
         <div class="subtitle" id="readerSubtitle"></div>
       </div>
       <button id="bookmarkToggleBtn" class="icon-btn" aria-label="Bookmark this page" aria-pressed="false" title="Bookmark page"><svg class="ic"><use href="#i-bookmark"/></svg></button>
+      <button id="readerDownloadBtn" class="icon-btn" aria-label="Download this book as EPUB" title="Download EPUB"><svg class="ic"><use href="#i-download"/></svg></button>
       <button id="settingsBtn" class="icon-btn" aria-label="Display settings" title="Display settings"><svg class="ic"><use href="#i-type"/></svg></button>
     </div>
     <div id="readerViewport">
@@ -752,11 +786,15 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
         <h3 class="section-label">Add books</h3>
         <button type="button" class="list-entry has-icon primary" id="uploadBtn">
           <span class="lead"><svg class="ic"><use href="#i-plus"/></svg></span>
-          <span class="body"><span class="lbl">Add a book</span><span class="excerpt">One EPUB or .txt file, opened straight away</span></span>
+          <span class="body"><span class="lbl">Add a book</span><span class="excerpt">One EPUB, .txt or AO3 .html file, opened straight away</span></span>
         </button>
         <button type="button" class="list-entry has-icon" id="importFolderBtn">
           <span class="lead"><svg class="ic"><use href="#i-files"/></svg></span>
           <span class="body"><span class="lbl">Import several</span><span class="excerpt">On Android, pick a couple hundred at a time — selecting too many can silently fail</span></span>
+        </button>
+        <button type="button" class="list-entry has-icon" id="ao3ImportBtn">
+          <span class="lead"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span class="body"><span class="lbl">Convert AO3 downloads to EPUB</span><span class="excerpt">Archive of Our Own HTML exports — pick several to combine them into one book</span></span>
         </button>
         <button type="button" class="list-entry has-icon" id="uploadAllBtn">
           <span class="lead"><svg class="ic"><use href="#i-folder"/></svg></span>
@@ -775,7 +813,7 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
         </button>
         <button type="button" class="list-entry has-icon" id="downloadEpubsBtn">
           <span class="lead"><svg class="ic"><use href="#i-archive"/></svg></span>
-          <span class="body"><span class="lbl">Download EPUBs (.zip)</span><span class="excerpt">Text-file imports aren't included, only EPUBs</span></span>
+          <span class="body"><span class="lbl">Download EPUBs (.zip)</span><span class="excerpt">Every book as an .epub — text-file imports are converted</span></span>
         </button>
       </div>
       <div class="menu-group">
@@ -822,8 +860,45 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
       <h3 id="confirmTitle">Are you sure?</h3>
       <p id="confirmBody"></p>
       <div class="modal-actions">
-        <button id="confirmCancelBtn" class="btn ghost-btn">Cancel</button>
+        <button id="confirmCancelBtn" class="btn ghost-btn" data-modal-cancel>Cancel</button>
         <button id="confirmOkBtn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== Book actions (long-press on a tile) ===================== -->
+  <div class="modal-overlay" id="bookActionsOverlay">
+    <div class="modal book-actions-modal" role="dialog" aria-modal="true" aria-labelledby="bookActionsTitle" aria-describedby="bookActionsAuthor">
+      <h3 id="bookActionsTitle"></h3>
+      <p id="bookActionsAuthor"></p>
+      <div class="entries">
+        <button type="button" class="list-entry" id="bookActionDownload"><svg class="ic"><use href="#i-download"/></svg>Download EPUB</button>
+        <button type="button" class="list-entry danger" id="bookActionRemove"><svg class="ic"><use href="#i-trash"/></svg>Remove from library</button>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn ghost-btn" id="bookActionsCancel" data-modal-cancel>Cancel</button></div>
+    </div>
+  </div>
+
+  <!-- ===================== AO3 → EPUB modal ===================== -->
+  <div class="modal-overlay" id="ao3Overlay">
+    <div class="modal ao3-modal" role="dialog" aria-modal="true" aria-labelledby="ao3DialogTitle" aria-describedby="ao3DialogIntro">
+      <h3 id="ao3DialogTitle">Create EPUB</h3>
+      <p id="ao3DialogIntro"></p>
+      <div class="ao3-modal-body">
+        <label class="field-label" for="ao3TitleInput">Book title</label>
+        <input type="text" id="ao3TitleInput" autocomplete="off">
+        <label class="field-label" for="ao3AuthorInput">Author</label>
+        <input type="text" id="ao3AuthorInput" autocomplete="off">
+        <div id="ao3OrderSection">
+          <span class="field-label" id="ao3OrderLabel">Reading order</span>
+          <ol id="ao3WorkList" class="ao3-work-list" aria-labelledby="ao3OrderLabel"></ol>
+        </div>
+        <p id="ao3Skipped" class="ao3-skipped" hidden></p>
+        <label class="check-row"><input type="checkbox" id="ao3DownloadCheck" checked> Also download the .epub file</label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="ao3CancelBtn" class="btn ghost-btn" data-modal-cancel>Cancel</button>
+        <button type="button" id="ao3OkBtn" class="btn btn-primary">Create EPUB</button>
       </div>
     </div>
   </div>
@@ -1713,6 +1788,41 @@ function sanitizeBookCss(cssText, cssDir, zip){
 
 const BLOCK_ANCHOR_SELECTOR='p, h1, h2, h3, h4, h5, h6, li, blockquote, figure, img, table, pre';
 
+/* Stamps a sequential data-anchor on every block-level element under body
+   (the position marker reading progress is stored against) and returns a
+   map from element id / <a name> to its anchor, used to resolve TOC and
+   in-book link fragments. Shared by the EPUB parser and the AO3 importer. */
+function assignChapterAnchors(body){
+  const idMap={};
+  let anchorCounter=0;
+  const blocks=body.querySelectorAll(BLOCK_ANCHOR_SELECTOR);
+  blocks.forEach(el=>{
+    const n=anchorCounter++;
+    el.setAttribute('data-anchor', String(n));
+    if(el.id) idMap[el.id]=n;
+  });
+  if(blocks.length===0){
+    body.setAttribute('data-anchor','0');
+    anchorCounter=1;
+  }
+  body.querySelectorAll('[id]').forEach(el=>{
+    if(idMap[el.id]===undefined){
+      let cur=el;
+      while(cur && cur!==body && !cur.hasAttribute('data-anchor')) cur=cur.parentElement;
+      idMap[el.id]= (cur && cur.hasAttribute && cur.hasAttribute('data-anchor')) ? Number(cur.getAttribute('data-anchor')) : 0;
+    }
+  });
+  body.querySelectorAll('a[name]').forEach(el=>{
+    const nm=el.getAttribute('name');
+    if(nm && idMap[nm]===undefined){
+      let cur=el;
+      while(cur && cur!==body && !cur.hasAttribute('data-anchor')) cur=cur.parentElement;
+      idMap[nm]= (cur && cur.hasAttribute && cur.hasAttribute('data-anchor')) ? Number(cur.getAttribute('data-anchor')) : 0;
+    }
+  });
+  return {idMap, anchorCount: anchorCounter};
+}
+
 function parseChapterXhtml(xhtmlText, chapterHref, zip){
   let doc=new DOMParser().parseFromString(xhtmlText, 'application/xhtml+xml');
   let body=doc.querySelector('body');
@@ -1755,33 +1865,7 @@ function parseChapterXhtml(xhtmlText, chapterHref, zip){
     }
   });
 
-  const idMap={};
-  let anchorCounter=0;
-  const blocks=body.querySelectorAll(BLOCK_ANCHOR_SELECTOR);
-  blocks.forEach(el=>{
-    const n=anchorCounter++;
-    el.setAttribute('data-anchor', String(n));
-    if(el.id) idMap[el.id]=n;
-  });
-  if(blocks.length===0){
-    body.setAttribute('data-anchor','0');
-    anchorCounter=1;
-  }
-  body.querySelectorAll('[id]').forEach(el=>{
-    if(idMap[el.id]===undefined){
-      let cur=el;
-      while(cur && cur!==body && !cur.hasAttribute('data-anchor')) cur=cur.parentElement;
-      idMap[el.id]= (cur && cur.hasAttribute && cur.hasAttribute('data-anchor')) ? Number(cur.getAttribute('data-anchor')) : 0;
-    }
-  });
-  body.querySelectorAll('a[name]').forEach(el=>{
-    const nm=el.getAttribute('name');
-    if(nm && idMap[nm]===undefined){
-      let cur=el;
-      while(cur && cur!==body && !cur.hasAttribute('data-anchor')) cur=cur.parentElement;
-      idMap[nm]= (cur && cur.hasAttribute && cur.hasAttribute('data-anchor')) ? Number(cur.getAttribute('data-anchor')) : 0;
-    }
-  });
+  const {idMap, anchorCount: anchorCounter}=assignChapterAnchors(body);
 
   const titleText=(body.ownerDocument.querySelector('title') && body.ownerDocument.querySelector('title').textContent.trim()) || null;
 
@@ -1812,7 +1896,7 @@ function parseNavToc(navText, navHref, hrefToChapterIndex, chapterIdMaps){
   }) || navs[0];
   if(!navEl) return [];
   const entries=[];
-  function walk(listEl){
+  function walk(listEl, level){
     Array.from(listEl.children).filter(c=>c.tagName.toLowerCase()==='li').forEach(li=>{
       const a=Array.from(li.children).find(c=>c.tagName.toLowerCase()==='a');
       if(a){
@@ -1820,15 +1904,15 @@ function parseNavToc(navText, navHref, hrefToChapterIndex, chapterIdMaps){
         const label=a.textContent.trim();
         if(href){
           const target=resolveTocTarget(href, navDir, hrefToChapterIndex, chapterIdMaps);
-          if(target) entries.push({label, chapterIndex:target.chapterIndex, anchorId:target.anchorId});
+          if(target) entries.push({label, chapterIndex:target.chapterIndex, anchorId:target.anchorId, level});
         }
       }
       const sub=Array.from(li.children).find(c=>c.tagName.toLowerCase()==='ol');
-      if(sub) walk(sub);
+      if(sub) walk(sub, level+1);
     });
   }
   const ol=Array.from(navEl.children).find(c=>c.tagName.toLowerCase()==='ol');
-  if(ol) walk(ol);
+  if(ol) walk(ol, 0);
   return entries;
 }
 
@@ -1836,19 +1920,19 @@ function parseNcxToc(ncxText, ncxHref, hrefToChapterIndex, chapterIdMaps){
   const doc=new DOMParser().parseFromString(ncxText, 'application/xml');
   const ncxDir=ncxHref.includes('/') ? ncxHref.slice(0, ncxHref.lastIndexOf('/')) : '';
   const entries=[];
-  function walk(navPointEl){
+  function walk(navPointEl, level){
     const labelEl=navPointEl.querySelector('navLabel > text');
     const label=labelEl ? labelEl.textContent.trim() : '';
     const content=Array.from(navPointEl.children).find(c=>c.tagName.toLowerCase()==='content');
     const src=content ? content.getAttribute('src') : null;
     if(src){
       const target=resolveTocTarget(src, ncxDir, hrefToChapterIndex, chapterIdMaps);
-      if(target) entries.push({label, chapterIndex:target.chapterIndex, anchorId:target.anchorId});
+      if(target) entries.push({label, chapterIndex:target.chapterIndex, anchorId:target.anchorId, level});
     }
-    Array.from(navPointEl.children).filter(c=>c.tagName.toLowerCase()==='navpoint').forEach(walk);
+    Array.from(navPointEl.children).filter(c=>c.tagName.toLowerCase()==='navpoint').forEach(c=>walk(c, level+1));
   }
   Array.from(doc.querySelectorAll('navMap')).forEach(navMap=>{
-    Array.from(navMap.children).filter(c=>c.tagName.toLowerCase()==='navpoint').forEach(walk);
+    Array.from(navMap.children).filter(c=>c.tagName.toLowerCase()==='navpoint').forEach(c=>walk(c, 0));
   });
   return entries;
 }
@@ -2000,6 +2084,328 @@ function parseTxt(text, filename){
     author: 'Unknown author',
     coverDataUrl: null,
     chapters, toc
+  };
+}
+
+/* === SECTION: AO3 HTML IMPORT === */
+/* Turns Archive of Our Own "Download → HTML" exports into a book. Several
+   exports picked together are combined into one book: each work gets its
+   own title page (title, author, tags, summary, notes) followed by its
+   chapters, and the TOC nests each work's chapters under its title. The
+   result is stored as an ordinary EPUB-format book, so it reads, backs up
+   and exports (buildEpubBlobForBook) exactly like an uploaded .epub.
+
+   AO3's export layout, as relied on here:
+     #preface .meta     → dl.tags (Rating, Fandom, …), h1 title, .byline,
+                          then "Summary"/"Notes" <p> labels each followed by
+                          a <blockquote class="userstuff">
+     #chapters          → per chapter: an optional h2.toc-heading and/or a
+                          .meta block holding h2.heading plus chapter
+                          summary/notes, then the text in div.userstuff,
+                          then an optional .meta block of chapter end notes
+     #afterword .meta   → the work's end notes, related works
+
+   Everything is built inside an inert document (no browsing context), so
+   remote <img> sources in a work are never fetched while importing, and
+   run through stripUnsafeContent like any EPUB chapter. */
+
+const AO3_BOOK_CSS=
+  '.ao3-title{text-align:center; font-size:1.6em; line-height:1.25; margin:1.5em 0 .35em;}\n'+
+  '.ao3-byline{text-align:center; font-style:italic; margin:0 0 1.6em;}\n'+
+  '.ao3-tag{font-size:.85em; margin:0 0 .45em; text-align:left;}\n'+
+  '.ao3-label{font-weight:bold; margin:1.3em 0 .4em;}\n'+
+  '.ao3-notes{margin:0 0 1em 1.2em; padding-left:.8em; border-left:2px solid #999; font-size:.95em;}\n'+
+  '.ao3-source{font-size:.8em; margin-top:2em;}\n'+
+  '.ao3-chapter-title{text-align:center; font-size:1.3em; margin:1em 0 1.2em;}\n'+
+  '.ao3-divider{border:0; border-top:1px solid #999; width:40%; margin:1.6em auto;}\n';
+
+const AO3_LANGUAGE_CODES={
+  english:'en', 'español':'es', spanish:'es', 'français':'fr', french:'fr', deutsch:'de', german:'de',
+  italiano:'it', italian:'it', 'português brasileiro':'pt-BR', 'português europeu':'pt-PT', 'português':'pt',
+  nederlands:'nl', dutch:'nl', polski:'pl', 'русский':'ru', '中文-普通话 國語':'zh', '日本語':'ja', '한국어':'ko',
+  svenska:'sv', suomi:'fi', norsk:'no', dansk:'da', 'čeština':'cs', 'türkçe':'tr', 'українська':'uk',
+  'bahasa indonesia':'id', 'tiếng việt':'vi', 'ελληνικά':'el', magyar:'hu', 'română':'ro', 'català':'ca'
+};
+
+function isHtmlFileName(name){ return /\.x?html?$/i.test(name||''); }
+function ao3Text(el){ return el ? el.textContent.replace(/\s+/g,' ').trim() : ''; }
+
+/* Copies the meaningful parts of an AO3 .meta block (or any wrapper) into
+   target: "Summary"/"Notes"-style label paragraphs that precede a
+   blockquote become .ao3-label, the blockquotes become .ao3-notes, plain
+   wrapper divs are flattened (the paginator splits on top-level blocks, so
+   fewer wrappers means cleaner page breaks), and AO3's own navigation
+   bits ("See the end of the work for notes", headings handled elsewhere)
+   are dropped. */
+function appendAo3Meta(target, sourceEl){
+  const out=target.ownerDocument;
+  Array.from(sourceEl.children).forEach(el=>{
+    const tag=el.tagName.toLowerCase();
+    if(el.classList.contains('endnote-link') || el.classList.contains('toc-heading') || el.classList.contains('heading')) return;
+    if(/^h[1-6]$/.test(tag) && sourceEl.classList.contains('meta')) return;
+    if(tag==='dl' && el.classList.contains('tags')) return;
+    if(el.classList.contains('byline')) return;
+    if(tag==='div' && !el.classList.contains('userstuff')){ appendAo3Meta(target, el); return; }
+    const next=el.nextElementSibling;
+    /* A "Notes" label whose notes live at the end of the work/chapter is
+       followed by an endnote-link instead of a blockquote — drop it. */
+    if(tag==='p' && (!next || next.classList.contains('endnote-link')) && /^(chapter |end |chapter end )?(summary|notes)$/i.test(ao3Text(el))) return;
+    if(tag==='p' && next && next.tagName.toLowerCase()==='blockquote'){
+      const label=out.createElement('p');
+      label.className='ao3-label';
+      label.textContent=ao3Text(el);
+      target.appendChild(label);
+      return;
+    }
+    if(tag==='blockquote' || (tag==='div' && el.classList.contains('userstuff'))){
+      const bq=out.createElement('blockquote');
+      bq.className='ao3-notes';
+      Array.from(el.childNodes).forEach(n=>bq.appendChild(out.importNode(n, true)));
+      target.appendChild(bq);
+      return;
+    }
+    target.appendChild(out.importNode(el, true));
+  });
+}
+
+/* Appends a chapter's text with the div.userstuff wrapper(s) unwrapped, so
+   each paragraph is its own top-level block for pagination. */
+function appendAo3Body(target, el){
+  const out=target.ownerDocument;
+  if(el.tagName.toLowerCase()==='div' && el.classList.contains('userstuff')){
+    Array.from(el.childNodes).forEach(n=>{
+      if(n.nodeType===1 && n.tagName.toLowerCase()==='div' && n.classList.contains('userstuff')) appendAo3Body(target, n);
+      else if(n.nodeType===1 || (n.nodeType===3 && n.textContent.trim())) target.appendChild(out.importNode(n, true));
+    });
+  }else{
+    target.appendChild(out.importNode(el, true));
+  }
+}
+
+function finalizeAo3Container(container){
+  stripUnsafeContent(container);
+  /* The work's own in-document links (#endnotes, #chapter_2 …) point at
+     ids that no longer line up once the export is split into chapters;
+     keep external links, drop the dead internal ones to plain text. */
+  container.querySelectorAll('a[href^="#"]').forEach(a=>a.removeAttribute('href'));
+  const {idMap}=assignChapterAnchors(container);
+  return {html: container.innerHTML, idMap};
+}
+
+function parseAo3Html(text, filename){
+  const src=new DOMParser().parseFromString(text, 'text/html');
+  const chaptersEl=src.getElementById('chapters');
+  if(!chaptersEl) throw new Error('"'+filename+'" doesn\'t look like an Archive of Our Own HTML download');
+  const preface=src.getElementById('preface');
+  const meta=preface && preface.querySelector('.meta');
+  const out=document.implementation.createHTMLDocument('');
+
+  const title=ao3Text(meta && meta.querySelector('h1'))
+    || ao3Text(preface && preface.querySelector('.message b'))
+    || (src.title||'').split(' - ')[0].trim()
+    || filename.replace(/\.[^.]+$/,'');
+  const byline=meta && meta.querySelector('.byline');
+  let authors=byline ? Array.from(byline.querySelectorAll('a[rel~="author"]')).map(ao3Text).filter(Boolean) : [];
+  if(!authors.length && byline) authors=[ao3Text(byline).replace(/^by\s+/i,'')].filter(Boolean);
+  if(!authors.length) authors=['Anonymous'];
+  const sourceLink=preface && Array.from(preface.querySelectorAll('.message a')).find(a=>/\/works\/\d+/.test(a.getAttribute('href')||''));
+  const sourceUrl=sourceLink ? sourceLink.getAttribute('href') : null;
+
+  /* -- Tags (Rating, Fandom, Relationships, …, Stats) -- */
+  const tags=[];
+  const tagsDl=meta && meta.querySelector('dl.tags');
+  if(tagsDl){
+    let label=null;
+    Array.from(tagsDl.children).forEach(el=>{
+      const tag=el.tagName.toLowerCase();
+      if(tag==='dt') label=ao3Text(el).replace(/:\s*$/,'');
+      else if(tag==='dd' && label){ tags.push({label, dd:el}); label=null; }
+    });
+  }
+  const tagValue=(name)=>{ const t=tags.find(x=>x.label.toLowerCase()===name); return t ? ao3Text(t.dd) : ''; };
+  const language=AO3_LANGUAGE_CODES[tagValue('language').toLowerCase()] || null;
+  const fandom=tagValue('fandom') || tagValue('fandoms');
+
+  /* -- Title page -- */
+  const tp=out.createElement('div');
+  const h1=out.createElement('h1'); h1.className='ao3-title'; h1.textContent=title; tp.appendChild(h1);
+  const by=out.createElement('p'); by.className='ao3-byline'; by.textContent='by '+authors.join(', '); tp.appendChild(by);
+  tags.forEach(t=>{
+    const p=out.createElement('p'); p.className='ao3-tag';
+    const strong=out.createElement('strong'); strong.textContent=t.label+': ';
+    p.appendChild(strong);
+    if(t.label.toLowerCase()==='stats'){
+      p.appendChild(out.createTextNode(ao3Text(t.dd).replace(/\s+(?=[A-Z][a-z]+:)/g, ' · ')));
+    }else{
+      Array.from(t.dd.childNodes).forEach(n=>p.appendChild(out.importNode(n, true)));
+    }
+    tp.appendChild(p);
+  });
+  if(meta) appendAo3Meta(tp, meta);
+  if(sourceUrl){
+    const p=out.createElement('p'); p.className='ao3-source';
+    p.appendChild(out.createTextNode('Posted originally on the Archive of Our Own at '));
+    const a=out.createElement('a'); a.setAttribute('href', sourceUrl); a.textContent=sourceUrl;
+    p.appendChild(a);
+    tp.appendChild(p);
+  }
+  const summaryLabel=meta && Array.from(meta.querySelectorAll(':scope > p')).find(p=>/^summary$/i.test(ao3Text(p)));
+  const summaryQuote=summaryLabel && summaryLabel.nextElementSibling && summaryLabel.nextElementSibling.tagName.toLowerCase()==='blockquote' ? summaryLabel.nextElementSibling : null;
+  const description=summaryQuote ? Array.from(summaryQuote.querySelectorAll('p')).map(ao3Text).filter(Boolean).join('\n\n') || ao3Text(summaryQuote) : '';
+
+  /* -- Chapters: a heading (h2.toc-heading, or a .meta block containing
+     h2.heading) seen after a chapter already has text starts the next one;
+     .meta blocks before the text are chapter notes, after it end notes. -- */
+  const raw=[];
+  let cur=null;
+  const startChapter=()=>{ cur={title:'', pre:[], body:[], post:[]}; raw.push(cur); };
+  Array.from(chaptersEl.children).forEach(el=>{
+    const isHeading=/^h[1-6]$/.test(el.tagName.toLowerCase()) && (el.classList.contains('toc-heading') || el.classList.contains('heading'));
+    const isMeta=el.classList.contains('meta');
+    const metaHeading=isMeta ? el.querySelector('.heading, .toc-heading') : null;
+    if(isHeading || metaHeading){
+      if(!cur || cur.body.length) startChapter();
+      if(!cur.title) cur.title=ao3Text(isHeading ? el : metaHeading);
+      if(isMeta) cur.pre.push(el);
+      return;
+    }
+    if(!cur) startChapter();
+    if(isMeta) (cur.body.length ? cur.post : cur.pre).push(el);
+    else if(el.nodeType===1) cur.body.push(el);
+  });
+  const rawChapters=raw.filter(c=>c.body.length || c.pre.length || c.post.length);
+  if(!rawChapters.length) throw new Error('"'+filename+'" has no chapter text');
+
+  const afterwordMeta=src.querySelector('#afterword .meta');
+  const chapters=rawChapters.map((c, i)=>{
+    const chTitle=c.title || (rawChapters.length===1 ? title : 'Chapter '+(i+1));
+    const div=out.createElement('div');
+    const h2=out.createElement('h2'); h2.className='ao3-chapter-title'; h2.textContent=chTitle; div.appendChild(h2);
+    const before=div.children.length;
+    c.pre.forEach(el=>appendAo3Meta(div, el));
+    if(div.children.length>before){ const hr=out.createElement('hr'); hr.className='ao3-divider'; div.appendChild(hr); }
+    c.body.forEach(el=>appendAo3Body(div, el));
+    const addNotes=(els)=>{
+      const holder=out.createElement('div');
+      els.forEach(el=>appendAo3Meta(holder, el));
+      if(!holder.children.length) return;
+      const hr=out.createElement('hr'); hr.className='ao3-divider'; div.appendChild(hr);
+      Array.from(holder.childNodes).forEach(n=>div.appendChild(n));
+    };
+    addNotes(c.post);
+    if(i===rawChapters.length-1 && afterwordMeta) addNotes([afterwordMeta]);
+    return {title: chTitle, ...finalizeAo3Container(div)};
+  });
+
+  return {
+    title, authors, language, fandom, description, sourceUrl,
+    titlePage: finalizeAo3Container(tp),
+    chapters
+  };
+}
+
+function ao3AuthorLine(works){
+  const all=[];
+  works.forEach(w=>w.authors.forEach(a=>{ if(!all.includes(a)) all.push(a); }));
+  if(all.length<=3) return all.join(', ');
+  return all.slice(0,3).join(', ')+' and others';
+}
+
+function ao3DefaultTitle(works){
+  if(works.length===1) return works[0].title;
+  const fandoms=[...new Set(works.map(w=>w.fandom).filter(Boolean))];
+  return fandoms.length===1
+    ? fandoms[0]+' ('+works.length+' works)'
+    : works[0].title+' & '+(works.length-1)+' more';
+}
+
+/* Draws a simple typographic cover (title, author, a subtitle line) so the
+   book gets a real cover image in the library and in the exported .epub. */
+async function makeTypographicCoverDataUrl(title, author, subtitle){
+  const W=600, H=900;
+  const canvas=document.createElement('canvas');
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  if(!ctx) return null;
+  const hue=parseInt(placeholderColor(title).match(/\d+/)||[265], 10);
+  const grad=ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, 'hsl('+hue+',45%,32%)');
+  grad.addColorStop(1, 'hsl('+((hue+40)%360)+',50%,18%)');
+  ctx.fillStyle=grad; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=3;
+  ctx.strokeRect(30, 30, W-60, H-60);
+  ctx.fillStyle='#ffffff'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  function wrap(text, font, maxWidth, maxLines){
+    ctx.font=font;
+    const words=String(text).split(/\s+/).filter(Boolean);
+    const lines=[]; let line='';
+    words.forEach(w=>{
+      const test=line ? line+' '+w : w;
+      if(ctx.measureText(test).width>maxWidth && line){ lines.push(line); line=w; }
+      else line=test;
+    });
+    if(line) lines.push(line);
+    if(lines.length>maxLines){ lines.length=maxLines; lines[maxLines-1]=lines[maxLines-1].replace(/\s*\S*$/, '')+'…'; }
+    return lines;
+  }
+  const serif="Georgia, 'Times New Roman', serif";
+  const titleLines=wrap(title, 'bold 52px '+serif, W-130, 6);
+  let y=300-(titleLines.length-1)*30;
+  ctx.font='bold 52px '+serif;
+  titleLines.forEach(l=>{ ctx.fillText(l, W/2, y); y+=64; });
+  ctx.fillStyle='rgba(255,255,255,.6)'; ctx.fillRect(W/2-40, y-12, 80, 2);
+  ctx.fillStyle='#ffffff';
+  y+=40;
+  wrap(author, 'italic 30px '+serif, W-130, 3).forEach(l=>{ ctx.font='italic 30px '+serif; ctx.fillText(l, W/2, y); y+=40; });
+  if(subtitle){
+    ctx.fillStyle='rgba(255,255,255,.75)';
+    const subLines=wrap(subtitle, '22px '+serif, W-130, 3);
+    let sy=H-80-(subLines.length-1)*30;
+    subLines.forEach(l=>{ ctx.font='22px '+serif; ctx.fillText(l, W/2, sy); sy+=30; });
+  }
+  try{ return canvas.toDataURL('image/jpeg', 0.88); }catch(e){ return null; }
+}
+
+/* Combines one or more parsed works (in reading order) into the same shape
+   parseEpub returns, so makeBookRecord can store it as an EPUB book. Every
+   chapter is its own spine item (title pages included), and TOC entries
+   point at chapter starts (anchorId null) so they survive re-export. */
+async function buildAo3BookData(works, title, author){
+  const multi=works.length>1;
+  const chapters=[], toc=[], chapterIdMaps=[], chapterDirs=[], hrefToChapterIndex={};
+  const push=(ch)=>{
+    const i=chapters.length;
+    chapters.push({title: ch.title, html: ch.html});
+    chapterIdMaps.push(ch.idMap || {});
+    chapterDirs.push('');
+    hrefToChapterIndex['ch'+i+'.xhtml']=i;
+    return i;
+  };
+  works.forEach(w=>{
+    const tpIndex=push({title: w.title, html: w.titlePage.html, idMap: w.titlePage.idMap});
+    toc.push({label: multi ? w.title : 'Title page', chapterIndex: tpIndex, anchorId: null, level: 0});
+    /* In a combined book a one-chapter work is fully reachable from its own
+       entry (the story follows straight after its title page). */
+    const listChapters=!multi || w.chapters.length>1;
+    w.chapters.forEach(ch=>{
+      const i=push(ch);
+      if(listChapters) toc.push({label: ch.title, chapterIndex: i, anchorId: null, level: multi ? 1 : 0});
+    });
+  });
+  const languages=[...new Set(works.map(w=>w.language).filter(Boolean))];
+  const fandoms=[...new Set(works.map(w=>w.fandom).filter(Boolean))];
+  const subtitle=multi ? works.length+' works'+(fandoms.length===1 ? ' · '+fandoms[0] : '') : (fandoms[0] || '');
+  const coverDataUrl=await makeTypographicCoverDataUrl(title, author, subtitle);
+  const thumbnailDataUrl=await makeThumbnailDataUrl(coverDataUrl);
+  const description=multi
+    ? works.map(w=>w.title+' by '+w.authors.join(', ')+(w.description ? ' — '+w.description : '')).join('\n\n')
+    : (works[0].description || '');
+  return {
+    title, author, language: languages.length===1 ? languages[0] : (languages[0] || 'en'),
+    coverDataUrl, thumbnailDataUrl, chapters, toc,
+    hrefToChapterIndex, chapterIdMaps, chapterDirs,
+    bookCss: sanitizeBookCss(AO3_BOOK_CSS, '', null),
+    description, format: 'epub'
   };
 }
 
@@ -2811,17 +3217,57 @@ function unscopeBookCssForExport(css){
   }).join('\n');
 }
 
-function buildNavXhtml(book, chapterHrefs){
+/* TOC entries the export can actually link to, in order, with a clamped
+   nesting level (a level can only ever be one deeper than the entry before
+   it, so a malformed toc can't produce an invalid nested list). */
+function exportTocEntries(book, chapterHrefs){
   const entries=(book.toc && book.toc.length) ? book.toc : book.chapters.map((c,i)=>({label:c.title, chapterIndex:i}));
-  const items=entries
-    .filter(t=>chapterHrefs[t.chapterIndex]!=null)
-    .map(t=>'<li><a href="'+xmlEscape(chapterHrefs[t.chapterIndex])+'">'+xmlEscape(t.label||'')+'</a></li>')
-    .join('');
+  let prev=-1;
+  return entries.filter(t=>chapterHrefs[t.chapterIndex]!=null).map(t=>{
+    const level=Math.max(0, Math.min(Math.trunc(Number(t.level)||0), prev+1));
+    prev=level;
+    return {label: t.label || ('Chapter '+(t.chapterIndex+1)), href: chapterHrefs[t.chapterIndex], level};
+  });
+}
+
+function buildNavXhtml(book, chapterHrefs){
+  const entries=exportTocEntries(book, chapterHrefs);
+  let items='', cur=0, open=false;
+  entries.forEach(t=>{
+    if(!open){ /* first entry is always level 0 (see exportTocEntries) */ }
+    else if(t.level>cur) items+='<ol>';
+    else{ items+='</li>'; while(cur>t.level){ items+='</ol></li>'; cur--; } }
+    cur=t.level; open=true;
+    items+='<li><a href="'+xmlEscape(t.href)+'">'+xmlEscape(t.label)+'</a>';
+  });
+  if(open){ items+='</li>'; while(cur>0){ items+='</ol></li>'; cur--; } }
   return '<?xml version="1.0" encoding="UTF-8"?>\n'+
     '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">\n'+
     '<head><meta charset="utf-8"/><title>Table of Contents</title></head>\n'+
-    '<body><nav epub:type="toc"><ol>'+items+'</ol></nav></body>\n'+
+    '<body><nav epub:type="toc"><h1>Table of Contents</h1><ol>'+items+'</ol></nav></body>\n'+
     '</html>';
+}
+
+/* EPUB2-style NCX table of contents. EPUB3 readers use nav.xhtml, but a
+   lot of e-ink devices (Kobo's .epub renderer, older Adobe-based readers)
+   only ever read the NCX — without it they show an empty contents list. */
+function buildTocNcx(book, chapterHrefs){
+  const entries=exportTocEntries(book, chapterHrefs);
+  let points='', cur=-1, playOrder=0, maxDepth=1;
+  entries.forEach(t=>{
+    if(t.level<=cur){ points+='</navPoint>'; while(cur>t.level){ points+='</navPoint>'; cur--; } }
+    cur=t.level; playOrder++;
+    maxDepth=Math.max(maxDepth, t.level+1);
+    points+='<navPoint id="np'+playOrder+'" playOrder="'+playOrder+'"><navLabel><text>'+xmlEscape(t.label)+'</text></navLabel><content src="'+xmlEscape(t.href)+'"/>';
+  });
+  while(cur>=0){ points+='</navPoint>'; cur--; }
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'+
+    '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">\n'+
+    '<head><meta name="dtb:uid" content="urn:uuid:'+xmlEscape(book.id)+'"/><meta name="dtb:depth" content="'+maxDepth+'"/>'+
+    '<meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head>\n'+
+    '<docTitle><text>'+xmlEscape(book.title || 'Untitled')+'</text></docTitle>\n'+
+    '<navMap>'+points+'</navMap>\n'+
+    '</ncx>';
 }
 
 function buildContentOpf(book, manifestItems, spineIds){
@@ -2829,6 +3275,7 @@ function buildContentOpf(book, manifestItems, spineIds){
     '    <item id="'+it.id+'" href="'+xmlEscape(it.href)+'" media-type="'+it.mediaType+'"'+(it.properties ? ' properties="'+it.properties+'"' : '')+'/>'
   ).join('\n');
   const spineXml=spineIds.map(id=>'    <itemref idref="'+id+'"/>').join('\n');
+  const hasNcx=manifestItems.some(it=>it.id==='ncx');
   return '<?xml version="1.0" encoding="UTF-8"?>\n'+
     '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">\n'+
     '  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n'+
@@ -2836,10 +3283,11 @@ function buildContentOpf(book, manifestItems, spineIds){
     '    <dc:title>'+xmlEscape(book.title || 'Untitled')+'</dc:title>\n'+
     '    <dc:creator>'+xmlEscape(book.author || 'Unknown author')+'</dc:creator>\n'+
     '    <dc:language>'+xmlEscape(book.language || 'en')+'</dc:language>\n'+
+    (book.description ? '    <dc:description>'+xmlEscape(book.description)+'</dc:description>\n' : '')+
     '    <meta property="dcterms:modified">'+new Date().toISOString().replace(/\.\d+Z$/,'Z')+'</meta>\n'+
     '  </metadata>\n'+
     '  <manifest>\n'+manifestXml+'\n  </manifest>\n'+
-    '  <spine>\n'+spineXml+'\n  </spine>\n'+
+    '  <spine'+(hasNcx ? ' toc="ncx"' : '')+'>\n'+spineXml+'\n  </spine>\n'+
     '</package>';
 }
 
@@ -2878,6 +3326,8 @@ async function buildEpubEntriesForBook(book){
   }
 
   entries.push({name:'OEBPS/nav.xhtml', data: encoder.encode(buildNavXhtml(book, chapterHrefs))});
+  entries.push({name:'OEBPS/toc.ncx', data: encoder.encode(buildTocNcx(book, chapterHrefs))});
+  manifestItems.push({id:'ncx', href:'toc.ncx', mediaType:'application/x-dtbncx+xml'});
 
   for(let i=0;i<book.chapters.length;i++){
     const xhtml=serializeChapterAsXhtml(book.chapters[i], book.language, cssHref);
@@ -2891,6 +3341,13 @@ async function buildEpubEntriesForBook(book){
 
 async function buildEpubBlobForBook(book){
   const zip=new ZipWriter();
+  /* Books without cover art (every .txt import, many EPUBs) get the same
+     generated title/author cover the library tile shows a placeholder for,
+     so the exported file doesn't look blank in other readers' libraries. */
+  if(!book.coverDataUrl){
+    const coverDataUrl=await makeTypographicCoverDataUrl(book.title || 'Untitled', authorGroupKey(book.author)==='Unknown' ? '' : book.author, '').catch(()=>null);
+    if(coverDataUrl) book={...book, coverDataUrl};
+  }
   const entries=await buildEpubEntriesForBook(book);
   entries.forEach(e=>zip.addEntry(e.name, e.data));
   return zip.finish();
@@ -2931,11 +3388,11 @@ async function downloadLibraryAsEpubZip(){
   showLoading(true, 'Preparing EPUBs…');
   try{
     const summaries=await dbGetLibrarySummaries();
-    const epubSummaries=summaries.filter(s=>s.format==='epub');
+    /* Every book is exported — .txt imports are converted to EPUB the same
+       way (see buildEpubBlobForBook), not skipped. */
+    const epubSummaries=summaries;
     if(epubSummaries.length===0){
-      showToast(summaries.length===0
-        ? 'Your library is empty — nothing to download'
-        : "No EPUB books in your library to download (text-file imports aren't included)");
+      showToast('Your library is empty — nothing to download');
       return;
     }
     const outerZip=new ZipWriter();
@@ -3070,7 +3527,8 @@ function sanitizeImportedBook(raw){
   const toc=Array.isArray(raw.toc) && raw.toc.length ? raw.toc.map(t=>({
     label: str(t && t.label, ''),
     chapterIndex: clampChapter(t && t.chapterIndex),
-    anchorId: (t && t.anchorId==null) ? null : num(t.anchorId, 0)
+    anchorId: (t && t.anchorId==null) ? null : num(t.anchorId, 0),
+    level: Math.max(0, Math.min(6, Math.trunc(num(t && t.level, 0))))
   })) : chapters.map((c,i)=>({label:c.title, chapterIndex:i, anchorId:null}));
   const position=(raw.position && typeof raw.position==='object')
     ? {chapterIndex: clampChapter(raw.position.chapterIndex), anchorId: num(raw.position.anchorId, 0)}
@@ -3412,8 +3870,16 @@ function renderBookTile(book){
   removeBtn.addEventListener('click', (e)=>{ e.stopPropagation(); removeBookWithConfirm(book); });
   tile.appendChild(removeBtn);
 
-  /* Long-press (touch or mouse hold) offers removal — the touch-screen
-     replacement for the hover-only trash button. The click that follows
+  const downloadBtn=document.createElement('button');
+  downloadBtn.type='button'; downloadBtn.className='tile-menu-btn tile-download-btn';
+  downloadBtn.innerHTML='<svg class="ic"><use href="#i-download"/></svg>';
+  downloadBtn.setAttribute('aria-label','Download '+(book.title||'book')+' as EPUB');
+  downloadBtn.title='Download EPUB';
+  downloadBtn.addEventListener('click', (e)=>{ e.stopPropagation(); downloadStoredBookAsEpub(book.id); });
+  tile.appendChild(downloadBtn);
+
+  /* Long-press (touch or mouse hold) opens the book's actions (download
+     EPUB, remove) — the touch-screen replacement for the hover-only buttons. The click that follows
      the long-press is swallowed so it doesn't also open the book. */
   let pressTimer=null, pressX=0, pressY=0, longPressed=false;
   const cancelPress=()=>{ clearTimeout(pressTimer); pressTimer=null; };
@@ -3421,7 +3887,7 @@ function renderBookTile(book){
     if(e.button!==0) return;
     longPressed=false; pressX=e.clientX; pressY=e.clientY;
     cancelPress();
-    pressTimer=setTimeout(()=>{ pressTimer=null; longPressed=true; removeBookWithConfirm(book); }, 550);
+    pressTimer=setTimeout(()=>{ pressTimer=null; longPressed=true; bookActionsDialog(book); }, 550);
   });
   open.addEventListener('pointermove', (e)=>{ if(pressTimer && Math.hypot(e.clientX-pressX, e.clientY-pressY)>10) cancelPress(); });
   ['pointerup','pointercancel','pointerleave'].forEach(t=>open.addEventListener(t, cancelPress));
@@ -3661,6 +4127,7 @@ function makeBookRecord(parsed, opened){
     chapterIdMaps: parsed.chapterIdMaps || null,
     chapterDirs: parsed.chapterDirs || null,
     bookCss: parsed.bookCss || '',
+    description: parsed.description || null,
     addedAt:Date.now(), lastOpenedAt: opened ? Date.now() : undefined,
     position:{chapterIndex:0, anchorId:0},
     settings:{fontScale: state.fontScale},
@@ -3799,6 +4266,233 @@ async function handleFolderImport(fileList){
   showToast(parts.join(', '));
 }
 
+/* -- AO3 HTML → EPUB -- */
+
+/* Lets the user name the book and, for several works, set their reading
+   order before the EPUB is built. Resolves to {works, title, author,
+   download} or null when cancelled. */
+function ao3OptionsDialog(works, failedNames){
+  return new Promise(resolve=>{
+    const overlay=document.getElementById('ao3Overlay');
+    const titleInput=document.getElementById('ao3TitleInput');
+    const authorInput=document.getElementById('ao3AuthorInput');
+    const list=document.getElementById('ao3WorkList');
+    const downloadCheck=document.getElementById('ao3DownloadCheck');
+    const okBtn=document.getElementById('ao3OkBtn');
+    const cancelBtn=document.getElementById('ao3CancelBtn');
+    const order=works.slice();
+    const multi=order.length>1;
+    const chapterCount=order.reduce((n,w)=>n+w.chapters.length, 0);
+    document.getElementById('ao3DialogTitle').textContent=multi ? 'Combine '+order.length+' works into one EPUB' : 'Create EPUB';
+    document.getElementById('ao3DialogIntro').textContent=multi
+      ? chapterCount+' chapters in total. Each work gets its own title page and its chapters are listed under it in the contents.'
+      : '"'+order[0].title+'" — '+chapterCount+' chapter'+(chapterCount===1?'':'s')+'.';
+    /* Only auto-fill the title/author while the user hasn't edited them, so
+       reordering doesn't clobber a title they typed. */
+    let titleEdited=false, authorEdited=false;
+    titleInput.value=ao3DefaultTitle(order);
+    authorInput.value=ao3AuthorLine(order);
+    const onTitleInput=()=>{ titleEdited=true; };
+    const onAuthorInput=()=>{ authorEdited=true; };
+    titleInput.addEventListener('input', onTitleInput);
+    authorInput.addEventListener('input', onAuthorInput);
+    document.getElementById('ao3OrderSection').hidden=!multi;
+    const skipped=document.getElementById('ao3Skipped');
+    skipped.hidden=!failedNames.length;
+    skipped.textContent=failedNames.length ? 'Skipped (not AO3 HTML downloads): '+failedNames.join(', ') : '';
+    try{ downloadCheck.checked=localStorage.getItem('ereader-ao3-download')!=='0'; }catch(e){ downloadCheck.checked=true; }
+
+    function renderList(focusSel){
+      list.innerHTML='';
+      order.forEach((w, i)=>{
+        const li=document.createElement('li');
+        li.innerHTML='<span class="num"></span><span class="info"><div class="t"></div><div class="s"></div></span>'+
+          '<button type="button" class="icon-btn up"><svg class="ic"><use href="#i-down"/></svg></button>'+
+          '<button type="button" class="icon-btn down"><svg class="ic"><use href="#i-down"/></svg></button>';
+        li.querySelector('.num').textContent=String(i+1);
+        li.querySelector('.t').textContent=w.title;
+        li.querySelector('.s').textContent=w.authors.join(', ')+' · '+w.chapters.length+' chapter'+(w.chapters.length===1?'':'s');
+        const up=li.querySelector('.up'), down=li.querySelector('.down');
+        up.setAttribute('aria-label', 'Move "'+w.title+'" up');
+        down.setAttribute('aria-label', 'Move "'+w.title+'" down');
+        up.disabled=i===0; down.disabled=i===order.length-1;
+        up.addEventListener('click', ()=>move(i, -1, 'up'));
+        down.addEventListener('click', ()=>move(i, 1, 'down'));
+        list.appendChild(li);
+      });
+      if(focusSel){
+        const btn=list.children[focusSel.index] && list.children[focusSel.index].querySelector('.'+focusSel.dir);
+        if(btn && !btn.disabled) btn.focus(); else if(list.children[focusSel.index]) list.children[focusSel.index].querySelector('button:not(:disabled)').focus();
+      }
+    }
+    function move(i, delta, dir){
+      const j=i+delta;
+      if(j<0 || j>=order.length) return;
+      [order[i], order[j]]=[order[j], order[i]];
+      if(!titleEdited) titleInput.value=ao3DefaultTitle(order);
+      if(!authorEdited) authorInput.value=ao3AuthorLine(order);
+      renderList({index:j, dir});
+    }
+    renderList(null);
+
+    const returnFocus=document.activeElement;
+    overlay.classList.add('show');
+    titleInput.focus({preventScroll:true});
+    titleInput.select();
+
+    function cleanup(result){
+      overlay.classList.remove('show');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      overlay.removeEventListener('click', onBackdrop);
+      titleInput.removeEventListener('input', onTitleInput);
+      authorInput.removeEventListener('input', onAuthorInput);
+      titleInput.removeEventListener('keydown', onEnter);
+      authorInput.removeEventListener('keydown', onEnter);
+      list.innerHTML='';
+      if(returnFocus && document.contains(returnFocus) && returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+      resolve(result);
+    }
+    function onOk(){
+      try{ localStorage.setItem('ereader-ao3-download', downloadCheck.checked ? '1' : '0'); }catch(e){}
+      cleanup({
+        works: order,
+        title: titleInput.value.replace(/\s+/g,' ').trim() || ao3DefaultTitle(order),
+        author: authorInput.value.replace(/\s+/g,' ').trim() || ao3AuthorLine(order),
+        download: downloadCheck.checked
+      });
+    }
+    function onCancel(){ cleanup(null); }
+    function onBackdrop(e){ if(e.target===overlay) onCancel(); }
+    function onEnter(e){ if(e.key==='Enter'){ e.preventDefault(); onOk(); } }
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    overlay.addEventListener('click', onBackdrop);
+    titleInput.addEventListener('keydown', onEnter);
+    authorInput.addEventListener('keydown', onEnter);
+  });
+}
+
+async function downloadBookAsEpub(book){
+  const blob=await buildEpubBlobForBook(book);
+  downloadBlob(safeFilenameSegment(book.title)+'.epub', blob);
+}
+
+/* The "Download EPUB" action (reader top bar, library tile, long-press
+   sheet). Always rebuilds from the stored record: EPUB books are
+   regenerated, .txt imports are converted (their detected chapters become
+   EPUB chapters and contents entries). */
+let epubDownloadInProgress=false;
+async function downloadStoredBookAsEpub(bookId){
+  if(epubDownloadInProgress) return;
+  epubDownloadInProgress=true;
+  const inReader=!!(state.currentBook && state.currentBook.id===bookId);
+  showLoading(true, 'Preparing EPUB…', inReader);
+  try{
+    const book=await dbGet(bookId);
+    if(!book){ showToast('That book is no longer in your library'); return; }
+    await downloadBookAsEpub(book);
+    showToast(inferBookFormat(book)==='txt' ? 'Converted "'+book.title+'" to EPUB' : 'Downloaded "'+book.title+'" as EPUB');
+  }catch(err){
+    console.error('EPUB download failed', err);
+    showToast('Could not build the EPUB: '+(err && err.message ? err.message : 'unknown error'));
+  }finally{
+    showLoading(false);
+    epubDownloadInProgress=false;
+  }
+}
+
+/* Long-press on a library tile (the touch-screen stand-in for the hover
+   buttons): a small sheet with the book's actions. */
+function bookActionsDialog(book){
+  const overlay=document.getElementById('bookActionsOverlay');
+  document.getElementById('bookActionsTitle').textContent=book.title || 'Untitled';
+  document.getElementById('bookActionsAuthor').textContent=book.author || '';
+  const returnFocus=document.activeElement;
+  overlay.classList.add('show');
+  const dl=document.getElementById('bookActionDownload');
+  const rm=document.getElementById('bookActionRemove');
+  const cancel=document.getElementById('bookActionsCancel');
+  dl.focus({preventScroll:true});
+  function close(){
+    overlay.classList.remove('show');
+    dl.removeEventListener('click', onDl); rm.removeEventListener('click', onRm);
+    cancel.removeEventListener('click', close); overlay.removeEventListener('click', onBackdrop);
+    if(returnFocus && document.contains(returnFocus) && returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+  }
+  function onDl(){ close(); downloadStoredBookAsEpub(book.id); }
+  function onRm(){ close(); removeBookWithConfirm(book); }
+  function onBackdrop(e){ if(e.target===overlay) close(); }
+  dl.addEventListener('click', onDl); rm.addEventListener('click', onRm);
+  cancel.addEventListener('click', close); overlay.addEventListener('click', onBackdrop);
+}
+
+/* Converts one or more AO3 HTML downloads into a single EPUB book: parses
+   each file, asks for title/order (ao3OptionsDialog), stores the result in
+   the library, optionally downloads the .epub, and opens it. */
+async function handleAo3Import(fileList){
+  const files=Array.from(fileList).filter(f=>isHtmlFileName(f.name) || f.type==='text/html');
+  if(!files.length){ showToast('Pick one or more .html files downloaded from Archive of Our Own'); return; }
+  if(libraryImportInProgress){ showToast('Already importing a book — please wait'); return; }
+  libraryImportInProgress=true;
+  let opened=false;
+  try{
+    showLoading(true, 'Reading '+(files.length===1 ? 'AO3 file' : files.length+' AO3 files')+'…');
+    const works=[], failed=[];
+    for(let i=0;i<files.length;i++){
+      try{
+        works.push(parseAo3Html(await files[i].text(), files[i].name));
+      }catch(err){
+        console.error('AO3 import failed for', files[i].name, err);
+        failed.push(files[i].name);
+      }
+      await new Promise(r=>setTimeout(r, 0));
+    }
+    showLoading(false);
+    if(!works.length){
+      showToast(files.length===1
+        ? (failed[0]+' doesn\'t look like an Archive of Our Own HTML download')
+        : 'None of those files look like Archive of Our Own HTML downloads');
+      return;
+    }
+    const opts=await ao3OptionsDialog(works, failed);
+    if(!opts) return;
+
+    showLoading(true, 'Building EPUB…');
+    const existing=state.library.find(b=>(b.title+'|'+b.author).toLowerCase()===(opts.title+'|'+opts.author).toLowerCase());
+    let book;
+    if(existing){
+      book=await dbGet(existing.id);
+      showToast('"'+opts.title+'" is already in your library — opened the existing copy');
+    }else{
+      const parsed=await buildAo3BookData(opts.works, opts.title, opts.author);
+      book=makeBookRecord(parsed, true);
+      await dbPut(book);
+      await refreshLibraryFromDb();
+    }
+    if(opts.download && book) await downloadBookAsEpub(book);
+    if(book){ opened=true; openBook(book.id); }
+  }catch(err){
+    console.error('AO3 import failed', err);
+    showToast('Could not create the EPUB: '+(err && err.message ? err.message : 'unknown error'));
+  }finally{
+    /* openBook owns the loading overlay once it has been started. */
+    if(!opened) showLoading(false);
+    libraryImportInProgress=false;
+  }
+}
+
+/* Routes a mixed file selection: AO3 .html downloads are combined into one
+   book, everything else goes through the normal EPUB/.txt import. */
+async function importSelectedFiles(files, single){
+  const html=files.filter(f=>isHtmlFileName(f.name));
+  const rest=files.filter(f=>!isHtmlFileName(f.name));
+  if(html.length) await handleAo3Import(html);
+  if(!rest.length) return;
+  if(single && rest.length===1 && !html.length) handleFileUpload(rest[0]);
+  else handleFolderImport(rest);
+}
+
 /* -- Panels -- */
 
 /* Remembers which control opened each panel so focus can go back there on
@@ -3849,6 +4543,9 @@ function renderToc(){
   state.currentBook.toc.forEach((entry, i)=>{
     const btn=document.createElement('button');
     btn.type='button'; btn.className='toc-entry';
+    /* Nested entries (a chapter inside one work of a combined AO3 book, or a
+       sub-section from an EPUB's nested nav) are indented by their depth. */
+    if(entry.level>0) btn.style.setProperty('--toc-level', String(Math.min(entry.level, 4)));
     btn.innerHTML='<span class="num">'+(i+1)+'</span><span></span>';
     btn.lastChild.textContent=entry.label || ('Chapter '+(entry.chapterIndex+1));
     btn.addEventListener('click', ()=>{ goToChapterAnchor(entry.chapterIndex, entry.anchorId); closePanel('toc'); setReaderChrome(false); });
@@ -4476,7 +5173,7 @@ function wireEvents(){
     if(!layer) return;
     if(e.key==='Escape'){
       e.preventDefault(); e.stopImmediatePropagation();
-      if(modal) document.getElementById('confirmCancelBtn').click();
+      if(modal) (modal.querySelector('[data-modal-cancel]') || document.getElementById('confirmCancelBtn')).click();
       else closePanel(panelName);
       return;
     }
@@ -4508,7 +5205,12 @@ function wireEvents(){
   });
   document.getElementById('fileInput').addEventListener('change', (e)=>{
     const file=e.target.files[0]; e.target.value='';
-    if(file) handleFileUpload(file);
+    if(file) importSelectedFiles([file], true);
+  });
+  document.getElementById('ao3ImportBtn').addEventListener('click', ()=>document.getElementById('ao3Input').click());
+  document.getElementById('ao3Input').addEventListener('change', (e)=>{
+    const files=Array.from(e.target.files); e.target.value='';
+    if(files.length) handleAo3Import(files);
   });
   document.getElementById('importFolderBtn').addEventListener('click', ()=>{
     /* On some Android/Chrome versions, selecting a very large number of
@@ -4534,7 +5236,7 @@ function wireEvents(){
        what silently broke multi-file import: the "no files" branch fired
        every time, even when files genuinely were selected.) */
     const files=Array.from(e.target.files); e.target.value='';
-    if(files.length) handleFolderImport(files);
+    if(files.length) importSelectedFiles(files, false);
     else showToast('No files were selected');
   });
   document.getElementById('uploadAllBtn').addEventListener('click', ()=>{
@@ -4592,8 +5294,7 @@ function wireEvents(){
     e.preventDefault();
     document.getElementById('libraryScreen').classList.remove('dropzone-active');
     const files=Array.from((e.dataTransfer && e.dataTransfer.files) || []);
-    if(files.length===1) handleFileUpload(files[0]);
-    else if(files.length>1) handleFolderImport(files);
+    if(files.length) importSelectedFiles(files, files.length===1);
   });
 
   /* -- Reader top bar + TOC panel -- */
@@ -4608,6 +5309,9 @@ function wireEvents(){
 
   /* -- Settings panel (font size/family, theme, justify, hyphenate, book styling) -- */
   document.getElementById('settingsBtn').addEventListener('click', ()=>openPanel('settings'));
+  document.getElementById('readerDownloadBtn').addEventListener('click', ()=>{
+    if(state.currentBook) downloadStoredBookAsEpub(state.currentBook.id);
+  });
   document.getElementById('librarySettingsBtn').addEventListener('click', ()=>openPanel('settings'));
   document.getElementById('settingsCloseBtn').addEventListener('click', ()=>closePanel('settings'));
   document.getElementById('settingsOverlay').addEventListener('click', ()=>closePanel('settings'));
