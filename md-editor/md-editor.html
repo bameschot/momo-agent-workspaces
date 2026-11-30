@@ -627,6 +627,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.8" cy="9.6" r="1.6"/><path d="m21 15.5-4.8-4.8L7 20"/></symbol>
     <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M3 14.8h18M9.5 9.5V20"/></symbol>
+    <symbol id="i-format" viewBox="0 0 24 24"><path d="m4 20 11-11M13 7l2-2 4 4-2 2M17.5 3v2M21 6.5h-2M19.5 13.5v2M20.5 14.5h-2M8.5 3.5v2M9.5 4.5h-2"/></symbol>
     <symbol id="i-hr" viewBox="0 0 24 24"><path d="M4 12h16M8 7h8M8 17h8" /></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9.5 3.5h5l-.8 5.3 3.3 3.2v1.8H7v-1.8l3.3-3.2zM12 13.8v6.7"/></symbol>
     <symbol id="i-pin-fill" viewBox="0 0 24 24"><path d="M9.5 3.5h5l-.8 5.3 3.3 3.2v1.8H7v-1.8l3.3-3.2z" fill="currentColor"/><path d="M12 13.8v6.7"/></symbol>
@@ -739,6 +740,8 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <button class="icon-btn" type="button" data-cmd="image" aria-label="Image"><svg class="ic"><use href="#i-image"/></svg></button>
       <button class="icon-btn" type="button" data-cmd="table" aria-label="Table"><svg class="ic"><use href="#i-table"/></svg></button>
       <button class="icon-btn" type="button" data-cmd="hr" aria-label="Divider"><svg class="ic"><use href="#i-hr"/></svg></button>
+      <span class="sep"></span>
+      <button class="icon-btn" type="button" data-cmd="formatDoc" aria-label="Format document"><svg class="ic"><use href="#i-format"/></svg></button>
       <button class="icon-btn tb-end" type="button" id="focusBtn" aria-label="Focus mode"><svg class="ic"><use href="#i-focus"/></svg></button>
     </div>
 
@@ -2845,6 +2848,7 @@ const CMDS = {
     else { const ins = '\n\n' + tpl; edit(le, le, ins.replace(/\n$/, ''), le + 4, le + 10); }
   },
   formatTable: () => { if (!formatTable(0)) toast('Put the cursor in a table to format it.'); },
+  formatDoc: () => formatDocument(),
   hr: () => {
     const v = editor.value, s = editor.selectionStart;
     const ls = v.lastIndexOf('\n', s - 1) + 1;
@@ -3038,6 +3042,81 @@ function formatTable(moveDir = 0) {
   return true;
 }
 
+/* ---------- Whole-document formatting ---------- */
+// Tidies Markdown without changing what it renders to: aligns every table, normalises
+// heading markers, puts blank lines around headings and before tables, collapses runs of
+// blank lines and strips trailing whitespace (keeping two-space hard breaks).
+// Fenced code and front matter are left exactly as they are.
+function formatMarkdown(src) {
+  const lines = src.split('\n'), out = [];
+  const RE_FENCE = /^([ \t]*)(`{3,}|~{3,})/, RE_ATX = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/;
+  const blankLast = () => !out.length || !out[out.length - 1].trim();
+  const pushBlank = () => { if (!blankLast()) out.push(''); };
+  let i = 0;
+  // YAML front matter
+  if (lines[0] === '---') {
+    const end = lines.indexOf('---', 1), end2 = lines.indexOf('...', 1);
+    const e = end < 0 ? end2 : end2 < 0 ? end : Math.min(end, end2);
+    if (e > 0) { out.push(...lines.slice(0, e + 1)); i = e + 1; }
+  }
+  while (i < lines.length) {
+    const line = lines[i];
+    // Fenced code: copied verbatim up to the closing fence.
+    const f = line.match(RE_FENCE);
+    if (f && !(f[2][0] === '`' && line.slice(f[0].length).includes('`'))) {
+      out.push(line.replace(/[ \t]+$/, '')); i++;
+      while (i < lines.length) {
+        const c = lines[i].match(/^[ \t]*(`{3,}|~{3,})[ \t]*$/);
+        out.push(lines[i]); i++;
+        if (c && c[1][0] === f[2][0] && c[1].length >= f[2].length) { out[out.length - 1] = lines[i - 1].replace(/[ \t]+$/, ''); break; }
+      }
+      continue;
+    }
+    // Blank lines: at most one in a row, none at the start.
+    if (!line.trim()) { if (out.length) pushBlank(); i++; continue; }
+    // ATX heading: "#  Title" -> "# Title", blank lines around it.
+    const h = line.match(RE_ATX);
+    if (h) {
+      if (out.length) pushBlank();
+      out.push(h[1] + (h[2] ? ' ' + h[2] : ''));
+      if (i + 1 < lines.length && lines[i + 1].trim()) out.push('');
+      i++; continue;
+    }
+    // Table: header row, delimiter row, then the rows that follow.
+    if (line.includes('|') && !/^\s*>/.test(line) && i + 1 < lines.length && RE_HL_DELIM.test(lines[i + 1]) && lines[i + 1].includes('-') &&
+        rowCells(line).length === rowCells(lines[i + 1]).length) {
+      const ind = line.match(/^[ \t]*/)[0];
+      let j = i + 2;
+      while (j < lines.length && lines[j].trim() && lines[j].includes('|') && !RE_FENCE.test(lines[j]) && !/^\s*>/.test(lines[j])) j++;
+      if (!ind && out.length) pushBlank();
+      out.push(...formatTableLines(lines.slice(i, j)).map(l => ind + l));
+      i = j; continue;
+    }
+    // Trailing whitespace: two or more spaces before a following text line are a hard break.
+    const t = line.replace(/[ \t]+$/, '');
+    const hard = / {2,}$/.test(line) && i + 1 < lines.length && lines[i + 1].trim();
+    out.push(hard ? t + '  ' : t);
+    i++;
+  }
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  return out.join('\n') + (/\n\s*$/.test(src) && out.length ? '\n' : '');
+}
+function formatDocument() {
+  const v = editor.value, nv = formatMarkdown(v);
+  if (nv === v) { toast('Already formatted'); return; }
+  // Replace only the changed span (one undo step) and keep the caret near the same text.
+  let a = 0; const max = Math.min(v.length, nv.length);
+  while (a < max && v[a] === nv[a]) a++;
+  let b = 0;
+  while (b < max - a && v[v.length - 1 - b] === nv[nv.length - 1 - b]) b++;
+  const map = p => (p <= a ? p : p >= v.length - b ? p - v.length + nv.length : Math.min(p, nv.length - b));
+  const s = map(editor.selectionStart), e = map(editor.selectionEnd);
+  const top = edScroll.scrollTop;
+  edit(a, v.length - b, nv.slice(a, nv.length - b), s, e);
+  edScroll.scrollTop = top;
+  toast('Document formatted');
+}
+
 /* ---------- Line operations ---------- */
 function selLines() {
   const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd;
@@ -3131,6 +3210,7 @@ editor.addEventListener('keydown', e => {
     return;
   }
   if (!mod && !e.altKey && e.key.length === 1 && handleWrapKey(e.key)) { e.preventDefault(); return; }
+  if (!mod && e.altKey && e.shiftKey && e.code === 'KeyF') { e.preventDefault(); runCmd('formatDoc'); return; }
   if (!mod) return;
   if (e.key === 'Enter' && !e.altKey && !e.shiftKey) { e.preventDefault(); toggleTaskLines(); return; }
   const k = keyOf(e);
@@ -3777,6 +3857,7 @@ const COMMANDS = () => [
   { label: 'New from template…', icon: 'copy', run: () => setTimeout(() => pickTemplate(newDocFolder())) },
   active && !isTemplate(active) && { label: 'Save document as template', icon: 'copy', run: () => saveAsTemplate(active) },
   active && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), run: () => { if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split'); setTimeout(() => openFind(true)); } },
+  active && { label: 'Format document', icon: 'format', hint: combo('shift', 'alt', 'F'), run: () => { if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split'); setTimeout(() => runCmd('formatDoc')); } },
   active && { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), run: () => setFocus(true) },
   active && { label: 'Version history', icon: 'history', run: openHistory },
   { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), run: openGraph },
@@ -4837,7 +4918,7 @@ const SHORTCUTS = [
   ['Inline code', combo('mod', 'E')], ['Link', combo('mod', 'K')], ['Heading 1 / 2 / 3', combo('mod', 'alt', '1') + ' – 3'],
   ['Numbered list', combo('mod', 'shift', '7')], ['Bulleted list', combo('mod', 'shift', '8')], ['Task list', combo('mod', 'shift', '9')],
   ['Quote', combo('mod', 'shift', '.')], ['Code block', combo('mod', 'alt', 'C')], ['Indent / outdent', 'Tab / ' + combo('shift', 'Tab')],
-  ['Next / previous table cell', 'Tab / ' + combo('shift', 'Tab')], ['Format table', combo('mod', 'alt', 'T')],
+  ['Next / previous table cell', 'Tab / ' + combo('shift', 'Tab')], ['Format table', combo('mod', 'alt', 'T')], ['Format document', combo('shift', 'alt', 'F')],
   ['Toggle task done', combo('mod', 'Enter')], ['Move line up / down', combo('alt', '↑') + ' / ' + combo('alt', '↓')],
   ['Duplicate line', combo('shift', 'alt', '↓')], ['Wrap a selection in * _ ` ~ " [ (', 'type the character'],
   ['Leave the editor with Tab', 'Esc, then Tab'],
@@ -4866,6 +4947,7 @@ const TB_TITLES = {
   ul: `Bulleted list (${combo('mod', 'shift', '8')})`, ol: `Numbered list (${combo('mod', 'shift', '7')})`,
   task: `Task list (${combo('mod', 'shift', '9')})`, code: `Inline code (${combo('mod', 'E')})`,
   codeblock: `Code block (${combo('mod', 'alt', 'C')})`, link: `Link (${combo('mod', 'K')})`, image: 'Image (upload, paste or drop one too)', table: 'Table', hr: 'Divider',
+  formatDoc: `Format document: align tables, tidy spacing (${combo('shift', 'alt', 'F')})`,
 };
 $$('#toolbar [data-cmd]').forEach(b => { b.title = TB_TITLES[b.dataset.cmd] || ''; });
 $('#focusBtn').title = `Focus mode (${combo('mod', 'shift', 'F')})`;
