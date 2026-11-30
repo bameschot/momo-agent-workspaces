@@ -556,6 +556,11 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
 .ao3-work-list.static .icon-btn{display:none;}
 .ao3-work-list li.is-new{box-shadow:inset 3px 0 0 var(--accent);}
 .ao3-work-list li.is-new .s{color:var(--accent);}
+.ao3-work-list li.is-removed .t{text-decoration:line-through; color:var(--muted);}
+.ao3-work-list li.is-removed .s{color:var(--danger);}
+.ao3-work-list li.is-removed .num{opacity:.5;}
+.ao3-work-list .rm .ic{width:1rem; height:1rem;}
+.ao3-modal .btn:disabled{opacity:.45; cursor:not-allowed; filter:none;}
 .ao3-work-list.static li{padding:.6rem .7rem;}
 .ao3-modal .ao3-skipped{margin-top:.6rem; font-size:.8rem; color:var(--danger);}
 @keyframes fade{from{opacity:0;}}
@@ -883,6 +888,7 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
       <div class="entries">
         <button type="button" class="list-entry" id="bookActionDownload"><svg class="ic"><use href="#i-download"/></svg>Download EPUB</button>
         <button type="button" class="list-entry" id="bookActionAddAo3"><svg class="ic"><use href="#i-plus"/></svg>Add AO3 stories…</button>
+        <button type="button" class="list-entry" id="bookActionEditAo3"><svg class="ic"><use href="#i-list"/></svg>Reorder or remove stories…</button>
         <button type="button" class="list-entry danger" id="bookActionRemove"><svg class="ic"><use href="#i-trash"/></svg>Remove from library</button>
       </div>
       <div class="modal-actions"><button type="button" class="btn ghost-btn" id="bookActionsCancel" data-modal-cancel>Cancel</button></div>
@@ -4546,6 +4552,10 @@ function ao3OptionsDialog(works, failedNames, edit){
     const cancelBtn=document.getElementById('ao3CancelBtn');
     const order=works.slice();
     const multi=order.length>1;
+    /* Edit mode only: works the user marked for removal. They stay in the
+       list (struck through, with a restore button) until the book is
+       updated, so a mis-tap is easy to undo. */
+    const removed=new Set();
     const chapterCount=order.reduce((n,w)=>n+w.chapters.length, 0);
     /* Several works can either be combined into one book, or bulk-converted
        into one book (and .epub) per work. The choice is remembered. */
@@ -4571,11 +4581,17 @@ function ao3OptionsDialog(works, failedNames, edit){
       document.getElementById('ao3DownloadLabel').textContent=separate ? 'Also download each .epub file' : 'Also download the .epub file';
       okBtn.textContent=separate ? 'Create '+order.length+' EPUBs' : 'Create EPUB';
       if(edit){
-        const added=order.filter(w=>w.isNew).length;
-        document.getElementById('ao3DialogTitle').textContent='Add to "'+edit.book.title+'"';
-        document.getElementById('ao3DialogIntro').textContent=added+' new stor'+(added===1?'y':'ies')+' will be added, marked "New". Set the reading order of all '+order.length+' works, then update the book. Bookmarks, highlights and your reading position are kept.';
+        const added=order.filter(w=>w.isNew && !removed.has(w)).length;
+        const kept=order.length-removed.size;
+        document.getElementById('ao3DialogTitle').textContent=(edit.adding ? 'Add to "' : 'Edit "')+edit.book.title+'"';
+        document.getElementById('ao3DialogIntro').textContent=
+          (added ? added+' new stor'+(added===1?'y':'ies')+' will be added, marked "New". ' : '')+
+          'Reorder or remove stories, then update the book. Bookmarks and highlights move with their story'+
+          (removed.size ? '; those in removed stories are deleted.' : '.');
         document.getElementById('ao3DownloadLabel').textContent='Also download the updated .epub file';
-        okBtn.textContent='Update book';
+        okBtn.textContent=removed.size ? 'Update book ('+removed.size+' removed)' : 'Update book';
+        okBtn.disabled=kept===0;
+        okBtn.title=kept===0 ? 'Keep at least one story — use Remove from library to delete the whole book' : '';
       }
     }
     const onModeClick=(e)=>{
@@ -4599,7 +4615,7 @@ function ao3OptionsDialog(works, failedNames, edit){
     const onAuthorInput=()=>{ authorEdited=true; };
     titleInput.addEventListener('input', onTitleInput);
     authorInput.addEventListener('input', onAuthorInput);
-    document.getElementById('ao3OrderSection').hidden=!multi;
+    document.getElementById('ao3OrderSection').hidden=!(multi || edit);
     const skipped=document.getElementById('ao3Skipped');
     skipped.hidden=!failedNames.length;
     skipped.textContent=failedNames.length ? 'Skipped: '+failedNames.join(', ') : '';
@@ -4616,6 +4632,18 @@ function ao3OptionsDialog(works, failedNames, edit){
         li.querySelector('.t').textContent=w.title;
         li.querySelector('.s').textContent=(w.isNew ? 'New · ' : '')+w.authors.join(', ')+' · '+w.chapters.length+' chapter'+(w.chapters.length===1?'':'s');
         li.classList.toggle('is-new', !!w.isNew);
+        if(edit){
+          const isRemoved=removed.has(w);
+          li.classList.toggle('is-removed', isRemoved);
+          if(isRemoved) li.querySelector('.s').textContent='Will be removed · '+li.querySelector('.s').textContent;
+          const rm=document.createElement('button');
+          rm.type='button'; rm.className='icon-btn rm';
+          rm.innerHTML='<svg class="ic"><use href="#'+(isRemoved ? 'i-plus' : 'i-trash')+'"/></svg>';
+          rm.setAttribute('aria-label', (isRemoved ? 'Keep "' : 'Remove "')+w.title+'"');
+          rm.title=isRemoved ? 'Keep this story' : 'Remove this story';
+          rm.addEventListener('click', ()=>toggleRemoved(i));
+          li.appendChild(rm);
+        }
         const up=li.querySelector('.up'), down=li.querySelector('.down');
         up.setAttribute('aria-label', 'Move "'+w.title+'" up');
         down.setAttribute('aria-label', 'Move "'+w.title+'" down');
@@ -4629,13 +4657,24 @@ function ao3OptionsDialog(works, failedNames, edit){
         if(btn && !btn.disabled) btn.focus(); else if(list.children[focusSel.index]) list.children[focusSel.index].querySelector('button:not(:disabled)').focus();
       }
     }
+    const keptWorks=()=>{ const k=order.filter(w=>!removed.has(w)); return k.length ? k : order; };
+    function refreshAutoFields(){
+      if(!titleEdited) titleInput.value=ao3DefaultTitle(keptWorks());
+      if(!authorEdited) authorInput.value=ao3AuthorLine(keptWorks());
+    }
     function move(i, delta, dir){
       const j=i+delta;
       if(j<0 || j>=order.length) return;
       [order[i], order[j]]=[order[j], order[i]];
-      if(!titleEdited) titleInput.value=ao3DefaultTitle(order);
-      if(!authorEdited) authorInput.value=ao3AuthorLine(order);
+      refreshAutoFields();
       renderList({index:j, dir});
+    }
+    function toggleRemoved(i){
+      const w=order[i];
+      if(removed.has(w)) removed.delete(w); else removed.add(w);
+      refreshAutoFields();
+      renderList({index:i, dir:'rm'});
+      applyMode();
     }
     renderList(null);
     applyMode();
@@ -4656,6 +4695,7 @@ function ao3OptionsDialog(works, failedNames, edit){
       titleInput.removeEventListener('keydown', onEnter);
       authorInput.removeEventListener('keydown', onEnter);
       list.innerHTML='';
+      okBtn.disabled=false; okBtn.title='';
       if(returnFocus && document.contains(returnFocus) && returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
       resolve(result);
     }
@@ -4664,11 +4704,14 @@ function ao3OptionsDialog(works, failedNames, edit){
         localStorage.setItem('ereader-ao3-download', downloadCheck.checked ? '1' : '0');
         if(multi && !edit) localStorage.setItem('ereader-ao3-mode', mode);
       }catch(e){}
+      const works=keptWorks();
+      if(edit && removed.size>=order.length) return;
       cleanup({
         mode: edit ? 'update' : (multi ? mode : 'combine'),
-        works: order,
-        title: titleInput.value.replace(/\s+/g,' ').trim() || ao3DefaultTitle(order),
-        author: authorInput.value.replace(/\s+/g,' ').trim() || ao3AuthorLine(order),
+        works,
+        removedCount: removed.size,
+        title: titleInput.value.replace(/\s+/g,' ').trim() || ao3DefaultTitle(works),
+        author: authorInput.value.replace(/\s+/g,' ').trim() || ao3AuthorLine(works),
         download: downloadCheck.checked
       });
     }
@@ -4724,14 +4767,16 @@ function bookActionsDialog(book){
   const dl=document.getElementById('bookActionDownload');
   const rm=document.getElementById('bookActionRemove');
   const add=document.getElementById('bookActionAddAo3');
+  const editBtn=document.getElementById('bookActionEditAo3');
   const cancel=document.getElementById('bookActionsCancel');
   /* Offered for AO3-built books, and for EPUBs saved before books recorded
      their source (addAo3WorksToBook checks those and says if it can't). */
   add.hidden=!(book.source==='ao3' || (book.source===undefined && book.format==='epub'));
+  editBtn.hidden=add.hidden;
   dl.focus({preventScroll:true});
   function close(){
     overlay.classList.remove('show');
-    dl.removeEventListener('click', onDl); rm.removeEventListener('click', onRm); add.removeEventListener('click', onAdd);
+    dl.removeEventListener('click', onDl); rm.removeEventListener('click', onRm); add.removeEventListener('click', onAdd); editBtn.removeEventListener('click', onEdit);
     cancel.removeEventListener('click', close); overlay.removeEventListener('click', onBackdrop);
     if(returnFocus && document.contains(returnFocus) && returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
   }
@@ -4742,8 +4787,9 @@ function bookActionsDialog(book){
     ao3AppendTargetId=book.id;
     document.getElementById('ao3AppendInput').click();
   }
+  function onEdit(){ close(); editAo3BookStories(book.id); }
   function onBackdrop(e){ if(e.target===overlay) close(); }
-  dl.addEventListener('click', onDl); rm.addEventListener('click', onRm); add.addEventListener('click', onAdd);
+  dl.addEventListener('click', onDl); rm.addEventListener('click', onRm); add.addEventListener('click', onAdd); editBtn.addEventListener('click', onEdit);
   cancel.addEventListener('click', close); overlay.addEventListener('click', onBackdrop);
 }
 
@@ -4811,12 +4857,27 @@ async function handleAo3Import(fileList, targetBookId){
   }
 }
 
+/* "Edit stories…" (reorder/remove only) opens the same dialog with no new
+   works. Guarded like an import, since it rewrites the stored book. */
+async function editAo3BookStories(bookId){
+  if(libraryImportInProgress){ showToast('Already importing a book — please wait'); return; }
+  libraryImportInProgress=true;
+  try{ await addAo3WorksToBook(bookId, [], [], true); }
+  catch(err){
+    console.error('Editing AO3 book failed', err);
+    showToast('Could not update the book: '+(err && err.message ? err.message : 'unknown error'));
+  }finally{
+    showLoading(false);
+    libraryImportInProgress=false;
+  }
+}
+
 /* "Add AO3 stories" on an existing AO3 book: merges the newly parsed works
    into its current ones (skipping any already in it), lets the user set
    the order of all of them, then rebuilds the book in place
    (updateAo3Book). Runs inside handleAo3Import's libraryImportInProgress
    guard. */
-async function addAo3WorksToBook(bookId, newWorks, failed){
+async function addAo3WorksToBook(bookId, newWorks, failed, editOnly){
   showLoading(true, 'Opening book…');
   const book=await dbGet(bookId);
   const existingWorks=book && extractAo3WorksFromBook(book);
@@ -4830,20 +4891,24 @@ async function addAo3WorksToBook(bookId, newWorks, failed){
     if(have.has(workKey(w))) duplicates.push(w.title);
     else{ have.add(workKey(w)); toAdd.push({...w, isNew:true}); }
   });
-  if(!toAdd.length){
+  if(!toAdd.length && !editOnly){
     showToast(duplicates.length ? 'Already in "'+book.title+'": '+duplicates.join(', ') : 'No stories to add');
     return;
   }
   const notes=failed.slice();
   duplicates.forEach(t=>notes.push(t+' (already in this book)'));
-  const opts=await ao3OptionsDialog(existingWorks.concat(toAdd), notes, {book, existingWorks});
+  const opts=await ao3OptionsDialog(existingWorks.concat(toAdd), notes, {book, existingWorks, adding: !editOnly});
   if(!opts) return;
   showLoading(true, 'Updating book…');
   try{
     const updated=await updateAo3Book(book, opts.works, opts.title, opts.author);
     await refreshLibraryFromDb();
     if(opts.download) await downloadBookAsEpub(updated);
-    showToast('Added '+toAdd.length+' stor'+(toAdd.length===1?'y':'ies')+' to "'+updated.title+'"');
+    const addedCount=opts.works.filter(w=>w.isNew).length;
+    const parts=[];
+    if(addedCount) parts.push('added '+addedCount+' stor'+(addedCount===1?'y':'ies'));
+    if(opts.removedCount) parts.push('removed '+opts.removedCount+' stor'+(opts.removedCount===1?'y':'ies'));
+    showToast(parts.length ? 'Updated "'+updated.title+'": '+parts.join(', ') : 'Updated "'+updated.title+'"');
   }finally{
     showLoading(false);
   }
