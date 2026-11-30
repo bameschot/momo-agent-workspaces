@@ -211,6 +211,11 @@ h1,h2,h3{margin:0;}
   -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
 }
 .tile-menu-btn .ic{width:1rem; height:1rem;}
+.tile-download-btn{right:2.5rem;}
+.book-actions-modal .list-entry{display:flex; align-items:center; gap:.75rem; margin-top:.15rem;}
+.book-actions-modal .list-entry .ic{width:1.2rem; height:1.2rem; flex:none;}
+.book-actions-modal .list-entry.danger{color:var(--danger);}
+.book-actions-modal .entries{margin:.9rem -.5rem 0;}
 @media (hover:hover){
   .tile-menu-btn{opacity:0;}
   .book-tile:hover .tile-menu-btn, .tile-menu-btn:focus-visible{opacity:1;}
@@ -666,6 +671,7 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
         <div class="subtitle" id="readerSubtitle"></div>
       </div>
       <button id="bookmarkToggleBtn" class="icon-btn" aria-label="Bookmark this page" aria-pressed="false" title="Bookmark page"><svg class="ic"><use href="#i-bookmark"/></svg></button>
+      <button id="readerDownloadBtn" class="icon-btn" aria-label="Download this book as EPUB" title="Download EPUB"><svg class="ic"><use href="#i-download"/></svg></button>
       <button id="settingsBtn" class="icon-btn" aria-label="Display settings" title="Display settings"><svg class="ic"><use href="#i-type"/></svg></button>
     </div>
     <div id="readerViewport">
@@ -807,7 +813,7 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
         </button>
         <button type="button" class="list-entry has-icon" id="downloadEpubsBtn">
           <span class="lead"><svg class="ic"><use href="#i-archive"/></svg></span>
-          <span class="body"><span class="lbl">Download EPUBs (.zip)</span><span class="excerpt">Text-file imports aren't included, only EPUBs</span></span>
+          <span class="body"><span class="lbl">Download EPUBs (.zip)</span><span class="excerpt">Every book as an .epub — text-file imports are converted</span></span>
         </button>
       </div>
       <div class="menu-group">
@@ -857,6 +863,19 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
         <button id="confirmCancelBtn" class="btn ghost-btn" data-modal-cancel>Cancel</button>
         <button id="confirmOkBtn" class="btn btn-danger">Delete</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ===================== Book actions (long-press on a tile) ===================== -->
+  <div class="modal-overlay" id="bookActionsOverlay">
+    <div class="modal book-actions-modal" role="dialog" aria-modal="true" aria-labelledby="bookActionsTitle" aria-describedby="bookActionsAuthor">
+      <h3 id="bookActionsTitle"></h3>
+      <p id="bookActionsAuthor"></p>
+      <div class="entries">
+        <button type="button" class="list-entry" id="bookActionDownload"><svg class="ic"><use href="#i-download"/></svg>Download EPUB</button>
+        <button type="button" class="list-entry danger" id="bookActionRemove"><svg class="ic"><use href="#i-trash"/></svg>Remove from library</button>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn ghost-btn" id="bookActionsCancel" data-modal-cancel>Cancel</button></div>
     </div>
   </div>
 
@@ -2302,7 +2321,7 @@ function ao3DefaultTitle(works){
 
 /* Draws a simple typographic cover (title, author, a subtitle line) so the
    book gets a real cover image in the library and in the exported .epub. */
-async function makeAo3CoverDataUrl(title, author, subtitle){
+async function makeTypographicCoverDataUrl(title, author, subtitle){
   const W=600, H=900;
   const canvas=document.createElement('canvas');
   canvas.width=W; canvas.height=H;
@@ -2376,7 +2395,7 @@ async function buildAo3BookData(works, title, author){
   const languages=[...new Set(works.map(w=>w.language).filter(Boolean))];
   const fandoms=[...new Set(works.map(w=>w.fandom).filter(Boolean))];
   const subtitle=multi ? works.length+' works'+(fandoms.length===1 ? ' · '+fandoms[0] : '') : (fandoms[0] || '');
-  const coverDataUrl=await makeAo3CoverDataUrl(title, author, subtitle);
+  const coverDataUrl=await makeTypographicCoverDataUrl(title, author, subtitle);
   const thumbnailDataUrl=await makeThumbnailDataUrl(coverDataUrl);
   const description=multi
     ? works.map(w=>w.title+' by '+w.authors.join(', ')+(w.description ? ' — '+w.description : '')).join('\n\n')
@@ -3322,6 +3341,13 @@ async function buildEpubEntriesForBook(book){
 
 async function buildEpubBlobForBook(book){
   const zip=new ZipWriter();
+  /* Books without cover art (every .txt import, many EPUBs) get the same
+     generated title/author cover the library tile shows a placeholder for,
+     so the exported file doesn't look blank in other readers' libraries. */
+  if(!book.coverDataUrl){
+    const coverDataUrl=await makeTypographicCoverDataUrl(book.title || 'Untitled', authorGroupKey(book.author)==='Unknown' ? '' : book.author, '').catch(()=>null);
+    if(coverDataUrl) book={...book, coverDataUrl};
+  }
   const entries=await buildEpubEntriesForBook(book);
   entries.forEach(e=>zip.addEntry(e.name, e.data));
   return zip.finish();
@@ -3362,11 +3388,11 @@ async function downloadLibraryAsEpubZip(){
   showLoading(true, 'Preparing EPUBs…');
   try{
     const summaries=await dbGetLibrarySummaries();
-    const epubSummaries=summaries.filter(s=>s.format==='epub');
+    /* Every book is exported — .txt imports are converted to EPUB the same
+       way (see buildEpubBlobForBook), not skipped. */
+    const epubSummaries=summaries;
     if(epubSummaries.length===0){
-      showToast(summaries.length===0
-        ? 'Your library is empty — nothing to download'
-        : "No EPUB books in your library to download (text-file imports aren't included)");
+      showToast('Your library is empty — nothing to download');
       return;
     }
     const outerZip=new ZipWriter();
@@ -3844,8 +3870,16 @@ function renderBookTile(book){
   removeBtn.addEventListener('click', (e)=>{ e.stopPropagation(); removeBookWithConfirm(book); });
   tile.appendChild(removeBtn);
 
-  /* Long-press (touch or mouse hold) offers removal — the touch-screen
-     replacement for the hover-only trash button. The click that follows
+  const downloadBtn=document.createElement('button');
+  downloadBtn.type='button'; downloadBtn.className='tile-menu-btn tile-download-btn';
+  downloadBtn.innerHTML='<svg class="ic"><use href="#i-download"/></svg>';
+  downloadBtn.setAttribute('aria-label','Download '+(book.title||'book')+' as EPUB');
+  downloadBtn.title='Download EPUB';
+  downloadBtn.addEventListener('click', (e)=>{ e.stopPropagation(); downloadStoredBookAsEpub(book.id); });
+  tile.appendChild(downloadBtn);
+
+  /* Long-press (touch or mouse hold) opens the book's actions (download
+     EPUB, remove) — the touch-screen replacement for the hover-only buttons. The click that follows
      the long-press is swallowed so it doesn't also open the book. */
   let pressTimer=null, pressX=0, pressY=0, longPressed=false;
   const cancelPress=()=>{ clearTimeout(pressTimer); pressTimer=null; };
@@ -3853,7 +3887,7 @@ function renderBookTile(book){
     if(e.button!==0) return;
     longPressed=false; pressX=e.clientX; pressY=e.clientY;
     cancelPress();
-    pressTimer=setTimeout(()=>{ pressTimer=null; longPressed=true; removeBookWithConfirm(book); }, 550);
+    pressTimer=setTimeout(()=>{ pressTimer=null; longPressed=true; bookActionsDialog(book); }, 550);
   });
   open.addEventListener('pointermove', (e)=>{ if(pressTimer && Math.hypot(e.clientX-pressX, e.clientY-pressY)>10) cancelPress(); });
   ['pointerup','pointercancel','pointerleave'].forEach(t=>open.addEventListener(t, cancelPress));
@@ -4342,6 +4376,55 @@ function ao3OptionsDialog(works, failedNames){
 async function downloadBookAsEpub(book){
   const blob=await buildEpubBlobForBook(book);
   downloadBlob(safeFilenameSegment(book.title)+'.epub', blob);
+}
+
+/* The "Download EPUB" action (reader top bar, library tile, long-press
+   sheet). Always rebuilds from the stored record: EPUB books are
+   regenerated, .txt imports are converted (their detected chapters become
+   EPUB chapters and contents entries). */
+let epubDownloadInProgress=false;
+async function downloadStoredBookAsEpub(bookId){
+  if(epubDownloadInProgress) return;
+  epubDownloadInProgress=true;
+  const inReader=!!(state.currentBook && state.currentBook.id===bookId);
+  showLoading(true, 'Preparing EPUB…', inReader);
+  try{
+    const book=await dbGet(bookId);
+    if(!book){ showToast('That book is no longer in your library'); return; }
+    await downloadBookAsEpub(book);
+    showToast(inferBookFormat(book)==='txt' ? 'Converted "'+book.title+'" to EPUB' : 'Downloaded "'+book.title+'" as EPUB');
+  }catch(err){
+    console.error('EPUB download failed', err);
+    showToast('Could not build the EPUB: '+(err && err.message ? err.message : 'unknown error'));
+  }finally{
+    showLoading(false);
+    epubDownloadInProgress=false;
+  }
+}
+
+/* Long-press on a library tile (the touch-screen stand-in for the hover
+   buttons): a small sheet with the book's actions. */
+function bookActionsDialog(book){
+  const overlay=document.getElementById('bookActionsOverlay');
+  document.getElementById('bookActionsTitle').textContent=book.title || 'Untitled';
+  document.getElementById('bookActionsAuthor').textContent=book.author || '';
+  const returnFocus=document.activeElement;
+  overlay.classList.add('show');
+  const dl=document.getElementById('bookActionDownload');
+  const rm=document.getElementById('bookActionRemove');
+  const cancel=document.getElementById('bookActionsCancel');
+  dl.focus({preventScroll:true});
+  function close(){
+    overlay.classList.remove('show');
+    dl.removeEventListener('click', onDl); rm.removeEventListener('click', onRm);
+    cancel.removeEventListener('click', close); overlay.removeEventListener('click', onBackdrop);
+    if(returnFocus && document.contains(returnFocus) && returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+  }
+  function onDl(){ close(); downloadStoredBookAsEpub(book.id); }
+  function onRm(){ close(); removeBookWithConfirm(book); }
+  function onBackdrop(e){ if(e.target===overlay) close(); }
+  dl.addEventListener('click', onDl); rm.addEventListener('click', onRm);
+  cancel.addEventListener('click', close); overlay.addEventListener('click', onBackdrop);
 }
 
 /* Converts one or more AO3 HTML downloads into a single EPUB book: parses
@@ -5226,6 +5309,9 @@ function wireEvents(){
 
   /* -- Settings panel (font size/family, theme, justify, hyphenate, book styling) -- */
   document.getElementById('settingsBtn').addEventListener('click', ()=>openPanel('settings'));
+  document.getElementById('readerDownloadBtn').addEventListener('click', ()=>{
+    if(state.currentBook) downloadStoredBookAsEpub(state.currentBook.id);
+  });
   document.getElementById('librarySettingsBtn').addEventListener('click', ()=>openPanel('settings'));
   document.getElementById('settingsCloseBtn').addEventListener('click', ()=>closePanel('settings'));
   document.getElementById('settingsOverlay').addEventListener('click', ()=>closePanel('settings'));
