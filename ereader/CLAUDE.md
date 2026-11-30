@@ -48,6 +48,7 @@ No build step or transpilation is needed. Save the file and refresh the browser 
 2. **No dependencies**: No npm packages, CDN links, or external libraries — including no EPUB/ZIP/inflate library. If you need to touch ZIP/EPUB parsing, edit the hand-written `parseZip`/`inflateRaw` functions rather than pulling in a dependency.
 3. **Browser-native APIs only**: `IndexedDB`, `FileReader`, `DOMParser`, CSS multi-column layout, `Web Speech API`, etc.
 4. **Position tracking is anchor-based, not page-number-based**: every block-level chapter element gets a sequential `data-anchor` attribute at parse time. Saved reading position is `{chapterIndex, anchorId}`, not a raw page index, because total pages per chapter changes with font size and screen rotation. If you touch pagination, preserve this invariant (see `findAnchorPage`/`getTopAnchorOfCurrentPage` in `ereader.html`).
+5. **Whole-book page counts are computed in the background**: opening a book (or changing font/layout) only paginates the chapter on screen. `ensureBookPageCounts` estimates the other chapters from their HTML length, `runPageCountSlice` fills in exact counts a few chapters per slice, and the finished counts are cached in `localStorage` (`ereader-pagecounts-<bookId>`, keyed by `pagesCacheKey()`). Never reintroduce a synchronous all-chapters pagination on the open path — it made large books take seconds to open. The bottom bar shows `~` while counts are estimates.
 
 ## Installability
 

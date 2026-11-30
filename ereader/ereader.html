@@ -1245,6 +1245,7 @@ async function dbGetLibrarySummaries(){
 }
 
 async function dbDelete(id){
+  forgetStoredPageCounts(id);
   const db=await dbOpen();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(['books_meta','books_content'],'readwrite');
@@ -1259,6 +1260,7 @@ async function dbDelete(id){
    action. IDBObjectStore.clear() is a single request per store rather than
    a delete per book, so this stays fast regardless of library size. */
 async function dbClearAllBooks(){
+  forgetStoredPageCounts(null);
   const db=await dbOpen();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(['books_meta','books_content'],'readwrite');
@@ -2650,28 +2652,106 @@ function ensurePages(chapterIndex){
   return pages;
 }
 
-let bookPageCountsCache={bookId:null, cacheKey:null, perChapter:null, cumulative:null, total:0};
+/* Whole-book page counts, for the "page X of N" / percent display and the
+   progress scrubber. Laying out every chapter of a large book takes
+   seconds (it dominated the time to open a book), so it is no longer done
+   up front:
+   - the chapter on screen is always exact (from pagesCache);
+   - the rest are estimated from their HTML length, using the pages-per-
+     character ratio of the chapters counted so far;
+   - the real counts are filled in by a background job a few chapters per
+     slice (runPageCountSlice), refreshing the bottom bar as it goes;
+   - once complete they're remembered in localStorage per book + layout key
+     (font, size, viewport…), so reopening a book with the same settings
+     shows exact numbers immediately.
+   Counting uses paginateChapter directly (not ensurePages) so it never
+   evicts the single-entry pagesCache of the chapter on screen. */
+let bookPageCountsCache={bookId:null, cacheKey:null, exact:null, perChapter:null, cumulative:null, total:0, complete:false, dirty:true};
+const PAGE_COUNTS_STORAGE_PREFIX='ereader-pagecounts-';
 
-/* Whole-book page count/position, for the "page X of N" and percent display
-   at the bottom of the reader — unlike ensurePages, which only paginates the
-   one chapter currently on screen, this needs every chapter's page count.
-   Uses paginateChapter directly (not ensurePages) so counting the whole book
-   never evicts the single-entry pagesCache that the currently-displayed
-   chapter relies on. Cached per book+cacheKey, so it's only recomputed when
-   the book, font size, or viewport actually changes — never on a plain page
-   turn within the same chapter. */
+function loadStoredPageCounts(bookId, key, chapterCount){
+  try{
+    const v=JSON.parse(localStorage.getItem(PAGE_COUNTS_STORAGE_PREFIX+bookId) || 'null');
+    if(v && v.key===key && Array.isArray(v.perChapter) && v.perChapter.length===chapterCount
+      && v.perChapter.every(n=>Number.isInteger(n) && n>0)) return v.perChapter.slice();
+  }catch(e){ /* storage unavailable or corrupt — just recount */ }
+  return null;
+}
+function storePageCounts(bookId, key, perChapter){
+  try{ localStorage.setItem(PAGE_COUNTS_STORAGE_PREFIX+bookId, JSON.stringify({key, perChapter})); }
+  catch(e){ /* storage full/unavailable — counts are just recomputed next time */ }
+}
+function forgetStoredPageCounts(bookId){
+  try{
+    if(bookId) localStorage.removeItem(PAGE_COUNTS_STORAGE_PREFIX+bookId);
+    else Object.keys(localStorage).filter(k=>k.startsWith(PAGE_COUNTS_STORAGE_PREFIX)).forEach(k=>localStorage.removeItem(k));
+  }catch(e){}
+}
+
+function recomputePageTotals(c, book){
+  const weight=(i)=>(book.chapters[i].html || '').length;
+  let knownPages=0, knownWeight=0;
+  c.exact.forEach((n,i)=>{ if(n!=null){ knownPages+=n; knownWeight+=weight(i); } });
+  /* Fallback before anything is counted: roughly 2,500 characters of
+     markup per page. Replaced by the measured ratio as soon as one
+     chapter has been laid out. */
+  const pagesPerChar=knownWeight>0 ? knownPages/knownWeight : 1/2500;
+  c.perChapter=c.exact.map((n,i)=>n!=null ? n : Math.max(1, Math.round(weight(i)*pagesPerChar)));
+  c.cumulative=[];
+  let sum=0;
+  c.perChapter.forEach(count=>{ c.cumulative.push(sum); sum+=count; });
+  c.total=sum;
+  c.complete=c.exact.every(n=>n!=null);
+  c.dirty=false;
+}
+
 function ensureBookPageCounts(){
   const book=state.currentBook;
   const key=pagesCacheKey();
-  if(bookPageCountsCache.bookId===book.id && bookPageCountsCache.cacheKey===key){
-    return bookPageCountsCache;
+  let c=bookPageCountsCache;
+  if(c.bookId!==book.id || c.cacheKey!==key || !c.exact || c.exact.length!==book.chapters.length){
+    const stored=loadStoredPageCounts(book.id, key, book.chapters.length);
+    c=bookPageCountsCache={bookId: book.id, cacheKey: key,
+      exact: stored || new Array(book.chapters.length).fill(null), dirty: true};
   }
-  const perChapter=book.chapters.map((c,i)=>paginateChapter(i).length);
-  const cumulative=[];
-  let sum=0;
-  perChapter.forEach(count=>{ cumulative.push(sum); sum+=count; });
-  bookPageCountsCache={bookId: book.id, cacheKey: key, perChapter, cumulative, total: sum};
-  return bookPageCountsCache;
+  /* The chapter on screen has just been paginated — use its real count. */
+  if(pagesCache.bookId===book.id && pagesCache.cacheKey===key && pagesCache.pages
+    && c.exact[pagesCache.chapterIndex]!==pagesCache.pages.length){
+    c.exact[pagesCache.chapterIndex]=pagesCache.pages.length;
+    c.dirty=true;
+  }
+  if(c.dirty) recomputePageTotals(c, book);
+  if(!c.complete) schedulePageCountSlice();
+  return c;
+}
+
+let pageCountTimer=null;
+function schedulePageCountSlice(){
+  if(pageCountTimer) return;
+  /* setTimeout (not requestIdleCallback, which Safari lacks): a short gap
+     between slices keeps page turns and taps responsive while counting. */
+  pageCountTimer=setTimeout(runPageCountSlice, 60);
+}
+function runPageCountSlice(){
+  pageCountTimer=null;
+  const book=state.currentBook;
+  if(!book) return;
+  const c=ensureBookPageCounts(); // resets itself if the book or layout changed
+  if(c.complete) return;
+  const start=performance.now();
+  /* Count the chapters nearest the reader first, so the numbers that
+     matter most (pages before the current one) settle soonest. */
+  const pending=[];
+  c.exact.forEach((n,i)=>{ if(n==null) pending.push(i); });
+  pending.sort((a,b)=>Math.abs(a-state.currentChapterIndex)-Math.abs(b-state.currentChapterIndex));
+  for(const i of pending){
+    c.exact[i]=paginateChapter(i).length;
+    if(performance.now()-start>24) break;
+  }
+  recomputePageTotals(c, book);
+  if(c.complete) storePageCounts(book.id, c.cacheKey, c.exact);
+  updateBottomBar(); // schedules the next slice while still incomplete
+  if(c.complete) savePositionDebounced(); // store the now-exact library percentage
 }
 
 function displayPage(chapterIndex, pageIndex){
@@ -2849,7 +2929,9 @@ function updateBottomBar(){
   const timeLeft=document.getElementById('timeLeftIndicator');
   if(!state.currentBook) return;
   const {overallPage, total, pct}=computeOverallProgress();
-  pageIndicator.textContent='Page '+overallPage+' of '+total;
+  /* "~" while the whole-book count is still an estimate (see ensureBookPageCounts). */
+  const approx=bookPageCountsCache.complete ? '' : '~';
+  pageIndicator.textContent='Page '+approx+overallPage+' of '+approx+total;
   percentIndicator.textContent=Math.round(pct)+'%';
   fill.style.width=pct+'%';
   const estMs=estimateTimeLeftMs(state.currentBook, overallPage, total);
@@ -2866,7 +2948,7 @@ function updateBottomBar(){
   /* Keep the scrubber's slider semantics in step with the visible bar. */
   const scrubber=document.getElementById('progressScrubber');
   scrubber.setAttribute('aria-valuenow', String(Math.round(pct)));
-  scrubber.setAttribute('aria-valuetext', 'Page '+overallPage+' of '+total+', '+Math.round(pct)+'%');
+  scrubber.setAttribute('aria-valuetext', (approx ? 'About page ' : 'Page ')+overallPage+' of '+total+', '+Math.round(pct)+'%');
   document.getElementById('runningPct').textContent=Math.round(pct)+'%';
 }
 
