@@ -549,6 +549,11 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
 .ao3-work-list .up .ic{transform:rotate(180deg);}
 .ao3-modal .check-row{display:flex; align-items:center; gap:.55rem; margin-top:1rem; font-size:.9rem; cursor:pointer;}
 .ao3-modal .check-row input{width:1.1rem; height:1.1rem; accent-color:var(--accent);}
+.ao3-modal .ao3-mode{margin-top:.9rem;}
+.ao3-modal .ao3-mode[hidden], .ao3-modal [hidden]{display:none;}
+.ao3-modal .ao3-mode button{font-size:.82rem;}
+.ao3-work-list.static .icon-btn{display:none;}
+.ao3-work-list.static li{padding:.6rem .7rem;}
 .ao3-modal .ao3-skipped{margin-top:.6rem; font-size:.8rem; color:var(--danger);}
 @keyframes fade{from{opacity:0;}}
 @keyframes pop{from{opacity:0; transform:scale(.96);}}
@@ -885,16 +890,22 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
       <h3 id="ao3DialogTitle">Create EPUB</h3>
       <p id="ao3DialogIntro"></p>
       <div class="ao3-modal-body">
-        <label class="field-label" for="ao3TitleInput">Book title</label>
-        <input type="text" id="ao3TitleInput" autocomplete="off">
-        <label class="field-label" for="ao3AuthorInput">Author</label>
-        <input type="text" id="ao3AuthorInput" autocomplete="off">
+        <div class="seg ao3-mode" id="ao3ModeSeg" role="radiogroup" aria-label="How to convert the works">
+          <button type="button" role="radio" data-mode="combine" aria-checked="true">One combined EPUB</button>
+          <button type="button" role="radio" data-mode="separate" aria-checked="false">Separate EPUBs</button>
+        </div>
+        <div id="ao3CombineFields">
+          <label class="field-label" for="ao3TitleInput">Book title</label>
+          <input type="text" id="ao3TitleInput" autocomplete="off">
+          <label class="field-label" for="ao3AuthorInput">Author</label>
+          <input type="text" id="ao3AuthorInput" autocomplete="off">
+        </div>
         <div id="ao3OrderSection">
           <span class="field-label" id="ao3OrderLabel">Reading order</span>
           <ol id="ao3WorkList" class="ao3-work-list" aria-labelledby="ao3OrderLabel"></ol>
         </div>
         <p id="ao3Skipped" class="ao3-skipped" hidden></p>
-        <label class="check-row"><input type="checkbox" id="ao3DownloadCheck" checked> Also download the .epub file</label>
+        <label class="check-row"><input type="checkbox" id="ao3DownloadCheck" checked> <span id="ao3DownloadLabel">Also download the .epub file</span></label>
       </div>
       <div class="modal-actions">
         <button type="button" id="ao3CancelBtn" class="btn ghost-btn" data-modal-cancel>Cancel</button>
@@ -4286,10 +4297,36 @@ function ao3OptionsDialog(works, failedNames){
     const order=works.slice();
     const multi=order.length>1;
     const chapterCount=order.reduce((n,w)=>n+w.chapters.length, 0);
-    document.getElementById('ao3DialogTitle').textContent=multi ? 'Combine '+order.length+' works into one EPUB' : 'Create EPUB';
-    document.getElementById('ao3DialogIntro').textContent=multi
-      ? chapterCount+' chapters in total. Each work gets its own title page and its chapters are listed under it in the contents.'
-      : '"'+order[0].title+'" — '+chapterCount+' chapter'+(chapterCount===1?'':'s')+'.';
+    /* Several works can either be combined into one book, or bulk-converted
+       into one book (and .epub) per work. The choice is remembered. */
+    const modeSeg=document.getElementById('ao3ModeSeg');
+    let mode='combine';
+    try{ if(localStorage.getItem('ereader-ao3-mode')==='separate') mode='separate'; }catch(e){}
+    function applyMode(){
+      const separate=multi && mode==='separate';
+      modeSeg.hidden=!multi;
+      modeSeg.querySelectorAll('button').forEach(b=>{
+        const on=b.dataset.mode===mode;
+        b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on));
+      });
+      document.getElementById('ao3CombineFields').hidden=separate;
+      list.classList.toggle('static', separate);
+      document.getElementById('ao3OrderLabel').textContent=separate ? 'Works' : 'Reading order';
+      document.getElementById('ao3DialogTitle').textContent=!multi ? 'Create EPUB'
+        : separate ? 'Convert '+order.length+' works to EPUB' : 'Combine '+order.length+' works into one EPUB';
+      document.getElementById('ao3DialogIntro').textContent=!multi
+        ? '"'+order[0].title+'" — '+chapterCount+' chapter'+(chapterCount===1?'':'s')+'.'
+        : separate ? 'Each work becomes its own book in your library, with its own title page, chapters and contents.'
+        : chapterCount+' chapters in total. Each work gets its own title page and its chapters are listed under it in the contents.';
+      document.getElementById('ao3DownloadLabel').textContent=separate ? 'Also download each .epub file' : 'Also download the .epub file';
+      okBtn.textContent=separate ? 'Create '+order.length+' EPUBs' : 'Create EPUB';
+    }
+    const onModeClick=(e)=>{
+      const b=e.target.closest('button[data-mode]');
+      if(!b) return;
+      mode=b.dataset.mode; applyMode();
+    };
+    modeSeg.addEventListener('click', onModeClick);
     /* Only auto-fill the title/author while the user hasn't edited them, so
        reordering doesn't clobber a title they typed. */
     let titleEdited=false, authorEdited=false;
@@ -4337,17 +4374,19 @@ function ao3OptionsDialog(works, failedNames){
       renderList({index:j, dir});
     }
     renderList(null);
+    applyMode();
 
     const returnFocus=document.activeElement;
     overlay.classList.add('show');
-    titleInput.focus({preventScroll:true});
-    titleInput.select();
+    if(multi && mode==='separate') okBtn.focus({preventScroll:true});
+    else{ titleInput.focus({preventScroll:true}); titleInput.select(); }
 
     function cleanup(result){
       overlay.classList.remove('show');
       okBtn.removeEventListener('click', onOk);
       cancelBtn.removeEventListener('click', onCancel);
       overlay.removeEventListener('click', onBackdrop);
+      modeSeg.removeEventListener('click', onModeClick);
       titleInput.removeEventListener('input', onTitleInput);
       authorInput.removeEventListener('input', onAuthorInput);
       titleInput.removeEventListener('keydown', onEnter);
@@ -4357,8 +4396,12 @@ function ao3OptionsDialog(works, failedNames){
       resolve(result);
     }
     function onOk(){
-      try{ localStorage.setItem('ereader-ao3-download', downloadCheck.checked ? '1' : '0'); }catch(e){}
+      try{
+        localStorage.setItem('ereader-ao3-download', downloadCheck.checked ? '1' : '0');
+        if(multi) localStorage.setItem('ereader-ao3-mode', mode);
+      }catch(e){}
       cleanup({
+        mode: multi ? mode : 'combine',
         works: order,
         title: titleInput.value.replace(/\s+/g,' ').trim() || ao3DefaultTitle(order),
         author: authorInput.value.replace(/\s+/g,' ').trim() || ao3AuthorLine(order),
@@ -4461,6 +4504,11 @@ async function handleAo3Import(fileList){
     const opts=await ao3OptionsDialog(works, failed);
     if(!opts) return;
 
+    if(opts.mode==='separate'){
+      await convertAo3WorksSeparately(opts.works, opts.download);
+      return;
+    }
+
     showLoading(true, 'Building EPUB…');
     const existing=state.library.find(b=>(b.title+'|'+b.author).toLowerCase()===(opts.title+'|'+opts.author).toLowerCase());
     let book;
@@ -4483,6 +4531,54 @@ async function handleAo3Import(fileList){
     if(!opened) showLoading(false);
     libraryImportInProgress=false;
   }
+}
+
+/* Bulk conversion: one library book per work, each with its own title
+   page/chapters/contents, optionally downloaded as its own .epub. Works
+   already in the library (same title + author) aren't added twice, but are
+   still downloaded when asked. Runs inside handleAo3Import's
+   libraryImportInProgress guard. */
+async function convertAo3WorksSeparately(works, download){
+  let added=0, existed=0, downloaded=0, failed=0;
+  /* key → book id, including books added earlier in this same batch, so two
+     copies of one work in a selection don't become two library entries. */
+  const known=new Map(state.library.map(b=>[(b.title+'|'+b.author).toLowerCase(), b.id]));
+  for(let i=0;i<works.length;i++){
+    const w=works[i];
+    showLoading(true, 'Converting '+(i+1)+' of '+works.length+'…');
+    try{
+      const author=ao3AuthorLine([w]);
+      const key=(w.title+'|'+author).toLowerCase();
+      let book;
+      if(known.has(key)){
+        book=await dbGet(known.get(key));
+        existed++;
+      }else{
+        book=makeBookRecord(await buildAo3BookData([w], w.title, author), false);
+        await dbPut(book);
+        known.set(key, book.id);
+        added++;
+      }
+      if(download && book){
+        await downloadBookAsEpub(book);
+        downloaded++;
+        /* Browsers drop or merge downloads fired in quick succession. */
+        await new Promise(r=>setTimeout(r, 400));
+      }
+    }catch(err){
+      console.error('AO3 conversion failed for', w.title, err);
+      failed++;
+      if(err && err.name==='QuotaExceededError'){ showToast('Storage is full — converted '+added+' of '+works.length+' works'); break; }
+    }
+    await new Promise(r=>setTimeout(r, 0));
+  }
+  showLoading(false);
+  await refreshLibraryFromDb();
+  const parts=['Added '+added+' book'+(added===1?'':'s')];
+  if(existed) parts.push(existed+' already in your library');
+  if(download) parts.push(downloaded+' .epub file'+(downloaded===1?'':'s')+' downloaded');
+  if(failed) parts.push(failed+' failed');
+  showToast(parts.join(', '));
 }
 
 /* Routes a mixed file selection: AO3 .html downloads are combined into one
