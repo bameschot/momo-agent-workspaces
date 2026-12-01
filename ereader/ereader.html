@@ -516,6 +516,17 @@ body.hyphenate-text .reader-page{hyphens:auto; -webkit-hyphens:auto; overflow-wr
 .switch.on::after{transform:translateX(1.15rem);}
 .switch:active{transform:none;}
 .set-row .hint{display:block; font-size:.75rem; color:var(--muted); margin-top:.1rem;}
+.set-block > .set-label .set-val{float:right; color:var(--text); font-variant-numeric:tabular-nums;}
+.range-row{display:flex; align-items:center; gap:.6rem; padding:0 .25rem;}
+.range-row .ic{flex:none; color:var(--muted);}
+.range-row .ic.small{width:1rem; height:1rem;}
+.range-row input[type=range]{flex:1; min-width:0; height:2rem; margin:0; accent-color:var(--accent); background:transparent; cursor:pointer;}
+
+/* Brightness: a plain black layer over the reader screen only. Above the
+   page and reader bars (z ≤ 20) but below panels/overlays (z ≥ 30), so the
+   Display settings sheet and the library stay at full brightness. It never
+   takes pointer events, so taps, swipes and selection are unaffected. */
+#readerDimmer{position:absolute; inset:0; z-index:25; background:#000; opacity:0; pointer-events:none;}
 
 /* ---------- Stats panel ---------- */
 .stats-grid{display:grid; grid-template-columns:1fr 1fr; gap:.6rem; padding:.25rem 0 1rem;}
@@ -624,6 +635,7 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
   <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="4.5" rx="1"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
 </svg>
 <div id="app">
 
@@ -720,6 +732,7 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
       </div>
     </div>
     <button id="chromeRevealTab" class="chrome-reveal-tab" aria-label="Show reader menu"><svg class="ic"><use href="#i-down"/></svg></button>
+    <div id="readerDimmer" aria-hidden="true"></div>
   </section>
 
   <!-- ===================== TOC Panel ===================== -->
@@ -763,6 +776,14 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
       <div class="set-block">
         <span class="set-label">Margins</span>
         <div class="seg" id="marginSeg" role="radiogroup" aria-label="Margins"></div>
+      </div>
+      <div class="set-block">
+        <span class="set-label" id="brightnessLabel">Brightness<span class="set-val" id="brightnessValue">100%</span></span>
+        <div class="range-row">
+          <svg class="ic small" aria-hidden="true"><use href="#i-sun"/></svg>
+          <input type="range" id="brightnessSlider" min="20" max="100" step="5" value="100" aria-labelledby="brightnessLabel" aria-valuetext="100%">
+          <svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>
+        </div>
       </div>
       <div class="set-block">
         <span class="set-label" id="screenTimeoutLabel">Screen timeout while reading</span>
@@ -3980,6 +4001,7 @@ async function importLibraryBackup(file){
 
 let state={
   screen:'library',
+  brightness:100, // percent, 20–100 (see applyBrightness)
   screenTimeout:5, // minutes; 0 = Off, -1 = Never (see noteReaderActivity)
   library:[],
   currentBook:null,
@@ -5585,6 +5607,24 @@ function noteReaderActivity(){
     wakeIdleTimer=setTimeout(()=>{ wakeIdle=true; releaseWakeLock(); }, state.screenTimeout*60000);
   }
 }
+/* === Brightness ===
+   A page can't change the device's backlight, so this only dims: a black
+   layer (#readerDimmer) over the reader screen at opacity 1 - brightness.
+   20–100%, default 100% (no dimming); app-wide, saved as 'ereader-brightness'. */
+const MIN_BRIGHTNESS=20, DEFAULT_BRIGHTNESS=100;
+function applyBrightness(value, persist){
+  const v=Math.min(100, Math.max(MIN_BRIGHTNESS, Math.round(Number(value)/5)*5 || DEFAULT_BRIGHTNESS));
+  state.brightness=v;
+  document.getElementById('readerDimmer').style.opacity=String((100-v)/100);
+  const slider=document.getElementById('brightnessSlider');
+  if(Number(slider.value)!==v) slider.value=String(v);
+  slider.setAttribute('aria-valuetext', v+'%');
+  document.getElementById('brightnessValue').textContent=v+'%';
+  if(persist!==false){
+    try{ localStorage.setItem('ereader-brightness', String(v)); }catch(e){ /* optional */ }
+  }
+}
+
 function applyScreenTimeout(value, persist){
   state.screenTimeout=value;
   if(persist!==false){
@@ -5647,6 +5687,10 @@ function initTextSettings(){
 
   const storedMargin=parseFloat(localStorage.getItem('ereader-margin'));
   applyMargin(MARGIN_STEPS.some(s=>s.value===storedMargin) ? storedMargin : 1.5, false);
+
+  let storedBrightness=NaN;
+  try{ storedBrightness=parseInt(localStorage.getItem('ereader-brightness'), 10); }catch(e){ /* optional */ }
+  applyBrightness(Number.isFinite(storedBrightness) ? storedBrightness : DEFAULT_BRIGHTNESS, false);
 
   buildSegmented('screenTimeoutSeg', SCREEN_TIMEOUT_STEPS, v=>applyScreenTimeout(v, true));
   let storedTimeout=NaN;
@@ -5880,6 +5924,7 @@ function wireEvents(){
   document.getElementById('justifyToggleBtn').addEventListener('click', toggleJustify);
   document.getElementById('hyphenateToggleBtn').addEventListener('click', toggleHyphenate);
   document.getElementById('bookCssToggleBtn').addEventListener('click', toggleUseBookCss);
+  document.getElementById('brightnessSlider').addEventListener('input', (e)=>applyBrightness(e.target.value, true));
 
   /* -- Stats panel -- */
   document.getElementById('statsBtn').addEventListener('click', ()=>{ renderStatsPanel(); openPanel('stats'); });
