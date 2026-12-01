@@ -13,7 +13,7 @@
 // refreshed from the network first when online, so there's no manual "bump the
 // cache version" step required to avoid serving a stale app shell.
 
-const CACHE_NAME = 'rss-reader-shell-v2';
+const CACHE_NAME = 'rss-reader-shell-v3';
 const SHELL_ASSETS = ['./rss-reader.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -37,9 +37,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res && res.ok) caches.open(CACHE_NAME).then((cache) => cache.put(req, res.clone()));
+        // Clone synchronously, before the page starts reading the body —
+        // cloning later inside the async cache callback can throw "body used".
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
         return res;
       })
-      .catch(() => caches.match(req))
+      // ignoreSearch so a URL with ?query still hits the cached shell offline.
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });
