@@ -1,14 +1,30 @@
 {
+  "id": "./paint-98.html",
   "name": "Paint 98",
   "short_name": "Paint 98",
+  "description": "A classic Windows 98-style paint program: open an image, edit it with all the original tools, and save it back.",
   "start_url": "./paint-98.html",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#008080",
   "theme_color": "#000080",
+  "categories": ["graphics", "productivity"],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./paint-98.html",
+      "accept": {
+        "image/png": [".png"],
+        "image/jpeg": [".jpg", ".jpeg"],
+        "image/bmp": [".bmp", ".dib"],
+        "image/gif": [".gif"],
+        "image/webp": [".webp"]
+      }
+    }
   ]
 }

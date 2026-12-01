@@ -1681,6 +1681,14 @@ const ARROW_SVG = '<svg width="4" height="7"><path d="M0 0h1v1h1v1h1v1h1v1H3v1H2
 const CLOSE_SVG = '<svg width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z"/></svg>';
 const MAX_SVG = '<svg width="9" height="9"><path fill-rule="evenodd" d="M0 0h9v9H0zM1 2v6h7V2z"/></svg>';
 const RESTORE_SVG = '<svg width="8" height="9"><rect x="2" y="0" width="6" height="2"/><rect x="2" y="2" width="1" height="1"/><rect x="7" y="2" width="1" height="4"/><rect x="6" y="5" width="1" height="1"/><rect x="0" y="3" width="6" height="2"/><rect x="0" y="5" width="1" height="4"/><rect x="5" y="5" width="1" height="4"/><rect x="0" y="8" width="6" height="1"/></svg>';
+/* Install as an app: Chrome/Edge fire beforeinstallprompt once the page passes
+   the installability checks (manifest + icons + service worker on https). We
+   keep the event so File > Install can show the prompt on demand. */
+let installPrompt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const canInstall = () => !!installPrompt && !isStandalone();
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+window.addEventListener('appinstalled', () => { installPrompt = null; });
 const I = (label, key, cmd, help, more) => Object.assign({ label, key, cmd, help }, more || {});
 const hasSel = () => !!sel;
 const MENUS = [
@@ -1698,6 +1706,7 @@ const MENUS = [
     I('Set As Wa&llpaper (Centered)', '', 'wallCenter', 'Centers this bitmap as the desktop wallpaper.'),
     SEP,
     ...(S.recent.length ? S.recent.map((r, i) => I(`&${i + 1} ${r.name}`, '', 'recent' + i, 'Opens this document.')).concat([SEP]) : [I('Recent File', '', 'none', 'Opens this document.', { enabled: () => false }), SEP]),
+    ...(canInstall() ? [I('&Install Paint 98...', '', 'install', 'Installs Paint 98 as an app on this device.'), SEP] : []),
     I('E&xit', 'Alt+F4', 'exit', 'Quits Paint 98.'),
   ] },
   { label: '&Edit', items: () => [
@@ -2554,6 +2563,13 @@ const CMD = {
   printPreview: printPreviewDialog,
   pageSetup: pageSetupDialog,
   print: doPrint,
+  async install() {
+    const p = installPrompt;
+    if (!p) return;
+    installPrompt = null; // a prompt event can only be used once
+    p.prompt();
+    await p.userChoice.catch(() => null);
+  },
   wallTile: () => setWallpaper('tile'),
   wallCenter: () => setWallpaper('center'),
   async exit() {
@@ -2824,6 +2840,15 @@ function init() {
   setTool('pencil');
   sizeOverlay();
   well.focus({ preventScroll: true });
+
+  // Installed app opened via "Open with Paint 98" (manifest file_handlers).
+  if ('launchQueue' in window) {
+    window.launchQueue.setConsumer(async (params) => {
+      for (const h of (params.files || [])) {
+        try { const f = await h.getFile(); if (isImageFile(f)) { await openFile(f); break; } } catch (err) { console.error(err); }
+      }
+    });
+  }
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch((err) => console.error('Service worker registration failed', err)));
