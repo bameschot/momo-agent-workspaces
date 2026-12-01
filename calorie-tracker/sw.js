@@ -4,8 +4,8 @@
 // cache version; the cache is only a fallback when offline. All user data
 // lives in localStorage and never passes through here.
 
-const CACHE_NAME = 'calorie-tracker-shell-v1';
-const SHELL_ASSETS = ['./calorie-tracker.html', './manifest.json'];
+const CACHE_NAME = 'calorie-tracker-shell-v2';
+const SHELL_ASSETS = ['./calorie-tracker.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -13,7 +13,12 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  // Drop caches from older shell versions, then take control of open pages.
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('calorie-tracker-shell-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
