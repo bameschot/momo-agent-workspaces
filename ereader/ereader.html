@@ -4004,7 +4004,7 @@ async function importLibraryBackup(file){
 
 let state={
   screen:'library',
-  fullscreenPref:false, // go full screen when a book is opened (see toggleFullscreen)
+  fullscreenPref:true, // go full screen when a book is opened (see toggleFullscreen)
   brightness:100, // percent, 20–100 (see applyBrightness)
   screenTimeout:5, // minutes; 0 = Off, -1 = Never (see noteReaderActivity)
   library:[],
@@ -5617,7 +5617,8 @@ function noteReaderActivity(){
   }
 }
 /* === Full screen ===
-   Fullscreen API on <html>. Remembered app-wide as 'ereader-fullscreen':
+   Fullscreen API on <html>. On by default; remembered app-wide as
+   'ereader-fullscreen' ('0' once the button turns it off):
    while on, openBook goes full screen with the tap that opened the book,
    and closeReader leaves it. Leaving via Esc / back gesture keeps the
    preference; only the top-bar button turns it off. The button is hidden
@@ -5741,7 +5742,8 @@ function initTextSettings(){
   const storedMargin=parseFloat(localStorage.getItem('ereader-margin'));
   applyMargin(MARGIN_STEPS.some(s=>s.value===storedMargin) ? storedMargin : 1.5, false);
 
-  try{ state.fullscreenPref=localStorage.getItem('ereader-fullscreen')==='1'; }catch(e){ state.fullscreenPref=false; }
+  /* On by default: only an explicit '0' (button turned off) disables it. */
+  try{ state.fullscreenPref=localStorage.getItem('ereader-fullscreen')!=='0'; }catch(e){ state.fullscreenPref=true; }
   updateFullscreenButton();
 
   let storedBrightness=NaN;
