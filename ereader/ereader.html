@@ -765,6 +765,10 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
         <div class="seg" id="marginSeg" role="radiogroup" aria-label="Margins"></div>
       </div>
       <div class="set-block">
+        <span class="set-label" id="screenTimeoutLabel">Screen timeout while reading</span>
+        <div class="seg" id="screenTimeoutSeg" role="radiogroup" aria-labelledby="screenTimeoutLabel"></div>
+      </div>
+      <div class="set-block">
         <div class="set-row"><span>Justify text</span><button type="button" class="switch" id="justifyToggleBtn" role="switch" aria-checked="false" aria-label="Justify text"></button></div>
         <div class="set-row"><span>Hyphenate</span><button type="button" class="switch" id="hyphenateToggleBtn" role="switch" aria-checked="false" aria-label="Hyphenate"></button></div>
         <div class="set-row"><span>Book's own styling<span class="hint">Fonts, indents and drop caps defined by the book</span></span><button type="button" class="switch" id="bookCssToggleBtn" role="switch" aria-checked="false" aria-label="Use the book's own styling"></button></div>
@@ -3976,6 +3980,7 @@ async function importLibraryBackup(file){
 
 let state={
   screen:'library',
+  screenTimeout:5, // minutes; 0 = Off, -1 = Never (see noteReaderActivity)
   library:[],
   currentBook:null,
   currentChapterIndex:0,
@@ -3997,6 +4002,7 @@ function showScreen(name){
   state.screen=name;
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(name+'Screen').classList.add('active');
+  noteReaderActivity();
 }
 
 function bookProgressPercent(book){
@@ -5527,6 +5533,66 @@ function applyMargin(value, repaginate){
   if(repaginate!==false && state.screen==='reader') repaginateKeepingPosition();
 }
 
+/* === Screen timeout (Screen Wake Lock) ===
+   A web page can't change the device's own screen-timeout setting, but it
+   can hold a screen wake lock. While a book is open and visible we hold
+   one, and every tap/key/scroll restarts an idle countdown; when it runs
+   out the lock is released and the device's normal timeout takes over.
+   0 = Off (never hold a lock), -1 = Never (hold it while the book is open).
+   App-wide, saved as 'ereader-screen-timeout'. No permission prompt; on
+   browsers without navigator.wakeLock this silently does nothing. */
+const SCREEN_TIMEOUT_STEPS=[
+  {value:0, short:'Off', label:'Off: use the device setting'},
+  {value:2, short:'2m', label:'2 minutes'},
+  {value:5, short:'5m', label:'5 minutes'},
+  {value:10, short:'10m', label:'10 minutes'},
+  {value:15, short:'15m', label:'15 minutes'},
+  {value:30, short:'30m', label:'30 minutes'},
+  {value:-1, short:'Never', label:'Never: stay on while the book is open'},
+];
+const DEFAULT_SCREEN_TIMEOUT=5;
+let wakeLockSentinel=null, wakeLockPending=false, wakeIdleTimer=null, wakeIdle=false;
+
+function wakeLockWanted(){
+  return state.screenTimeout!==0 && state.screen==='reader' && !!state.currentBook
+    && document.visibilityState==='visible';
+}
+function acquireWakeLock(){
+  if(wakeLockSentinel || wakeLockPending || !('wakeLock' in navigator)) return;
+  wakeLockPending=true;
+  navigator.wakeLock.request('screen').then(lock=>{
+    wakeLockPending=false;
+    lock.addEventListener('release', ()=>{ if(wakeLockSentinel===lock) wakeLockSentinel=null; });
+    /* The countdown may have run out, or the reader closed, while the
+       request was in flight. */
+    if(wakeIdle || !wakeLockWanted()){ lock.release().catch(()=>{}); return; }
+    wakeLockSentinel=lock;
+  }).catch(()=>{ wakeLockPending=false; /* e.g. page hidden, battery saver */ });
+}
+function releaseWakeLock(){
+  clearTimeout(wakeIdleTimer); wakeIdleTimer=null;
+  const lock=wakeLockSentinel; wakeLockSentinel=null;
+  if(lock) lock.release().catch(()=>{});
+}
+/* Called on any reader interaction and whenever the screen, visibility or
+   setting changes. Cheap enough to run on every tap/keypress. */
+function noteReaderActivity(){
+  if(!wakeLockWanted()){ wakeIdle=true; releaseWakeLock(); return; }
+  wakeIdle=false;
+  acquireWakeLock();
+  clearTimeout(wakeIdleTimer); wakeIdleTimer=null;
+  if(state.screenTimeout>0){
+    wakeIdleTimer=setTimeout(()=>{ wakeIdle=true; releaseWakeLock(); }, state.screenTimeout*60000);
+  }
+}
+function applyScreenTimeout(value, persist){
+  state.screenTimeout=value;
+  if(persist!==false){
+    try{ localStorage.setItem('ereader-screen-timeout', String(value)); }catch(e){ /* optional */ }
+  }
+  updateSegmented('screenTimeoutSeg', value);
+  noteReaderActivity();
+}
 
 /* Injects the current book's own sanitized/scoped stylesheet (see
    sanitizeBookCss) into a single shared <style> element, or clears it —
@@ -5581,6 +5647,11 @@ function initTextSettings(){
 
   const storedMargin=parseFloat(localStorage.getItem('ereader-margin'));
   applyMargin(MARGIN_STEPS.some(s=>s.value===storedMargin) ? storedMargin : 1.5, false);
+
+  buildSegmented('screenTimeoutSeg', SCREEN_TIMEOUT_STEPS, v=>applyScreenTimeout(v, true));
+  let storedTimeout=NaN;
+  try{ storedTimeout=parseInt(localStorage.getItem('ereader-screen-timeout'), 10); }catch(e){ /* optional */ }
+  applyScreenTimeout(SCREEN_TIMEOUT_STEPS.some(s=>s.value===storedTimeout) ? storedTimeout : DEFAULT_SCREEN_TIMEOUT, false);
 }
 
 if ('serviceWorker' in navigator){
@@ -6024,6 +6095,12 @@ function wireEvents(){
     if(state.currentBook) saveCurrentPosition();
     flushReadingSession();
   });
+  /* -- Screen timeout: any interaction restarts the idle countdown -- */
+  ['pointerdown','keydown','wheel','touchstart'].forEach(type=>{
+    document.addEventListener(type, noteReaderActivity, {capture:true, passive:true});
+  });
+  document.addEventListener('visibilitychange', noteReaderActivity);
+
   document.addEventListener('visibilitychange', ()=>{
     if(document.visibilityState==='hidden'){
       if(state.currentBook) saveCurrentPosition();
