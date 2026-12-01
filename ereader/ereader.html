@@ -635,6 +635,8 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
   <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="4.5" rx="1"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
 </svg>
 <div id="app">
@@ -698,6 +700,7 @@ mark.searchhit{background:var(--hl-yellow); color:#1a1a1a; border-radius:.15em;}
       </div>
       <button id="bookmarkToggleBtn" class="icon-btn" aria-label="Bookmark this page" aria-pressed="false" title="Bookmark page"><svg class="ic"><use href="#i-bookmark"/></svg></button>
       <button id="readerDownloadBtn" class="icon-btn" aria-label="Download this book as EPUB" title="Download EPUB"><svg class="ic"><use href="#i-download"/></svg></button>
+      <button id="fullscreenBtn" class="icon-btn" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg class="ic"><use href="#i-expand"/></svg></button>
       <button id="settingsBtn" class="icon-btn" aria-label="Display settings" title="Display settings"><svg class="ic"><use href="#i-type"/></svg></button>
     </div>
     <div id="readerViewport">
@@ -4001,6 +4004,7 @@ async function importLibraryBackup(file){
 
 let state={
   screen:'library',
+  fullscreenPref:false, // go full screen when a book is opened (see toggleFullscreen)
   brightness:100, // percent, 20–100 (see applyBrightness)
   screenTimeout:5, // minutes; 0 = Off, -1 = Never (see noteReaderActivity)
   library:[],
@@ -4305,6 +4309,9 @@ let isOpeningBook=false;
 async function openBook(id){
   if(isOpeningBook) return;
   isOpeningBook=true;
+  /* Before any await, while the tap that opened the book still counts as a
+     user gesture (requestFullscreen refuses without one). */
+  if(state.fullscreenPref) enterFullscreen();
   showLoading(true, 'Opening book…');
   try{
     const book=await dbGet(id);
@@ -4347,6 +4354,7 @@ async function openBook(id){
        would see nothing at all happen, with no indication anything went
        wrong. */
     console.error('Failed to open book', err);
+    exitFullscreen();
     showToast('Could not open that book: '+(err && err.message ? err.message : 'unknown error'));
   } finally {
     showLoading(false);
@@ -4377,6 +4385,7 @@ async function closeReader(){
     }
   }
   state.currentBook=null;
+  exitFullscreen();
   showScreen('library');
   refreshLibraryFromDb();
 }
@@ -5607,6 +5616,50 @@ function noteReaderActivity(){
     wakeIdleTimer=setTimeout(()=>{ wakeIdle=true; releaseWakeLock(); }, state.screenTimeout*60000);
   }
 }
+/* === Full screen ===
+   Fullscreen API on <html>. Remembered app-wide as 'ereader-fullscreen':
+   while on, openBook goes full screen with the tap that opened the book,
+   and closeReader leaves it. Leaving via Esc / back gesture keeps the
+   preference; only the top-bar button turns it off. The button is hidden
+   where pages can't go full screen (iPhone Safari). Needs no permission. */
+function fullscreenSupported(){
+  return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+}
+function isFullscreen(){
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+function enterFullscreen(){
+  if(!fullscreenSupported() || isFullscreen()) return;
+  const el=document.documentElement;
+  try{
+    const r=el.requestFullscreen ? el.requestFullscreen({navigationUI:'hide'}) : el.webkitRequestFullscreen();
+    if(r && r.catch) r.catch(()=>{ /* no user gesture (e.g. opened after an import) */ });
+  }catch(e){ /* not allowed here */ }
+}
+function exitFullscreen(){
+  if(!isFullscreen()) return;
+  try{
+    const r=document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+    if(r && r.catch) r.catch(()=>{});
+  }catch(e){ /* already left */ }
+}
+function updateFullscreenButton(){
+  const btn=document.getElementById('fullscreenBtn');
+  if(!btn) return;
+  btn.hidden=!fullscreenSupported();
+  const on=isFullscreen();
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+  btn.title=on ? 'Exit full screen' : 'Full screen';
+  btn.querySelector('use').setAttribute('href', on ? '#i-collapse' : '#i-expand');
+}
+function toggleFullscreen(){
+  const on=!isFullscreen();
+  state.fullscreenPref=on;
+  try{ localStorage.setItem('ereader-fullscreen', on ? '1' : '0'); }catch(e){ /* optional */ }
+  if(on) enterFullscreen(); else exitFullscreen();
+}
+
 /* === Brightness ===
    A page can't change the device's backlight, so this only dims: a black
    layer (#readerDimmer) over the reader screen at opacity 1 - brightness.
@@ -5687,6 +5740,9 @@ function initTextSettings(){
 
   const storedMargin=parseFloat(localStorage.getItem('ereader-margin'));
   applyMargin(MARGIN_STEPS.some(s=>s.value===storedMargin) ? storedMargin : 1.5, false);
+
+  try{ state.fullscreenPref=localStorage.getItem('ereader-fullscreen')==='1'; }catch(e){ state.fullscreenPref=false; }
+  updateFullscreenButton();
 
   let storedBrightness=NaN;
   try{ storedBrightness=parseInt(localStorage.getItem('ereader-brightness'), 10); }catch(e){ /* optional */ }
@@ -5909,6 +5965,9 @@ function wireEvents(){
 
   /* -- Settings panel (font size/family, theme, justify, hyphenate, book styling) -- */
   document.getElementById('settingsBtn').addEventListener('click', ()=>openPanel('settings'));
+  document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', updateFullscreenButton);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
   document.getElementById('readerDownloadBtn').addEventListener('click', ()=>{
     if(state.currentBook) downloadStoredBookAsEpub(state.currentBook.id);
   });
