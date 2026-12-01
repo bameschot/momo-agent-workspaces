@@ -11,8 +11,8 @@
 // refreshed from the network first when online, so there's no manual "bump the
 // cache version" step required to avoid serving a stale app shell.
 
-const CACHE_NAME = 'paint-98-shell-v1';
-const SHELL_ASSETS = ['./paint-98.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'paint-98-shell-v2';
+const SHELL_ASSETS = ['./paint-98.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -20,7 +20,12 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  // Drop caches from older shell versions, then take control of open pages.
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('paint-98-shell-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -32,9 +37,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res && res.ok) caches.open(CACHE_NAME).then((cache) => cache.put(req, res.clone()));
+        // Clone synchronously, before the page starts reading the body —
+        // cloning later inside the async cache callback can throw "body used".
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
         return res;
       })
-      .catch(() => caches.match(req))
+      // ignoreSearch so e.g. paint-98.html?source=pwa still hits the cached shell offline.
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });
