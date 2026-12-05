@@ -949,6 +949,8 @@ function loadSettings() {
   try { return JSON.parse(store.get(SETTINGS_KEY) || '{}') || {}; } catch { return {}; }
 }
 const saved = loadSettings();
+function validRange(r) { return Boolean(r && /^\d{4}-\d\d-\d\d$/.test(r.from) && /^\d{4}-\d\d-\d\d$/.test(r.to) && r.from <= r.to); }
+function validSort(x) { return Boolean(x && ['date', 'cp', 'cat', 'type', 'amount'].includes(x.col) && (x.dir === 1 || x.dir === -1)); }
 
 const state = {
   rows: [],
@@ -956,23 +958,25 @@ const state = {
   files: 0,
   labels: new Map(),
   account: typeof saved.account === 'string' ? saved.account : 'all',
-  from: '',
-  to: '',
+  // A date range you narrowed is remembered; otherwise the range follows the loaded data.
+  from: validRange(saved.range) ? saved.range.from : '',
+  to: validRange(saved.range) ? saved.range.to : '',
   includeTb: typeof saved.includeTb === 'boolean' ? saved.includeTb : true,
   topN: Math.min(MAX_TOP, Math.max(3, Number.isInteger(saved.topN) ? saved.topN : SLOT_COUNT)),
   groupBy: ['name', 'category'].includes(saved.groupBy) ? saved.groupBy : 'iban',
   // Counterparties hidden from every view: { iban, name, label }, matched by IBAN or else by name.
   excluded: Array.isArray(saved.excluded) ? saved.excluded.filter((e) => e && (e.iban || e.name || e.category)) : [],
   focus: null,
-  search: '',
+  search: typeof saved.search === 'string' ? saved.search : '',
   txLimit: 50,        // rows shown on phones before "Show more"
   manageLimit: 50,
   recLimit: 15,
   statements: [],     // loaded PDF statements: { iban, from, to, opening, closing, file }
-  rangeTouched: false, // the user narrowed From/To; keep it when more files are added
+  rangeTouched: validRange(saved.range), // the user narrowed From/To; keep it when more files are added
   dataMin: '',
   dataMax: '',
-  sort: { col: 'date', dir: -1 },
+  sort: validSort(saved.sort) ? { col: saved.sort.col, dir: saved.sort.dir } : { col: 'date', dir: -1 },
+  manageFilter: ['open', 'manual'].includes(saved.manageFilter) ? saved.manageFilter : 'all',
   gran: saved.gran === 'week' ? 'week' : 'month',
   recurringBy: saved.recurringBy === 'name' ? 'name' : 'iban',
   collapsed: Array.isArray(saved.collapsed) ? saved.collapsed.filter((id) => typeof id === 'string') : [],
@@ -989,8 +993,9 @@ const state = {
 };
 
 function saveSettings() {
-  const { account, includeTb, topN, groupBy, excluded, gran, catDir, recurringBy, collapsed, reviewFilter, reviewAlso } = state;
-  store.set(SETTINGS_KEY, JSON.stringify({ account, includeTb, topN, groupBy, excluded, gran, catDir, recurringBy, collapsed, reviewFilter, reviewAlso }));
+  const { account, includeTb, topN, groupBy, excluded, gran, catDir, recurringBy, collapsed, reviewFilter, reviewAlso, search, sort, manageFilter } = state;
+  const range = state.rangeTouched ? { from: state.from, to: state.to } : null;
+  store.set(SETTINGS_KEY, JSON.stringify({ account, includeTb, topN, groupBy, excluded, gran, catDir, recurringBy, collapsed, reviewFilter, reviewAlso, search, sort, manageFilter, range }));
 }
 
 /* ---------- Loaded transactions, kept on this device (IndexedDB) ---------- */
@@ -1883,7 +1888,18 @@ function setupFilters() {
   state.dataMin = min;
   state.dataMax = max;
   // A range the user narrowed survives adding files; otherwise show everything.
-  if (!state.rangeTouched || !state.from || !state.to) { state.from = min; state.to = max; state.rangeTouched = false; }
+  if (state.rangeTouched && state.from && state.to) {
+    // Keep a remembered range inside the loaded data; one that no longer overlaps it is dropped.
+    if (state.from > max || state.to < min) state.rangeTouched = false;
+    else {
+      if (state.from < min) state.from = min;
+      if (state.to > max) state.to = max;
+      state.rangeTouched = state.from !== min || state.to !== max;
+    }
+  } else state.rangeTouched = false;
+  if (!state.rangeTouched) { state.from = min; state.to = max; }
+  $('#search').value = state.search;
+  $('#manageFilter').value = state.manageFilter;
   $('#fTop').value = state.topN;
   $('#fTopOut').textContent = state.topN;
   $('#fGroup').value = state.groupBy;
@@ -1900,6 +1916,7 @@ function setRange(from, to) {
   state.from = from;
   state.to = to;
   state.rangeTouched = from !== state.dataMin || to !== state.dataMax;
+  saveSettings();
   render();
 }
 
@@ -2683,7 +2700,7 @@ document.querySelectorAll('[data-panel]').forEach((b) => {
 let manageTimer;
 const resetManage = () => { state.manageLimit = PAGE_SIZE; renderManage(); };
 $('#manageSearch').addEventListener('input', () => { clearTimeout(manageTimer); manageTimer = setTimeout(resetManage, 120); });
-$('#manageFilter').addEventListener('change', resetManage);
+$('#manageFilter').addEventListener('change', (e) => { state.manageFilter = e.target.value; saveSettings(); resetManage(); });
 $('#manageBody').addEventListener('click', (e) => {
   const b = e.target.closest('[data-pair]');
   if (b) openAssign(state.managePairs[+b.dataset.pair]);
@@ -2719,18 +2736,20 @@ $('#rulesReset').addEventListener('click', () => {
 let searchTimer;
 $('#search').addEventListener('input', (e) => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => { state.search = e.target.value; state.txLimit = PAGE_SIZE; renderTable(); }, 120);
+  searchTimer = setTimeout(() => { state.search = e.target.value; state.txLimit = PAGE_SIZE; saveSettings(); renderTable(); }, 120);
 });
 document.querySelectorAll('th[data-sort] button').forEach((b) => b.addEventListener('click', () => {
   const col = b.parentElement.dataset.sort;
   state.sort = state.sort.col === col ? { col, dir: -state.sort.dir } : { col, dir: col === 'date' || col === 'amount' ? -1 : 1 };
   state.txLimit = PAGE_SIZE;
+  saveSettings();
   renderTable();
 }));
 $('#sortSelect').addEventListener('change', (e) => {
   const [col, dir] = e.target.value.split(':');
   state.sort = { col, dir: +dir };
   state.txLimit = PAGE_SIZE;
+  saveSettings();
   renderTable();
 });
 document.addEventListener('click', (e) => {
