@@ -746,13 +746,13 @@ dialog.dialog::backdrop { background: rgba(0,0,0,.35); }
 
     <section class="card" id="secReview">
       <div class="card-head">
-        <div><h2><button type="button" class="collapse-btn" aria-expanded="true" aria-controls="secReview"><svg class="chev" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Review</span></button></h2><p class="hint">Go through the transactions in the selected period one by one, oldest first. Follows the filters and any chart selection. A category you pick applies to the whole counterparty (name + IBAN) and overrides the rules. Keys: <kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> keeps the category, <kbd>C</kbd> picks a category.</p></div>
+        <div><h2><button type="button" class="collapse-btn" aria-expanded="true" aria-controls="secReview"><svg class="chev" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Review</span></button></h2><p class="hint">Go through the transactions in the selected period one by one, oldest first. Follows the filters and any chart selection. A category you pick applies to the whole counterparty (name + IBAN) and overrides the rules; counterparties you have categorised by hand count as reviewed and don't come up again. Keys: <kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> keeps the category, <kbd>C</kbd> picks a category.</p></div>
         <div class="card-actions">
           <label class="field inline">Show
             <select id="reviewFilter">
               <option value="unreviewed">Not yet reviewed</option>
               <option value="open">Uncategorised and “(other)”</option>
-              <option value="all">All transactions</option>
+              <option value="all">All transactions (incl. categorised by you)</option>
             </select>
           </label>
         </div>
@@ -2802,7 +2802,9 @@ window.addEventListener('resize', () => {
 /* ---------- Review: step through transactions one at a time ---------- */
 
 const saveReviewed = () => store.set(REVIEWED_KEY, JSON.stringify([...state.reviewed]));
-const isReviewed = (r) => state.reviewed.has(rowKey(r));
+// A counterparty (name + IBAN) you categorised by hand counts as reviewed, so it doesn't come up again.
+const isManual = (r) => Boolean(state.assignments[pairKeyOf(r)]);
+const isReviewed = (r) => isManual(r) || state.reviewed.has(rowKey(r));
 
 // Every transaction in the current selection, oldest first; the filter then narrows what you step through.
 function reviewAll() {
@@ -2815,7 +2817,7 @@ function reviewAll() {
 
 function reviewWanted(r) {
   if (state.reviewFilter === 'unreviewed') return !isReviewed(r);
-  if (state.reviewFilter === 'open') return isCatchAll(r.category);
+  if (state.reviewFilter === 'open') return isCatchAll(r.category) && !isManual(r);
   return true;
 }
 
@@ -2884,7 +2886,7 @@ function renderReview() {
     </div>
     <div class="review-meta">${meta.map(esc).join(' · ')}</div>
     <p class="review-desc">${esc(r.desc || '–')}</p>
-    <div class="review-cat"><span class="tag${src.manual ? ' manual' : ''}">${esc(r.category)}</span><span class="src">${esc(src.text)}</span>${reviewed ? '<span class="review-badge">✓ Reviewed</span>' : ''}</div>
+    <div class="review-cat"><span class="tag${src.manual ? ' manual' : ''}">${esc(r.category)}</span><span class="src">${esc(src.text)}</span>${reviewed ? `<span class="review-badge">✓ ${isManual(r) ? 'Categorised by you' : 'Reviewed'}</span>` : ''}</div>
     <div class="review-form">
       <label class="field">Category for this counterparty
         <select id="reviewSelect">${options}</select>
@@ -2901,7 +2903,7 @@ function renderReview() {
   <div class="review-nav">
     <button type="button" class="btn" id="reviewPrev"${hasPrev ? '' : ' disabled'}>← Previous</button>
     <button type="button" class="btn" id="reviewNext"${hasNext ? '' : ' disabled'}>Skip →</button>
-    ${reviewed ? '<button type="button" class="btn" id="reviewUndo">Mark as not reviewed</button>' : ''}
+    ${reviewed && !isManual(r) ? '<button type="button" class="btn" id="reviewUndo">Mark as not reviewed</button>' : ''}
     <span class="spacer"></span>
     <span class="pos-label">${pos >= 0 ? `${pos + 1} of ${list.length} shown` : `${list.length} shown`}</span>
   </div>`;
