@@ -1833,6 +1833,15 @@ function counterpartyPairs() {
 function derive() {
   state.rules = parseRules(state.rulesText).rules;
   for (const r of state.rows) r.category = categorize(r);
+  // Identical transactions (e.g. two equal payments on one day) get their own review key by occurrence;
+  // the first keeps the plain row key.
+  const seen = new Map();
+  for (const r of state.rows) {
+    const k = rowKey(r);
+    const n = seen.get(k) || 0;
+    seen.set(k, n + 1);
+    r.reviewKey = n ? `${k}\u0002${n}` : k;
+  }
   const names = new Map();
   for (const r of state.rows) {
     r.key = state.groupBy === 'category' ? `C:${r.category}`
@@ -2804,7 +2813,7 @@ window.addEventListener('resize', () => {
 const saveReviewed = () => store.set(REVIEWED_KEY, JSON.stringify([...state.reviewed]));
 // A counterparty (name + IBAN) you categorised by hand counts as reviewed, so it doesn't come up again.
 const isManual = (r) => Boolean(state.assignments[pairKeyOf(r)]);
-const isReviewed = (r) => isManual(r) || state.reviewed.has(rowKey(r));
+const isReviewed = (r) => isManual(r) || state.reviewed.has(r.reviewKey);
 
 // Every transaction in the current selection, oldest first; the filter then narrows what you step through.
 function reviewAll() {
@@ -2912,7 +2921,7 @@ function renderReview() {
 function markReviewed(r) {
   const key = pairKeyOf(r);
   const also = state.reviewAlso && $('#reviewAlsoBox');
-  for (const x of also ? reviewAll().filter((x) => pairKeyOf(x) === key) : [r]) state.reviewed.add(rowKey(x));
+  for (const x of also ? reviewAll().filter((x) => pairKeyOf(x) === key) : [r]) state.reviewed.add(x.reviewKey);
   saveReviewed();
 }
 
@@ -2954,7 +2963,7 @@ $('#reviewBody').addEventListener('click', (e) => {
   else if (id === 'reviewSave') reviewSave();
   else if (id === 'reviewNext') reviewStep(1);
   else if (id === 'reviewPrev') reviewStep(-1);
-  else if (id === 'reviewUndo') { state.reviewed.delete(rowKey(state.reviewCur)); saveReviewed(); renderReview(); }
+  else if (id === 'reviewUndo') { state.reviewed.delete(state.reviewCur.reviewKey); saveReviewed(); renderReview(); }
 });
 $('#reviewBody').addEventListener('change', (e) => {
   if (e.target.id === 'reviewSelect') {
@@ -2973,7 +2982,7 @@ $('#reviewBody').addEventListener('keydown', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || $('#app').hidden) return;
   const card = $('#secReview');
-  if (card.classList.contains('collapsed') || document.querySelector('dialog[open]')) return;
+  if (card.classList.contains('collapsed') || document.querySelector('dialog[open]') || !$('#scrim').hidden) return;
   const box = card.getBoundingClientRect();
   if (box.bottom < 0 || box.top > innerHeight) return;
   const t = e.target;
