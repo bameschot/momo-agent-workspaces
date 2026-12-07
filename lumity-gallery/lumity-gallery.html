@@ -2355,15 +2355,32 @@ async function loadFromJson(file) {
   }
 }
 
+// ── VIEW PREFERENCES ──────────────────────────────────────────────────────────
+// Filter (All / Enhanced / Originals, Favourites), sort and thumbnail size/fit
+// are remembered in localStorage and restored on the next visit. The search
+// text is not kept, so a forgotten search never hides pictures.
+const VIEW_PREFS_KEY = 'lumity-view';
+function loadViewPrefs() {
+  try { return JSON.parse(localStorage.getItem(VIEW_PREFS_KEY)) || {}; } catch { return {}; }
+}
+function saveViewPrefs() {
+  try {
+    localStorage.setItem(VIEW_PREFS_KEY, JSON.stringify({
+      kind: kindFilter, fav: favOnly, sort: sortKey, dir: sortDir,
+      size: sizeSelect.value, fit: fitSelect.value,
+    }));
+  } catch { /* storage blocked: not remembered */ }
+}
+
 // ── SIZE CONTROL ──────────────────────────────────────────────────────────────
-document.getElementById('size-select').addEventListener('change', e => {
-  gallery.style.setProperty('--col-size', e.target.value + 'px');
-});
+const sizeSelect = document.getElementById('size-select');
+function applySize() { gallery.style.setProperty('--col-size', sizeSelect.value + 'px'); }
+sizeSelect.addEventListener('change', () => { applySize(); saveViewPrefs(); });
 
 // ── FIT CONTROL ───────────────────────────────────────────────────────────────
-document.getElementById('fit-select').addEventListener('change', e => {
-  gallery.classList.toggle('contain-mode', e.target.value === 'contain');
-});
+const fitSelect = document.getElementById('fit-select');
+function applyFit() { gallery.classList.toggle('contain-mode', fitSelect.value === 'contain'); }
+fitSelect.addEventListener('change', () => { applyFit(); saveViewPrefs(); });
 
 // ── SEARCH / FILTER ───────────────────────────────────────────────────────────
 const searchInput = document.getElementById('search');
@@ -2415,6 +2432,7 @@ kindButtons.forEach(btn => btn.addEventListener('click', () => {
   updateSegTabs();
   applyFilter();
   rerender();
+  saveViewPrefs();
 }));
 
 searchInput.addEventListener('input', () => {
@@ -2432,6 +2450,7 @@ function resetFilters() {
   kindFilter = 'all';
   kindButtons.forEach(b => b.setAttribute('aria-checked', b.dataset.kind === 'all' ? 'true' : 'false'));
   updateSegTabs();
+  saveViewPrefs();
 }
 
 function resetGallery() {
@@ -3489,6 +3508,7 @@ function applySort() {
   sortFiltered();
   rerender();
   measureAndResort();
+  saveViewPrefs();
 }
 sortSelect.addEventListener('change', () => {
   sortKey = sortSelect.value;
@@ -3503,6 +3523,28 @@ document.getElementById('shuffle-btn').addEventListener('click', () => {
   applySort();
   showToast('Pictures shuffled 🔀');
 });
+
+// Restore the remembered filter, sort and thumbnail size/fit (see VIEW PREFERENCES).
+(function restoreViewPrefs() {
+  const p = loadViewPrefs();
+  const hasOption = (sel, v) => [...sel.options].some(o => o.value === String(v));
+  if (hasOption(sizeSelect, p.size)) { sizeSelect.value = String(p.size); applySize(); }
+  if (hasOption(fitSelect, p.fit)) { fitSelect.value = p.fit; applyFit(); }
+  if (kindButtons.some(b => b.dataset.kind === p.kind)) {
+    kindFilter = p.kind;
+    kindButtons.forEach(b => b.setAttribute('aria-checked', b.dataset.kind === kindFilter ? 'true' : 'false'));
+  }
+  if (typeof p.fav === 'boolean') {
+    favOnly = p.fav;
+    favFilterBtn.setAttribute('aria-pressed', favOnly ? 'true' : 'false');
+    favFilterBtn.querySelector('.ic').textContent = favOnly ? '♥' : '♡';
+  }
+  if (hasOption(sortSelect, p.sort)) {
+    sortKey = p.sort;
+    sortDir = p.dir === -1 ? -1 : 1;
+  }
+  updateSortUi();
+})();
 
 // ── UPSCALER ENGINE ───────────────────────────────────────────────────────────
 // Pure JS, no libraries. Written as one self-contained function so the exact
@@ -11419,6 +11461,7 @@ favFilterBtn.addEventListener('click', () => {
   favFilterBtn.querySelector('.ic').textContent = favOnly ? '♥' : '♡';
   applyFilter();
   rerender();
+  saveViewPrefs();
 });
 
 // ── STORAGE ───────────────────────────────────────────────────────────────────
