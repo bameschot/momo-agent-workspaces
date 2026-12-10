@@ -1888,8 +1888,14 @@ const MM = (() => {
     const V = [];
     const mk = o => { o.ins = []; o.outs = []; o.x = 0; V.push(o); return o; };
     for (const n of N) n.v = mk({ kind: 'n', n, a: (LR ? n.h : n.w) + 2 * (n.loopA || 0), b: LR ? n.w : n.h, cl: n.cl });
-    // A note (`att`) sits in its node's rank, right beside it on the order axis.
-    for (const n of N) if (n.attach) { n.v.att = { v: n.attach.n.v, side: n.attach.side }; n.attach.n.v.noted = true; }
+    // A note (`att`) sits in its node's rank, right beside it on the order axis; a note on a
+    // subgraph (`att.c`) sits in the subgraph's top rank, right beside its box.
+    for (const n of N) if (n.lat) {
+      if (n.lat.c) n.v.att = { c: n.lat.c, side: n.lat.side };
+      else { n.v.att = { v: n.lat.n.v, side: n.lat.side }; n.lat.n.v.noted = true; }
+    }
+    // A note along the flow (LR/RL: its own half rank) stays level with its node or box.
+    for (const n of N) if (n.lev) n.v.lev = n.lev.c ? { c: n.lev.c } : { v: n.lev.n.v };
     let LE = E.filter(e => e.u !== e.v).map(e => ({ e, s: e.u.v, t: e.v.v, minlen: e.len * 2, rev: false, ghost: !!e.ghost }));
     // Break cycles: reverse back edges found by a depth-first search in declaration order.
     const out = new Map(V.map(v => [v, []]));
@@ -1933,6 +1939,12 @@ const MM = (() => {
       if (fas < LE.filter(le => le.rev).length) for (const le of LE) le.rev = at.get(le.s) > at.get(le.t);
     }
     for (const le of LE) if (le.rev) [le.s, le.t] = [le.t, le.s];
+    // A note on the rank axis takes the half rank next to its node: links on that side of the
+    // node get one more, so two such notes never share a half rank.
+    for (const nl of LE) if (nl.e.note) {
+      const after = !!nl.t.n.lev, k = after ? nl.s : nl.t;
+      for (const le of LE) if (!le.e.note && (after ? le.s === k : le.t === k)) le.minlen = Math.max(le.minlen, 3);
+    }
     // Ranks: longest path from the sources, then sources move down next to their successors.
     const succ = new Map(V.map(v => [v, []])), pred = new Map(V.map(v => [v, []])), indeg = new Map(V.map(v => [v, 0]));
     for (const le of LE) { succ.get(le.s).push(le); pred.get(le.t).push(le); indeg.set(le.t, indeg.get(le.t) + 1); }
@@ -1958,7 +1970,12 @@ const MM = (() => {
       }
       if (!moved) break;
     }
-    for (const v of V) if (v.att) v.rank = v.att.v.rank;
+    for (const v of V) if (v.att) {
+      if (v.att.v) { v.rank = v.att.v.rank; continue; }
+      let r = Infinity;
+      for (const u of V) { if (u.att) continue; for (let c = u.cl; c; c = c.parent) if (c === v.att.c) { r = Math.min(r, u.rank); break; } }
+      if (r < Infinity) v.rank = r;
+    }
     LE = LE.filter(le => !le.ghost);   // rank-only constraints: not drawn
     const minR = Math.min(...V.map(v => v.rank));
     for (const v of V) v.rank -= minR;
@@ -1979,7 +1996,7 @@ const MM = (() => {
       path.push(le.t);
       for (let i = 0; i + 1 < path.length; i++) {
         const d = (path[i].kind !== 'n') + (path[i + 1].kind !== 'n');
-        link(path[i], path[i + 1], (d === 2 ? 8 : d === 1 ? 2 : 1) * (le.rev ? 0.25 : 1));   // back edges must not bend the main flow
+        link(path[i], path[i + 1], (d === 2 ? 8 : d === 1 ? 2 : 1) * (le.rev ? 0.25 : 1) * (le.e.note ? 0.05 : 1));   // back edges must not bend the main flow
       }
       le.path = path;
     }
@@ -2032,7 +2049,7 @@ const MM = (() => {
           else { const b = bary.get(k); if (b != null) { S += b; Nn++; } Pp += k.order; M++; k.key = b ?? k.order; k.pos = k.order; }
         }
         for (const k of g.kids) if (k.grp) { k.pos = k.M ? k.P / k.M : 0; k.key = k.N ? k.S / k.N : k.pos; }
-        for (const k of g.kids) if (k.att && k.att.v.key != null && g.kids.includes(k.att.v)) k.key = k.att.v.key + k.att.side * 1e-6;
+        for (const k of g.kids) if (k.att && k.att.v && k.att.v.key != null && g.kids.includes(k.att.v)) k.key = k.att.v.key + k.att.side * 1e-6;
         g.S = S; g.N = Nn; g.P = Pp; g.M = M;
         g.kids.sort((x, y) => x.key - y.key || x.pos - y.pos);
         const slots = [], subs = [];
@@ -2040,6 +2057,12 @@ const MM = (() => {
         if (subs.length > 1) {
           subs.sort((x, y) => (ckey.get(x.c) ?? x.key) - (ckey.get(y.c) ?? y.key));
           slots.forEach((i, j) => (g.kids[i] = subs[j]));
+        }
+        for (const k of g.kids.filter(k => k.att && k.att.c)) {   // a note on a subgraph: right next to its box
+          if (!g.kids.some(x => x.grp && x.c === k.att.c)) continue;
+          g.kids.splice(g.kids.indexOf(k), 1);
+          const j = g.kids.findIndex(x => x.grp && x.c === k.att.c);
+          g.kids.splice(k.att.side > 0 ? j + 1 : j, 0, k);
         }
       };
       solve(root);
@@ -2116,7 +2139,11 @@ const MM = (() => {
       else g = NS;
       return p.a / 2 + q.a / 2 + g;
     };
-    const weight = v => (v.pin != null ? 1e6 : v.back ? 0.5 : v.kind === 'd' ? 4 : v.kind === 'bl' || v.kind === 'br' ? 8 : v.kind === 'l' ? 2 : 1);
+    // Edges through a half rank that holds a note on the rank axis bend round it: they follow
+    // their nodes there but must not pull them (the note, kept level with its node, would push
+    // them again, and the whole chain would drift).
+    for (const lay of L) if (lay.some(v => v.lev)) for (const v of lay) if (v.kind === 'd' || v.kind === 'l') v.bump = true;
+    const weight = v => (v.pin != null ? 1e6 : v.lev ? 1e3 : v.back ? 0.5 : v.kind === 'd' ? 4 : v.kind === 'bl' || v.kind === 'br' ? 8 : v.kind === 'l' ? 2 : 1);
     for (const lay of L) { let x = 0; lay.forEach((v, i) => { if (i) x += gapOf(lay[i - 1], v); v.x = x; }); }
     // Brandes–Köpf: four alignments (up/down × left/right) that each line vertices up with a
     // median neighbour, long-edge dummy chains and subgraph borders first (so long edges run
@@ -2129,7 +2156,7 @@ const MM = (() => {
       V.forEach((v, i) => (v.i = i));
       const isB = v => v.kind === 'bl' || v.kind === 'br';
       for (const c of C) for (let r = c.r0; r < c.r1; r++) { c.bl[r].bd = c.bl[r + 1]; c.bl[r + 1].bu = c.bl[r]; c.br[r].bd = c.br[r + 1]; c.br[r + 1].bu = c.br[r]; }
-      for (const v of V) { v.pu = v.bu ? [v.bu] : v.ins.map(o => o.v); v.pd = v.bd ? [v.bd] : v.outs.map(o => o.v); }
+      for (const v of V) { v.pu = v.bu ? [v.bu] : v.ins.filter(o => o.w > 0.1).map(o => o.v); v.pd = v.bd ? [v.bd] : v.outs.filter(o => o.w > 0.1).map(o => o.v); }   // not note links
       const ck = (a, b) => (a.i < b.i ? a.i * 1e6 + b.i : b.i * 1e6 + a.i);
       const conflicts = new Set();
       for (let r = 1; r < R; r++) {
@@ -2222,13 +2249,16 @@ const MM = (() => {
         let g = 0;
         lay.forEach((v, i) => {
           let d;
-          if (v.att) d = v.att.v.x + v.att.side * (v.att.v.a / 2 + v.a / 2 + 24);
+          if (v.att) d = v.att.v ? v.att.v.x + v.att.side * (v.att.v.a / 2 + v.a / 2 + 24) : v.att.side > 0 ? v.att.c.hi + v.a / 2 + 24 : v.att.c.lo - v.a / 2 - 24;
+          else if (v.lev) d = v.lev.v ? v.lev.v.x : (v.lev.c.lo + v.lev.c.hi) / 2;
           else if (v.pin != null) d = v.pin;
           else if (v.kind === 'bl') d = v.cl.lo;
           else if (v.kind === 'br') d = v.cl.hi;
           else {
             const ns = both ? v.ins.concat(v.outs) : up ? v.outs : v.ins;
-            if (ns.length) { let s = 0, ww = 0; for (const o of ns) { s += o.v.x * o.w; ww += o.w; } d = s / ww; } else d = v.x;
+            let s = 0, ww = 0;
+            for (const o of ns) if (!o.v.bump) { s += o.v.x * o.w; ww += o.w; }
+            d = ww ? s / ww : v.x;
           }
           if (i) g += gapOf(lay[i - 1], v);
           v.g = g; t.push(d - g); w.push(weight(v));
@@ -2359,7 +2389,20 @@ const MM = (() => {
       if (!c.own && !N.some(n => within(n.up, c))) N.push({ id: '\u0000' + c.s.id, src: null, lines: [], w: Math.max(c.tw + 28, 60), h: 16, up: c, cl: c, sc: scopeOf(c), css: blank(), hidden: true, loopA: 0 });
     }
     const byId = new Map(N.map(n => [n.id, n]));
-    for (const n of N) if (n.src && n.src.attach) { const t = byId.get(n.src.attach.to); if (t && t.sc === n.sc) n.attach = { n: t, side: n.src.attach.side }; }
+    // Notes. Across the flow (TB/BT) a note is kept beside its node or subgraph box by
+    // layered() (`lat`); along it (LR/RL) "left of"/"right of" is the rank axis, so the note
+    // is linked to its target by an invisible half-rank link instead. `attach` is for drawing
+    // the dashed line between the two.
+    const noteLinks = [];
+    for (const n of N) if (n.src && n.src.attach) {
+      const to = n.src.attach.to, side = n.src.attach.side, j = cById.get(to);
+      const t = j ? (j.own ? j.sn : null) : byId.get(to), c = j && !j.own ? j : null;
+      if ((t ? t.sc : scopeOf(c)) !== n.sc || (c && c.parent !== n.cl)) continue;
+      n.attach = { n: t, c, side };
+      const d = n.sc ? n.sc.dir : G.dir;
+      if (d === 'LR' || d === 'RL') n.lev = { n: t, c }, noteLinks.push((d === 'LR') === side > 0 ? { from: to, to: n.id, len: 0.5, type: 'invisible', note: true } : { from: n.id, to, len: 0.5, type: 'invisible', note: true });
+      else n.lat = { n: t, c, side };
+    }
     // Edges are laid out in the innermost own subgraph holding both ends. An end inside a
     // nested own subgraph becomes its stand-in; an end that is a subgraph is laid out against
     // its first node and clipped at its box.
@@ -2380,7 +2423,7 @@ const MM = (() => {
       if (top) return [top.sn, null];
       return j ? [anchor(j, S, out), j] : [byId.get(id), null];
     };
-    const E = G.edges.map(e => {
+    const E = G.edges.concat(noteLinks).map(e => {
       const B = new Set(owns(e.to)), S = owns(e.from).find(x => B.has(x)) || null;
       const [u, uc] = rep(e.from, S, true), [v, vc] = rep(e.to, S, false);
       const ll = e.label != null && String(e.label).trim() ? wrap(labelLines(e.label), 160) : null;
@@ -2430,6 +2473,7 @@ const MM = (() => {
       const ports = new Map();
       const portOf = v => { let o = ports.get(v); if (!o) ports.set(v, (o = { bot: [], top: [] })); return o; };
       for (const le of lay.LE) {
+        if (le.e.note) continue;
         const p = le.path;
         portOf(p[0]).bot.push({ le, x: p[1].x, s: true });
         portOf(p[p.length - 1]).top.push({ le, x: p[p.length - 2].x, s: false });
@@ -2547,9 +2591,12 @@ const MM = (() => {
     // Notes beside a node: a dashed line between the two.
     for (const n of N) {
       if (!n.attach) continue;
-      const t = n.attach.n, a = [n.cx + dx, n.cy + dy], z = [t.cx + dx, t.cy + dy];
       const box = (q, m) => ({ x0: q.cx + dx - q.w / 2 - m, x1: q.cx + dx + q.w / 2 + m, y0: q.cy + dy - q.h / 2 - m, y1: q.cy + dy + q.h / 2 + m });
-      const p0 = hit(z, a, box(n, 0.6)), p1 = hit(a, z, box(t, 0.6));   // where the centre line leaves each box
+      const f = n.attach.c && n.attach.c.fb, tb = f ? { x0: f.x0 + dx - 0.6, x1: f.x1 + dx + 0.6, y0: f.y0 + dy - 0.6, y1: f.y1 + dy + 0.6 } : box(n.attach.n, 0.6);
+      const a = [n.cx + dx, n.cy + dy];
+      // Towards the box's centre, but level with the note where they overlap across that axis.
+      const z = [a[0] > tb.x0 && a[0] < tb.x1 ? a[0] : (tb.x0 + tb.x1) / 2, a[1] > tb.y0 && a[1] < tb.y1 ? a[1] : (tb.y0 + tb.y1) / 2];
+      const p0 = hit(z, a, box(n, 0.6)), p1 = hit(a, z, tb);   // where the centre line leaves each box
       svg += `<path class="mm-note-link" d="M${r1(p0[0])},${r1(p0[1])}L${r1(p1[0])},${r1(p1[1])}"/>`;
     }
     // Edges.
@@ -2739,7 +2786,7 @@ const MM = (() => {
       const onSub = nt.to && subs.has(nt.to);
       if (nt.to && !onSub && !states.has(nt.to)) fail(`Unknown state "${nt.to}"`, nt.ln);
       nodes.push({ id: nt.id || `\u0002note${i}`, w, h, shape: 'rect', parent: onSub ? subs.get(nt.to).parent : nt.to ? states.get(nt.to).parent : nt.parent, cls: 'mm-snote',
-        attach: nt.to && !onSub ? { to: nt.to, side: nt.side } : null,
+        attach: nt.to ? { to: nt.to, side: nt.side } : null,
         draw: (x, y) => `<rect class="mm-note" x="${r1(x - w / 2)}" y="${r1(y - h / 2)}" width="${r1(w)}" height="${r1(h)}" rx="3"/>${txt(x, y, ls, 'mm-note-text')}` });
     });
     const depth = c => (c.parent ? depth(c.parent) + 1 : 0);
