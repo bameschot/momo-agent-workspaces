@@ -1882,6 +1882,32 @@ const MM = (() => {
         } else { seen.set(top[0], 2); stk.pop(); }
       }
     }
+    // In a tangled graph that DFS can reverse many more edges than needed. The greedy
+    // feedback-arc-set heuristic (Eades–Lin–Smyth) is used instead when it reverses fewer,
+    // so simple charts keep the order they were written in.
+    {
+      const outs = new Map(V.map(v => [v, new Set()])), ins = new Map(V.map(v => [v, new Set()]));
+      for (const le of LE) { outs.get(le.s).add(le); ins.get(le.t).add(le); }
+      const left = new Set(V), s1 = [], s2 = [];
+      const drop = v => { left.delete(v); for (const le of outs.get(v)) ins.get(le.t).delete(le); for (const le of ins.get(v)) outs.get(le.s).delete(le); };
+      while (left.size) {
+        let again = true;
+        while (again) {
+          again = false;
+          for (const v of left) {
+            if (!outs.get(v).size) { s2.push(v); drop(v); again = true; }
+            else if (!ins.get(v).size) { s1.push(v); drop(v); again = true; }
+          }
+        }
+        if (!left.size) break;
+        let bv = null, bd = -Infinity;
+        for (const v of left) { const d = outs.get(v).size - ins.get(v).size; if (d > bd) { bd = d; bv = v; } }
+        s1.push(bv); drop(bv);
+      }
+      const at = new Map(s1.concat(s2.reverse()).map((v, i) => [v, i]));
+      const fas = LE.filter(le => at.get(le.s) > at.get(le.t)).length;
+      if (fas < LE.filter(le => le.rev).length) for (const le of LE) le.rev = at.get(le.s) > at.get(le.t);
+    }
     for (const le of LE) if (le.rev) [le.s, le.t] = [le.t, le.s];
     // Ranks: longest path from the sources, then sources move down next to their successors.
     const succ = new Map(V.map(v => [v, []])), pred = new Map(V.map(v => [v, []])), indeg = new Map(V.map(v => [v, 0]));
@@ -1895,6 +1921,18 @@ const MM = (() => {
     for (let i = topo.length - 1; i >= 0; i--) {
       const v = topo[i], ss = succ.get(v);
       if (ss.length && !pred.get(v).length) v.rank = Math.min(...ss.map(le => le.t.rank - le.minlen));
+    }
+    // Balance: a node with more links below than above moves down as far as it can, which
+    // shortens edges overall.
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = false;
+      for (let i = topo.length - 1; i >= 0; i--) {
+        const v = topo[i], ps = pred.get(v), ss = succ.get(v);
+        if (!ps.length || ss.length <= ps.length) continue;
+        const hi = Math.min(...ss.map(le => le.t.rank - le.minlen));
+        if (hi > v.rank) { v.rank = hi; moved = true; }
+      }
+      if (!moved) break;
     }
     const minR = Math.min(...V.map(v => v.rank));
     for (const v of V) v.rank -= minR;
@@ -1910,12 +1948,12 @@ const MM = (() => {
       const span = le.t.rank - le.s.rank, cl = lca(le.s.cl, le.t.cl), lr = le.s.rank + Math.floor(span / 2), path = [le.s];
       for (let r = le.s.rank + 1; r < le.t.rank; r++) {
         const lab = !!le.e.lw && r === lr;
-        path.push(mk({ kind: lab ? 'l' : 'd', a: lab ? (LR ? le.e.lh : le.e.lw) : 0, b: lab ? (LR ? le.e.lw : le.e.lh) : 0, cl, rank: r }));
+        path.push(mk({ kind: lab ? 'l' : 'd', a: lab ? (LR ? le.e.lh : le.e.lw) : 0, b: lab ? (LR ? le.e.lw : le.e.lh) : 0, cl, rank: r, back: le.rev }));
       }
       path.push(le.t);
       for (let i = 0; i + 1 < path.length; i++) {
         const d = (path[i].kind !== 'n') + (path[i + 1].kind !== 'n');
-        link(path[i], path[i + 1], d === 2 ? 8 : d === 1 ? 2 : 1);
+        link(path[i], path[i + 1], (d === 2 ? 8 : d === 1 ? 2 : 1) * (le.rev ? 0.25 : 1));   // back edges must not bend the main flow
       }
       le.path = path;
     }
@@ -1940,6 +1978,22 @@ const MM = (() => {
     const setOrder = () => L.forEach(lay => lay.forEach((v, i) => (v.order = i)));
     setOrder();
     // Sort one rank by barycentre, keeping every subgraph contiguous (borders first and last).
+    // Sibling subgraphs must come in the same order on every rank, or their boxes overlap:
+    // `ckey` ranks them once per sweep, and arrange() puts them in that order in the slots
+    // the rank's own sort gave to subgraphs.
+    let ckey = new Map();
+    const clusterKeys = () => {
+      const s = new Map(), n = new Map();
+      for (const lay of L) for (const v of lay) {
+        if (v.kind === 'bl' || v.kind === 'br') continue;
+        const ns = v.ins.concat(v.outs);
+        let k = 0;
+        if (ns.length) { for (const o of ns) k += o.v.order / Math.max(1, L[o.v.rank].length - 1); k /= ns.length; }
+        else k = v.order / Math.max(1, lay.length - 1);
+        for (let c = v.cl; c; c = c.parent) { s.set(c, (s.get(c) || 0) + k); n.set(c, (n.get(c) || 0) + 1); }
+      }
+      ckey = new Map([...s].map(([c, x]) => [c, x / n.get(c)]));
+    };
     function arrange(lay, bary) {
       const root = { kids: [] }, gm = new Map([[null, root]]);
       const grp = c => { let g = gm.get(c); if (!g) { g = { c, kids: [], grp: true }; gm.set(c, g); grp(c.parent).kids.push(g); } return g; };
@@ -1954,6 +2008,12 @@ const MM = (() => {
         for (const k of g.kids) if (k.grp) { k.pos = k.M ? k.P / k.M : 0; k.key = k.N ? k.S / k.N : k.pos; }
         g.S = S; g.N = Nn; g.P = Pp; g.M = M;
         g.kids.sort((x, y) => x.key - y.key || x.pos - y.pos);
+        const slots = [], subs = [];
+        g.kids.forEach((k, i) => { if (k.grp) { slots.push(i); subs.push(k); } });
+        if (subs.length > 1) {
+          subs.sort((x, y) => (ckey.get(x.c) ?? x.key) - (ckey.get(y.c) ?? y.key));
+          slots.forEach((i, j) => (g.kids[i] = subs[j]));
+        }
       };
       solve(root);
       const res = [];
@@ -1974,13 +2034,36 @@ const MM = (() => {
       }
       return c;
     };
+    // Transpose: swap neighbours in a rank (same subgraph, not borders) while that removes
+    // crossings with the ranks above and below.
+    const pairX = (u, v, ns) => {
+      let c = 0;
+      for (const a of ns(u)) for (const b of ns(v)) if (a.v.order > b.v.order) c += a.w * b.w;
+      return c;
+    };
+    const both = (u, v) => pairX(u, v, x => x.ins) + pairX(u, v, x => x.outs);
+    const transpose = () => {
+      for (let pass = 0, again = true; again && pass < 8; pass++) {
+        again = false;
+        for (const lay of L) for (let i = 0; i + 1 < lay.length; i++) {
+          const u = lay[i], v = lay[i + 1];
+          if (u.cl !== v.cl || u.kind === 'bl' || u.kind === 'br' || v.kind === 'bl' || v.kind === 'br') continue;
+          if (both(v, u) < both(u, v)) { lay[i] = v; lay[i + 1] = u; u.order = i + 1; v.order = i; again = true; }
+        }
+      }
+    };
+    transpose();
     let best = L.map(l => l.slice()), bestC = crossings();
     for (let it = 0; it < 24 && bestC > 0; it++) {
       const up = it % 2 === 1;
+      if (C.length) clusterKeys();
       for (let k = 1; k < R; k++) {
         const r = up ? R - 1 - k : k, lay = L[r], bary = new Map();
         for (const v of lay) {
-          const ns = up ? v.outs : v.ins;
+          // A waypoint just outside the subgraph its edge comes from (or goes to) looks both
+          // ways, so the edge leaves the box on the side it is heading to.
+          const edgeOf = o => o.v.cl !== v.cl && (o.v.kind === 'n' || o.v.kind === 'd' || o.v.kind === 'l');
+          const ns = (v.kind === 'd' || v.kind === 'l') && (up ? v.outs : v.ins).some(edgeOf) ? v.ins.concat(v.outs) : up ? v.outs : v.ins;
           if (!ns.length) continue;
           let s = 0, w = 0;
           for (const o of ns) { s += o.v.order * o.w; w += o.w; }
@@ -1989,6 +2072,7 @@ const MM = (() => {
         L[r] = arrange(lay, bary);
         L[r].forEach((v, i) => (v.order = i));
       }
+      transpose();
       const c = crossings();
       if (c < bestC) { bestC = c; best = L.map(l => l.slice()); }
     }
@@ -2005,8 +2089,87 @@ const MM = (() => {
       else g = NS;
       return p.a / 2 + q.a / 2 + g;
     };
-    const weight = v => (v.kind === 'd' ? 4 : v.kind === 'bl' || v.kind === 'br' ? 8 : v.kind === 'l' ? 2 : 1);
+    const weight = v => (v.pin != null ? 1e6 : v.back ? 0.5 : v.kind === 'd' ? 4 : v.kind === 'bl' || v.kind === 'br' ? 8 : v.kind === 'l' ? 2 : 1);
     for (const lay of L) { let x = 0; lay.forEach((v, i) => { if (i) x += gapOf(lay[i - 1], v); v.x = x; }); }
+    // Brandes–Köpf: four alignments (up/down × left/right) that each line vertices up with a
+    // median neighbour, long-edge dummy chains and subgraph borders first (so long edges run
+    // straight and boxes have straight sides); blocks are then packed as tightly as the
+    // separations allow and the four results are balanced. The PAV result above stays if a
+    // block graph turns out cyclic (it should not).
+    // Its subgraph borders are then pinned, and the smoothing below relaxes everything else
+    // (pure BK leaves sharp jogs next to nodes and is wide).
+    const bk = (() => {
+      V.forEach((v, i) => (v.i = i));
+      const isB = v => v.kind === 'bl' || v.kind === 'br';
+      for (const c of C) for (let r = c.r0; r < c.r1; r++) { c.bl[r].bd = c.bl[r + 1]; c.bl[r + 1].bu = c.bl[r]; c.br[r].bd = c.br[r + 1]; c.br[r + 1].bu = c.br[r]; }
+      for (const v of V) { v.pu = v.bu ? [v.bu] : v.ins.map(o => o.v); v.pd = v.bd ? [v.bd] : v.outs.map(o => o.v); }
+      const ck = (a, b) => (a.i < b.i ? a.i * 1e6 + b.i : b.i * 1e6 + a.i);
+      const conflicts = new Set();
+      for (let r = 1; r < R; r++) {
+        const segs = [];
+        for (const v of L[r]) for (const u of v.pu) segs.push([u, v]);
+        const inner = ([u, v]) => u.kind !== 'n' && v.kind !== 'n';
+        const borders = segs.filter(([u, v]) => isB(u) && isB(v)), innerS = segs.filter(s => inner(s) && !isB(s[0]));
+        for (const s of segs) {
+          // Any segment crossing a border; an outer segment crossing an inner one (type 1).
+          for (const b of borders) if (s !== b && (s[0].order - b[0].order) * (s[1].order - b[1].order) < 0) conflicts.add(ck(s[0], s[1]));
+          if (!inner(s)) for (const b of innerS) if ((s[0].order - b[0].order) * (s[1].order - b[1].order) < 0) conflicts.add(ck(s[0], s[1]));
+        }
+      }
+      const res = [];
+      for (const down of [false, true]) for (const right of [false, true]) {
+        let lays = down ? L.slice().reverse() : L;
+        if (right) lays = lays.map(l => l.slice().reverse());
+        const pos = new Map();
+        lays.forEach(l => l.forEach((v, i) => pos.set(v, i)));
+        const root = new Map(V.map(v => [v, v])), align = new Map(V.map(v => [v, v]));
+        for (const lay of lays) {
+          let prev = -1;
+          for (const v of lay) {
+            const ws = (down ? v.pd : v.pu).slice().sort((a, b) => pos.get(a) - pos.get(b));
+            if (!ws.length) continue;
+            const mp = (ws.length - 1) / 2;
+            for (let k = Math.floor(mp); k <= Math.ceil(mp); k++) {
+              const w = ws[k];
+              if (align.get(v) === v && prev < pos.get(w) && !conflicts.has(ck(v, w))) {
+                align.set(w, v); root.set(v, root.get(w)); align.set(v, root.get(v)); prev = pos.get(w);
+              }
+            }
+          }
+        }
+        // Block graph: left block → right block with the separation they need.
+        const cons = new Map(), add = (a, b, s) => {
+          const ra = root.get(a), rb = root.get(b);
+          if (ra === rb) return;
+          const key = ra.i * 1e6 + rb.i, o = cons.get(key);
+          if (!o) cons.set(key, { a: ra, b: rb, s }); else if (s > o.s) o.s = s;
+        };
+        for (const lay of lays) for (let k = 1; k < lay.length; k++) {
+          const a = lay[k - 1], b = lay[k];
+          add(a, b, right ? gapOf(b, a) : gapOf(a, b));
+        }
+        if (!LR) for (const c of C) { const need = c.tw + 2 * PAD; right ? add(c.br[c.r0], c.bl[c.r0], need) : add(c.bl[c.r0], c.br[c.r0], need); }
+        const roots = V.filter(v => root.get(v) === v), out = new Map(roots.map(v => [v, []])), inn = new Map(roots.map(v => [v, []])), deg = new Map(roots.map(v => [v, 0]));
+        for (const o of cons.values()) { out.get(o.a).push(o); inn.get(o.b).push(o); deg.set(o.b, deg.get(o.b) + 1); }
+        const topo = roots.filter(v => !deg.get(v));
+        for (let k = 0; k < topo.length; k++) for (const o of out.get(topo[k])) { deg.set(o.b, deg.get(o.b) - 1); if (!deg.get(o.b)) topo.push(o.b); }
+        if (topo.length !== roots.length) return null;
+        const xs = new Map();
+        for (const v of topo) xs.set(v, Math.max(0, ...inn.get(v).map(o => xs.get(o.a) + o.s)));
+        for (let k = topo.length - 1; k >= 0; k--) {   // then pull blocks right as far as their right neighbours allow
+          const v = topo[k], os = out.get(v);
+          if (os.length && !inn.get(v).length) xs.set(v, Math.max(xs.get(v), Math.min(...os.map(o => xs.get(o.b) - o.s))));
+        }
+        const x = new Map(V.map(v => [v, (right ? -1 : 1) * xs.get(root.get(v))]));
+        res.push(x);
+      }
+      // Align the four to the narrowest, then take the mean of the middle two per vertex.
+      const ext = x => { let lo = Infinity, hi = -Infinity; for (const v of V) { lo = Math.min(lo, x.get(v) - v.a / 2); hi = Math.max(hi, x.get(v) + v.a / 2); } return [lo, hi]; };
+      const ex = res.map(ext), nar = ex.reduce((m, e, k) => (e[1] - e[0] < ex[m][1] - ex[m][0] ? k : m), 0);
+      res.forEach((x, k) => { const d = k % 2 ? ex[nar][1] - ex[k][1] : ex[nar][0] - ex[k][0]; for (const v of V) x.set(v, x.get(v) + d); });
+      return v => { const s = res.map(x => x.get(v)).sort((a, b) => a - b); return (s[1] + s[2]) / 2; };
+    })();
+    if (bk) for (const v of V) { v.x = bk(v); if (v.kind === 'bl' || v.kind === 'br') v.pin = v.x; }
     const pav = (t, w) => {
       const bl = [];
       for (let i = 0; i < t.length; i++) {
@@ -2018,7 +2181,7 @@ const MM = (() => {
       for (const b of bl) for (let k = 0; k < b.n; k++) y.push(b.s / b.w);
       return y;
     };
-    for (let it = 0; it < 12; it++) {
+    for (let it = 0; it < 30; it++) {
       for (const c of C) {
         let lo = Infinity, hi = -Infinity;
         for (let r = c.r0; r <= c.r1; r++) { lo = Math.min(lo, c.bl[r].x); hi = Math.max(hi, c.br[r].x); }
@@ -2026,13 +2189,14 @@ const MM = (() => {
         if (need > 0) { lo -= need / 2; hi += need / 2; }
         c.lo = lo; c.hi = hi;
       }
-      const up = it % 2 === 1, both = it >= 9;
+      const up = it % 2 === 1, both = it >= 8;
       for (let k = 0; k < R; k++) {
         const lay = L[up ? R - 1 - k : k], t = [], w = [];
         let g = 0;
         lay.forEach((v, i) => {
           let d;
-          if (v.kind === 'bl') d = v.cl.lo;
+          if (v.pin != null) d = v.pin;
+          else if (v.kind === 'bl') d = v.cl.lo;
           else if (v.kind === 'br') d = v.cl.hi;
           else {
             const ns = both ? v.ins.concat(v.outs) : up ? v.outs : v.ins;
@@ -2054,7 +2218,10 @@ const MM = (() => {
     for (const c of C) { top[c.r0] = Math.max(top[c.r0], dTop(c) * tsz); bot[c.r1] = Math.max(bot[c.r1], dBot(c) * bsz); }
     const Y = [];
     let y = 0;
-    for (let r = 0; r < R; r++) { if (r) y += Hr[r - 1] / 2 + bot[r - 1] + RS / 2; y += top[r] + Hr[r] / 2; Y[r] = y; }
+    // Ranks whose edges travel far sideways get more room, so those edges are not near flat.
+    const side = new Array(R).fill(0);
+    for (const v of V) for (const o of v.outs) side[v.rank] = Math.max(side[v.rank], Math.abs(o.v.x - v.x) - (v.a + o.v.a) / 4);
+    for (let r = 0; r < R; r++) { if (r) y += Hr[r - 1] / 2 + bot[r - 1] + RS / 2 + Math.min(RS * 1.5, side[r - 1] * 0.1); y += top[r] + Hr[r] / 2; Y[r] = y; }
     for (const v of V) v.y = Y[v.rank];
     const boxOf = c => {
       if (c.box) return c.box;
@@ -2191,7 +2358,7 @@ const MM = (() => {
       for (const [v, pp] of ports) for (const list of [pp.bot, pp.top]) {
         if (list.length < 2) continue;
         list.sort((a, b) => a.x - b.x);
-        const k = list.length, sp = Math.min(18, (LRd ? v.n.h : v.n.w) * 0.6 / (k - 1));
+        const k = list.length, sp = Math.min(18, (LRd ? v.n.h : v.n.w) * 0.85 / (k - 1));
         list.forEach((o, i) => { o.le[o.s ? 'sOff' : 'tOff'] = (i - (k - 1) / 2) * sp; });
       }
       const reach = (n, d) => {
