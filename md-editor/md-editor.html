@@ -613,6 +613,26 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .mm-float-body .mmd-err{padding:8px 12px;border-top:1px solid var(--border);color:var(--danger);font-size:12.5px;line-height:1.45}
 .mm-float-body .mmd-src{margin:0;padding:10px 12px;font:12.5px/1.55 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .mm-dlg .dlg-head{flex-wrap:wrap}
+/* Mermaid reference */
+.ref-dlg .dlg-head{flex-wrap:wrap;row-gap:6px}
+.ref-nav{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+.ref-nav button{height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--muted);font:500 12px/1 var(--font-ui);cursor:pointer}
+.ref-nav button:hover{color:var(--text)}
+.ref-body{flex:1;min-height:0;overflow:auto;padding:8px 24px 32px}
+.ref-body .md{max-width:none}
+.ref-ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:start;margin:0 0 1.05em}
+.ref-ex .mmd{margin:0}
+.ref-src{position:relative;min-width:0}
+.ref-src .codeblock{margin:0}
+.ref-src pre{max-height:420px;overflow:auto}
+.ref-acts{display:flex;gap:6px;margin:0 0 6px}
+.ref-acts .btn{height:28px;font-size:12px}
+@media (max-width:760px){
+  .ref-ex{grid-template-columns:minmax(0,1fr)}
+  .ref-body{padding:8px 14px 24px}
+  .ref-nav{order:3;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .ref-nav button{flex:none}
+}
 .mm-dlg .dlg-head .btn{height:32px}
 .mm-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--bg);cursor:grab;touch-action:none;user-select:none}
 .mm-stage.dragging{cursor:grabbing}
@@ -1032,6 +1052,513 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   </div>
   <div class="dlg-body"><table class="keys" id="keysTable"></table></div>
 </dialog>
+
+<dialog id="refDialog" class="hist-dlg ref-dlg" aria-labelledby="refTitle">
+  <div class="dlg-head">
+    <h2 id="refTitle">Mermaid reference</h2>
+    <nav class="ref-nav" id="refNav" aria-label="Sections"></nav>
+    <button class="icon-btn" type="button" id="refClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="ref-body" id="refBody"></div>
+</dialog>
+
+<!-- The Mermaid reference (Markdown), shown read-only by showMermaidRef(). Every ```mermaid
+     example must render without an error. -->
+<script type="text/markdown" id="mmRefSrc">
+# Mermaid reference
+
+Diagrams are written as text in a fenced code block whose language is `mermaid`. The preview draws them, and in the Edit view a floating preview follows the caret while it is inside a diagram.
+
+````text
+```mermaid
+flowchart LR
+    A --> B
+```
+````
+
+Every example below shows its source next to the drawing. **Insert** puts it into the open document at the caret (one undo step); **Copy** copies the source. Hover a drawing for **SVG** (copy), **PNG** (download) and **⤢** (zoom and pan).
+
+The diagram types this editor draws are flowcharts, sequence, state, class and ER diagrams, and pie charts. They are drawn by the editor itself, offline, and follow Mermaid's syntax; the few things that are not supported are listed per type.
+
+## Basics
+
+- The first line names the type: `flowchart`, `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram` or `pie`.
+- `%%` starts a comment line.
+- A title can go in front matter, before the first line:
+
+```mermaid
+---
+title: Order flow
+---
+flowchart LR
+    %% a comment
+    Cart --> Checkout --> Paid
+```
+
+- Labels are plain text. Use `<br>` for a line break, and put a label in quotes when it contains brackets or other symbols: `A["Total (EUR)"]`.
+- A mistake shows **Line N:** and what is wrong under the diagram; while you fix it, the last good drawing stays visible (dimmed).
+- Styles (`style`, `classDef`, `linkStyle`) accept `fill`, `stroke`, `stroke-width`, `stroke-dasharray`, `opacity`, `fill-opacity`, `stroke-opacity`, and for text `color`, `font-weight` and `font-style`. Anything else is ignored.
+- Links (`click`, `link`) open web addresses only; JavaScript callbacks are never run.
+- Accessibility lines (`accTitle`, `accDescr`) are accepted and ignored.
+
+## Flowchart
+
+Start with `flowchart` (or `graph`) and a direction: `TD` or `TB` (top down), `BT` (bottom up), `LR` (left to right) or `RL` (right to left).
+
+```mermaid
+flowchart TD
+    A[Start] --> B{Is it working?}
+    B -->|Yes| C[Ship it]
+    B -->|No| D[Debug]
+    D --> B
+```
+
+### Node shapes
+
+A node is an id, optionally followed by its label in a shape. Once declared, use the id alone.
+
+| Syntax           | Shape                    |
+| ---------------- | ------------------------ |
+| `A[Text]`        | Rectangle                |
+| `A(Text)`        | Rounded rectangle        |
+| `A([Text])`      | Stadium                  |
+| `A[[Text]]`      | Subroutine               |
+| `A[(Text)]`      | Database (cylinder)      |
+| `A((Text))`      | Circle                   |
+| `A(((Text)))`    | Double circle            |
+| `A{Text}`        | Diamond (decision)       |
+| `A{{Text}}`      | Hexagon                  |
+| `A[/Text/]`      | Parallelogram            |
+| `A[\Text\]`      | Parallelogram, the other way |
+| `A[/Text\]`      | Trapezoid                |
+| `A[\Text/]`      | Trapezoid, upside down   |
+| `A>Text]`        | Flag                     |
+
+```mermaid
+flowchart LR
+    a[Rectangle] --- b(Rounded) --- c([Stadium]) --- d[[Subroutine]]
+    e[(Database)] --- f((Circle)) --- g(((Double))) --- h{Diamond}
+    i{{Hexagon}} --- j[/Lean right/] --- k[\Lean left\] --- l>Flag]
+```
+
+The newer form `A@{ shape: name, label: "Text" }` takes these shape names: `rect` (`process`), `rounded` (`event`), `stadium` (`terminal`, `pill`), `subroutine` (`subproc`, `framed`), `cyl` (`database`, `db`), `circle`, `dbl-circ`, `diamond` (`decision`, `question`), `hex` (`prepare`), `lean-r` (`in-out`), `lean-l` (`out-in`), `trap-b` (`priority`), `trap-t` (`manual`) and `odd`.
+
+```mermaid
+flowchart LR
+    s@{ shape: terminal, label: "Start" } --> p@{ shape: process, label: "Work" }
+    p --> d@{ shape: database, label: "Store" }
+```
+
+### Links
+
+| Syntax   | Link                       |
+| -------- | -------------------------- |
+| `A --> B`  | Arrow                    |
+| `A --- B`  | Line, no arrow           |
+| `A -.-> B` | Dotted arrow             |
+| `A -.- B`  | Dotted line              |
+| `A ==> B`  | Thick arrow              |
+| `A === B`  | Thick line               |
+| `A --o B`  | Circle end               |
+| `A --x B`  | Cross end                |
+| `A <--> B` | Arrows at both ends (also `o--o`, `x--x`) |
+| `A ~~~ B`  | Invisible (only for layout) |
+
+- Text on a link: `A -->|text| B` or `A -- text --> B` (also `-. text .->` and `== text ==>`).
+- Longer links span more ranks: add dashes (`--->`, `---->`), dots (`-..->`) or equals signs (`===>`).
+- Chains and groups: `A --> B --> C`, and `A & B --> C & D` links every pair.
+
+```mermaid
+flowchart LR
+    A -->|arrow| B
+    A -.->|dotted| C
+    A ==>|thick| D
+    B --o E
+    C --x E
+    D <--> E
+    A & B --> F
+```
+
+### Subgraphs
+
+`subgraph id [Title]` (or `subgraph "Title"`, or `subgraph Title`) up to `end` groups nodes in a box. Subgraphs nest, can be linked to like nodes, and can set their own `direction` (which is honoured when no link crosses the subgraph's border, as in Mermaid).
+
+```mermaid
+flowchart TB
+    subgraph api [API]
+        direction LR
+        r[Router] --> h[Handlers]
+    end
+    subgraph data [Data]
+        db[(Postgres)]
+        c[(Cache)]
+    end
+    client[Client] --> api
+    api --> data
+```
+
+### Styling and links
+
+- `classDef name fill:#f9f,stroke:#333` defines a class; `classDef default …` applies to every node.
+- `class A,B name` or `A:::name` gives nodes a class.
+- `style A fill:#fde,stroke:#c36,stroke-width:2px` styles one node.
+- `linkStyle 0 stroke:#e33,stroke-width:2px` styles links by number (counting from 0, in the order they are written), or `linkStyle default …`.
+- `click A "https://example.com" "Tooltip"` (or `click A href "…"`) turns a node into a link.
+
+```mermaid
+flowchart LR
+    classDef hot fill:#fde2e2,stroke:#d33,color:#900
+    A[Normal] --> B[Hot]:::hot
+    B --> C[Styled]
+    style C fill:#e2f0fd,stroke:#36c,stroke-width:2px
+    linkStyle 1 stroke:#36c,stroke-width:2px
+    click A "https://mermaid.js.org" "Mermaid website"
+```
+
+**Not supported:** JavaScript `click` callbacks, Markdown strings in labels (`` "`**bold**`" ``), icons and images in nodes, and edge ids/animation.
+
+## Sequence diagram
+
+```mermaid
+sequenceDiagram
+    participant A as Alice
+    actor B as Bob
+    A->>+B: Hello Bob, how are you?
+    B-->>-A: Great, thanks!
+```
+
+- `participant A` or `actor A` declares a participant in the order you want them; `as` gives a display name. Undeclared ones appear as they are first used.
+- `title Text` adds a title.
+
+### Messages
+
+| Syntax         | Message                        |
+| -------------- | ------------------------------ |
+| `A->B: text`   | Solid line, no arrow           |
+| `A-->B: text`  | Dotted line, no arrow          |
+| `A->>B: text`  | Solid line, arrow              |
+| `A-->>B: text` | Dotted line, arrow             |
+| `A-xB: text`   | Solid line, cross              |
+| `A--xB: text`  | Dotted line, cross             |
+| `A-)B: text`   | Solid line, open arrow (async) |
+| `A--)B: text`  | Dotted line, open arrow        |
+| `A<<->>B: text` | Arrows both ways (also `<<-->>`) |
+
+A message to the same participant draws a loop back to itself.
+
+### Activations, notes and numbering
+
+- `activate A` / `deactivate A`, or the shorthand `+` / `-` before the target: `A->>+B: call`, `B-->>-A: return`. Activations can nest.
+- `Note right of A: text`, `Note left of A: text`, `Note over A: text`, `Note over A,B: text`.
+- `autonumber` numbers the messages; `autonumber 10 5` starts at 10 in steps of 5; `autonumber off` stops.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant S as Server
+    C->>+S: GET /items
+    Note right of S: checks the cache
+    S->>S: load
+    S-->>-C: 200 OK
+    Note over C,S: done
+```
+
+### Blocks and boxes
+
+- `loop text`, `opt text`, `break text` … `end`.
+- `alt text` … `else text` … `end`; `par text` … `and text` … `end`; `critical text` … `option text` … `end`.
+- `rect rgb(230, 240, 255)` … `end` shades a region.
+- `box Color Title` … `end` groups participants (put their `participant` lines inside).
+
+```mermaid
+sequenceDiagram
+    box Aqua Front end
+        participant U as User
+        participant W as Web
+    end
+    participant D as Database
+    U->>W: Log in
+    alt valid password
+        W->>D: load profile
+        D-->>W: profile
+        W-->>U: Welcome
+    else wrong password
+        W-->>U: Try again
+    end
+    loop every minute
+        W->>D: heartbeat
+    end
+    rect rgb(255, 240, 220)
+        U-)W: Log out
+    end
+```
+
+### Creating and destroying participants
+
+`create participant B` (or `create actor B`) just before the message that creates it draws B's box there. `destroy B` ends B's lifeline with a cross at the next message to or from B.
+
+```mermaid
+sequenceDiagram
+    participant A as App
+    A->>A: start
+    create participant W as Worker
+    A->>W: spawn
+    W-->>A: result
+    destroy W
+    A-xW: stop
+```
+
+**Not supported:** `links`/`link` menus and `properties`/`details` (accepted and ignored).
+
+## State diagram
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Running : start
+    Running --> Idle : stop
+    Running --> Failed : error
+    Failed --> [*]
+```
+
+- `stateDiagram-v2` (or `stateDiagram`). `direction LR` (TB, BT, RL) changes the direction.
+- `[*]` is the start (on the left of `-->`) or the end (on the right).
+- `A --> B : text` is a transition with a label.
+- `state "Long name" as A` or `A : Long name` names a state; a second `A : text` adds a description below the name.
+- Composite states nest: `state Name {` … `}`, each with its own `[*]` and optionally `direction`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Active
+    state Active {
+        direction LR
+        [*] --> Typing
+        Typing --> Saving : pause
+        Saving --> Typing
+    }
+    Active --> Closed : close
+    Closed --> [*]
+```
+
+### Forks, choices and concurrency
+
+- `state f <<fork>>` and `state j <<join>>` are bars that split and merge.
+- `state c <<choice>>` is a decision diamond.
+- Inside a composite, `--` separates regions that run concurrently.
+
+```mermaid
+stateDiagram-v2
+    state check <<choice>>
+    [*] --> check
+    check --> Small : n < 10
+    check --> Large : n >= 10
+    state fork_state <<fork>>
+    Large --> fork_state
+    fork_state --> Left
+    fork_state --> Right
+    state join_state <<join>>
+    Left --> join_state
+    Right --> join_state
+    join_state --> [*]
+    Small --> [*]
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> Keyboard
+    state Keyboard {
+        [*] --> CapsOff
+        CapsOff --> CapsOn : Caps Lock
+        CapsOn --> CapsOff : Caps Lock
+        --
+        [*] --> NumOff
+        NumOff --> NumOn : Num Lock
+        NumOn --> NumOff : Num Lock
+    }
+```
+
+### Notes and styling
+
+- `note right of A : text` (or `left of`), or several lines ending with `end note`. A note can also go next to a composite state.
+- `note "text" as N` is a floating note.
+- `classDef name fill:…`, then `class A name` or `A:::name`; `style A fill:…`.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    classDef bad fill:#fde2e2,stroke:#d33
+    [*] --> Draft
+    Draft --> Review
+    Review --> Rejected:::bad
+    note right of Draft : anyone can edit
+    note left of Review
+        two approvals
+        needed
+    end note
+```
+
+**Not supported:** `hide empty description` and `scale` are accepted and ignored.
+
+## Class diagram
+
+```mermaid
+classDiagram
+    Animal <|-- Duck
+    Animal <|-- Fish
+    Animal : +int age
+    Animal : +isMammal() bool
+    class Duck {
+        +String beakColor
+        +swim()
+    }
+    class Fish {
+        -int sizeInFeet
+        -canEat()
+    }
+```
+
+### Classes and members
+
+- `class Name { … }` with one member per line, or `Name : member` one at a time. A member with `(` is a method and goes in the lower compartment.
+- Visibility: `+` public, `-` private, `#` protected, `~` package.
+- `$` after a member makes it static (underlined), `*` abstract (italic): `+count()$`, `+draw()*`.
+- Generics use tildes: `class List~T~`, `List~int~ items`.
+- Annotations: `<<interface>>` inside the body, `<<abstract>> Name`, or `class Name <<enum>>`.
+- `class Id["Display name"]` gives a class a label.
+
+```mermaid
+classDiagram
+    class Shape {
+        <<abstract>>
+        +String name
+        +area()* double
+        +count()$ int
+    }
+    class Repository~T~ {
+        <<interface>>
+        +findAll() List~T~
+        +save(T item)
+    }
+    Shape <|-- Circle
+    Circle : -double radius
+```
+
+### Relationships
+
+| Syntax       | Relationship                  |
+| ------------ | ----------------------------- |
+| `A <\|-- B`  | Inheritance (B extends A)     |
+| `A *-- B`    | Composition                   |
+| `A o-- B`    | Aggregation                   |
+| `A <-- B`    | Association                   |
+| `A -- B`     | Link (solid)                  |
+| `A ..> B`    | Dependency                    |
+| `A ..\|> B`  | Realization                   |
+| `A .. B`     | Link (dashed)                 |
+| `A ()-- B`   | Lollipop (interface)          |
+
+- Ends can be combined for two-way relations: `A <|--|> B`, `A *--o B`.
+- Label: `A --> B : uses`. Multiplicity in quotes at either end: `A "1" --> "*" B`.
+
+```mermaid
+classDiagram
+    direction LR
+    Customer "1" --> "*" Order : places
+    Order *-- "1..*" LineItem
+    Order o-- Address
+    Order ..> Payment : uses
+    PayPal ..|> Payment
+```
+
+### Namespaces, notes and styling
+
+- `namespace Name { … }` groups classes in a box.
+- `note "text"` is a floating note; `note for A "text"` sits beside A (`\n` breaks the line).
+- `direction LR` (TB, BT, RL).
+- `classDef name …` with `cssClass "A,B" name`, `class A:::name` or `A:::name`; `style A fill:…`.
+- `click A href "https://…"` or `link A "https://…"` makes a class a link.
+
+```mermaid
+classDiagram
+    namespace Shop {
+        class Cart
+        class Item
+    }
+    Cart o-- Item
+    note for Cart "holds items\nuntil checkout"
+    style Item fill:#e2f0fd,stroke:#36c
+```
+
+**Not supported:** `callback` and click callbacks (ignored).
+
+## ER diagram
+
+```mermaid
+erDiagram
+    CUSTOMER ||--o{ ORDER : places
+    ORDER ||--|{ LINE-ITEM : contains
+    CUSTOMER {
+        string name
+        string email PK
+    }
+    ORDER {
+        int number PK
+        date placed
+    }
+```
+
+### Relationships
+
+A relationship is `A <left end><line><right end> B : label`. Each end says how many of that entity take part:
+
+| Left   | Right  | Meaning      |
+| ------ | ------ | ------------ |
+| `\|o`  | `o\|`  | Zero or one  |
+| `\|\|` | `\|\|` | Exactly one  |
+| `}o`   | `o{`   | Zero or more |
+| `}\|`  | `\|{`  | One or more  |
+
+- `--` is identifying (solid line), `..` non-identifying (dashed).
+- Words work too: `CUSTOMER only one to zero or more ORDER : places` (`one or zero`, `zero or one`, `one or more`, `one or many`, `many(1)`, `1+`, `zero or more`, `zero or many`, `many(0)`, `0+`, `only one`, `1`), with `to` (solid) or `optionally to` (dashed).
+- The label can be quoted: `: "is billed to"`.
+
+### Attributes
+
+Inside `NAME { … }`, one attribute per line: `type name`, then optional keys `PK`, `FK`, `UK` (comma separated) and an optional `"comment"`.
+
+```mermaid
+erDiagram
+    direction LR
+    p[Person] {
+        int id PK
+        string email UK "login name"
+        int team_id FK
+    }
+    t["Team"] {
+        int id PK
+        string name
+    }
+    t ||--o{ p : has
+    p }o..o{ t : "follows"
+```
+
+- `alias[Display name]` shows another name for an entity.
+- `direction LR` (TB, BT, RL).
+- `classDef`, `class A name`, `A:::name` and `style A …` style entities.
+
+## Pie chart
+
+```mermaid
+pie showData title Pets adopted
+    "Dogs" : 386
+    "Cats" : 85
+    "Rabbits" : 15
+```
+
+- `pie`, optionally followed by `showData` (show the values) and `title Text`; both can also be lines of their own.
+- One slice per line: `"Label" : value`. Values must be zero or more.
+</script>
 
 <script>
 (() => {
@@ -5909,6 +6436,7 @@ const COMMANDS = () => [
   { label: 'Change theme', icon: 'auto', run: cycleTheme },
   { label: 'Toggle sidebar', icon: 'sidebar', run: toggleSidebar },
   { label: 'Keyboard shortcuts', icon: 'keyboard', run: showShortcuts },
+  { label: 'Mermaid reference', icon: 'diagram', run: showMermaidRef },
 ].filter(Boolean);
 // Every word must appear; earlier and word-start matches in the title rank higher.
 function qsScore(title, extra, terms) {
@@ -6902,12 +7430,14 @@ mmFloat.addEventListener('click', e => {
 mmFloatBody.addEventListener('dblclick', () => mmAction('zoom', mmFloatBody.querySelector('svg.mm-svg')));
 
 /* ---------- Toolbar: insert a starter diagram ---------- */
-function insertDiagram(kind) {
-  if (!active || effView() === 'preview') return;
+function insertDiagram(kind) { insertMermaid(MM.TEMPLATES[kind]); }
+function insertMermaid(src) {
+  if (!active) return;
+  if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split');
   const v = editor.value, s = editor.selectionStart;
   const ls = v.lastIndexOf('\n', s - 1) + 1;
   let le = v.indexOf('\n', s); if (le < 0) le = v.length;
-  const block = '```mermaid\n' + MM.TEMPLATES[kind] + '\n```';
+  const block = '```mermaid\n' + src + '\n```';
   const prevBlank = ls === 0 || !v.slice(v.lastIndexOf('\n', ls - 2) + 1, ls - 1).trim();
   let from = le, to = le, text = '\n\n' + block;
   if (!v.slice(ls, le).trim()) { from = ls; to = le; text = (prevBlank ? '' : '\n') + block; }
@@ -6915,6 +7445,47 @@ function insertDiagram(kind) {
   edit(from, to, text, at, at);
   editor.focus();
 }
+
+/* ---------- Mermaid reference: a read-only Markdown page, every example with Insert / Copy ---------- */
+const refDlg = $('#refDialog'), refBody = $('#refBody');
+function buildMermaidRef() {
+  refBody.innerHTML = `<article class="md">${MD.parse($('#mmRefSrc').textContent.trim()).html}</article>`;
+  refBody.querySelectorAll('.mmd[data-src]').forEach(el => {
+    const ex = document.createElement('div');
+    ex.className = 'ref-ex';
+    ex.innerHTML = '<div class="ref-src"><div class="ref-acts">' +
+      '<button class="btn" type="button" data-ref="insert" title="Insert into the document at the caret"><svg class="ic"><use href="#i-plus"/></svg>Insert</button>' +
+      '<button class="btn" type="button" data-ref="copy" title="Copy the source"><svg class="ic"><use href="#i-copy"/></svg>Copy</button></div>' +
+      `<div class="codeblock"><pre><code>${MD.highlight(el.dataset.src, 'mermaid')}</code></pre></div></div>`;
+    ex.dataset.src = el.dataset.src;
+    el.before(ex); ex.append(el);
+  });
+  renderDiagrams(refBody, null);
+  $('#refNav').innerHTML = $$('h2', refBody).map((h, i) => `<button type="button" data-i="${i}">${esc(h.textContent)}</button>`).join('');
+}
+function showMermaidRef() {
+  if (!refBody.firstChild) buildMermaidRef();
+  $$('[data-ref="insert"]', refBody).forEach(b => { b.disabled = !active; });
+  refDlg.showModal();
+}
+$('#refClose').addEventListener('click', () => refDlg.close());
+refDlg.addEventListener('click', e => { if (e.target === e.currentTarget) refDlg.close(); });
+$('#refNav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]');
+  if (b) $$('h2', refBody)[+b.dataset.i].scrollIntoView({ block: 'start' });
+});
+refBody.addEventListener('click', e => {
+  const mb = e.target.closest('[data-mm]');
+  if (mb) { mmAction(mb.dataset.mm, mb.closest('.mmd').querySelector('svg.mm-svg')); return; }
+  const rb = e.target.closest('[data-ref]');
+  if (!rb) return;
+  const src = rb.closest('.ref-ex').dataset.src;
+  if (rb.dataset.ref === 'insert') {
+    if (!active) { toast('Open a document first.'); return; }
+    refDlg.close(); insertMermaid(src); toast('Example inserted');
+  } else if (!navigator.clipboard) toast('Copying needs clipboard access.');
+  else navigator.clipboard.writeText(src).then(() => toast('Example copied'), () => toast('Could not copy to the clipboard.'));
+});
 
 /* =====================================================================
    Preview interactions
@@ -7215,7 +7786,7 @@ const TB_TITLES = {
   strike: `Strikethrough (${combo('mod', 'shift', 'X')})`, quote: `Quote (${combo('mod', 'shift', '.')})`,
   ul: `Bulleted list (${combo('mod', 'shift', '8')})`, ol: `Numbered list (${combo('mod', 'shift', '7')})`,
   task: `Task list (${combo('mod', 'shift', '9')})`, code: `Inline code (${combo('mod', 'E')})`,
-  codeblock: `Code block (${combo('mod', 'alt', 'C')})`, link: `Link (${combo('mod', 'K')})`, image: 'Image (upload, paste or drop one too)', table: 'Table', diagram: 'Diagram (Mermaid flowchart, sequence or pie)', hr: 'Divider',
+  codeblock: `Code block (${combo('mod', 'alt', 'C')})`, link: `Link (${combo('mod', 'K')})`, image: 'Image (upload, paste or drop one too)', table: 'Table', diagram: 'Diagram (Mermaid flowchart, sequence, state, class, ER or pie)', hr: 'Divider',
   formatDoc: `Format document: align tables, tidy spacing (${combo('shift', 'alt', 'F')})`,
 };
 $$('#toolbar [data-cmd]').forEach(b => { b.title = TB_TITLES[b.dataset.cmd] || ''; });
@@ -7240,6 +7811,8 @@ $('#toolbar').addEventListener('click', e => {
       { label: 'Class diagram', icon: 'diagram', action: () => insertDiagram('class') },
       { label: 'ER diagram', icon: 'diagram', action: () => insertDiagram('er') },
       { label: 'Pie chart', icon: 'diagram', action: () => insertDiagram('pie') },
+      '-',
+      { label: 'Mermaid reference', icon: 'search', action: showMermaidRef },
     ]);
     return;
   }
@@ -7471,6 +8044,7 @@ $('#moreBtn').addEventListener('click', e => {
     '-',
     { label: 'Go to… / commands', icon: 'search', hint: combo('mod', 'P'), action: () => openSwitcher('') },
     { label: 'Keyboard shortcuts', icon: 'keyboard', action: showShortcuts },
+    { label: 'Mermaid reference', icon: 'diagram', action: showMermaidRef },
     mdBoot.installPrompt && { label: 'Install app', icon: 'install', action: async () => { const p = mdBoot.installPrompt; mdBoot.installPrompt = null; p.prompt(); try { await p.userChoice; } catch {} } },
     !isStandalone() && { label: 'Install status', icon: 'install', action: showInstallStatus },
     '-',
