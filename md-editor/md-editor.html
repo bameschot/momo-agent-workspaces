@@ -40,6 +40,8 @@ else {
   --danger:#d43c3c;
   --hl-kw:#7c3aed; --hl-str:#0f7a5f; --hl-num:#b45309; --hl-com:#9a9aa2; --hl-fn:#2563eb; --hl-lit:#c2410c;
   --hl-tag:#be185d; --hl-attr:#a16207; --hl-ins:#15803d; --hl-del:#b91c1c;
+  --mm-node:#eef0ff; --mm-node-stroke:#8b8bdc; --mm-cluster:#f5f5f1; --mm-cluster-stroke:#d9d9d2; --mm-line:#5c5c68; --mm-note:#fff5c4; --mm-note-stroke:#dcc56a; --mm-act:#e2e4fb; --mm-frame:#9a9aa6;
+  --mm-c1:#5b5bd6; --mm-c2:#0f9d8a; --mm-c3:#e8833a; --mm-c4:#d6457a; --mm-c5:#3b82f6; --mm-c6:#a855f7; --mm-c7:#7a9a2e; --mm-c8:#c2410c; --mm-c9:#0891b2; --mm-c10:#be185d;
   --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
   --font-mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
   --sbw:272px;
@@ -54,6 +56,8 @@ else {
     --danger:#f06b6b;
     --hl-kw:#c4a7ff; --hl-str:#7dd3b8; --hl-num:#fbbf77; --hl-com:#6c6c76; --hl-fn:#8ab4ff; --hl-lit:#fdba74;
     --hl-tag:#f9a8d4; --hl-attr:#fcd34d; --hl-ins:#86efac; --hl-del:#fca5a5;
+    --mm-node:#2a2a46; --mm-node-stroke:#7171d4; --mm-cluster:#1d1d21; --mm-cluster-stroke:#3a3a42; --mm-line:#a8a8b4; --mm-note:#3b3520; --mm-note-stroke:#7d6c2f; --mm-act:#33335a; --mm-frame:#71717d;
+    --mm-c1:#8484f0; --mm-c2:#22b3a0; --mm-c3:#ef9a5a; --mm-c4:#e56b97; --mm-c5:#5b9cf8; --mm-c6:#b884fa; --mm-c7:#97b84a; --mm-c8:#e8763f; --mm-c9:#22a9cc; --mm-c10:#e0559c;
     color-scheme:dark;
   }
 }
@@ -65,6 +69,8 @@ else {
   --danger:#f06b6b;
   --hl-kw:#c4a7ff; --hl-str:#7dd3b8; --hl-num:#fbbf77; --hl-com:#6c6c76; --hl-fn:#8ab4ff; --hl-lit:#fdba74;
   --hl-tag:#f9a8d4; --hl-attr:#fcd34d; --hl-ins:#86efac; --hl-del:#fca5a5;
+  --mm-node:#2a2a46; --mm-node-stroke:#7171d4; --mm-cluster:#1d1d21; --mm-cluster-stroke:#3a3a42; --mm-line:#a8a8b4; --mm-note:#3b3520; --mm-note-stroke:#7d6c2f; --mm-act:#33335a; --mm-frame:#71717d;
+  --mm-c1:#8484f0; --mm-c2:#22b3a0; --mm-c3:#ef9a5a; --mm-c4:#e56b97; --mm-c5:#5b9cf8; --mm-c6:#b884fa; --mm-c7:#97b84a; --mm-c8:#e8763f; --mm-c9:#22a9cc; --mm-c10:#e0559c;
   color-scheme:dark;
 }
 
@@ -524,6 +530,74 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .codeblock:hover .cb-copy,.cb-copy:focus-visible{opacity:1}
 .codeblock:hover .cb-lang{opacity:0}
 .cb-copy:hover{color:var(--text)}
+/* Mermaid diagrams: preview blocks, the floating editor preview and the viewer (.mm-host) */
+.md .mmd{position:relative;margin:0 0 1.05em;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+.md .mmd-canvas{padding:18px 16px;overflow-x:auto;text-align:center;scrollbar-width:thin}
+.md .mmd-canvas svg{max-width:100%;height:auto;vertical-align:top}
+.md .mmd.stale .mmd-canvas{opacity:.4}
+.md .mmd-src{margin:0;padding:14px 16px;overflow-x:auto;font:13.5px/1.6 var(--font-mono);font-variant-ligatures:none;background:var(--code-bg);border:0;border-radius:10px 10px 0 0}
+.md .mmd-src code{background:none;border:0;padding:0;font:inherit}
+.md .mmd-err{padding:8px 14px;border-top:1px solid var(--border);color:var(--danger);font:12.5px/1.45 var(--font-ui)}
+.mmd-bar{position:absolute;top:6px;right:8px;z-index:1;display:flex;gap:4px;opacity:0;transition:opacity .12s}
+.mmd:hover .mmd-bar,.mmd-bar:focus-within{opacity:1}
+.mmd-bar button{height:24px;min-width:28px;padding:0 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);color:var(--muted);font:500 11px/1 var(--font-ui)}
+.mmd-bar button:hover{color:var(--text)}
+@media (hover:none){.mmd-bar{opacity:1}}
+:is(.md,.mm-host) .mm-svg{font-family:var(--font-ui);font-size:14px;font-weight:400;font-style:normal}
+:is(.md,.mm-host) .mm-svg text{fill:var(--text)}
+:is(.md,.mm-host) .mm-svg .mm-title{font-size:16px;font-weight:600}
+:is(.md,.mm-host) .mm-shape{fill:var(--mm-node);stroke:var(--mm-node-stroke);stroke-width:1.3}
+:is(.md,.mm-host) .mm-shape-line{fill:none;stroke:var(--mm-node-stroke);stroke-width:1.3}
+:is(.md,.mm-host) .mm-cluster-box{fill:var(--mm-cluster);stroke:var(--mm-cluster-stroke);stroke-width:1}
+:is(.md,.mm-host) .mm-svg .mm-cluster-title{font-weight:600;fill:var(--muted)}
+:is(.md,.mm-host) .mm-edge{fill:none;stroke:var(--mm-line);stroke-width:1.5}
+:is(.md,.mm-host) .mm-edge.mm-thick{stroke-width:3.2}
+:is(.md,.mm-host) .mm-dotted{stroke-dasharray:3 4}
+:is(.md,.mm-host) .mm-head{fill:var(--mm-line);stroke:none}
+:is(.md,.mm-host) .mm-head-open{fill:none;stroke:var(--mm-line);stroke-width:1.5}
+:is(.md,.mm-host) .mm-cross{fill:none;stroke:var(--mm-line);stroke-width:1.8}
+:is(.md,.mm-host) .mm-elabel rect{fill:var(--bg);opacity:.94}
+:is(.md,.mm-host) .mm-svg .mm-elabel-text{fill:var(--muted)}
+:is(.md,.mm-host) .mm-actor{fill:var(--mm-node);stroke:var(--mm-node-stroke);stroke-width:1.3}
+:is(.md,.mm-host) .mm-actor-fig{fill:none;stroke:var(--mm-node-stroke);stroke-width:1.6}
+:is(.md,.mm-host) .mm-life{fill:none;stroke:var(--border-strong);stroke-width:1;stroke-dasharray:4 4}
+:is(.md,.mm-host) .mm-act{fill:var(--mm-act);stroke:var(--mm-node-stroke);stroke-width:1}
+:is(.md,.mm-host) .mm-msg{fill:none;stroke:var(--mm-line);stroke-width:1.5}
+:is(.md,.mm-host) .mm-note{fill:var(--mm-note);stroke:var(--mm-note-stroke);stroke-width:1}
+:is(.md,.mm-host) .mm-frame{fill:none;stroke:var(--mm-frame);stroke-width:1.2}
+:is(.md,.mm-host) .mm-tab{fill:var(--mm-cluster);stroke:var(--mm-frame);stroke-width:1.2}
+:is(.md,.mm-host) .mm-svg .mm-tab-text{font-size:12px;font-weight:700;fill:var(--muted)}
+:is(.md,.mm-host) .mm-svg .mm-frame-text{fill:var(--muted)}
+:is(.md,.mm-host) .mm-sep{fill:none;stroke:var(--mm-frame);stroke-width:1;stroke-dasharray:4 4}
+:is(.md,.mm-host) .mm-rect{fill:var(--mm-cluster)}
+:is(.md,.mm-host) .mm-box{fill:var(--mm-cluster);stroke:var(--mm-cluster-stroke);stroke-width:1}
+:is(.md,.mm-host) .mm-svg .mm-box-text{font-weight:600}
+:is(.md,.mm-host) .mm-num circle{fill:var(--accent)}
+:is(.md,.mm-host) .mm-svg .mm-num-text{fill:#fff;font-size:11px;font-weight:700}
+:is(.md,.mm-host) .mm-slice{stroke:var(--bg);stroke-width:2}
+:is(.md,.mm-host) .mm-svg .mm-pct{fill:#fff;font-size:13px;font-weight:600}
+:is(.md,.mm-host) .mm-c1{fill:var(--mm-c1)} :is(.md,.mm-host) .mm-c2{fill:var(--mm-c2)} :is(.md,.mm-host) .mm-c3{fill:var(--mm-c3)} :is(.md,.mm-host) .mm-c4{fill:var(--mm-c4)} :is(.md,.mm-host) .mm-c5{fill:var(--mm-c5)}
+:is(.md,.mm-host) .mm-c6{fill:var(--mm-c6)} :is(.md,.mm-host) .mm-c7{fill:var(--mm-c7)} :is(.md,.mm-host) .mm-c8{fill:var(--mm-c8)} :is(.md,.mm-host) .mm-c9{fill:var(--mm-c9)} :is(.md,.mm-host) .mm-c10{fill:var(--mm-c10)}
+.mm-float{position:absolute;right:14px;bottom:14px;z-index:4;width:min(440px,calc(100% - 28px));max-height:min(46%,440px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.mm-float.top{bottom:auto;top:14px}
+.mm-float[hidden]{display:none}
+.mm-float-head{display:flex;align-items:center;gap:2px;padding:5px 5px 5px 12px;border-bottom:1px solid var(--border);font:600 11.5px/1 var(--font-ui);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.mm-float-head span{flex:1}
+.mm-float-head button{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--muted);font-size:15px;text-transform:none}
+.mm-float-head button:hover{background:var(--hover);color:var(--text)}
+.mm-float-head .ic{width:15px;height:15px}
+.mm-float-body{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.mm-float-body .mmd-canvas{padding:12px;text-align:center}
+.mm-float-body .mmd-canvas svg{max-width:100%;width:auto;height:auto;vertical-align:top}
+.mm-float-body.stale .mmd-canvas{opacity:.4}
+.mm-float-body .mmd-err{padding:8px 12px;border-top:1px solid var(--border);color:var(--danger);font-size:12.5px;line-height:1.45}
+.mm-float-body .mmd-src{margin:0;padding:10px 12px;font:12.5px/1.55 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.mm-dlg .dlg-head{flex-wrap:wrap}
+.mm-dlg .dlg-head .btn{height:32px}
+.mm-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--bg);cursor:grab;touch-action:none;user-select:none}
+.mm-stage.dragging{cursor:grabbing}
+.mm-pan{position:absolute;left:0;top:0;transform-origin:0 0}
+.mm-pan svg{display:block}
 .md .table-wrap{overflow-x:auto;scrollbar-width:thin}
 .md table{border-collapse:collapse;font-size:.93em;min-width:50%}
 .md th,.md td{padding:.5em .9em;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
@@ -597,12 +671,13 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 /* ===================== Print ===================== */
 @media print{
   html,body{height:auto;overflow:visible;background:#fff}
-  :root{--text:#111;--muted:#555;--faint:#888;--border:#ddd;--border-strong:#ccc;--code-bg:#f5f5f5;--accent-text:#3333aa}
-  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.splitter,.toast,.dropzone,.menu,.cb-bar,.empty,.find,.focus-exit,.backlinks,.wl-pop{display:none!important}
+  :root{--text:#111;--muted:#555;--faint:#888;--border:#ddd;--border-strong:#ccc;--code-bg:#f5f5f5;--accent-text:#3333aa;--bg:#fff;
+--mm-node:#eef0ff; --mm-node-stroke:#8b8bdc; --mm-cluster:#f5f5f1; --mm-cluster-stroke:#d9d9d2; --mm-line:#5c5c68; --mm-note:#fff5c4; --mm-note-stroke:#dcc56a; --mm-act:#e2e4fb; --mm-frame:#9a9aa6;--mm-c1:#5b5bd6; --mm-c2:#0f9d8a; --mm-c3:#e8833a; --mm-c4:#d6457a; --mm-c5:#3b82f6; --mm-c6:#a855f7; --mm-c7:#7a9a2e; --mm-c8:#c2410c; --mm-c9:#0891b2; --mm-c10:#be185d;}
+  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.splitter,.toast,.dropzone,.menu,.cb-bar,.mmd-bar,.mm-float,.empty,.find,.focus-exit,.backlinks,.wl-pop{display:none!important}
   .app,.main,.panes{display:block!important;height:auto!important}
   .pane-preview{display:block!important;overflow:visible!important}
   .md{max-width:none;padding:0;font-size:11.5pt}
-  .md .codeblock,.md pre,.md table,.md img{break-inside:avoid}
+  .md .codeblock,.md pre,.md table,.md img,.md .mmd{break-inside:avoid}
   .md h1,.md h2,.md h3{break-after:avoid}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
@@ -626,6 +701,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-codeblock" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m10 9.5-2.5 2.5 2.5 2.5M14 9.5l2.5 2.5-2.5 2.5"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.8" cy="9.6" r="1.6"/><path d="m21 15.5-4.8-4.8L7 20"/></symbol>
+    <symbol id="i-diagram" viewBox="0 0 24 24"><rect x="3" y="3.5" width="7.5" height="5.5" rx="1.5"/><rect x="13.5" y="15" width="7.5" height="5.5" rx="1.5"/><path d="M6.75 9v4.25a1.75 1.75 0 0 0 1.75 1.75h5"/></symbol>
     <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M3 14.8h18M9.5 9.5V20"/></symbol>
     <symbol id="i-format" viewBox="0 0 24 24"><path d="m4 20 11-11M13 7l2-2 4 4-2 2M17.5 3v2M21 6.5h-2M19.5 13.5v2M20.5 14.5h-2M8.5 3.5v2M9.5 4.5h-2"/></symbol>
     <symbol id="i-hr" viewBox="0 0 24 24"><path d="M4 12h16M8 7h8M8 17h8" /></symbol>
@@ -739,6 +815,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <button class="icon-btn" type="button" data-cmd="link" aria-label="Link"><svg class="ic"><use href="#i-link"/></svg></button>
       <button class="icon-btn" type="button" data-cmd="image" aria-label="Image"><svg class="ic"><use href="#i-image"/></svg></button>
       <button class="icon-btn" type="button" data-cmd="table" aria-label="Table"><svg class="ic"><use href="#i-table"/></svg></button>
+      <button class="icon-btn" type="button" data-cmd="diagram" aria-label="Diagram" aria-haspopup="menu"><svg class="ic"><use href="#i-diagram"/></svg></button>
       <button class="icon-btn" type="button" data-cmd="hr" aria-label="Divider"><svg class="ic"><use href="#i-hr"/></svg></button>
       <span class="sep"></span>
       <button class="icon-btn" type="button" data-cmd="formatDoc" aria-label="Format document"><svg class="ic"><use href="#i-format"/></svg></button>
@@ -769,6 +846,10 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
           </div>
         </div>
         <textarea id="editor" aria-label="Markdown source" placeholder="Start writing…  The first line becomes the title." spellcheck="true"></textarea>
+        <div class="mm-float mm-host" id="mmFloat" role="region" aria-label="Diagram preview" hidden>
+          <div class="mm-float-head"><span>Diagram preview</span><button type="button" data-mf="zoom" title="Open in the viewer" aria-label="Open in the viewer">⤢</button><button type="button" data-mf="close" title="Hide until the cursor leaves this diagram" aria-label="Hide the preview"><svg class="ic"><use href="#i-x"/></svg></button></div>
+          <div class="mm-float-body" id="mmFloatBody"></div>
+        </div>
       </section>
       <div class="splitter" id="splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="editorPane"
         aria-label="Resize editor and preview" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50"
@@ -860,6 +941,20 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   </div>
   <div class="graph-list" id="graphList" hidden></div>
   <div class="graph-legend" id="graphLegend" hidden></div>
+</dialog>
+
+<dialog id="mmDialog" class="hist-dlg mm-dlg" aria-labelledby="mmTitle">
+  <div class="dlg-head">
+    <h2 id="mmTitle">Diagram</h2>
+    <span class="spacer" style="flex:1"></span>
+    <button class="btn" type="button" data-mmv="svg">Copy SVG</button>
+    <button class="btn" type="button" data-mmv="png">Download PNG</button>
+    <button class="icon-btn" type="button" id="mmClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="mm-stage mm-host" id="mmStage" title="Drag to pan · scroll or pinch to zoom · double-click to fit">
+    <div class="mm-pan" id="mmPan"></div>
+    <div class="graph-zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Fit to view">⤢</button></div>
+  </div>
 </dialog>
 
 <dialog id="histDialog" class="hist-dlg" aria-labelledby="histTitle">
@@ -1039,6 +1134,16 @@ const MD = (() => {
       ['lit', kw('true false null yes no on off')],
       ['num', String.raw`-?\b\d+(?:\.\d+)?\b`],
     ], 'gm'),
+    mermaid: lang([
+      ['com', '%%.*'],
+      ['str', '"[^"\\n]*"'],
+      ['attr', ':::[\\w-]+'],
+      ['fn', String.raw`<<-->>|<<->>|-->>|->>|--[x)]|-[x)]|<?(?:-{2,}|={2,}|-\.+-|~{3,})[>ox]?|->|\|`],
+      ['kw', kw(`graph flowchart sequenceDiagram pie subgraph end direction classDef class style linkStyle click href participant actor create
+        destroy activate deactivate autonumber loop alt else opt par and critical option break rect box title showData Note note left right of over as`)],
+      ['lit', String.raw`\b(?:TB|TD|BT|RL|LR)\b`],
+      ['num', String.raw`\b\d+(?:\.\d+)?\b`],
+    ], 'gm'),
     diff: lang([
       ['kw', '^@@.*'], ['ins', String.raw`^\+.*`], ['del', '^-.*'], ['com', '^(?:diff|index|\\+\\+\\+|---).*'],
     ], 'gm'),
@@ -1051,18 +1156,25 @@ const MD = (() => {
     go: 'clike', golang: 'clike', rust: 'clike', rs: 'clike', swift: 'clike', kotlin: 'clike', kt: 'clike', php: 'clike', dart: 'clike', scala: 'clike',
     yml: 'yaml', patch: 'diff',
   };
-  function highlight(code, name) {
+  // [[tokenClass | null, text], …] covering all of `code`.
+  function tokens(code, name) {
     const L = LANGS[ALIAS[name] || name];
-    if (!L) return esc(code);
-    let out = '', last = 0, m;
+    if (!L) return [[null, code]];
+    const out = [];
+    let last = 0, m;
     L.re.lastIndex = 0;
     while ((m = L.re.exec(code))) {
       if (!m[0]) { L.re.lastIndex++; continue; }
       let k = 1; while (m[k] === undefined) k++;
-      out += esc(code.slice(last, m.index)) + `<span class="hl-${L.names[k - 1]}">${esc(m[0])}</span>`;
+      if (m.index > last) out.push([null, code.slice(last, m.index)]);
+      out.push([L.names[k - 1], m[0]]);
       last = m.index + m[0].length;
     }
-    return out + esc(code.slice(last));
+    if (last < code.length) out.push([null, code.slice(last)]);
+    return out;
+  }
+  function highlight(code, name) {
+    return tokens(code, name).map(([c, t]) => (c ? `<span class="hl-${c}">${esc(t)}</span>` : esc(t))).join('');
   }
 
   /* ---------- Inline ---------- */
@@ -1227,6 +1339,8 @@ const MD = (() => {
           i++;
         }
         const lng = (info.split(/\s+/)[0] || '').toLowerCase().replace(/^\{|\}$/g, '');
+        // Diagram: the app draws it into this placeholder with renderDiagrams().
+        if (lng === 'mermaid') { out += `<div class="mmd"${attr(start)} data-ln="${lns[start] + 1}" data-src="${esc(body.join('\n'))}"></div>\n`; continue; }
         out += `<div class="codeblock"${attr(start)}><div class="cb-bar">${lng ? `<span class="cb-lang">${esc(lng)}</span>` : ''}` +
           `<button type="button" class="cb-copy" data-copy>Copy</button></div><pre><code${lng ? ` class="language-${esc(lng)}"` : ''}>` +
           `${highlight(body.join('\n'), lng)}</code></pre></div>\n`;
@@ -1420,7 +1534,1082 @@ const MD = (() => {
     return { html, headings: ctx.headings };
   }
 
-  return { parse, highlight };
+  return { parse, highlight, tokens, safeUrl };
+})();
+
+/* =====================================================================
+   Mermaid diagrams (hand-written subset: flowchart, sequenceDiagram, pie)
+   MM.render(src) -> { svg, w, h } or { error, line } (line: 0-based within src).
+   The SVG uses '@MM@' as its id prefix: replace it with a unique one per insertion.
+   ===================================================================== */
+const MM = (() => {
+  class MMError extends Error { constructor(msg, line) { super(msg); this.line = line; } }
+  const fail = (msg, line) => { throw new MMError(msg, line); };
+  const P = '@MM@';
+  const FS = 14, LH = 19;
+  const r1 = n => Math.round(n * 10) / 10;
+
+  /* ---------- Text ---------- */
+  let cv = null, fam = '';
+  function measure(s, weight = 400, px = FS) {
+    if (!cv) cv = document.createElement('canvas').getContext('2d');
+    cv.font = `${weight} ${px}px ${fam || 'sans-serif'}`;
+    return cv.measureText(s).width;
+  }
+  const ENT = { quot: '"', amp: '&', lt: '<', gt: '>', nbsp: ' ', semi: ';', hash: '#', colon: ':', apos: "'" };
+  const decode = s => s.replace(/#(\w+);/g, (m, k) => (/^\d+$/.test(k) ? String.fromCodePoint(+k) : ENT[k.toLowerCase()] ?? m));
+  // Label text -> lines: <br> breaks lines, simple formatting tags are dropped, `markdown strings` lose their markers.
+  function labelLines(s) {
+    s = String(s ?? '').trim();
+    const md = /^`[\s\S]*`$/.test(s);
+    if (md) s = s.slice(1, -1).replace(/\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_/g, (m, a, b, c, d) => a ?? b ?? c ?? d);
+    return decode(s).split(md ? /<br\s*\/?>|\n/i : /<br\s*\/?>/i)
+      .map(l => l.replace(/<\/?(?:b|i|u|em|strong|small|sub|sup|span|code)\b[^>]*>/gi, '').trim());
+  }
+  function wrap(lines, max, weight) {
+    const out = [];
+    for (const line of lines) {
+      const words = line.split(/\s+/).filter(Boolean);
+      if (!words.length) { out.push(''); continue; }
+      let cur = '';
+      for (const w of words) {
+        const t = cur ? cur + ' ' + w : w;
+        if (cur && measure(t, weight) > max) { out.push(cur); cur = w; } else cur = t;
+      }
+      out.push(cur);
+    }
+    return out;
+  }
+  const textW = (lines, weight, px) => Math.max(0, ...lines.map(l => measure(l, weight, px)));
+  // `y` is the vertical centre of the block.
+  function txt(x, y, lines, cls, anchor = 'middle', style = '', lh = LH) {
+    const y0 = y - (lines.length - 1) * lh / 2;
+    return `<text class="${cls}" text-anchor="${anchor}"${style ? ` style="${style}"` : ''}>` +
+      lines.map((l, i) => `<tspan x="${r1(x)}" y="${r1(y0 + i * lh)}" dy=".35em">${esc(l) || ' '}</tspan>`).join('') + '</text>';
+  }
+
+  /* ---------- Styles (classDef, style, linkStyle): a safe subset of CSS ---------- */
+  const SHAPE_PROPS = new Set(['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'stroke-opacity']);
+  const TEXT_PROPS = new Set(['color', 'font-weight', 'font-style']);
+  function cssOf(spec) {
+    const shape = [], text = [];
+    for (const part of spec.split(/[,;](?![^(]*\))/)) {
+      const m = part.match(/^\s*([a-z-]+)\s*:\s*(.+?)\s*$/i);
+      if (!m) continue;
+      const k = m[1].toLowerCase(), v = m[2];
+      if (!/^[#\w.%\s(),+-]+$/.test(v) || /url|expression|var\s*\(/i.test(v)) continue;
+      if (SHAPE_PROPS.has(k)) shape.push(`${k}:${v}`);
+      else if (TEXT_PROPS.has(k)) text.push(k === 'color' ? `fill:${v}` : `${k}:${v}`);
+    }
+    return { shape, text };
+  }
+  const safeColor = v => (v && typeof CSS !== 'undefined' && CSS.supports('color', v) && !/url|[;"<>{}]/i.test(v) ? v : null);
+
+  function finish(kind, body, w, h, title, defs) {
+    let W = w, dy = 0, head = '';
+    if (title) {
+      const tl = labelLines(title), tw = textW(tl, 600, 16);
+      W = Math.max(w, tw + 24);
+      head = txt(W / 2, 10 + tl.length * 22 / 2, tl, 'mm-title', 'middle', '', 22);
+      dy = tl.length * 22 + 18;
+    }
+    W = Math.ceil(W); const H = Math.ceil(h + dy);
+    const label = { flowchart: 'Flowchart', sequence: 'Sequence diagram', pie: 'Pie chart' }[kind];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="mm-svg mm-${kind}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(title ? label + ': ' + title : label)}">` +
+      `<defs>${defs || ''}</defs>${head}<g transform="translate(${r1((W - w) / 2)},${dy})">${body}</g></svg>`;
+    return { svg, w: W, h: H };
+  }
+
+  /* =====================================================================
+     Flowchart
+     ===================================================================== */
+  // Split into statements on newlines and ';' (outside quotes, not ending an entity like #quot;).
+  function statements(lines, from) {
+    const out = [];
+    for (let ln = from; ln < lines.length; ln++) {
+      const l = lines[ln].trim();
+      if (!l || l.startsWith('%%')) continue;
+      let cur = '', q = false;
+      for (const ch of l) {
+        if (ch === '"') q = !q;
+        if (ch === ';' && !q && !/#\w+$/.test(cur)) { if (cur.trim()) out.push({ t: cur.trim(), ln }); cur = ''; }
+        else cur += ch;
+      }
+      if (cur.trim()) out.push({ t: cur.trim(), ln });
+    }
+    return out;
+  }
+  const SHAPES = [
+    ['(((', ')))', 'dcircle'], ['((', '))', 'circle'], ['([', '])', 'stadium'], ['[[', ']]', 'subroutine'], ['[(', ')]', 'cyl'],
+    ['{{', '}}', 'hex'], ['[/', '/]', 'lean-r'], ['[/', '\\]', 'trap-b'], ['[\\', '\\]', 'lean-l'], ['[\\', '/]', 'trap-t'],
+    ['[', ']', 'rect'], ['(', ')', 'round'], ['{', '}', 'diamond'], ['>', ']', 'odd'],
+  ];
+  const SHAPE_ALIAS = {
+    rect: 'rect', rectangle: 'rect', proc: 'rect', process: 'rect', rounded: 'round', event: 'round', round: 'round',
+    stadium: 'stadium', pill: 'stadium', terminal: 'stadium', subroutine: 'subroutine', subproc: 'subroutine', 'fr-rect': 'subroutine', framed: 'subroutine',
+    cyl: 'cyl', cylinder: 'cyl', db: 'cyl', database: 'cyl', circle: 'circle', circ: 'circle', 'dbl-circ': 'dcircle', 'double-circle': 'dcircle',
+    diamond: 'diamond', diam: 'diamond', decision: 'diamond', question: 'diamond', hex: 'hex', hexagon: 'hex', prepare: 'hex',
+    'lean-r': 'lean-r', 'lean-right': 'lean-r', 'in-out': 'lean-r', 'lean-l': 'lean-l', 'lean-left': 'lean-l', 'out-in': 'lean-l',
+    'trap-b': 'trap-b', 'trapezoid-bottom': 'trap-b', priority: 'trap-b', 'trap-t': 'trap-t', 'trapezoid-top': 'trap-t', manual: 'trap-t', odd: 'odd',
+  };
+  const ID_RE = /[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[.\-](?=[\p{L}\p{N}_]))*/uy;
+  const END_MARK = String.raw`(>|o(?![\p{L}\p{N}_])|x(?![\p{L}\p{N}_]))?`;
+  const LINK_RE = new RegExp(String.raw`([<ox])?(-{2,}|={2,}|-\.+-|~{3,})` + END_MARK, 'uy');
+  const LINK_TXT_RE = new RegExp(String.raw`([<ox])?(--|==|-\.)[ \t]+(.+?)[ \t]*(-{2,}|={2,}|\.+-)` + END_MARK + String.raw`(?=[\s\p{L}\p{N}_"]|$)`, 'uy');
+  const PIPE_RE = /\s*\|([^|]*)\|/y;
+
+  function linkOf(open, body, close, end, start, label) {
+    const ch = body[0] === '~' ? '~' : body.includes('.') ? '.' : body[0];
+    const type = ch === '~' ? 'invisible' : ch === '.' ? 'dotted' : ch === '=' ? 'thick' : 'normal';
+    const n = ch === '.' ? (body.match(/\./g) || []).length : body.length;
+    const extra = type === 'dotted' ? n - 1 : type === 'invisible' ? n - 3 : n - (end ? 2 : 3);
+    return { type, start: start === '<' ? '>' : start || '', end: end || '', len: 1 + Math.max(0, extra), label };
+  }
+
+  function parseFlow(lines, hi) {
+    const st = statements(lines, hi);
+    const hd = st.shift();
+    const dm = hd.t.match(/^(?:graph|flowchart(?:-elk)?)(?:\s+(TB|TD|BT|RL|LR|>|<|\^|v))?\s*$/i);
+    if (!dm) fail(`Unknown direction in "${hd.t}". Use TD, TB, BT, LR or RL.`, hd.ln);
+    const dir = { TD: 'TB', TB: 'TB', BT: 'BT', RL: 'RL', LR: 'LR', '>': 'LR', '<': 'RL', '^': 'BT', V: 'TB' }[(dm[1] || 'TB').toUpperCase()];
+    const nodes = new Map(), edges = [], classDefs = new Map(), subs = [], stack = [], styles = [], linkStyles = [];
+    let anon = 0;
+    const mention = (id, ln) => {
+      const top = stack.length ? stack[stack.length - 1] : null;
+      let n = nodes.get(id);
+      if (!n) { n = { id, label: null, shape: 'rect', classes: [], style: [], parent: top, ln }; nodes.set(id, n); }
+      else if (!n.parent && top) n.parent = top;
+      return n;
+    };
+    function readShape(s, p, ln) {
+      if (s.startsWith('@{', p)) {
+        const e = s.indexOf('}', p);
+        if (e < 0) fail('Missing "}" after "@{"', ln);
+        const kv = {};
+        for (const m of s.slice(p + 2, e).matchAll(/(\w+)\s*:\s*(?:"([^"]*)"|([^,]+))/g)) kv[m[1].toLowerCase()] = (m[2] ?? m[3]).trim();
+        if (kv.shape && !SHAPE_ALIAS[kv.shape.toLowerCase()]) fail(`Unknown shape "${kv.shape}"`, ln);
+        return { shape: SHAPE_ALIAS[(kv.shape || 'rect').toLowerCase()], text: kv.label ?? null, end: e + 1 };
+      }
+      for (const [o, c, shape] of SHAPES) {
+        if (!s.startsWith(o, p)) continue;
+        let q = p + o.length;
+        const ws = s.slice(q).match(/^\s*/)[0].length;
+        if (s[q + ws] === '"') {
+          const e = s.indexOf('"', q + ws + 1);
+          if (e < 0) fail('Missing closing quote', ln);
+          const text = s.slice(q + ws + 1, e);
+          q = e + 1 + s.slice(e + 1).match(/^\s*/)[0].length;
+          if (!s.startsWith(c, q)) continue;
+          return { shape, text, end: q + c.length };
+        }
+        const e = s.indexOf(c, q);
+        if (e < 0) continue;
+        return { shape, text: s.slice(q, e).trim(), end: e + c.length };
+      }
+      if ('[({>'.includes(s[p])) fail(`Unclosed node shape at "${s.slice(p, p + 20)}"`, ln);
+      return null;
+    }
+    function chain(s, ln) {
+      let p = 0;
+      const ws = () => { while (p < s.length && /\s/.test(s[p])) p++; };
+      const group = () => {
+        const out = [];
+        for (;;) {
+          ws();
+          ID_RE.lastIndex = p;
+          const m = ID_RE.exec(s);
+          if (!m) fail(p >= s.length ? 'A link needs a node after it' : `Expected a node id at "${s.slice(p, p + 20)}"`, ln);
+          p = ID_RE.lastIndex;
+          const n = mention(m[0], ln);
+          const sh = readShape(s, p, ln);
+          if (sh) { p = sh.end; n.shape = sh.shape; if (sh.text != null) n.label = sh.text; }
+          const cm = s.slice(p).match(/^:::([\w-]+)/);
+          if (cm) { n.classes.push(cm[1]); p += cm[0].length; }
+          out.push(n.id);
+          ws();
+          if (s[p] === '&') { p++; continue; }
+          return out;
+        }
+      };
+      const link = () => {
+        let m, l = null;
+        LINK_TXT_RE.lastIndex = p;
+        if ((m = LINK_TXT_RE.exec(s))) {
+          const want = m[2] === '--' ? '-' : m[2] === '==' ? '=' : '.';
+          if (m[4][0] === want) { l = linkOf(m[2], m[4], m[4], m[5], m[1], m[3].replace(/^"|"$/g, '')); p = LINK_TXT_RE.lastIndex; }
+        }
+        if (!l) {
+          LINK_RE.lastIndex = p;
+          if (!(m = LINK_RE.exec(s))) return null;
+          l = linkOf(m[2], m[2], m[2], m[3], m[1], null); p = LINK_RE.lastIndex;
+        }
+        PIPE_RE.lastIndex = p;
+        if ((m = PIPE_RE.exec(s))) { l.label = m[1].trim().replace(/^"|"$/g, ''); p = PIPE_RE.lastIndex; }
+        return l;
+      };
+      let left = group();
+      for (;;) {
+        ws();
+        if (p >= s.length) break;
+        const l = link();
+        if (!l) fail(`Unexpected "${s.slice(p, p + 20)}"`, ln);
+        const right = group();
+        for (const a of left) for (const b of right) edges.push({ from: a, to: b, ...l, ln, style: null });
+        left = right;
+      }
+    }
+    for (const { t, ln } of st) {
+      let m;
+      if ((m = t.match(/^subgraph(?:\s+(.*))?$/i))) {
+        const rest = (m[1] || '').trim();
+        let id, title;
+        if (!rest) { id = 'subgraph' + ++anon; title = ''; }
+        else if ((m = rest.match(/^"([^"]*)"$/))) { id = 'subgraph' + ++anon; title = m[1]; }
+        else if ((m = rest.match(/^([^\s[]+)\s*\[\s*(?:"([^"]*)"|([^\]]*))\s*\]$/))) { id = m[1]; title = m[2] ?? m[3].trim(); }
+        else { id = rest; title = rest; }
+        const sg = { id, title, parent: stack.length ? stack[stack.length - 1] : null, ln };
+        subs.push(sg); stack.push(sg);
+        continue;
+      }
+      if (/^end$/i.test(t)) { if (!stack.length) fail('"end" without an open subgraph', ln); stack.pop(); continue; }
+      if (/^direction\s+(TB|TD|BT|RL|LR)$/i.test(t)) continue;   // per-subgraph direction: not supported, ignored
+      if ((m = t.match(/^classDef\s+(\S+)\s+(.+)$/i))) { for (const c of m[1].split(',')) classDefs.set(c.trim(), cssOf(m[2])); continue; }
+      if ((m = t.match(/^class\s+(\S+(?:\s*,\s*\S+)*)\s+([\w-]+)$/i))) { for (const id of m[1].split(',')) mention(id.trim(), ln).classes.push(m[2]); continue; }
+      if ((m = t.match(/^style\s+(\S+)\s+(.+)$/i))) { styles.push([m[1], m[2], ln]); continue; }
+      if ((m = t.match(/^linkStyle\s+(default|\d+(?:\s*,\s*\d+)*)\s+(.+)$/i))) { linkStyles.push([m[1], m[2].replace(/\binterpolate\s+\w+\s*/, ''), ln]); continue; }
+      if (/^linkStyle\s/i.test(t)) fail('linkStyle needs link numbers (0, 1, …) or default, then styles', ln);
+      if ((m = t.match(/^click\s+(\S+)\s+(.*)$/i))) {
+        const h = m[2].match(/^(?:href\s+)?"([^"]+)"(?:\s+"([^"]*)")?/);
+        if (h) { const n = mention(m[1], ln); n.href = h[1]; n.tip = h[2] || ''; }
+        continue;   // callbacks are never run
+      }
+      if (/^(accTitle|accDescr)\b/.test(t)) continue;
+      chain(t, ln);
+    }
+    if (stack.length) fail(`Subgraph "${stack[stack.length - 1].title || stack[stack.length - 1].id}" is missing its "end"`, stack[stack.length - 1].ln);
+    for (const [id, spec, ln] of styles) {
+      const sg = subs.find(s => s.id === id);
+      if (sg) sg.style = cssOf(spec); else mention(id, ln).style.push(spec);
+    }
+    for (const sg of subs) {
+      const n = nodes.get(sg.id);
+      if (n) { nodes.delete(sg.id); if (n.parent === sg) n.parent = sg.parent; }
+    }
+    for (const [which, spec, ln] of linkStyles) {
+      const css = cssOf(spec);
+      if (which.toLowerCase() === 'default') { for (const e of edges) if (!e.style) e.style = css; continue; }
+      for (const k of which.split(',')) {
+        const e = edges[+k];
+        if (!e) fail(`linkStyle ${k.trim()}: there is no link number ${k.trim()} (links count from 0)`, ln);
+        e.style = css;
+      }
+    }
+    return { dir, nodes: [...nodes.values()], edges, subs, classDefs };
+  }
+
+  // Node size from its text box (tw × th), and the SVG for its shape.
+  function nodeSize(shape, tw, th) {
+    const ph = th + 18;
+    switch (shape) {
+      case 'circle': { const d = Math.max(Math.hypot(tw + 16, th + 8), 40); return [d, d]; }
+      case 'dcircle': { const d = Math.max(Math.hypot(tw + 16, th + 8), 40) + 10; return [d, d]; }
+      case 'diamond': { const a = tw + 24, b = th + 14, W = Math.max(a + b, a * 1.35 + 20); return [W, Math.max(b / (1 - a / W), b + 20)]; }
+      case 'stadium': return [tw + ph + 6, ph];
+      case 'subroutine': return [tw + 48, ph];
+      case 'cyl': { const w = tw + 32, e = Math.max(5, Math.min(12, w * 0.08)); return [w, ph + 2 * e]; }
+      case 'hex': return [tw + 32 + ph / 2, ph];
+      case 'lean-r': case 'lean-l': return [tw + 32 + ph / 2, ph];
+      case 'trap-b': case 'trap-t': return [tw + 32 + ph, ph];
+      case 'odd': return [tw + 32 + ph / 2, ph];
+      default: return [tw + 32, ph];
+    }
+  }
+  function shapeSvg(shape, cx, cy, w, h, st) {
+    const x = cx - w / 2, y = cy - h / 2, a = `class="mm-shape"${st ? ` style="${st}"` : ''}`;
+    const poly = pts => `<polygon ${a} points="${pts.map(p => p.map(r1).join(',')).join(' ')}"/>`;
+    switch (shape) {
+      case 'round': return `<rect ${a} x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" rx="10"/>`;
+      case 'stadium': return `<rect ${a} x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" rx="${r1(h / 2)}"/>`;
+      case 'subroutine': return `<rect ${a} x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}"/>` +
+        `<path class="mm-shape-line"${st ? ` style="${st}"` : ''} d="M${r1(x + 8)},${r1(y)}v${r1(h)}M${r1(x + w - 8)},${r1(y)}v${r1(h)}"/>`;
+      case 'cyl': {
+        const e = Math.max(5, Math.min(12, w * 0.08)), rx = r1(w / 2);
+        return `<path ${a} d="M${r1(x)},${r1(y + e)}A${rx},${r1(e)} 0 0 1 ${r1(x + w)},${r1(y + e)}V${r1(y + h - e)}A${rx},${r1(e)} 0 0 1 ${r1(x)},${r1(y + h - e)}Z"/>` +
+          `<path class="mm-shape-line"${st ? ` style="${st}"` : ''} fill="none" d="M${r1(x)},${r1(y + e)}A${rx},${r1(e)} 0 0 0 ${r1(x + w)},${r1(y + e)}"/>`;
+      }
+      case 'circle': return `<circle ${a} cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(w / 2)}"/>`;
+      case 'dcircle': return `<circle ${a} cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(w / 2)}"/><circle ${a} cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(w / 2 - 5)}"/>`;
+      case 'diamond': return poly([[cx, y], [x + w, cy], [cx, y + h], [x, cy]]);
+      case 'hex': { const m = h / 4; return poly([[x + m, y], [x + w - m, y], [x + w, cy], [x + w - m, y + h], [x + m, y + h], [x, cy]]); }
+      case 'lean-r': { const s = h / 2; return poly([[x + s, y], [x + w, y], [x + w - s, y + h], [x, y + h]]); }
+      case 'lean-l': { const s = h / 2; return poly([[x, y], [x + w - s, y], [x + w, y + h], [x + s, y + h]]); }
+      case 'trap-b': { const s = h / 2; return poly([[x + s, y], [x + w - s, y], [x + w, y + h], [x, y + h]]); }
+      case 'trap-t': { const s = h / 2; return poly([[x, y], [x + w, y], [x + w - s, y + h], [x + s, y + h]]); }
+      case 'odd': return poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x + h / 2, cy]]);
+      default: return `<rect ${a} x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" rx="4"/>`;
+    }
+  }
+
+  /* ---------- Layered layout (Sugiyama-style) ----------
+     Works in "layout space": ranks run down the y axis and the order within a rank along x;
+     LR/RL/BT are a transform of that at the end. Edge minimum lengths are doubled, so every
+     edge has a dummy vertex on the half rank in between (where its label sits). Subgraphs get
+     left/right border vertices on every rank they span, which keeps their members together
+     and gives the boxes their width. */
+  function layered(N, E, C, dir, TT) {
+    const LR = dir === 'LR' || dir === 'RL', titleEnd = dir === 'BT';
+    const NS = 36, ES = 12, RS = 50, PAD = 14;
+    const V = [];
+    const mk = o => { o.ins = []; o.outs = []; o.x = 0; V.push(o); return o; };
+    for (const n of N) n.v = mk({ kind: 'n', n, a: (LR ? n.h : n.w) + 2 * (n.loopA || 0), b: LR ? n.w : n.h, cl: n.cl });
+    const LE = E.filter(e => e.u !== e.v).map(e => ({ e, s: e.u.v, t: e.v.v, minlen: e.len * 2, rev: false }));
+    // Break cycles: reverse back edges found by a depth-first search in declaration order.
+    const out = new Map(V.map(v => [v, []]));
+    for (const le of LE) out.get(le.s).push(le);
+    const seen = new Map();
+    for (const r of V) {
+      if (seen.get(r)) continue;
+      const stk = [[r, 0]]; seen.set(r, 1);
+      while (stk.length) {
+        const top = stk[stk.length - 1], es = out.get(top[0]);
+        if (top[1] < es.length) {
+          const le = es[top[1]++], s = seen.get(le.t);
+          if (s === 1) le.rev = true; else if (!s) { seen.set(le.t, 1); stk.push([le.t, 0]); }
+        } else { seen.set(top[0], 2); stk.pop(); }
+      }
+    }
+    for (const le of LE) if (le.rev) [le.s, le.t] = [le.t, le.s];
+    // Ranks: longest path from the sources, then sources move down next to their successors.
+    const succ = new Map(V.map(v => [v, []])), pred = new Map(V.map(v => [v, []])), indeg = new Map(V.map(v => [v, 0]));
+    for (const le of LE) { succ.get(le.s).push(le); pred.get(le.t).push(le); indeg.set(le.t, indeg.get(le.t) + 1); }
+    const topo = [], q = V.filter(v => !indeg.get(v));
+    for (let i = 0; i < q.length; i++) {
+      const v = q[i]; topo.push(v);
+      for (const le of succ.get(v)) { indeg.set(le.t, indeg.get(le.t) - 1); if (!indeg.get(le.t)) q.push(le.t); }
+    }
+    for (const v of topo) v.rank = Math.max(0, ...pred.get(v).map(le => le.s.rank + le.minlen));
+    for (let i = topo.length - 1; i >= 0; i--) {
+      const v = topo[i], ss = succ.get(v);
+      if (ss.length && !pred.get(v).length) v.rank = Math.min(...ss.map(le => le.t.rank - le.minlen));
+    }
+    const minR = Math.min(...V.map(v => v.rank));
+    for (const v of V) v.rank -= minR;
+    // Subgraph rank ranges.
+    const kids = new Map(C.map(c => [c, []]));
+    for (const c of C) if (c.parent) kids.get(c.parent).push(c);
+    for (const c of C) { c.r0 = Infinity; c.r1 = -Infinity; c.box = null; }
+    for (const v of V) for (let c = v.cl; c; c = c.parent) { c.r0 = Math.min(c.r0, v.rank); c.r1 = Math.max(c.r1, v.rank); }
+    const lca = (a, b) => { const s = new Set(); for (let c = a; c; c = c.parent) s.add(c); for (let c = b; c; c = c.parent) if (s.has(c)) return c; return null; };
+    // Dummy chains for every edge; the label sits on the middle one.
+    const link = (a, b, w) => { a.outs.push({ v: b, w }); b.ins.push({ v: a, w }); };
+    for (const le of LE) {
+      const span = le.t.rank - le.s.rank, cl = lca(le.s.cl, le.t.cl), lr = le.s.rank + Math.floor(span / 2), path = [le.s];
+      for (let r = le.s.rank + 1; r < le.t.rank; r++) {
+        const lab = !!le.e.lw && r === lr;
+        path.push(mk({ kind: lab ? 'l' : 'd', a: lab ? (LR ? le.e.lh : le.e.lw) : 0, b: lab ? (LR ? le.e.lw : le.e.lh) : 0, cl, rank: r }));
+      }
+      path.push(le.t);
+      for (let i = 0; i + 1 < path.length; i++) {
+        const d = (path[i].kind !== 'n') + (path[i + 1].kind !== 'n');
+        link(path[i], path[i + 1], d === 2 ? 8 : d === 1 ? 2 : 1);
+      }
+      le.path = path;
+    }
+    for (const c of C) {
+      c.bl = []; c.br = [];
+      for (let r = c.r0; r <= c.r1; r++) { c.bl[r] = mk({ kind: 'bl', a: 0, b: 0, cl: c, rank: r }); c.br[r] = mk({ kind: 'br', a: 0, b: 0, cl: c, rank: r }); }
+    }
+    // Initial order: depth-first from the nodes in declaration order.
+    const R = Math.max(0, ...V.map(v => v.rank)) + 1;
+    let L = Array.from({ length: R }, () => []);
+    const placed = new Set();
+    for (const s of V) {
+      if (placed.has(s)) continue;
+      const stk = [s];
+      while (stk.length) {
+        const v = stk.pop();
+        if (placed.has(v)) continue;
+        placed.add(v); L[v.rank].push(v);
+        for (let k = v.outs.length - 1; k >= 0; k--) stk.push(v.outs[k].v);
+      }
+    }
+    const setOrder = () => L.forEach(lay => lay.forEach((v, i) => (v.order = i)));
+    setOrder();
+    // Sort one rank by barycentre, keeping every subgraph contiguous (borders first and last).
+    function arrange(lay, bary) {
+      const root = { kids: [] }, gm = new Map([[null, root]]);
+      const grp = c => { let g = gm.get(c); if (!g) { g = { c, kids: [], grp: true }; gm.set(c, g); grp(c.parent).kids.push(g); } return g; };
+      for (const v of lay) { if (v.kind === 'bl' || v.kind === 'br') grp(v.cl)[v.kind] = v; else grp(v.cl).kids.push(v); }
+      const solve = g => {
+        let S = 0, Nn = 0, Pp = 0, M = 0;
+        if (g.bl) { Pp += g.bl.order + g.br.order; M += 2; }
+        for (const k of g.kids) {
+          if (k.grp) { solve(k); S += k.S; Nn += k.N; Pp += k.P; M += k.M; }
+          else { const b = bary.get(k); if (b != null) { S += b; Nn++; } Pp += k.order; M++; k.key = b ?? k.order; k.pos = k.order; }
+        }
+        for (const k of g.kids) if (k.grp) { k.pos = k.M ? k.P / k.M : 0; k.key = k.N ? k.S / k.N : k.pos; }
+        g.S = S; g.N = Nn; g.P = Pp; g.M = M;
+        g.kids.sort((x, y) => x.key - y.key || x.pos - y.pos);
+      };
+      solve(root);
+      const res = [];
+      const flat = g => { if (g.bl) res.push(g.bl); for (const k of g.kids) { if (k.grp) flat(k); else res.push(k); } if (g.br) res.push(g.br); };
+      flat(root);
+      return res;
+    }
+    L = L.map(lay => arrange(lay, new Map()));
+    setOrder();
+    const crossings = () => {
+      let c = 0;
+      for (let r = 0; r + 1 < R; r++) {
+        const es = [];
+        for (const v of L[r]) for (const o of v.outs) es.push([v.order, o.v.order, o.w]);
+        for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) {
+          if ((es[i][0] - es[j][0]) * (es[i][1] - es[j][1]) < 0) c += es[i][2] * es[j][2];
+        }
+      }
+      return c;
+    };
+    let best = L.map(l => l.slice()), bestC = crossings();
+    for (let it = 0; it < 24 && bestC > 0; it++) {
+      const up = it % 2 === 1;
+      for (let k = 1; k < R; k++) {
+        const r = up ? R - 1 - k : k, lay = L[r], bary = new Map();
+        for (const v of lay) {
+          const ns = up ? v.outs : v.ins;
+          if (!ns.length) continue;
+          let s = 0, w = 0;
+          for (const o of ns) { s += o.v.order * o.w; w += o.w; }
+          bary.set(v, s / w);
+        }
+        L[r] = arrange(lay, bary);
+        L[r].forEach((v, i) => (v.order = i));
+      }
+      const c = crossings();
+      if (c < bestC) { bestC = c; best = L.map(l => l.slice()); }
+    }
+    L = best; setOrder();
+    // Positions within a rank: pull each vertex towards its neighbours, then fit the rank to
+    // its separation constraints by weighted isotonic regression (pool adjacent violators).
+    const isD = v => v.kind === 'd';
+    const gapOf = (p, q) => {
+      let g;
+      if (p.kind === 'bl') g = PAD + (LR ? TT : 0);
+      else if (q.kind === 'br') g = PAD;
+      else if (isD(p) && isD(q)) g = ES;
+      else if (isD(p) || isD(q)) g = (NS + ES) / 2;
+      else g = NS;
+      return p.a / 2 + q.a / 2 + g;
+    };
+    const weight = v => (v.kind === 'd' ? 4 : v.kind === 'bl' || v.kind === 'br' ? 8 : v.kind === 'l' ? 2 : 1);
+    for (const lay of L) { let x = 0; lay.forEach((v, i) => { if (i) x += gapOf(lay[i - 1], v); v.x = x; }); }
+    const pav = (t, w) => {
+      const bl = [];
+      for (let i = 0; i < t.length; i++) {
+        let b = { s: w[i] * t[i], w: w[i], n: 1 };
+        while (bl.length && bl[bl.length - 1].s / bl[bl.length - 1].w >= b.s / b.w) { const p = bl.pop(); b = { s: p.s + b.s, w: p.w + b.w, n: p.n + b.n }; }
+        bl.push(b);
+      }
+      const y = [];
+      for (const b of bl) for (let k = 0; k < b.n; k++) y.push(b.s / b.w);
+      return y;
+    };
+    for (let it = 0; it < 12; it++) {
+      for (const c of C) {
+        let lo = Infinity, hi = -Infinity;
+        for (let r = c.r0; r <= c.r1; r++) { lo = Math.min(lo, c.bl[r].x); hi = Math.max(hi, c.br[r].x); }
+        const need = (LR ? 0 : c.tw + 2 * PAD) - (hi - lo);
+        if (need > 0) { lo -= need / 2; hi += need / 2; }
+        c.lo = lo; c.hi = hi;
+      }
+      const up = it % 2 === 1, both = it >= 9;
+      for (let k = 0; k < R; k++) {
+        const lay = L[up ? R - 1 - k : k], t = [], w = [];
+        let g = 0;
+        lay.forEach((v, i) => {
+          let d;
+          if (v.kind === 'bl') d = v.cl.lo;
+          else if (v.kind === 'br') d = v.cl.hi;
+          else {
+            const ns = both ? v.ins.concat(v.outs) : up ? v.outs : v.ins;
+            if (ns.length) { let s = 0, ww = 0; for (const o of ns) { s += o.v.x * o.w; ww += o.w; } d = s / ww; } else d = v.x;
+          }
+          if (i) g += gapOf(lay[i - 1], v);
+          v.g = g; t.push(d - g); w.push(weight(v));
+        });
+        const y = pav(t, w);
+        lay.forEach((v, i) => (v.x = y[i] + v.g));
+      }
+    }
+    // Rank positions, with room above and below for subgraph padding and titles.
+    const Hr = new Array(R).fill(0), top = new Array(R).fill(0), bot = new Array(R).fill(0);
+    for (const v of V) Hr[v.rank] = Math.max(Hr[v.rank], v.b);
+    const tsz = PAD + (!LR && !titleEnd ? TT : 0), bsz = PAD + (!LR && titleEnd ? TT : 0);
+    const dTop = c => 1 + Math.max(0, ...kids.get(c).filter(k => k.r0 === c.r0).map(dTop));
+    const dBot = c => 1 + Math.max(0, ...kids.get(c).filter(k => k.r1 === c.r1).map(dBot));
+    for (const c of C) { top[c.r0] = Math.max(top[c.r0], dTop(c) * tsz); bot[c.r1] = Math.max(bot[c.r1], dBot(c) * bsz); }
+    const Y = [];
+    let y = 0;
+    for (let r = 0; r < R; r++) { if (r) y += Hr[r - 1] / 2 + bot[r - 1] + RS / 2; y += top[r] + Hr[r] / 2; Y[r] = y; }
+    for (const v of V) v.y = Y[v.rank];
+    const boxOf = c => {
+      if (c.box) return c.box;
+      let x0 = Infinity, x1 = -Infinity, y0 = Y[c.r0] - Hr[c.r0] / 2, y1 = Y[c.r1] + Hr[c.r1] / 2;
+      for (let r = c.r0; r <= c.r1; r++) { x0 = Math.min(x0, c.bl[r].x); x1 = Math.max(x1, c.br[r].x); }
+      for (const k of kids.get(c)) { const b = boxOf(k); y0 = Math.min(y0, b.y0); y1 = Math.max(y1, b.y1); }
+      y0 -= tsz; y1 += bsz;
+      return (c.box = { x0, x1, y0, y1 });
+    };
+    C.forEach(boxOf);
+    return { LE, LR };
+  }
+
+  // Catmull-Rom through the points, with tangents along the rank axis at both ends.
+  function curve(pts, axisY) {
+    const n = pts.length, tan = [];
+    for (let i = 0; i < n; i++) {
+      if (i === 0 || i === n - 1) {
+        const o = i === 0 ? pts[1] : pts[n - 2], d = i === 0 ? 1 : -1;
+        const dl = axisY ? (o[1] - pts[i][1]) : (o[0] - pts[i][0]);
+        tan.push(axisY ? [0, d * 1.5 * dl] : [d * 1.5 * dl, 0]);
+      } else tan.push([(pts[i + 1][0] - pts[i - 1][0]) / 2, (pts[i + 1][1] - pts[i - 1][1]) / 2]);
+    }
+    const segs = [];
+    for (let i = 0; i + 1 < n; i++) {
+      const a = pts[i], b = pts[i + 1];
+      segs.push([a, [a[0] + tan[i][0] / 3, a[1] + tan[i][1] / 3], [b[0] - tan[i + 1][0] / 3, b[1] - tan[i + 1][1] / 3], b]);
+    }
+    return segs;
+  }
+  const inside = (p, b) => p[0] > b.x0 + 0.5 && p[0] < b.x1 - 0.5 && p[1] > b.y0 + 0.5 && p[1] < b.y1 - 0.5;
+  function hit(a, c, b) {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2; if (inside([a[0] + (c[0] - a[0]) * m, a[1] + (c[1] - a[1]) * m], b)) hi = m; else lo = m; }
+    return [a[0] + (c[0] - a[0]) * hi, a[1] + (c[1] - a[1]) * hi];
+  }
+  function clipEnd(pts, b) {
+    let k = pts.length - 1;
+    while (k > 0 && inside(pts[k], b)) k--;
+    if (k === pts.length - 1 || inside(pts[k], b)) return pts;
+    return pts.slice(0, k + 1).concat([hit(pts[k], pts[k + 1], b)]);
+  }
+  const clipStart = (pts, b) => clipEnd(pts.slice().reverse(), b).reverse();
+
+  function flowchart(lines, hi, title) {
+    const F = parseFlow(lines, hi);
+    if (!F.nodes.length && !F.subs.length) fail('Add a node or a link, e.g. A --> B', hi);
+    const defStyle = F.classDefs.get('default');
+    const nodeList = F.nodes;
+    // Subgraphs: depth, title size, and a placeholder node for empty ones.
+    const C = F.subs.map(s => ({ s, parent: null, title: wrap(labelLines(s.title), 260, 600) }));
+    const cOf = new Map(C.map(c => [c.s, c]));
+    for (const c of C) { c.parent = c.s.parent ? cOf.get(c.s.parent) : null; c.tw = c.title.some(Boolean) ? textW(c.title, 600) : 0; }
+    const TT = Math.max(0, ...C.map(c => (c.tw ? c.title.length * LH + 8 : 0)));
+    const N = [];
+    for (const n of nodeList) {
+      const lines2 = wrap(labelLines(n.label ?? n.id), 200);
+      const tw = textW(lines2), th = lines2.length * LH;
+      const [w, h] = nodeSize(n.shape, tw, th);
+      const css = { shape: [], text: [] };
+      for (const d of [defStyle, ...n.classes.map(k => F.classDefs.get(k))]) if (d) { css.shape.push(...d.shape); css.text.push(...d.text); }
+      for (const s of n.style) { const d = cssOf(s); css.shape.push(...d.shape); css.text.push(...d.text); }
+      N.push({ id: n.id, src: n, lines: lines2, w, h, cl: n.parent ? cOf.get(n.parent) : null, css, loopA: 0 });
+    }
+    for (const c of C) {
+      if (!N.some(n => { for (let x = n.cl; x; x = x.parent) if (x === c) return true; return false; })) {
+        N.push({ id: '\u0000' + c.s.id, src: null, lines: [], w: Math.max(c.tw + 28, 60), h: 16, cl: c, css: { shape: [], text: [] }, hidden: true, loopA: 0 });
+      }
+    }
+    const byId = new Map(N.map(n => [n.id, n]));
+    const firstIn = c => N.find(n => { for (let x = n.cl; x; x = x.parent) if (x === c) return true; return false; });
+    const cById = new Map(C.map(c => [c.s.id, c]));
+    // Edges (an end can be a subgraph: it is laid out against the subgraph's first node).
+    const LRd = F.dir === 'LR' || F.dir === 'RL';
+    const E = F.edges.map(e => {
+      const uc = cById.get(e.from), vc = cById.get(e.to);
+      const u = uc ? firstIn(uc) : byId.get(e.from), v = vc ? firstIn(vc) : byId.get(e.to);
+      const ll = e.label ? wrap(labelLines(e.label), 160) : null;
+      const lw = ll ? textW(ll) + 12 : 0, lh = ll ? ll.length * LH + 6 : 0;
+      return { ...e, u, v, uc, vc, ll, lw, lh };
+    });
+    for (const e of E) if (e.u === e.v && !e.uc && !e.vc) e.u.loopA = Math.max(e.u.loopA, 40 + (LRd ? e.lh : e.lw));
+    const lay = layered(N, E.filter(e => !(e.u === e.v && (e.uc || e.vc))), C, F.dir, TT);
+    // Transform layout space to the drawing.
+    const T = F.dir === 'LR' ? p => [p[1], p[0]] : F.dir === 'RL' ? p => [-p[1], p[0]] : F.dir === 'BT' ? p => [p[0], -p[1]] : p => [p[0], p[1]];
+    const tbox = b => { const a = T([b.x0, b.y0]), c = T([b.x1, b.y1]); return { x0: Math.min(a[0], c[0]), x1: Math.max(a[0], c[0]), y0: Math.min(a[1], c[1]), y1: Math.max(a[1], c[1]) }; };
+    const items = { clusters: [], edges: [], labels: [], nodes: [] };
+    let X0 = Infinity, Y0 = Infinity, X1 = -Infinity, Y1 = -Infinity;
+    const grow = (x0, y0, x1, y1) => { X0 = Math.min(X0, x0); Y0 = Math.min(Y0, y0); X1 = Math.max(X1, x1); Y1 = Math.max(Y1, y1); };
+    for (const n of N) { const [cx, cy] = T([n.v.x, n.v.y]); n.cx = cx; n.cy = cy; if (!n.hidden) grow(cx - n.w / 2, cy - n.h / 2, cx + n.w / 2, cy + n.h / 2); }
+    const depth = c => (c.parent ? depth(c.parent) + 1 : 0);
+    for (const c of C) {
+      const b = tbox(c.box);
+      const need = c.tw + 28 - (b.x1 - b.x0);
+      if (need > 0) { b.x0 -= need / 2; b.x1 += need / 2; }
+      c.fb = b; grow(b.x0, b.y0, b.x1, b.y1);
+    }
+    // Several edges on one side of a node leave or arrive side by side, in the order of where
+    // they go, instead of all at its centre. `reach` is how far the border is from the centre
+    // along the rank axis at offset d across it.
+    const ports = new Map();
+    const portOf = v => { let o = ports.get(v); if (!o) ports.set(v, (o = { bot: [], top: [] })); return o; };
+    for (const le of lay.LE) {
+      const p = le.path;
+      portOf(p[0]).bot.push({ le, x: p[1].x, s: true });
+      portOf(p[p.length - 1]).top.push({ le, x: p[p.length - 2].x, s: false });
+    }
+    for (const [v, pp] of ports) for (const list of [pp.bot, pp.top]) {
+      if (list.length < 2) continue;
+      list.sort((a, b) => a.x - b.x);
+      const k = list.length, sp = Math.min(18, (LRd ? v.n.h : v.n.w) * 0.6 / (k - 1));
+      list.forEach((o, i) => { o.le[o.s ? 'sOff' : 'tOff'] = (i - (k - 1) / 2) * sp; });
+    }
+    const reach = (n, d) => {
+      const A = (LRd ? n.h : n.w) / 2, B = (LRd ? n.w : n.h) / 2, t = Math.min(1, Math.abs(d) / A), sh = n.src ? n.src.shape : 'rect';
+      if (sh === 'diamond') return B * (1 - t);
+      if (sh === 'circle' || sh === 'dcircle') return Math.sqrt(Math.max(0, B * B - d * d));
+      if (LRd && sh === 'hex') return B - (n.h / 4) * t;
+      if (LRd && sh === 'stadium') return B - n.h / 2 + Math.sqrt(Math.max(0, n.h * n.h / 4 - d * d));
+      return B;
+    };
+    // Edge paths.
+    for (const le of lay.LE) {
+      const p = le.path, e = le.e, ps = p[0], pt = p[p.length - 1], so = le.sOff || 0, to = le.tOff || 0;
+      let pts = [[ps.x + so, ps.y + reach(ps.n, so)]];
+      for (let i = 1; i < p.length - 1; i++) pts.push([p[i].x, p[i].y]);
+      pts.push([pt.x + to, pt.y - reach(pt.n, to)]);
+      if (le.rev) pts.reverse();
+      if (e.vc) pts = clipEnd(pts, e.vc.box);
+      if (e.uc) pts = clipStart(pts, e.uc.box);
+      const lab = p.find(v => v.kind === 'l');
+      e.pts = pts.map(T);
+      e.segs = curve(pts, true).map(s => s.map(T));
+      if (lab) { const [lx, ly] = T([lab.x, lab.y]); e.lx = lx; e.ly = ly; }
+    }
+    // Self loops, on the far side of the node along the order axis.
+    const loops = new Map();
+    for (const e of E) {
+      if (e.u !== e.v || e.uc || e.vc) continue;
+      const n = e.u, k = loops.get(n) || 0; loops.set(n, k + 1);
+      const a0 = (LRd ? n.h : n.w) / 2, b = (LRd ? n.w : n.h), x = n.v.x, y = n.v.y, r = 30 + 8 * k;
+      const pts = [[x + a0, y - b / 4], [x + a0 + r, y - b / 2 - 6], [x + a0 + r, y + b / 2 + 6], [x + a0, y + b / 4]];
+      e.segs = [pts.map(T)];
+      if (e.ll) { const [lx, ly] = T([x + a0 + r + (LRd ? e.lh : e.lw) / 2 + 4, y]); e.lx = lx; e.ly = ly; }
+    }
+    for (const e of E) {
+      if (!e.segs) continue;
+      for (const s of e.segs) for (const q of s) grow(q[0], q[1], q[0], q[1]);
+      if (e.lx != null) grow(e.lx - e.lw / 2, e.ly - e.lh / 2, e.lx + e.lw / 2, e.ly + e.lh / 2);
+    }
+    const M = 8, dx = M - X0, dy = M - Y0;
+    const mv = q => [q[0] + dx, q[1] + dy];
+    // Clusters, outermost first.
+    let svg = '';
+    for (const c of C.slice().sort((a, b) => depth(a) - depth(b))) {
+      const b = c.fb, st = c.s.style ? c.s.style.shape.join(';') : '';
+      svg += `<g class="mm-cluster"><rect class="mm-cluster-box" x="${r1(b.x0 + dx)}" y="${r1(b.y0 + dy)}" width="${r1(b.x1 - b.x0)}" height="${r1(b.y1 - b.y0)}" rx="6"${st ? ` style="${st}"` : ''}/>`;
+      if (c.tw) svg += txt((b.x0 + b.x1) / 2 + dx, b.y0 + dy + 6 + c.title.length * LH / 2, c.title, 'mm-cluster-title', 'middle', c.s.style ? c.s.style.text.join(';') : '');
+      svg += '</g>';
+    }
+    // Edges.
+    for (const e of E) {
+      if (!e.segs || e.type === 'invisible') continue;
+      const segs = e.segs.map(s => s.map(mv));
+      const shorten = (pt, toward) => { const vx = pt[0] - toward[0], vy = pt[1] - toward[1], l = Math.hypot(vx, vy) || 1; return [pt[0] - vx / l * 4, pt[1] - vy / l * 4]; };
+      const last = segs[segs.length - 1];
+      if (e.end) last[3] = shorten(last[3], Math.hypot(last[3][0] - last[2][0], last[3][1] - last[2][1]) > 1 ? last[2] : last[0]);
+      if (e.start) segs[0][0] = shorten(segs[0][0], Math.hypot(segs[0][0][0] - segs[0][1][0], segs[0][0][1] - segs[0][1][1]) > 1 ? segs[0][1] : segs[0][3]);
+      const d = 'M' + segs[0][0].map(r1).join(',') + segs.map(s => 'C' + s.slice(1).map(q => q.map(r1).join(',')).join(' ')).join('');
+      const mark = { '>': 'fa', o: 'fo', x: 'fx' };
+      const st = e.style ? e.style.shape.join(';') : '';
+      svg += `<path class="mm-edge mm-${e.type}" d="${d}"${e.end ? ` marker-end="url(#${P}-${mark[e.end]})"` : ''}${e.start ? ` marker-start="url(#${P}-${mark[e.start]})"` : ''}${st ? ` style="${st}"` : ''}/>`;
+    }
+    for (const e of E) {
+      if (e.lx == null || e.type === 'invisible') continue;
+      const x = e.lx + dx, y = e.ly + dy;
+      svg += `<g class="mm-elabel"><rect x="${r1(x - e.lw / 2)}" y="${r1(y - e.lh / 2)}" width="${r1(e.lw)}" height="${r1(e.lh)}" rx="3"/>${txt(x, y, e.ll, 'mm-elabel-text', 'middle', e.style ? e.style.text.join(';') : '')}</g>`;
+    }
+    // Nodes.
+    for (const n of N) {
+      if (n.hidden) continue;
+      const x = n.cx + dx, y = n.cy + dy, sh = n.src.shape;
+      const ty = sh === 'cyl' ? y + Math.max(5, Math.min(12, n.w * 0.08)) / 2 : y, tx = sh === 'odd' ? x + n.h / 8 : x;
+      let g = `<g class="mm-node">${n.src.tip ? `<title>${esc(n.src.tip)}</title>` : ''}${shapeSvg(sh, x, y, n.w, n.h, n.css.shape.join(';'))}${txt(tx, ty, n.lines, 'mm-label', 'middle', n.css.text.join(';'))}</g>`;
+      if (n.src.href) { const u = MD.safeUrl(n.src.href); if (u !== '#') g = `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${g}</a>`; }
+      svg += g;
+    }
+    const defs =
+      `<marker id="${P}-fa" viewBox="0 0 10 10" refX="5.6" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-head" d="M0,0.5L10,5L0,9.5z"/></marker>` +
+      `<marker id="${P}-fo" viewBox="0 0 10 10" refX="4.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle class="mm-head-open" cx="5" cy="5" r="3.8"/></marker>` +
+      `<marker id="${P}-fx" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-cross" d="M1.5,1.5L8.5,8.5M8.5,1.5L1.5,8.5"/></marker>`;
+    return finish('flowchart', svg, X1 - X0 + 2 * M, Y1 - Y0 + 2 * M, title, defs);
+  }
+
+  /* =====================================================================
+     Sequence diagram
+     ===================================================================== */
+  const NAME = String.raw`[^\s:;,+<>()"\-]+(?:-(?![-x)>])[^\s:;,+<>()"\-]+)*`;
+  const MSG_RE = new RegExp(String.raw`^(${NAME})\s*(<<-->>|<<->>|-->>|->>|--x|-x|--\)|-\)|-->|->)\s*([+-]?)\s*(${NAME})\s*(?::\s*(.*))?$`, 'u');
+  const ARROWS = {
+    '->': ['solid', '', ''], '-->': ['dotted', '', ''], '->>': ['solid', 'a', ''], '-->>': ['dotted', 'a', ''],
+    '-x': ['solid', 'x', ''], '--x': ['dotted', 'x', ''], '-)': ['solid', 'o', ''], '--)': ['dotted', 'o', ''],
+    '<<->>': ['solid', 'a', 'a'], '<<-->>': ['dotted', 'a', 'a'],
+  };
+  function parseBox(s) {
+    s = s.trim();
+    let m = s.match(/^((?:rgba?|hsla?)\([^)]*\)|#[0-9a-f]{3,8}\b)\s*(.*)$/i);
+    if (m) return { color: safeColor(m[1]), title: m[2] };
+    const w = s.split(/\s+/)[0];
+    if (w && /^[a-z]+$/i.test(w) && safeColor(w)) return { color: w.toLowerCase() === 'transparent' ? null : w, title: s.slice(w.length).trim() };
+    return { color: null, title: s };
+  }
+  function sequence(lines, hi, fmTitle) {
+    const parts = [], byId = new Map(), ev = [], boxes = [], stack = [];
+    let title = fmTitle;
+    const head = lines[hi].trim().match(/^sequenceDiagram\s*(.*)$/i);
+    if (head && head[1].trim()) fail(`Unexpected "${head[1].trim()}" after sequenceDiagram`, hi);
+    const part = (id, ln) => {
+      let p = byId.get(id);
+      if (!p) {
+        p = { id, label: id, type: 'participant', idx: parts.length, ln };
+        byId.set(id, p); parts.push(p);
+        const bx = stack.find(s => s.type === 'box');
+        if (bx) bx.b.parts.push(p);
+      }
+      return p;
+    };
+    for (let ln = hi + 1; ln < lines.length; ln++) {
+      const t = lines[ln].trim();
+      if (!t || t.startsWith('%%')) continue;
+      let m;
+      if ((m = t.match(/^(?:create\s+)?(participant|actor)\s+(.+)$/i))) {
+        const rest = m[2].replace(/@\{[^}]*\}/, '').trim(), am = rest.match(/^(\S+)\s+as\s+(.+)$/i);
+        const p = part(am ? am[1] : rest, ln);
+        p.type = m[1].toLowerCase();
+        if (am) p.label = am[2].trim();
+        continue;
+      }
+      if (/^destroy\s/i.test(t)) continue;
+      if ((m = t.match(/^box\b(.*)$/i))) {
+        if (stack.length) fail('A box cannot be inside another box or block', ln);
+        const b = { ...parseBox(m[1]), parts: [], ln };
+        boxes.push(b); stack.push({ type: 'box', b, ln });
+        continue;
+      }
+      if ((m = t.match(/^autonumber\b(.*)$/i))) {
+        const a = m[1].trim();
+        if (/^off$/i.test(a)) ev.push({ k: 'auto', v: null });
+        else { const nn = a ? a.split(/\s+/).map(Number) : []; ev.push({ k: 'auto', v: { n: Number.isFinite(nn[0]) ? nn[0] : 1, step: nn[1] > 0 ? nn[1] : 1 } }); }
+        continue;
+      }
+      if ((m = t.match(/^title\s*:?\s*(.*)$/i))) { title = m[1]; continue; }
+      if ((m = t.match(/^(activate|deactivate)\s+(.+)$/i))) { ev.push({ k: m[1].toLowerCase(), p: part(m[2].trim(), ln), ln }); continue; }
+      if ((m = t.match(/^note\s+(left of|right of|over)\s+([^:]+?)\s*:\s*(.*)$/i))) {
+        const ps = m[2].split(',').map(s => part(s.trim(), ln));
+        if (ps.length > 2) fail('A note can span at most two participants', ln);
+        ev.push({ k: 'note', pos: m[1].toLowerCase().split(' ')[0], ps, text: m[3], ln });
+        continue;
+      }
+      if (/^note\b/i.test(t)) fail('Write a note as: Note right of A: text (or left of, over A,B)', ln);
+      if ((m = t.match(/^(loop|alt|opt|par|critical|break|rect)\b\s*(.*)$/i))) {
+        const kind = m[1].toLowerCase();
+        ev.push({ k: 'start', kind, label: kind === 'rect' ? '' : m[2], color: kind === 'rect' ? safeColor(m[2].trim()) : null, ln });
+        stack.push({ type: 'block', kind, ln });
+        continue;
+      }
+      if ((m = t.match(/^(else|and|option)\b\s*(.*)$/i))) {
+        const top = stack[stack.length - 1];
+        if (!top || top.type !== 'block') fail(`"${m[1]}" is only allowed inside alt, par or critical`, ln);
+        ev.push({ k: 'sep', label: m[2], ln });
+        continue;
+      }
+      if (/^end$/i.test(t)) {
+        const top = stack.pop();
+        if (!top) fail('"end" without an open block', ln);
+        if (top.type === 'block') ev.push({ k: 'end', ln });
+        continue;
+      }
+      if (/^(links?|properties|details|accTitle|accDescr)\b/i.test(t)) continue;
+      if ((m = t.match(MSG_RE))) {
+        const [line, head2, tail] = ARROWS[m[2]];
+        ev.push({ k: 'msg', from: part(m[1], ln), to: part(m[4], ln), line, head: head2, tail, act: m[3], text: m[5] || '', ln });
+        continue;
+      }
+      fail(`Cannot read "${t.length > 40 ? t.slice(0, 40) + '…' : t}"`, ln);
+    }
+    if (stack.length) { const s = stack[stack.length - 1]; fail(`"${s.type === 'box' ? 'box' : s.kind}" is missing its "end"`, s.ln); }
+    if (!parts.length) fail('Add a participant or a message, e.g. Alice->>Bob: Hello', hi);
+
+    // Sizes and horizontal spacing.
+    const n = parts.length;
+    for (const p of parts) {
+      p.lines = labelLines(p.label); p.tw = textW(p.lines);
+      p.w = Math.max(96, p.tw + 28);
+      p.h = p.type === 'actor' ? 54 + p.lines.length * LH : Math.max(40, p.lines.length * LH + 18);
+    }
+    const headH = Math.max(...parts.map(p => p.h));
+    const gap = [];
+    for (let i = 0; i + 1 < n; i++) gap[i] = (parts[i].w + parts[i + 1].w) / 2 + 36;
+    const need = (i, j, d) => {
+      const lo = Math.min(i, j), hi2 = Math.max(i, j);
+      if (lo < 0 || lo === hi2 || hi2 >= n) return;
+      let s = 0; for (let k = lo; k < hi2; k++) s += gap[k];
+      if (s < d) for (let k = lo; k < hi2; k++) gap[k] += (d - s) / (hi2 - lo);
+    };
+    let auto = false;
+    for (const e of ev) {
+      if (e.k === 'auto') auto = !!e.v;
+      if (e.k === 'msg') {
+        e.lines = labelLines(e.text); e.tw = textW(e.lines);
+        if (e.from === e.to) need(e.from.idx, e.from.idx + 1, e.tw + 56);
+        else need(e.from.idx, e.to.idx, e.tw + 40 + (auto ? 20 : 0));
+      } else if (e.k === 'note') {
+        e.lines = labelLines(e.text); e.w = Math.max(textW(e.lines) + 20, 60); e.h = e.lines.length * LH + 14;
+        const i = e.ps[0].idx;
+        if (e.pos === 'right') need(i, i + 1, e.w + 30);
+        else if (e.pos === 'left') need(i - 1, i, e.w + 30);
+      } else if (e.k === 'start' || e.k === 'sep') e.lines = e.label ? labelLines(`[${e.label}]`) : [];
+    }
+    const X = [0];
+    for (let i = 1; i < n; i++) X[i] = X[i - 1] + gap[i - 1];
+
+    // Walk the events down the page.
+    const L = { bg: '', life: '', bars: '', frames: '', msgs: '', notes: '', heads: '' };
+    const acts = new Map(parts.map(p => [p, []])), open = [];
+    let x0 = Infinity, x1 = -Infinity;
+    const grow = (a, b) => { x0 = Math.min(x0, a); x1 = Math.max(x1, b); for (const o of open) { o.x0 = Math.min(o.x0, a); o.x1 = Math.max(o.x1, b); } };
+    const edgeX = (p, left) => { const l = acts.get(p).length; if (!l) return X[p.idx]; const c = X[p.idx] + (l - 1) * 5; return left ? c - 5 : c + 5; };
+    const mk = { a: 'sa', o: 'so', x: 'sx' };
+    let y = headH + 22, lastY = y, counter = null;
+    const blocks = [];
+    for (const e of ev) {
+      switch (e.k) {
+        case 'auto': counter = e.v ? { ...e.v } : null; break;
+        case 'msg': {
+          const th = e.lines.some(Boolean) ? e.lines.length * LH : 0;
+          y += th + 8;
+          const cls = `mm-msg mm-${e.line}`, endM = e.head ? ` marker-end="url(#${P}-${mk[e.head]})"` : '', startM = e.tail ? ` marker-start="url(#${P}-${mk[e.tail]})"` : '';
+          let xa;
+          if (e.from === e.to) {
+            const x = edgeX(e.from, false);
+            xa = x;
+            L.msgs += `<path class="${cls}" d="M${r1(x)},${r1(y)}h34v22h-32"${endM}/>`;
+            if (th) L.msgs += txt(x + 8, y - 6 - th / 2, e.lines, 'mm-msg-text', 'start');
+            grow(x, x + Math.max(44, e.tw + 12));
+            lastY = y; y += 22;
+          } else {
+            const right = e.from.idx < e.to.idx;
+            xa = edgeX(e.from, !right);
+            const xb = edgeX(e.to, right);
+            L.msgs += `<path class="${cls}" d="M${r1(xa)},${r1(y)}H${r1(xb)}"${endM}${startM}/>`;
+            if (th) L.msgs += txt((xa + xb) / 2 + (counter ? (right ? 8 : -8) : 0), y - 6 - th / 2, e.lines, 'mm-msg-text');
+            grow(Math.min(xa, xb), Math.max(xa, xb));
+            lastY = y;
+          }
+          if (counter) {
+            L.msgs += `<g class="mm-num"><circle cx="${r1(xa)}" cy="${r1(y)}" r="9"/><text class="mm-num-text" x="${r1(xa)}" y="${r1(y)}" dy=".35em" text-anchor="middle">${esc(String(counter.n))}</text></g>`;
+            counter.n += counter.step;
+          }
+          if (e.act === '+') acts.get(e.to).push({ y0: y });
+          if (e.act === '-') {
+            const s = acts.get(e.from);
+            if (!s.length) fail(`${e.from.id} is not active, so it cannot be deactivated`, e.ln);
+            const a = s.pop(); L.bars += bar(e.from, s.length, a.y0, y);
+          }
+          y += 16;
+          break;
+        }
+        case 'activate': acts.get(e.p).push({ y0: lastY }); break;
+        case 'deactivate': {
+          const s = acts.get(e.p);
+          if (!s.length) fail(`${e.p.id} is not active, so it cannot be deactivated`, e.ln);
+          const a = s.pop(); L.bars += bar(e.p, s.length, a.y0, Math.max(lastY, a.y0 + 14));
+          break;
+        }
+        case 'note': {
+          y += 4;
+          let nx, w = e.w;
+          const p = e.ps[0];
+          if (e.pos === 'right') nx = edgeX(p, false) + 8;
+          else if (e.pos === 'left') nx = edgeX(p, true) - 8 - w;
+          else if (e.ps.length === 2) {
+            const a = Math.min(X[e.ps[0].idx], X[e.ps[1].idx]), b = Math.max(X[e.ps[0].idx], X[e.ps[1].idx]);
+            w = Math.max(w, b - a + 50); nx = (a + b) / 2 - w / 2;
+          } else nx = X[p.idx] - w / 2;
+          L.notes += `<rect class="mm-note" x="${r1(nx)}" y="${r1(y)}" width="${r1(w)}" height="${r1(e.h)}" rx="3"/>${txt(nx + w / 2, y + e.h / 2, e.lines, 'mm-note-text')}`;
+          grow(nx, nx + w);
+          y += e.h + 10;
+          break;
+        }
+        case 'start': {
+          y += 8;
+          const b = { kind: e.kind, lines: e.lines, color: e.color, y0: y, seps: [], x0: Infinity, x1: -Infinity };
+          open.push(b); blocks.push(b);
+          y += e.kind === 'rect' ? 10 : Math.max(1, e.lines.length) * LH + 18;
+          break;
+        }
+        case 'sep': { const b = open[open.length - 1]; y += 6; b.seps.push({ y, lines: e.lines }); y += Math.max(1, e.lines.length) * LH + 12; break; }
+        case 'end': {
+          const b = open.pop();
+          y += 4; b.y1 = y; y += 12;
+          if (!Number.isFinite(b.x0)) { b.x0 = X[0]; b.x1 = X[n - 1]; }
+          b.x0 -= 14; b.x1 += 14;
+          if (b.kind !== 'rect') {
+            b.tabW = measure(b.kind, 700, 12) + 20;
+            const minW = b.tabW + textW(b.lines) + 24, sepW = Math.max(0, ...b.seps.map(s => textW(s.lines) + 24));
+            const want = Math.max(minW, sepW);
+            if (b.x1 - b.x0 < want) { const d = want - (b.x1 - b.x0); b.x0 -= d / 2; b.x1 += d / 2; }
+          }
+          grow(b.x0, b.x1);
+          break;
+        }
+      }
+    }
+    for (const p of parts) { const s = acts.get(p); while (s.length) { const a = s.pop(); L.bars += bar(p, s.length, a.y0, Math.max(y, a.y0 + 14)); } }
+    function bar(p, lvl, a, b) { return `<rect class="mm-act" x="${r1(X[p.idx] - 5 + lvl * 5)}" y="${r1(a)}" width="10" height="${r1(b - a)}"/>`; }
+    y += 8;
+    const footY = y;
+    for (const b of blocks) {
+      const w = b.x1 - b.x0, h = b.y1 - b.y0;
+      if (b.kind === 'rect') { L.bg += `<rect class="mm-rect"${b.color ? ` style="fill:${b.color}"` : ''} x="${r1(b.x0)}" y="${r1(b.y0)}" width="${r1(w)}" height="${r1(h)}"/>`; continue; }
+      const th = 22, tw = b.tabW;
+      L.frames += `<rect class="mm-frame" x="${r1(b.x0)}" y="${r1(b.y0)}" width="${r1(w)}" height="${r1(h)}"/>` +
+        `<path class="mm-tab" d="M${r1(b.x0)},${r1(b.y0)}h${r1(tw)}v${th - 6}l-6,6h${r1(-tw + 6)}z"/>` +
+        `<text class="mm-tab-text" x="${r1(b.x0 + tw / 2 - 3)}" y="${r1(b.y0 + th / 2)}" dy=".35em" text-anchor="middle">${esc(b.kind)}</text>`;
+      if (b.lines.length) L.frames += txt((b.x0 + tw + b.x1) / 2, b.y0 + 4 + b.lines.length * LH / 2, b.lines, 'mm-frame-text');
+      for (const s of b.seps) {
+        L.frames += `<path class="mm-sep" d="M${r1(b.x0)},${r1(s.y)}H${r1(b.x1)}"/>`;
+        if (s.lines.length) L.frames += txt((b.x0 + b.x1) / 2, s.y + 6 + s.lines.length * LH / 2, s.lines, 'mm-frame-text');
+      }
+    }
+    // Participants (top and bottom) and lifelines.
+    const head2 = (p, top) => {
+      const x = X[p.idx];
+      grow(x - p.w / 2, x + p.w / 2);
+      if (p.type === 'actor') {
+        const fy = top + headH - p.h;
+        return `<g class="mm-actor-fig"><circle cx="${r1(x)}" cy="${r1(fy + 10)}" r="8"/><path d="M${r1(x)},${r1(fy + 18)}v16M${r1(x - 13)},${r1(fy + 24)}h26M${r1(x)},${r1(fy + 34)}l-10,13M${r1(x)},${r1(fy + 34)}l10,13"/></g>` +
+          txt(x, fy + 54 + p.lines.length * LH / 2, p.lines, 'mm-actor-text');
+      }
+      return `<rect class="mm-actor" x="${r1(x - p.w / 2)}" y="${r1(top)}" width="${r1(p.w)}" height="${r1(headH)}" rx="4"/>${txt(x, top + headH / 2, p.lines, 'mm-actor-text')}`;
+    };
+    for (const p of parts) {
+      L.life += `<path class="mm-life" d="M${r1(X[p.idx])},${r1(headH)}V${r1(footY)}"/>`;
+      L.heads += head2(p, 0) + head2(p, footY);
+    }
+    let boxSvg = '', boxTop = 0;
+    if (boxes.length) {
+      boxTop = boxes.some(b => b.title) ? LH + 14 : 10;
+      for (const b of boxes) {
+        if (!b.parts.length) continue;
+        const bx0 = Math.min(...b.parts.map(p => X[p.idx] - p.w / 2)) - 10, bx1 = Math.max(...b.parts.map(p => X[p.idx] + p.w / 2)) + 10;
+        grow(bx0, bx1);
+        boxSvg += `<rect class="mm-box"${b.color ? ` style="fill:${b.color}"` : ''} x="${r1(bx0)}" y="${r1(-boxTop)}" width="${r1(bx1 - bx0)}" height="${r1(footY + headH + boxTop + 10)}" rx="4"/>`;
+        if (b.title) boxSvg += txt((bx0 + bx1) / 2, -boxTop / 2 - 1, labelLines(b.title), 'mm-box-text');
+      }
+    }
+    const M = 10, dx = M - x0, dy = M + boxTop;
+    const body = `<g transform="translate(${r1(dx)},${r1(dy)})">${boxSvg}${L.bg}${L.life}${L.bars}${L.frames}${L.msgs}${L.notes}${L.heads}</g>`;
+    const defs =
+      `<marker id="${P}-sa" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-head" d="M0,0.5L10,5L0,9.5z"/></marker>` +
+      `<marker id="${P}-so" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-head-open" d="M1,1L9.5,5L1,9"/></marker>` +
+      `<marker id="${P}-sx" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-cross" d="M1.5,1.5L8.5,8.5M8.5,1.5L1.5,8.5"/></marker>`;
+    return finish('sequence', body, x1 - x0 + 2 * M, footY + headH + boxTop + (boxes.length ? 10 : 0) + 2 * M, title, defs);
+  }
+
+  /* =====================================================================
+     Pie chart
+     ===================================================================== */
+  function pie(lines, hi, fmTitle) {
+    const head = lines[hi].trim();
+    let showData = /\bshowData\b/i.test(head), title = fmTitle, m;
+    if ((m = head.match(/\btitle\s+(.+)$/i))) title = m[1].trim();
+    else if (!/^pie(\s+showData)?\s*$/i.test(head)) fail(`Unexpected "${head.replace(/^pie\s*/i, '')}" after pie`, hi);
+    const items = [];
+    for (let ln = hi + 1; ln < lines.length; ln++) {
+      const t = lines[ln].trim();
+      if (!t || t.startsWith('%%')) continue;
+      if ((m = t.match(/^title\s+(.+)$/i))) { title = m[1]; continue; }
+      if (/^showData$/i.test(t)) { showData = true; continue; }
+      if (/^(accTitle|accDescr)\b/.test(t)) continue;
+      if ((m = t.match(/^(["'])(.*?)\1\s*:\s*(\S+)\s*$/))) {
+        const v = Number(m[3]);
+        if (!Number.isFinite(v)) fail(`"${m[3]}" is not a number`, ln);
+        if (v < 0) fail('Pie values cannot be negative', ln);
+        items.push({ label: m[2], v });
+        continue;
+      }
+      fail(`Expected a slice like "Label" : 42, not "${t.length > 40 ? t.slice(0, 40) + '…' : t}"`, ln);
+    }
+    if (!items.length) fail('Add at least one slice, e.g. "Dogs" : 42', hi);
+    const total = items.reduce((s, x) => s + x.v, 0);
+    if (!total) fail('All the values are zero', hi);
+    const R = 130, cx = R + 6, cy = R + 6;
+    let svg = '', a = -Math.PI / 2;
+    items.forEach((it, i) => {
+      const f = it.v / total, cls = `mm-slice mm-c${i % 10 + 1}`;
+      if (!f) return;
+      if (f > 0.9999) svg += `<circle class="${cls}" cx="${cx}" cy="${cy}" r="${R}"/>`;
+      else {
+        const b = a + f * 2 * Math.PI;
+        svg += `<path class="${cls}" d="M${cx},${cy}L${r1(cx + R * Math.cos(a))},${r1(cy + R * Math.sin(a))}A${R},${R} 0 ${f > 0.5 ? 1 : 0} 1 ${r1(cx + R * Math.cos(b))},${r1(cy + R * Math.sin(b))}Z"/>`;
+      }
+      it.mid = a + f * Math.PI; it.f = f; a += f * 2 * Math.PI;
+    });
+    for (const it of items) {
+      if (!(it.f >= 0.035)) continue;
+      const pct = it.f * 100, s = (pct < 10 ? pct.toFixed(1).replace(/\.0$/, '') : Math.round(pct)) + '%';
+      const rr = it.f > 0.9999 ? 0 : R * 0.66;
+      svg += `<text class="mm-pct" x="${r1(cx + rr * Math.cos(it.mid))}" y="${r1(cy + rr * Math.sin(it.mid))}" dy=".35em" text-anchor="middle">${s}</text>`;
+    }
+    const lx = cx + R + 34, rowH = 24, ly0 = cy - (items.length * rowH) / 2;
+    let lw = 0;
+    items.forEach((it, i) => {
+      const label = it.label + (showData ? ` [${it.v}]` : ''), y = ly0 + i * rowH + rowH / 2;
+      lw = Math.max(lw, measure(label));
+      svg += `<rect class="mm-c${i % 10 + 1}" x="${lx}" y="${r1(y - 7)}" width="14" height="14" rx="3"/><text class="mm-legend" x="${lx + 22}" y="${r1(y)}" dy=".35em">${esc(label)}</text>`;
+    });
+    const w = lx + 22 + lw + 10, h = Math.max(2 * cy, ly0 + items.length * rowH + 6) - Math.min(0, ly0 - 6);
+    const shift = Math.max(0, 6 - ly0);
+    return finish('pie', `<g transform="translate(0,${r1(shift)})">${svg}</g>`, w, h, title, '');
+  }
+
+  /* ---------- Entry ---------- */
+  function build(src) {
+    fam = getComputedStyle(document.body).fontFamily;
+    const lines = src.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
+    let i = 0, title = '';
+    const skip = () => { while (i < lines.length && (!lines[i].trim() || /^\s*%%/.test(lines[i]))) i++; };
+    skip();
+    if (i < lines.length && /^\s*---\s*$/.test(lines[i])) {
+      const s = i++;
+      for (; i < lines.length && !/^\s*---\s*$/.test(lines[i]); i++) { const m = lines[i].match(/^\s*title\s*:\s*(.*)$/); if (m) title = m[1].trim().replace(/^(["'])(.*)\1$/, '$2'); }
+      if (i >= lines.length) fail('The front matter is not closed with ---', s);
+      i++; skip();
+    }
+    if (i >= lines.length) fail('Empty diagram: start with flowchart TD, sequenceDiagram or pie', 0);
+    const first = lines[i].trim().split(/[\s;]/)[0];
+    if (/^(graph|flowchart|flowchart-elk)$/i.test(first)) return flowchart(lines, i, title);
+    if (/^sequenceDiagram$/i.test(first)) return sequence(lines, i, title);
+    if (/^pie$/i.test(first)) return pie(lines, i, title);
+    fail(`"${first}" diagrams are not supported. Use flowchart (or graph), sequenceDiagram or pie.`, i);
+  }
+  const cache = new Map();
+  function render(src) {
+    if (cache.has(src)) { const v = cache.get(src); cache.delete(src); cache.set(src, v); return v; }
+    let out;
+    try { out = build(src); }
+    catch (e) { out = e instanceof MMError ? { error: e.message, line: e.line } : { error: 'Could not draw this diagram (' + (e && e.message || e) + ')', line: null }; }
+    cache.set(src, out);
+    if (cache.size > 80) cache.delete(cache.keys().next().value);
+    return out;
+  }
+  const TEMPLATES = {
+    flowchart: 'flowchart TD\n    A[Start] --> B{Is it working?}\n    B -->|Yes| C[Ship it]\n    B -->|No| D[Debug]\n    D --> B',
+    sequence: 'sequenceDiagram\n    participant A as Alice\n    participant B as Bob\n    A->>+B: Hello Bob, how are you?\n    B-->>-A: Great, thanks!',
+    pie: 'pie title Pets adopted\n    "Dogs" : 386\n    "Cats" : 85\n    "Rabbits" : 15',
+  };
+  return { render, PREFIX: P, TEMPLATES };
 })();
 
 /* =====================================================================
@@ -1912,6 +3101,7 @@ function renderPreview() {
   const { html, headings } = MD.parse(active.content, { wiki: t => !!docByTitle(t) });
   preview.innerHTML = (active.content.trim() ? html : '<p class="empty-doc">Nothing to preview yet.</p>') + backlinksHtml(active);
   resolveImages(preview);
+  renderDiagrams(preview, active.id);
   lastHeadings = headings;
   if (settings.sideTab === 'outline') renderOutline();
   renderStats();
@@ -2071,7 +3261,7 @@ function hlInline(str, off) {
 // `state`: 'f' inside a fence, 'o' an opening fence line, 't' a table row, '' anything else.
 function hlLine(line, state, setext) {
   let m;
-  if (state === 'f') return /^ {0,3}(`{3,}|~{3,})[ \t]*$/.test(line) ? span('m', hlText(line, 0)) : span('cb', hlText(line, 0));
+  if (state === 'f' || state === 'fm') return /^ {0,3}(`{3,}|~{3,})[ \t]*$/.test(line) ? span('m', hlText(line, 0)) : state === 'fm' ? hlMermaid(line) : span('cb', hlText(line, 0));
   if (state === 't') return hlTableRow(line, 0);
   if (state === 'o' && (m = line.match(/^( {0,3})(`{3,}|~{3,})(.*)$/))) return hlText(m[1], 0) + span('m', hlText(m[2], m[1].length)) + span('li', hlText(m[3], m[1].length + m[2].length));
   if ((m = line.match(/^( {0,3})(#{1,6})([ \t].*|)$/))) {
@@ -2091,6 +3281,12 @@ function hlLine(line, state, setext) {
     return pre + span('q', hlBody(line.slice(off), off));
   }
   return hlBody(line, 0);
+}
+// Mermaid source inside a ```mermaid fence: the MD highlighter's tokens.
+function hlMermaid(line) {
+  let out = '', k = 0;
+  for (const [cls, t] of MD.tokens(line, 'mermaid')) { out += cls ? span('hl-' + cls, hlText(t, k)) : hlText(t, k); k += t.length; }
+  return out;
 }
 function hlBody(line, off) {
   let m, pre = '';
@@ -2140,7 +3336,7 @@ function renderEditorLines() {
   }
   if (hlRaw) { hlIn.replaceChildren(); hlRaw = false; }
   const lines = text.split('\n'), next = new Array(lines.length);
-  let fence = null, table = false;
+  let fence = null, fenceMm = false, table = false;
   const cache = new Map();
   // Find-bar matches (global offsets) replace the sidebar-search marks while the bar has a query.
   const fm = find.open && find.re ? find.matches : null;
@@ -2171,13 +3367,13 @@ function renderEditorLines() {
     const f = l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
     const opens = !fence && !!f && !(f[1][0] === '`' && f[2].includes('`'));
     if (opens) table = false;
-    const state = fence ? 'f' : opens ? 'o' : table ? 't' : '';
+    const state = fence ? (fenceMm ? 'fm' : 'f') : opens ? 'o' : table ? 't' : '';
     const key = state + '\u0001' + setext + '\u0001' + rkey + '\u0001' + l;
     let h = cache.get(key) ?? hlCache.get(key);
     if (h === undefined) { hlRanges = rs || hlRangesFor(l); h = hlLine(l, state, setext) || '\u200b'; hlRanges = []; }
     cache.set(key, h);
     next[i] = h;
-    if (opens) fence = f[1];
+    if (opens) { fence = f[1]; fenceMm = /^\s*mermaid(?:\s|$)/i.test(f[2]); }
     else if (fence && f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
   }
   // Keep only what this text uses, so the cache never outgrows the document.
@@ -2203,6 +3399,7 @@ function renderEditorLines() {
   const w = editor.clientWidth + 'px';   // a scrollbar appearing or vanishing changes the text width
   if (w !== hl.style.width && editor.clientWidth) hl.style.width = w;
   hlScroll();
+  mfUpdate();
 }
 function updateCurLine() {
   let idx = -1;
@@ -2211,11 +3408,12 @@ function updateCurLine() {
     idx = 0; for (let p = v.indexOf('\n'); p !== -1 && p < s; p = v.indexOf('\n', p + 1)) idx++;
   }
   updatePara();
-  if (idx === hlCur) return;
+  if (idx === hlCur) { mfUpdate(); return; }
   const kids = hlIn.children;
   if (hlCur >= 0 && kids[hlCur]) kids[hlCur].classList.remove('cur');
   if (idx >= 0 && kids[idx]) kids[idx].classList.add('cur');
   hlCur = idx;
+  mfUpdate();
 }
 // Focus mode: mark the lines of the paragraph (run of non-blank lines) around the caret.
 let paraRange = [-1, -1];
@@ -2849,6 +4047,7 @@ const CMDS = {
   },
   formatTable: () => { if (!formatTable(0)) toast('Put the cursor in a table to format it.'); },
   formatDoc: () => formatDocument(),
+  diagram: () => insertDiagram('flowchart'),
   hr: () => {
     const v = editor.value, s = editor.selectionStart;
     const ls = v.lastIndexOf('\n', s - 1) + 1;
@@ -3410,7 +4609,7 @@ function renderHistView() {
   if (!r) { box.innerHTML = ''; return; }
   $('#histRestore').disabled = r.content === active.content;
   if (histMode === 'diff') box.innerHTML = renderDiff(r.content, active.content);
-  else if (histMode === 'preview') { box.innerHTML = `<article class="md">${r.content.trim() ? MD.parse(r.content).html : '<p class="empty-doc">This version is empty.</p>'}</article>`; resolveImages(box); }
+  else if (histMode === 'preview') { box.innerHTML = `<article class="md">${r.content.trim() ? MD.parse(r.content).html : '<p class="empty-doc">This version is empty.</p>'}</article>`; resolveImages(box); renderDiagrams(box, null); }
   else box.innerHTML = `<pre class="hist-src">${esc(r.content)}</pre>`;
   box.scrollTop = 0;
 }
@@ -3703,7 +4902,7 @@ function exportCss() {
     if (n.startsWith('--')) vars.push(`${n}:${cs.getPropertyValue(n).trim()}`);
   }
   // Rendered-Markdown rules and code-token colours (not the editor overlay's .hl rules).
-  const keep = rules.filter(r => r.selectorText && /(^|[\s,])\.md\b|(^|,\s*)\.hl-(?!ln\b|in\b)/.test(r.selectorText)).map(r => r.cssText);
+  const keep = rules.filter(r => r.selectorText && /(^|[\s,(])\.md\b|(^|,\s*)\.hl-(?!ln\b|in\b)/.test(r.selectorText)).map(r => r.cssText);
   const dark = document.documentElement.dataset.theme === 'dark' || (settings.theme === 'auto' && darkMQ.matches);
   return `:root{${vars.join(';')};color-scheme:${dark ? 'dark' : 'light'}}
 *,*::before,*::after{box-sizing:border-box}
@@ -3722,7 +4921,9 @@ async function exportHtml(doc) {
   flushSave();
   const box = document.createElement('div');
   box.innerHTML = MD.parse(doc.content, { wiki: t => !!docByTitle(t) }).html;
-  box.querySelectorAll('.cb-bar').forEach(el => el.remove());
+  renderDiagrams(box, null);
+  box.querySelectorAll('.cb-bar,.mmd-bar').forEach(el => el.remove());
+  box.querySelectorAll('[data-ln]').forEach(el => el.removeAttribute('data-ln'));
   // In-page links to headings ([TOC], #slug links) point at the h- prefixed ids.
   box.querySelectorAll('a[href^="#"]:not(.wikilink)').forEach(a => {
     const id = decodeURIComponent(a.getAttribute('href').slice(1));
@@ -4652,6 +5853,242 @@ $('#replOne').addEventListener('click', replaceOne);
 $('#replAll').addEventListener('click', replaceAll);
 
 /* =====================================================================
+   Mermaid diagrams in the app: preview blocks, the floating preview in
+   the editor, the zoom/pan viewer, Copy SVG and Download PNG.
+   ===================================================================== */
+const mmLast = new Map();   // block key -> last SVG that rendered (shown dimmed while the source has an error)
+let mmSeq = 0;
+const mmPrefix = () => 'mm' + (++mmSeq).toString(36);
+const mmUnique = svg => svg.split(MM.PREFIX).join(mmPrefix());
+// Fill `el` with the diagram for `src`. `ln` is the document line of the source's first line (0-based).
+function mmFill(el, src, key, ln, bar = true) {
+  const r = MM.render(src);
+  let svg = r.svg || null, err = '';
+  if (svg) {
+    if (key) { mmLast.delete(key); mmLast.set(key, svg); if (mmLast.size > 200) mmLast.delete(mmLast.keys().next().value); }
+  } else {
+    err = (r.line != null && ln != null ? `Line ${ln + r.line + 1}: ` : '') + r.error;
+    svg = key ? mmLast.get(key) || null : null;
+  }
+  el.classList.toggle('stale', !!(err && svg));
+  el.classList.toggle('failed', !!(err && !svg));
+  el.innerHTML = (svg && bar ? '<div class="mmd-bar"><button type="button" data-mm="svg" title="Copy as SVG">SVG</button>' +
+    '<button type="button" data-mm="png" title="Download as PNG">PNG</button>' +
+    '<button type="button" data-mm="zoom" title="Open in the viewer (zoom and pan)" aria-label="Open in the viewer">⤢</button></div>' : '') +
+    (svg ? `<div class="mmd-canvas">${mmUnique(svg)}</div>` : `<pre class="mmd-src"><code>${MD.highlight(src, 'mermaid')}</code></pre>`) +
+    (err ? `<div class="mmd-err" role="status">${esc(err)}</div>` : '');
+}
+// Render every ```mermaid block in a container MD.parse() output went into (like resolveImages()).
+// `key` (the document id) lets a block keep showing its last good diagram while it has an error.
+function renderDiagrams(root, key) {
+  root.querySelectorAll('.mmd[data-src]').forEach((el, k) => {
+    const src = el.dataset.src, ln = el.dataset.ln;
+    el.removeAttribute('data-src');
+    mmFill(el, src, key ? key + ':' + k : null, ln != null ? +ln : null);
+  });
+}
+// A self-contained copy of a rendered diagram: computed colours and fonts inlined, theme background.
+const MM_PAINT = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'stroke-opacity'];
+const MM_FONT = ['font-family', 'font-size', 'font-weight', 'font-style'];
+function mmStandalone(svgEl) {
+  const clone = svgEl.cloneNode(true);
+  const from = [svgEl, ...svgEl.querySelectorAll('*')], to = [clone, ...clone.querySelectorAll('*')];
+  from.forEach((el, i) => {
+    const t = to[i], tag = el.tagName.toLowerCase();
+    t.removeAttribute('class');
+    if (tag === 'tspan' || tag === 'title' || tag === 'defs' || tag === 'marker' || tag === 'a') return;
+    const cs = getComputedStyle(el);
+    const props = tag === 'svg' || tag === 'text' ? MM_PAINT.concat(MM_FONT) : MM_PAINT;
+    t.setAttribute('style', props.map(p => `${p}:${cs.getPropertyValue(p)}`).join(';'));
+  });
+  clone.style.removeProperty('max-width'); clone.style.removeProperty('max-height');
+  const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  bg.setAttribute('width', '100%'); bg.setAttribute('height', '100%');
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  clone.insertBefore(bg, clone.querySelector('defs').nextSibling);
+  return new XMLSerializer().serializeToString(clone);
+}
+function mmCopySvg(svgEl) {
+  const s = mmStandalone(svgEl);
+  if (!navigator.clipboard) { toast('Copying needs clipboard access.'); return; }
+  navigator.clipboard.writeText(s).then(() => toast('Diagram copied as SVG'), () => toast('Could not copy to the clipboard.'));
+}
+function mmPng(svgEl) {
+  const w = +svgEl.getAttribute('width'), h = +svgEl.getAttribute('height'), scale = 2;
+  const url = URL.createObjectURL(new Blob([mmStandalone(svgEl)], { type: 'image/svg+xml' }));
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale);
+    const g = c.getContext('2d');
+    g.scale(scale, scale); g.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    c.toBlob(b => {
+      if (!b) { toast('Could not create the PNG.'); return; }
+      const a = document.createElement('a'), u = URL.createObjectURL(b);
+      a.href = u; a.download = active ? fileNameOf(active, ' diagram.png') : 'diagram.png';
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 2000);
+      toast('Diagram downloaded as PNG');
+    }, 'image/png');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Could not create the PNG.'); };
+  img.src = url;
+}
+function mmAction(kind, svgEl) {
+  if (!svgEl) return;
+  if (kind === 'svg') mmCopySvg(svgEl);
+  else if (kind === 'png') mmPng(svgEl);
+  else if (kind === 'zoom') openViewer(svgEl);
+}
+
+/* ---------- Viewer: zoom (wheel, pinch, buttons, + − 0) and pan (drag) ---------- */
+const mmDlg = $('#mmDialog'), mmStage = $('#mmStage'), mmPan = $('#mmPan');
+const mmV = { s: 1, x: 0, y: 0, w: 1, h: 1, ptrs: new Map(), last: null };
+const mmApply = () => { mmPan.style.transform = `translate(${mmV.x}px,${mmV.y}px) scale(${mmV.s})`; };
+function mmFit() {
+  const r = mmStage.getBoundingClientRect();
+  mmV.s = Math.max(0.05, Math.min((r.width - 48) / mmV.w, (r.height - 48) / mmV.h, 2));
+  mmV.x = (r.width - mmV.w * mmV.s) / 2; mmV.y = (r.height - mmV.h * mmV.s) / 2;
+  mmApply();
+}
+function mmZoom(f, cx, cy) {
+  const r = mmStage.getBoundingClientRect();
+  if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
+  const s = Math.min(10, Math.max(0.05, mmV.s * f));
+  mmV.x = cx - (cx - mmV.x) * s / mmV.s; mmV.y = cy - (cy - mmV.y) * s / mmV.s; mmV.s = s;
+  mmApply();
+}
+function openViewer(svgEl) {
+  // Fresh ids, so the copy's arrowheads don't point at markers inside a hidden pane.
+  const m = svgEl.querySelector('marker');
+  let html = svgEl.outerHTML;
+  if (m) { const old = m.id.slice(0, m.id.lastIndexOf('-') + 1); html = html.split(old).join(mmPrefix() + '-'); }
+  mmPan.innerHTML = html;
+  const svg = mmPan.querySelector('svg');
+  mmV.w = +svg.getAttribute('width') || 1; mmV.h = +svg.getAttribute('height') || 1;
+  $('#mmTitle').textContent = svg.getAttribute('aria-label') || 'Diagram';
+  mmDlg.showModal();
+  requestAnimationFrame(mmFit);
+}
+$('#mmClose').addEventListener('click', () => mmDlg.close());
+mmDlg.addEventListener('close', () => { mmPan.replaceChildren(); mmV.ptrs.clear(); });
+mmDlg.addEventListener('click', e => {
+  const b = e.target.closest('[data-mmv]');
+  if (b) { mmAction(b.dataset.mmv, mmPan.querySelector('svg')); return; }
+  const z = e.target.closest('[data-z]');
+  if (z) { if (z.dataset.z === 'fit') mmFit(); else mmZoom(z.dataset.z === 'in' ? 1.25 : 0.8); }
+});
+mmDlg.addEventListener('keydown', e => {
+  if (e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
+  if (e.key === '+' || e.key === '=') { e.preventDefault(); mmZoom(1.25); }
+  else if (e.key === '-' || e.key === '_') { e.preventDefault(); mmZoom(0.8); }
+  else if (e.key === '0') { e.preventDefault(); mmFit(); }
+});
+mmStage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = mmStage.getBoundingClientRect();
+  mmZoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+mmStage.addEventListener('pointerdown', e => {
+  if (e.target.closest('.graph-zoom')) return;
+  mmStage.setPointerCapture(e.pointerId);
+  mmV.ptrs.set(e.pointerId, [e.clientX, e.clientY]); mmV.last = null;
+  mmStage.classList.add('dragging');
+});
+mmStage.addEventListener('pointermove', e => {
+  if (!mmV.ptrs.has(e.pointerId)) return;
+  const prev = mmV.ptrs.get(e.pointerId);
+  mmV.ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (mmV.ptrs.size === 1) { mmV.x += e.clientX - prev[0]; mmV.y += e.clientY - prev[1]; mmApply(); return; }
+  const [a, b] = [...mmV.ptrs.values()], r = mmStage.getBoundingClientRect();
+  const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top];
+  if (mmV.last) { mmV.x += mid[0] - mmV.last.mid[0]; mmV.y += mid[1] - mmV.last.mid[1]; mmZoom(d / mmV.last.d, mid[0], mid[1]); }
+  mmV.last = { d, mid };
+});
+const mmUp = e => { mmV.ptrs.delete(e.pointerId); mmV.last = null; if (!mmV.ptrs.size) mmStage.classList.remove('dragging'); };
+mmStage.addEventListener('pointerup', mmUp);
+mmStage.addEventListener('pointercancel', mmUp);
+mmStage.addEventListener('dblclick', mmFit);
+
+/* ---------- Floating preview in the editor while the caret is in a ```mermaid block ---------- */
+const mmFloat = $('#mmFloat'), mmFloatBody = $('#mmFloatBody');
+let mfText = null, mfFences = [], mfHidden = null, mfCur = null, mfShown = '', mfTimer = 0, mfDockRaf = 0;
+// Top-level ```mermaid fences of the editor text: {a: opening line, b: closing (or last) line, k, src}.
+function mfScan(text) {
+  if (text === mfText) return mfFences;
+  const lines = text.split('\n'), out = [];
+  let f = null;
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (!f) { if (m && !(m[1][0] === '`' && m[2].includes('`'))) f = { fence: m[1], mm: /^\s*mermaid(?:\s|$)/i.test(m[2]), a: i }; }
+    else if (m && m[1][0] === f.fence[0] && m[1].length >= f.fence.length && !m[2].trim()) { f.b = i; if (f.mm) out.push(f); f = null; }
+  }
+  if (f && f.mm) { f.b = lines.length - 1; f.open = true; out.push(f); }
+  out.forEach((x, k) => { x.k = k; x.src = lines.slice(x.a + 1, x.open ? x.b + 1 : x.b).join('\n'); });
+  mfText = text; mfFences = out;
+  return out;
+}
+function mfUpdate() {
+  clearTimeout(mfTimer); mfTimer = 0;
+  let f = null;
+  if (active && effView() === 'edit') {
+    const text = editor.value, pos = editor.selectionStart;
+    let line = 0;
+    for (let p = text.indexOf('\n'); p !== -1 && p < pos; p = text.indexOf('\n', p + 1)) line++;
+    f = mfScan(text).find(x => line >= x.a && line <= x.b) || null;
+  }
+  const id = f ? active.id + ':' + f.k : null;
+  if (mfHidden && mfHidden !== id) mfHidden = null;   // leaving the block brings the preview back next time
+  mfCur = id;
+  if (!f || mfHidden === id) { mmFloat.hidden = true; return; }
+  const sig = id + '\u0001' + f.src;
+  if (sig !== mfShown) {
+    // Typing in the same block re-renders after a short pause; moving into a block renders at once.
+    if (!mmFloat.hidden && mfShown.startsWith(id + '\u0001')) { mfTimer = setTimeout(() => { mfShown = ''; mfUpdate(); }, 160); }
+    else { mfShown = sig; mmFill(mmFloatBody, f.src, 'f:' + id, f.a + 1, false); }
+  }
+  mmFloat.hidden = false;
+  mfDock();
+}
+// Docked bottom right; moves to the top when the caret is behind it.
+function mfDock() {
+  cancelAnimationFrame(mfDockRaf);
+  mfDockRaf = requestAnimationFrame(() => {
+    if (mmFloat.hidden) return;
+    // Fit the diagram inside the panel's height limit (46% of the pane, at most 440px).
+    const svg = mmFloatBody.querySelector('.mmd-canvas svg'), err = mmFloatBody.querySelector('.mmd-err');
+    if (svg) svg.style.maxHeight = Math.max(60, Math.min(editorPane.clientHeight * 0.46, 440) - 37 - 26 - (err ? err.offsetHeight : 0)) + 'px';
+    const y = offsetY(editor.value, editor.selectionStart) - edScroll.scrollTop, ph = editorPane.clientHeight, fh = mmFloat.offsetHeight;
+    mmFloat.classList.toggle('top', y > ph - fh - 40 && y > fh + 40);
+  });
+}
+edScroll.addEventListener('scroll', () => { if (!mmFloat.hidden) mfDock(); }, { passive: true });
+mmFloat.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+mmFloat.addEventListener('click', e => {
+  const b = e.target.closest('[data-mf]');
+  if (!b) return;
+  if (b.dataset.mf === 'close') { mfHidden = mfCur; mmFloat.hidden = true; editor.focus(); }
+  else mmAction('zoom', mmFloatBody.querySelector('svg.mm-svg'));
+});
+mmFloatBody.addEventListener('dblclick', () => mmAction('zoom', mmFloatBody.querySelector('svg.mm-svg')));
+
+/* ---------- Toolbar: insert a starter diagram ---------- */
+function insertDiagram(kind) {
+  if (!active || effView() === 'preview') return;
+  const v = editor.value, s = editor.selectionStart;
+  const ls = v.lastIndexOf('\n', s - 1) + 1;
+  let le = v.indexOf('\n', s); if (le < 0) le = v.length;
+  const block = '```mermaid\n' + MM.TEMPLATES[kind] + '\n```';
+  const prevBlank = ls === 0 || !v.slice(v.lastIndexOf('\n', ls - 2) + 1, ls - 1).trim();
+  let from = le, to = le, text = '\n\n' + block;
+  if (!v.slice(ls, le).trim()) { from = ls; to = le; text = (prevBlank ? '' : '\n') + block; }
+  const at = from + text.indexOf('\n', text.indexOf('```mermaid') + 11);
+  edit(from, to, text, at, at);
+  editor.focus();
+}
+
+/* =====================================================================
    Preview interactions
    ===================================================================== */
 preview.addEventListener('keydown', e => { const t = e.target.closest('.tag'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); } });
@@ -4664,6 +6101,8 @@ preview.addEventListener('click', e => {
   }
   const cb = e.target.closest('input[type=checkbox][data-line]');
   if (cb) { toggleTask(+cb.dataset.line, cb.checked); return; }
+  const mb = e.target.closest('[data-mm]');
+  if (mb) { mmAction(mb.dataset.mm, mb.closest('.mmd').querySelector('svg.mm-svg')); return; }
   const copy = e.target.closest('[data-copy]');
   if (copy) {
     const code = copy.closest('.codeblock').querySelector('code').textContent;
@@ -4689,6 +6128,7 @@ preview.addEventListener('click', e => {
     }
   }
 });
+preview.addEventListener('dblclick', e => { const c = e.target.closest('.mmd-canvas'); if (c) mmAction('zoom', c.querySelector('svg.mm-svg')); });
 function toggleTask(line, checked) {
   if (!active) return;
   const lines = active.content.split('\n');
@@ -4728,6 +6168,7 @@ function setView(v) {
   saveSettings();
   if (v === 'preview') renderPreview();
   applyView();
+  mfUpdate();
 }
 function applyTheme() {
   const t = settings.theme;
@@ -4946,7 +6387,7 @@ const TB_TITLES = {
   strike: `Strikethrough (${combo('mod', 'shift', 'X')})`, quote: `Quote (${combo('mod', 'shift', '.')})`,
   ul: `Bulleted list (${combo('mod', 'shift', '8')})`, ol: `Numbered list (${combo('mod', 'shift', '7')})`,
   task: `Task list (${combo('mod', 'shift', '9')})`, code: `Inline code (${combo('mod', 'E')})`,
-  codeblock: `Code block (${combo('mod', 'alt', 'C')})`, link: `Link (${combo('mod', 'K')})`, image: 'Image (upload, paste or drop one too)', table: 'Table', hr: 'Divider',
+  codeblock: `Code block (${combo('mod', 'alt', 'C')})`, link: `Link (${combo('mod', 'K')})`, image: 'Image (upload, paste or drop one too)', table: 'Table', diagram: 'Diagram (Mermaid flowchart, sequence or pie)', hr: 'Divider',
   formatDoc: `Format document: align tables, tidy spacing (${combo('shift', 'alt', 'F')})`,
 };
 $$('#toolbar [data-cmd]').forEach(b => { b.title = TB_TITLES[b.dataset.cmd] || ''; });
@@ -4960,6 +6401,14 @@ $('#toolbar').addEventListener('click', e => {
     openMenu(b, [
       { label: 'Upload image…', icon: 'upload', action: () => $('#imgInput').click() },
       { label: 'Image from a URL', icon: 'link', action: () => runCmd('image') },
+    ]);
+    return;
+  }
+  if (b.dataset.cmd === 'diagram' && active && app.dataset.view !== 'preview') {
+    openMenu(b, [
+      { label: 'Flowchart', icon: 'diagram', action: () => insertDiagram('flowchart') },
+      { label: 'Sequence diagram', icon: 'diagram', action: () => insertDiagram('sequence') },
+      { label: 'Pie chart', icon: 'diagram', action: () => insertDiagram('pie') },
     ]);
     return;
   }
