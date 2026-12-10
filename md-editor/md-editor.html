@@ -194,10 +194,10 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .wl-item[aria-selected="true"]{background:var(--accent-soft)}
 .wl-item mark{background:none;color:var(--accent-text);font-weight:650}
 .wl-new{color:var(--muted)}
-.hl .wl{color:var(--accent-text)}
+:is(.hl,.hl-snip) .wl{color:var(--accent-text)}
 .md .tag{color:var(--accent-text);background:var(--accent-soft);border-radius:5px;padding:.05em .35em;font-size:.9em;cursor:pointer;white-space:nowrap}
 .md .tag:hover{text-decoration:underline}
-.hl .tg{color:var(--accent-text)}
+:is(.hl,.hl-snip) .tg{color:var(--accent-text)}
 .trash-head{display:flex;align-items:center;gap:6px;padding:2px 2px 6px}
 .trash-head .back{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px 0 4px;border-radius:7px;color:var(--muted);font-size:12.5px;font-weight:500}
 .trash-head .back:hover{background:var(--hover);color:var(--text)}
@@ -381,24 +381,24 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .ed-doc #editor{position:absolute;top:0;left:0;height:100%;overflow:hidden}
 .hl-ln{padding:0 var(--hl-pr,0) 0 var(--hl-pl,0)}
 .hl-ln.cur{background:var(--cur-line)}
-.hl .m{color:var(--faint)}
-.hl .h{font-weight:700}
-.hl .h1,.hl .h2{color:var(--accent-text)}
-.hl .b{font-weight:700}
-.hl .i{font-style:italic}
-.hl .s{text-decoration:line-through;color:var(--muted)}
-.hl .c{color:var(--code-ink);background:var(--code-bg);border-radius:3px}
-.hl .cb{color:var(--code-ink)}
-.hl .lt{color:var(--accent-text)}
-.hl .u{color:var(--faint);text-decoration:underline;text-decoration-color:var(--border-strong)}
-.hl .li{color:var(--accent)}
-.hl .q{color:var(--muted);font-style:italic}
-.hl .hr{color:var(--faint)}
-.hl .tk{color:var(--accent)}
-.hl .hi{background:var(--mark);border-radius:2px}
-.hl .tbl{color:var(--faint)}
-.hl mark{background:var(--mark);color:inherit;border-radius:2px}
-.hl mark.cur{background:var(--mark-cur)}
+:is(.hl,.hl-snip) .m{color:var(--faint)}
+:is(.hl,.hl-snip) .h{font-weight:700}
+:is(.hl,.hl-snip) .h1,:is(.hl,.hl-snip) .h2{color:var(--accent-text)}
+:is(.hl,.hl-snip) .b{font-weight:700}
+:is(.hl,.hl-snip) .i{font-style:italic}
+:is(.hl,.hl-snip) .s{text-decoration:line-through;color:var(--muted)}
+:is(.hl,.hl-snip) .c{color:var(--code-ink);background:var(--code-bg);border-radius:3px}
+:is(.hl,.hl-snip) .cb{color:var(--code-ink)}
+:is(.hl,.hl-snip) .lt{color:var(--accent-text)}
+:is(.hl,.hl-snip) .u{color:var(--faint);text-decoration:underline;text-decoration-color:var(--border-strong)}
+:is(.hl,.hl-snip) .li{color:var(--accent)}
+:is(.hl,.hl-snip) .q{color:var(--muted);font-style:italic}
+:is(.hl,.hl-snip) .hr{color:var(--faint)}
+:is(.hl,.hl-snip) .tk{color:var(--accent)}
+:is(.hl,.hl-snip) .hi{background:var(--mark);border-radius:2px}
+:is(.hl,.hl-snip) .tbl{color:var(--faint)}
+:is(.hl,.hl-snip) mark{background:var(--mark);color:inherit;border-radius:2px}
+:is(.hl,.hl-snip) mark.cur{background:var(--mark-cur)}
 .mirror{position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;border:0;box-sizing:border-box;z-index:-1}
 
 /* Focus mode: no chrome, a narrow centred column, everything but the current paragraph dimmed */
@@ -619,11 +619,14 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .ref-nav button{height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--muted);font:500 12px/1 var(--font-ui);cursor:pointer}
 .ref-nav button:hover{color:var(--text)}
 .ref-body{flex:1;min-height:0;overflow:auto;padding:8px 24px 32px}
-.ref-body .md{max-width:none}
+.ref-body .md{max-width:none;padding:8px 0 24px}
 .ref-ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:start;margin:0 0 1.05em}
 .ref-ex .mmd{margin:0}
 .ref-src{position:relative;min-width:0}
 .ref-src .codeblock{margin:0}
+.ref-body .ref-out{margin:0;min-width:0;padding:12px 16px;border:1px solid var(--border);border-radius:10px;background:var(--bg);overflow:auto}
+.ref-out>:last-child{margin-bottom:0}
+.ref-out .cb-copy{display:none}
 .ref-src pre{max-height:420px;overflow:auto}
 .ref-acts{display:flex;gap:6px;margin:0 0 6px}
 .ref-acts .btn{height:28px;font-size:12px}
@@ -1063,7 +1066,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 </dialog>
 
 <!-- The Mermaid reference (Markdown), shown read-only by showMermaidRef(). Every ```mermaid
-     example must render without an error. -->
+     example must render without an error. #ref-md / #ref-mermaid links switch references. -->
 <script type="text/markdown" id="mmRefSrc">
 # Mermaid reference
 
@@ -1558,6 +1561,265 @@ pie showData title Pets adopted
 
 - `pie`, optionally followed by `showData` (show the values) and `title Text`; both can also be lines of their own.
 - One slice per line: `"Label" : value`. Values must be zero or more.
+</script>
+
+<!-- The Markdown reference, shown read-only by showMarkdownRef(). A ```example block is shown as
+     its source beside what it renders to (use more backticks around one that holds a fence). -->
+<script type="text/markdown" id="mdRefSrc">
+# Markdown reference
+
+Everything this editor's Markdown understands, with what each piece turns into. Every example shows its source next to the result: **Insert** puts it into the open document at the caret (one undo step), **Copy** copies it.
+
+Most of it is standard [CommonMark](https://commonmark.org/help/) and GitHub-style Markdown; links between documents, tags, highlights, callouts, a table of contents and diagrams are extras. For diagrams see the [Mermaid reference](#ref-mermaid).
+
+## Paragraphs and line breaks
+
+Text separated by a blank line makes paragraphs. A single line break inside a paragraph is kept as a space; end a line with two spaces or a backslash to force a break.
+
+```example
+First paragraph, written
+over two lines.
+
+Second paragraph,  
+with a forced break.\
+And another.
+```
+
+- A backslash before a punctuation character shows it as is: `\*not italic\*`, `\#not-a-tag`, `\[not a link\]`.
+- HTML is never rendered: `<b>tags</b>` show as text, so pasted HTML cannot run anything.
+
+```example
+\*not italic\* and \#not-a-tag
+
+<b>shown as text</b>
+```
+
+## Headings
+
+`#` to `######` at the start of a line, followed by a space. A line underlined with `===` or `---` is a level 1 or 2 heading too. Headings feed the outline, the table of contents and the document title (the first line).
+
+```example
+# Heading 1
+## Heading 2
+### Heading 3
+#### Heading 4
+
+Also a heading 1
+================
+
+Also a heading 2
+----------------
+```
+
+The toolbar's **H** button cycles a line through levels 1–3; `Ctrl+Alt+1`–`3` (`⌘⌥1`–`3` on a Mac) sets one.
+
+## Emphasis
+
+```example
+*italic* or _italic_
+
+**bold** or __bold__
+
+***bold italic***
+
+~~strikethrough~~
+
+==highlight==
+
+`inline code`
+```
+
+- Underscores inside words do not italicise: `snake_case_name` stays as it is.
+- To show backticks inside inline code, use more backticks around it: ``` `` a `tick` here `` ```.
+
+## Lists
+
+Bullets start with `-`, `*` or `+`; numbered items with `1.` or `1)`. A list starts at its first number. Indent an item (Tab in the editor) to nest it. A blank line between items makes a list with more space between them.
+
+```example
+- Fruit
+  - Apples
+  - Pears
+- Vegetables
+
+3. Third
+4. Fourth
+   1. Nested
+   2. Numbers
+```
+
+Pressing Enter in a list continues it, and numbered lists renumber themselves as you edit.
+
+### Task lists
+
+`- [ ]` is an open task, `- [x]` a done one. Click a checkbox in the preview, or press `Ctrl+Enter` (`⌘Enter`) on the line, to tick it; the source changes with it.
+
+```example
+- [x] Write the outline
+- [ ] Fill in the sections
+  - [ ] Examples
+- [ ] Proofread
+```
+
+## Links
+
+```example
+[Inline link](https://example.com)
+[With a title](https://example.com "Shown on hover")
+<https://example.com> and <someone@example.com>
+Bare addresses link too: https://example.com and www.example.com
+
+[Reference link][docs] and [shortcut reference].
+
+[docs]: https://commonmark.org "CommonMark"
+[shortcut reference]: https://example.com
+```
+
+- Reference definitions (`[id]: url "title"`) can be anywhere in the document and are not shown.
+- Only web, mail and relative addresses work: `javascript:` and similar links are dropped.
+- `Ctrl+K` (`⌘K`) turns the selection into a link.
+
+### Footnotes
+
+`[^id]` marks a note; `[^id]: text` anywhere in the document defines it. Notes are numbered in the order they are first used and listed at the end, each with a link back. Indent further lines of a note by four spaces.
+
+```example
+Markdown was created in 2004.[^1] Footnotes are an extension.[^ext]
+
+[^1]: By John Gruber, with Aaron Swartz.
+[^ext]: Supported here,
+    with more than one line.
+```
+
+## Links between documents and tags
+
+- `[[Title]]` links to the document with that title (its first line, ignoring case); `[[Title|text]]` shows other text. A link to a title that does not exist yet is shown dashed; clicking it creates the document. Typing `[[` in the editor suggests titles.
+- Renaming a document (changing its first line) updates the links to it in other documents, with an Undo.
+- `#word` anywhere in the text is a tag. Tags need at least one letter (`#2024` is not one) and are not read inside code, headings or link addresses. Click a tag to list the documents that have it.
+
+```example
+See [[Welcome to MD Editor]] and [[Meeting notes|last week's notes]].
+
+Filed under #project and #ideas/later.
+```
+
+## Images
+
+```text
+![Alt text](https://example.com/photo.jpg)
+![Alt text](https://example.com/photo.jpg "Title")
+![Alt text][logo]
+
+[logo]: https://example.com/logo.png
+```
+
+Paste, drop or upload an image (the toolbar's image button) to keep it inside the app: it is shrunk to at most 1600 px, stored locally, and written as `![name](img:…)`. Those images work offline and are included in JSON backups and HTML exports.
+
+## Blockquotes and callouts
+
+Start lines with `>`. Quotes can hold any other Markdown and can be nested.
+
+```example
+> Quoted text can span
+> several lines.
+>
+> > And be nested,
+> > with **formatting**.
+```
+
+A quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` becomes a callout; text after it replaces the title.
+
+```example
+> [!NOTE]
+> Useful information.
+
+> [!TIP] Shortcut
+> `Ctrl+Shift+P` opens the commands.
+
+> [!IMPORTANT]
+> Key information.
+
+> [!WARNING]
+> Needs attention.
+
+> [!CAUTION]
+> Risky consequences.
+```
+
+## Code
+
+Inline code goes between backticks. A block goes between lines of three backticks (or `~~~`), with an optional language after the opening fence; four spaces of indentation also make a block (without highlighting).
+
+````example
+```js
+function greet(name) {
+  return `Hello, ${name}!`; // highlighted
+}
+```
+
+    indented code
+    is shown as is
+````
+
+Highlighted languages: JavaScript and TypeScript (`js`, `ts`, `jsx`, `tsx`), `json`, Python (`py`), shell (`sh`, `bash`, `zsh`), `css` (`scss`, `less`), HTML and XML (`html`, `xml`, `svg`, `vue`), `sql`, `yaml`, `diff`, and the C family: `c`, `cpp`, `java`, `cs`, `go`, `rust`, `swift`, `kotlin`, `php`, `dart`, `scala`. Other languages are shown without colours. `mermaid` blocks become [diagrams](#ref-mermaid).
+
+## Tables
+
+A header row, a delimiter row of dashes, then the rows. Colons in the delimiter row align a column: `:--` left, `:-:` centre, `--:` right. Cells can hold inline formatting; write `\|` for a pipe inside a cell.
+
+```example
+| Item     | Qty | Price |
+| :------- | :-: | ----: |
+| Apples   |  3  | €1.20 |
+| **Pears**|  2  | €0.90 |
+| a \| b   |  1  | €0.10 |
+```
+
+The outer pipes are optional. `Tab` moves between cells, the toolbar's table button inserts a table, and `Ctrl+Alt+T` (`⌘⌥T`) or **Format document** (`Shift+Alt+F`) aligns the columns.
+
+## Dividers
+
+Three or more `-`, `*` or `_` on a line of their own (with a blank line above a `---`, or it underlines a heading).
+
+```example
+Above
+
+---
+
+***
+
+Below
+```
+
+## Table of contents
+
+`[TOC]` on a line of its own is replaced by a list of the document's headings, linked to them.
+
+```example
+[TOC]
+
+## Introduction
+## Details
+### A sub-section
+## Summary
+```
+
+## Diagrams
+
+A fenced block with the language `mermaid` is drawn as a diagram: flowcharts, sequence, state, class and ER diagrams, and pie charts. See the [Mermaid reference](#ref-mermaid) for the syntax.
+
+````example
+```mermaid
+flowchart LR
+    Write --> Preview --> Share
+```
+````
+
+## Not supported
+
+- HTML tags (shown as text), including `<details>`, `<br>` and comments `<!-- -->`.
+- Maths (`$…$`), definition lists, sub- and superscript, emoji shortcodes (`:smile:`) and custom heading ids (`{#id}`).
+- YAML front matter is not hidden in the preview (Format document leaves it untouched).
 </script>
 
 <script>
@@ -6436,6 +6698,7 @@ const COMMANDS = () => [
   { label: 'Change theme', icon: 'auto', run: cycleTheme },
   { label: 'Toggle sidebar', icon: 'sidebar', run: toggleSidebar },
   { label: 'Keyboard shortcuts', icon: 'keyboard', run: showShortcuts },
+  { label: 'Markdown reference', icon: 'file', run: showMarkdownRef },
   { label: 'Mermaid reference', icon: 'diagram', run: showMermaidRef },
 ].filter(Boolean);
 // Every word must appear; earlier and word-start matches in the title rank higher.
@@ -7431,60 +7694,118 @@ mmFloatBody.addEventListener('dblclick', () => mmAction('zoom', mmFloatBody.quer
 
 /* ---------- Toolbar: insert a starter diagram ---------- */
 function insertDiagram(kind) { insertMermaid(MM.TEMPLATES[kind]); }
-function insertMermaid(src) {
+function insertMermaid(src) { insertBlock('```mermaid\n' + src + '\n```', 11 + src.split('\n')[0].length); }
+// Insert a block of lines at the caret's line (or after it), with blank lines around; the caret
+// ends `caret` characters into the block. One edit(), so one undo step.
+function insertBlock(block, caret) {
   if (!active) return;
   if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split');
   const v = editor.value, s = editor.selectionStart;
   const ls = v.lastIndexOf('\n', s - 1) + 1;
   let le = v.indexOf('\n', s); if (le < 0) le = v.length;
-  const block = '```mermaid\n' + src + '\n```';
   const prevBlank = ls === 0 || !v.slice(v.lastIndexOf('\n', ls - 2) + 1, ls - 1).trim();
   let from = le, to = le, text = '\n\n' + block;
   if (!v.slice(ls, le).trim()) { from = ls; to = le; text = (prevBlank ? '' : '\n') + block; }
-  const at = from + text.indexOf('\n', text.indexOf('```mermaid') + 11);
+  const at = from + text.length - block.length + caret;
   edit(from, to, text, at, at);
   editor.focus();
 }
 
-/* ---------- Mermaid reference: a read-only Markdown page, every example with Insert / Copy ---------- */
+/* ---------- References (Markdown, Mermaid): read-only pages, every example with Insert / Copy ---------- */
+const REFS = { md: { title: 'Markdown reference', src: 'mdRefSrc' }, mermaid: { title: 'Mermaid reference', src: 'mmRefSrc' } };
 const refDlg = $('#refDialog'), refBody = $('#refBody');
-function buildMermaidRef() {
-  refBody.innerHTML = `<article class="md">${MD.parse($('#mmRefSrc').textContent.trim()).html}</article>`;
-  refBody.querySelectorAll('.mmd[data-src]').forEach(el => {
-    const ex = document.createElement('div');
-    ex.className = 'ref-ex';
-    ex.innerHTML = '<div class="ref-src"><div class="ref-acts">' +
-      '<button class="btn" type="button" data-ref="insert" title="Insert into the document at the caret"><svg class="ic"><use href="#i-plus"/></svg>Insert</button>' +
-      '<button class="btn" type="button" data-ref="copy" title="Copy the source"><svg class="ic"><use href="#i-copy"/></svg>Copy</button></div>' +
-      `<div class="codeblock"><pre><code>${MD.highlight(el.dataset.src, 'mermaid')}</code></pre></div></div>`;
-    ex.dataset.src = el.dataset.src;
+// Markdown source coloured like the editor overlay (same line states: fences, tables, setext headings).
+function hlMarkdown(text) {
+  const lines = text.split('\n'), out = [];
+  let fence = null, fenceMm = false, table = false;
+  lines.forEach((l, i) => {
+    let setext = 0;
+    if (!fence && l.trim() && i + 1 < lines.length) {
+      const nx = lines[i + 1];
+      if (/^ {0,3}=+[ \t]*$/.test(nx)) setext = 1;
+      else if (/^ {0,3}-+[ \t]*$/.test(nx) && !/^\s*([-*+>#]|\d+[.)]|`{3}|~{3})/.test(l)) setext = 2;
+    }
+    if (!fence && !table && l.includes('|') && i + 1 < lines.length && RE_HL_DELIM.test(lines[i + 1]) && lines[i + 1].includes('-')) table = true;
+    else if (table && !l.trim()) table = false;
+    const f = l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    const opens = !fence && !!f && !(f[1][0] === '`' && f[2].includes('`'));
+    if (opens) table = false;
+    out.push(hlLine(l, fence ? (fenceMm ? 'fm' : 'f') : opens ? 'o' : table ? 't' : '', setext));
+    if (opens) { fence = f[1]; fenceMm = /^\s*mermaid(?:\s|$)/i.test(f[2]); }
+    else if (fence && f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
+  });
+  return out.join('\n');
+}
+function refExample(src, codeHtml) {
+  const ex = document.createElement('div');
+  ex.className = 'ref-ex';
+  ex.dataset.src = src;
+  ex.innerHTML = '<div class="ref-src"><div class="ref-acts">' +
+    '<button class="btn" type="button" data-ref="insert" title="Insert into the document at the caret"><svg class="ic"><use href="#i-plus"/></svg>Insert</button>' +
+    '<button class="btn" type="button" data-ref="copy" title="Copy the source"><svg class="ic"><use href="#i-copy"/></svg>Copy</button></div>' +
+    `<div class="codeblock"><pre><code>${codeHtml}</code></pre></div></div>`;
+  return ex;
+}
+function buildRef(kind) {
+  const box = document.createElement('div');
+  box.dataset.kind = kind;
+  box.innerHTML = `<article class="md">${MD.parse($('#' + REFS[kind].src).textContent.trim()).html}</article>`;
+  // Mermaid examples: the source beside the drawing.
+  box.querySelectorAll('.mmd[data-src]').forEach(el => {
+    const ex = refExample(el.dataset.src, MD.highlight(el.dataset.src, 'mermaid'));
     el.before(ex); ex.append(el);
   });
-  renderDiagrams(refBody, null);
-  $('#refNav').innerHTML = $$('h2', refBody).map((h, i) => `<button type="button" data-i="${i}">${esc(h.textContent)}</button>`).join('');
+  // Markdown examples (```example): the source beside what it renders to.
+  box.querySelectorAll('.codeblock code.language-example').forEach(code => {
+    const cb = code.closest('.codeblock'), src = code.textContent;
+    const ex = refExample(src, `<span class="hl-snip">${hlMarkdown(src)}</span>`);
+    const out = document.createElement('div');
+    out.className = 'ref-out md';
+    out.innerHTML = MD.parse(src, { wiki: t => !!docByTitle(t) }).html;
+    out.querySelectorAll('input[type=checkbox]').forEach(c => { c.disabled = true; });
+    ex.append(out); cb.replaceWith(ex);
+  });
+  renderDiagrams(box, null);
+  resolveImages(box);
+  return box;
 }
-function showMermaidRef() {
-  if (!refBody.firstChild) buildMermaidRef();
-  $$('[data-ref="insert"]', refBody).forEach(b => { b.disabled = !active; });
-  refDlg.showModal();
+function showRef(kind) {
+  let box = refBody.querySelector(`:scope > [data-kind="${kind}"]`);
+  if (!box) { box = buildRef(kind); refBody.append(box); }
+  for (const b of refBody.children) b.hidden = b !== box;
+  $('#refTitle').textContent = REFS[kind].title;
+  $('#refNav').innerHTML = $$(':scope > article > h2', box).map((h, i) => `<button type="button" data-i="${i}">${esc(h.textContent)}</button>`).join('');
+  $$('[data-ref="insert"]', box).forEach(b => { b.disabled = !active; });
+  if (!refDlg.open) refDlg.showModal();
+  refBody.scrollTop = 0;
 }
+const showMarkdownRef = () => showRef('md'), showMermaidRef = () => showRef('mermaid');
 $('#refClose').addEventListener('click', () => refDlg.close());
 refDlg.addEventListener('click', e => { if (e.target === e.currentTarget) refDlg.close(); });
 $('#refNav').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]');
-  if (b) $$('h2', refBody)[+b.dataset.i].scrollIntoView({ block: 'start' });
+  if (b) $$(':scope > div:not([hidden]) > article > h2', refBody)[+b.dataset.i].scrollIntoView({ block: 'start' });
 });
 refBody.addEventListener('click', e => {
   const mb = e.target.closest('[data-mm]');
   if (mb) { mmAction(mb.dataset.mm, mb.closest('.mmd').querySelector('svg.mm-svg')); return; }
+  const a = e.target.closest('a[href^="#"], a.wikilink');
+  if (a) {   // #ref-md / #ref-mermaid switch references; other in-page and document links stay put
+    e.preventDefault();
+    const k = (a.getAttribute('href') || '').match(/^#ref-(md|mermaid)$/);
+    if (k) showRef(k[1]);
+    return;
+  }
   const rb = e.target.closest('[data-ref]');
   if (!rb) return;
-  const src = rb.closest('.ref-ex').dataset.src;
+  const ex = rb.closest('.ref-ex'), src = ex.dataset.src, diagram = !!ex.querySelector(':scope > .mmd');
   if (rb.dataset.ref === 'insert') {
     if (!active) { toast('Open a document first.'); return; }
-    refDlg.close(); insertMermaid(src); toast('Example inserted');
+    refDlg.close();
+    if (diagram) insertMermaid(src); else insertBlock(src, src.length);
+    toast('Example inserted');
   } else if (!navigator.clipboard) toast('Copying needs clipboard access.');
-  else navigator.clipboard.writeText(src).then(() => toast('Example copied'), () => toast('Could not copy to the clipboard.'));
+  else navigator.clipboard.writeText(diagram ? '```mermaid\n' + src + '\n```' : src).then(() => toast('Example copied'), () => toast('Could not copy to the clipboard.'));
 });
 
 /* =====================================================================
@@ -8044,6 +8365,7 @@ $('#moreBtn').addEventListener('click', e => {
     '-',
     { label: 'Go to… / commands', icon: 'search', hint: combo('mod', 'P'), action: () => openSwitcher('') },
     { label: 'Keyboard shortcuts', icon: 'keyboard', action: showShortcuts },
+    { label: 'Markdown reference', icon: 'file', action: showMarkdownRef },
     { label: 'Mermaid reference', icon: 'diagram', action: showMermaidRef },
     mdBoot.installPrompt && { label: 'Install app', icon: 'install', action: async () => { const p = mdBoot.installPrompt; mdBoot.installPrompt = null; p.prompt(); try { await p.userChoice; } catch {} } },
     !isStandalone() && { label: 'Install status', icon: 'install', action: showInstallStatus },
