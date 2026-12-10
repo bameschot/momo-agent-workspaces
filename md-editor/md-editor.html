@@ -576,6 +576,26 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 :is(.md,.mm-host) .mm-svg .mm-num-text{fill:#fff;font-size:11px;font-weight:700}
 :is(.md,.mm-host) .mm-slice{stroke:var(--bg);stroke-width:2}
 :is(.md,.mm-host) .mm-svg .mm-pct{fill:#fff;font-size:13px;font-weight:600}
+:is(.md,.mm-host) .mm-st-dot{fill:var(--mm-line);stroke:none}
+:is(.md,.mm-host) .mm-st-ring{fill:none;stroke:var(--mm-line);stroke-width:1.5}
+:is(.md,.mm-host) .mm-state-box{stroke:var(--mm-node-stroke)}
+:is(.md,.mm-host) .mm-region-sep{fill:none;stroke:var(--mm-frame);stroke-width:1.2;stroke-dasharray:6 4}
+:is(.md,.mm-host) .mm-note-link{fill:none;stroke:var(--mm-note-stroke);stroke-width:1.2;stroke-dasharray:4 3}
+:is(.md,.mm-host) .mm-svg .mm-note-text,:is(.md,.mm-host) .mm-svg .mm-end-text{fill:var(--text)}
+:is(.md,.mm-host) .mm-svg .mm-end-text{fill:var(--muted)}
+:is(.md,.mm-host) .mm-head-hollow{fill:var(--bg);stroke:var(--mm-line);stroke-width:1.5;stroke-linejoin:round}
+:is(.md,.mm-host) .mm-svg .mm-cls-name{font-weight:600}
+:is(.md,.mm-host) .mm-svg .mm-cls-member{text-anchor:start}
+:is(.md,.mm-host) .mm-svg a{text-decoration:none}
+:is(.md,.mm-host) .mm-svg .mm-cls-ann{font-size:12px;fill:var(--muted)}
+:is(.md,.mm-host) .mm-svg .mm-abstract{font-style:italic}
+:is(.md,.mm-host) .mm-svg .mm-static{text-decoration:underline}
+:is(.md,.mm-host) .mm-er-head{fill:var(--mm-node);stroke:none}
+:is(.md,.mm-host) .mm-er-row{fill:var(--mm-cluster);stroke:none}
+:is(.md,.mm-host) .mm-svg .mm-er-type{fill:var(--muted)}
+:is(.md,.mm-host) .mm-svg .mm-er-key{font-weight:600;fill:var(--accent)}
+:is(.md,.mm-host) .mm-svg .mm-er-cmt{fill:var(--muted);font-style:italic}
+:is(.md,.mm-host) .mm-crow{fill:var(--bg);stroke:var(--mm-line);stroke-width:1.5}
 :is(.md,.mm-host) .mm-c1{fill:var(--mm-c1)} :is(.md,.mm-host) .mm-c2{fill:var(--mm-c2)} :is(.md,.mm-host) .mm-c3{fill:var(--mm-c3)} :is(.md,.mm-host) .mm-c4{fill:var(--mm-c4)} :is(.md,.mm-host) .mm-c5{fill:var(--mm-c5)}
 :is(.md,.mm-host) .mm-c6{fill:var(--mm-c6)} :is(.md,.mm-host) .mm-c7{fill:var(--mm-c7)} :is(.md,.mm-host) .mm-c8{fill:var(--mm-c8)} :is(.md,.mm-host) .mm-c9{fill:var(--mm-c9)} :is(.md,.mm-host) .mm-c10{fill:var(--mm-c10)}
 .mm-float{position:absolute;right:14px;bottom:14px;z-index:4;width:min(440px,calc(100% - 28px));max-height:min(46%,440px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
@@ -1138,10 +1158,12 @@ const MD = (() => {
       ['com', '%%.*'],
       ['str', '"[^"\\n]*"'],
       ['attr', ':::[\\w-]+'],
-      ['fn', String.raw`<<-->>|<<->>|-->>|->>|--[x)]|-[x)]|<?(?:-{2,}|={2,}|-\.+-|~{3,})[>ox]?|->|\|`],
+      ['fn', String.raw`[|}][|o](?:--|\.\.|\.-|-\.)[|o][|{]|(?:<\||\*|o|<|\(\))?(?:--|\.\.)(?:\|>|\*|o\b|>|\(\))|(?:<\||\*|\(\))(?:--|\.\.)|\[\*\]|<<-->>|<<->>|-->>|->>|--[x)]|-[x)]|<?(?:-{2,}|={2,}|-\.+-|~{3,})[>ox]?|->|\|`],
+      ['attr', String.raw`<<\s*\w+\s*>>|\[\[\w+\]\]`],
       ['kw', kw(`graph flowchart sequenceDiagram pie subgraph end direction classDef class style linkStyle click href participant actor create
-        destroy activate deactivate autonumber loop alt else opt par and critical option break rect box title showData Note note left right of over as`)],
-      ['lit', String.raw`\b(?:TB|TD|BT|RL|LR)\b`],
+        destroy activate deactivate autonumber loop alt else opt par and critical option break rect box title showData Note note left right of over as
+        stateDiagram state classDiagram erDiagram namespace cssClass link callback for hide`)],
+      ['lit', String.raw`\b(?:TB|TD|BT|RL|LR|PK|FK|UK)\b`],
       ['num', String.raw`\b\d+(?:\.\d+)?\b`],
     ], 'gm'),
     diff: lang([
@@ -1614,7 +1636,7 @@ const MM = (() => {
       dy = tl.length * 22 + 18;
     }
     W = Math.ceil(W); const H = Math.ceil(h + dy);
-    const label = { flowchart: 'Flowchart', sequence: 'Sequence diagram', pie: 'Pie chart' }[kind];
+    const label = { flowchart: 'Flowchart', sequence: 'Sequence diagram', pie: 'Pie chart', state: 'State diagram', class: 'Class diagram', er: 'Entity relationship diagram' }[kind];
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="mm-svg mm-${kind}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(title ? label + ': ' + title : label)}">` +
       `<defs>${defs || ''}</defs>${head}<g transform="translate(${r1((W - w) / 2)},${dy})">${body}</g></svg>`;
     return { svg, w: W, h: H };
@@ -1860,13 +1882,15 @@ const MM = (() => {
      edge has a dummy vertex on the half rank in between (where its label sits). Subgraphs get
      left/right border vertices on every rank they span, which keeps their members together
      and gives the boxes their width. */
-  function layered(N, E, C, dir, TT) {
+  function layered(N, E, C, dir, TT, RS = 50) {
     const LR = dir === 'LR' || dir === 'RL', titleEnd = dir === 'BT';
-    const NS = 36, ES = 12, RS = 50, PAD = 14;
+    const NS = 36, ES = 12, PAD = 14;
     const V = [];
     const mk = o => { o.ins = []; o.outs = []; o.x = 0; V.push(o); return o; };
     for (const n of N) n.v = mk({ kind: 'n', n, a: (LR ? n.h : n.w) + 2 * (n.loopA || 0), b: LR ? n.w : n.h, cl: n.cl });
-    const LE = E.filter(e => e.u !== e.v).map(e => ({ e, s: e.u.v, t: e.v.v, minlen: e.len * 2, rev: false }));
+    // A note (`att`) sits in its node's rank, right beside it on the order axis.
+    for (const n of N) if (n.attach) { n.v.att = { v: n.attach.n.v, side: n.attach.side }; n.attach.n.v.noted = true; }
+    let LE = E.filter(e => e.u !== e.v).map(e => ({ e, s: e.u.v, t: e.v.v, minlen: e.len * 2, rev: false, ghost: !!e.ghost }));
     // Break cycles: reverse back edges found by a depth-first search in declaration order.
     const out = new Map(V.map(v => [v, []]));
     for (const le of LE) out.get(le.s).push(le);
@@ -1934,6 +1958,8 @@ const MM = (() => {
       }
       if (!moved) break;
     }
+    for (const v of V) if (v.att) v.rank = v.att.v.rank;
+    LE = LE.filter(le => !le.ghost);   // rank-only constraints: not drawn
     const minR = Math.min(...V.map(v => v.rank));
     for (const v of V) v.rank -= minR;
     // Subgraph rank ranges.
@@ -2006,6 +2032,7 @@ const MM = (() => {
           else { const b = bary.get(k); if (b != null) { S += b; Nn++; } Pp += k.order; M++; k.key = b ?? k.order; k.pos = k.order; }
         }
         for (const k of g.kids) if (k.grp) { k.pos = k.M ? k.P / k.M : 0; k.key = k.N ? k.S / k.N : k.pos; }
+        for (const k of g.kids) if (k.att && k.att.v.key != null && g.kids.includes(k.att.v)) k.key = k.att.v.key + k.att.side * 1e-6;
         g.S = S; g.N = Nn; g.P = Pp; g.M = M;
         g.kids.sort((x, y) => x.key - y.key || x.pos - y.pos);
         const slots = [], subs = [];
@@ -2047,7 +2074,7 @@ const MM = (() => {
         again = false;
         for (const lay of L) for (let i = 0; i + 1 < lay.length; i++) {
           const u = lay[i], v = lay[i + 1];
-          if (u.cl !== v.cl || u.kind === 'bl' || u.kind === 'br' || v.kind === 'bl' || v.kind === 'br') continue;
+          if (u.cl !== v.cl || u.kind === 'bl' || u.kind === 'br' || v.kind === 'bl' || v.kind === 'br' || u.att || v.att || u.noted || v.noted) continue;
           if (both(v, u) < both(u, v)) { lay[i] = v; lay[i + 1] = u; u.order = i + 1; v.order = i; again = true; }
         }
       }
@@ -2195,7 +2222,8 @@ const MM = (() => {
         let g = 0;
         lay.forEach((v, i) => {
           let d;
-          if (v.pin != null) d = v.pin;
+          if (v.att) d = v.att.v.x + v.att.side * (v.att.v.a / 2 + v.a / 2 + 24);
+          else if (v.pin != null) d = v.pin;
           else if (v.kind === 'bl') d = v.cl.lo;
           else if (v.kind === 'br') d = v.cl.hi;
           else {
@@ -2266,59 +2294,96 @@ const MM = (() => {
   }
   const clipStart = (pts, b) => clipEnd(pts.slice().reverse(), b).reverse();
 
+  const FLOW_MARKERS = {
+    fa: { cut: 4, def: `<marker id="${P}-fa" viewBox="0 0 10 10" refX="5.6" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-head" d="M0,0.5L10,5L0,9.5z"/></marker>` },
+    fo: { cut: 4, def: `<marker id="${P}-fo" viewBox="0 0 10 10" refX="4.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle class="mm-head-open" cx="5" cy="5" r="3.8"/></marker>` },
+    fx: { cut: 4, def: `<marker id="${P}-fx" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-cross" d="M1.5,1.5L8.5,8.5M8.5,1.5L1.5,8.5"/></marker>` },
+  };
   function flowchart(lines, hi, title) {
     const F = parseFlow(lines, hi);
     if (!F.nodes.length && !F.subs.length) fail('Add a node or a link, e.g. A --> B', hi);
     const defStyle = F.classDefs.get('default');
+    const nodes = F.nodes.map(n => {
+      const lines2 = wrap(labelLines(n.label ?? n.id), 200);
+      const tw = textW(lines2), th = lines2.length * LH, sh = n.shape;
+      const [w, h] = nodeSize(sh, tw, th);
+      const css = { shape: [], text: [] };
+      for (const d of [defStyle, ...n.classes.map(k => F.classDefs.get(k))]) if (d) { css.shape.push(...d.shape); css.text.push(...d.text); }
+      for (const st of n.style) { const d = cssOf(st); css.shape.push(...d.shape); css.text.push(...d.text); }
+      const draw = (x, y) => {
+        const ty = sh === 'cyl' ? y + Math.max(5, Math.min(12, w * 0.08)) / 2 : y, tx = sh === 'odd' ? x + h / 8 : x;
+        return shapeSvg(sh, x, y, w, h, css.shape.join(';')) + txt(tx, ty, lines2, 'mm-label', 'middle', css.text.join(';'));
+      };
+      return { id: n.id, w, h, shape: sh, parent: n.parent, href: n.href, tip: n.tip, draw };
+    });
+    const mark = { '>': 'fa', o: 'fo', x: 'fx' };
+    const edges = F.edges.map(e => ({ ...e, start: mark[e.start] || '', end: mark[e.end] || '' }));
+    return graph({ kind: 'flowchart', title, dir: F.dir, nodes, edges, subs: F.subs, markers: FLOW_MARKERS });
+  }
+
+  /* ---------- Graph diagrams (flowchart, state, class, ER) ----------
+     G = { kind, title, dir, nodes, edges, subs, markers }.
+     node: { id, w, h, shape (for where edges meet its border), draw(cx, cy) → SVG, parent (a sub),
+             href, tip, cls, attach: { to: node id, side: -1 | 1 } (a note beside that node) }
+     sub: { id, title, parent, dir, style, cls (box class; null = no box), region (a concurrent
+            region: drawn as dashed separators between its siblings) }
+     edge: { from, to (node or sub ids), len, label, type (line class), start, end (marker keys),
+             style, sl, el (labels at the start and end, e.g. multiplicities) }
+     markers: { key: { def: <marker id="${P}-key">, cut: px to pull the line back } } */
+  function graph(G) {
     const PAD = 14, blank = () => ({ shape: [], text: [] });
     // Subgraphs: title size, and which ones lay out in their own direction. As in Mermaid, a
     // subgraph's `direction` counts only when none of the links crosses its border (links to
     // the subgraph itself are fine); such a subgraph ("own") is laid out by itself and then
     // placed in its parent as one box, through a stand-in node (`sn`).
-    const C = F.subs.map(s => ({ s, up: null, parent: null, title: wrap(labelLines(s.title), 260, 600) }));
-    const cOf = new Map(C.map(c => [c.s, c])), cById = new Map(C.map(c => [c.s.id, c])), nById = new Map(F.nodes.map(n => [n.id, n]));
+    const C = G.subs.map(s => ({ s, up: null, parent: null, title: wrap(labelLines(s.title), 260, 600) }));
+    const cOf = new Map(C.map(c => [c.s, c])), cById = new Map(C.map(c => [c.s.id, c])), nById = new Map(G.nodes.map(n => [n.id, n]));
     for (const c of C) { c.up = c.s.parent ? cOf.get(c.s.parent) : null; c.tw = c.title.some(Boolean) ? textW(c.title, 600) : 0; c.th = c.tw ? c.title.length * LH + 8 : 0; }
     const within = (c, k) => { for (; c; c = c.up) if (c === k) return true; return false; };
     const clOf = n => (n && n.parent ? cOf.get(n.parent) : null);
     const startOf = id => { const j = cById.get(id); return j ? j.up : clOf(nById.get(id)); };   // the subgraph a link end sits in
     for (const c of C) {   // parents come before their children
-      const inherit = c.up ? c.up.dir : F.dir;
-      c.own = !!c.s.dir && c.s.dir !== inherit && F.edges.every(e => within(startOf(e.from), c) === within(startOf(e.to), c));
+      const inherit = c.up ? c.up.dir : G.dir;
+      c.own = !!c.s.dir && c.s.dir !== inherit && G.edges.every(e => within(startOf(e.from), c) === within(startOf(e.to), c));
       c.dir = c.own ? c.s.dir : inherit;
     }
     const scopeOf = c => { while (c && !c.own) c = c.up; return c; };
     for (const c of C) c.parent = c.up && !c.up.own ? c.up : null;   // the parent within its layout
     const N = [];
-    for (const n of F.nodes) {
-      const lines2 = wrap(labelLines(n.label ?? n.id), 200);
-      const tw = textW(lines2), th = lines2.length * LH;
-      const [w, h] = nodeSize(n.shape, tw, th);
-      const css = blank();
-      for (const d of [defStyle, ...n.classes.map(k => F.classDefs.get(k))]) if (d) { css.shape.push(...d.shape); css.text.push(...d.text); }
-      for (const s of n.style) { const d = cssOf(s); css.shape.push(...d.shape); css.text.push(...d.text); }
+    for (const n of G.nodes) {
       const k = clOf(n);
-      N.push({ id: n.id, src: n, lines: lines2, w, h, up: k, cl: k && !k.own ? k : null, sc: scopeOf(k), css, loopA: 0 });
+      N.push({ id: n.id, src: n, w: n.w, h: n.h, up: k, cl: k && !k.own ? k : null, sc: scopeOf(k), loopA: 0 });
     }
     for (const c of C) if (c.own) N.push(c.sn = { id: '\u0001' + c.s.id, src: null, lines: [], w: 0, h: 0, up: c.up, cl: c.parent, sc: scopeOf(c.up), css: blank(), hidden: true, loopA: 0 });
     for (const c of C) {   // a placeholder gives an empty subgraph its size
       if (!c.own && !N.some(n => within(n.up, c))) N.push({ id: '\u0000' + c.s.id, src: null, lines: [], w: Math.max(c.tw + 28, 60), h: 16, up: c, cl: c, sc: scopeOf(c), css: blank(), hidden: true, loopA: 0 });
     }
     const byId = new Map(N.map(n => [n.id, n]));
+    for (const n of N) if (n.src && n.src.attach) { const t = byId.get(n.src.attach.to); if (t && t.sc === n.sc) n.attach = { n: t, side: n.src.attach.side }; }
     // Edges are laid out in the innermost own subgraph holding both ends. An end inside a
     // nested own subgraph becomes its stand-in; an end that is a subgraph is laid out against
     // its first node and clipped at its box.
     const owns = id => { const s = []; for (let x = startOf(id); x; x = x.up) if (x.own) s.push(x); return s; };
-    const rep = (id, S) => {
+    // A link into a subgraph is laid out against a node in it with no links coming in from
+    // inside it (the first such), a link out of it against one with no links going out (the
+    // last such), so whatever it links to lands before or after the whole box.
+    const anchor = (j, S, out) => {
+      const inside = N.filter(n => n.sc === S && within(n.up, j) && !n.attach);
+      const ids = new Set(inside.map(n => n.id)), free = inside.filter(n => !G.edges.some(e => (out ? e.from : e.to) === n.id && ids.has(out ? e.to : e.from)));
+      const pool = free.length ? free : inside;
+      return out ? pool[pool.length - 1] : pool[0];
+    };
+    const rep = (id, S, out) => {
       const j = cById.get(id);
       let top = null;
       for (let x = j || clOf(nById.get(id)); x && x !== S; x = x.up) if (x.own) top = x;
       if (top) return [top.sn, null];
-      return j ? [N.find(n => n.sc === S && within(n.up, j)), j] : [byId.get(id), null];
+      return j ? [anchor(j, S, out), j] : [byId.get(id), null];
     };
-    const E = F.edges.map(e => {
+    const E = G.edges.map(e => {
       const B = new Set(owns(e.to)), S = owns(e.from).find(x => B.has(x)) || null;
-      const [u, uc] = rep(e.from, S), [v, vc] = rep(e.to, S);
-      const ll = e.label ? wrap(labelLines(e.label), 160) : null;
+      const [u, uc] = rep(e.from, S, true), [v, vc] = rep(e.to, S, false);
+      const ll = e.label != null && String(e.label).trim() ? wrap(labelLines(e.label), 160) : null;
       const lw = ll ? textW(ll) + 12 : 0, lh = ll ? ll.length * LH + 6 : 0;
       return { ...e, u, v, uc, vc, S, ll, lw, lh };
     });
@@ -2327,12 +2392,26 @@ const MM = (() => {
     // sets node centres (cx, cy), subgraph boxes (fb), edge curves and label spots, and
     // returns the bounding box.
     function place(S) {
-      const dir = S ? S.dir : F.dir, LRd = dir === 'LR' || dir === 'RL';
+      const dir = S ? S.dir : G.dir, LRd = dir === 'LR' || dir === 'RL';
       const Ns = N.filter(n => n.sc === S), Es = E.filter(e => e.S === S), Cs = C.filter(c => !c.own && scopeOf(c) === S);
       if (!Ns.length) return null;
       for (const e of Es) if (e.u === e.v && !e.uc && !e.vc) e.u.loopA = Math.max(e.u.loopA, 40 + (LRd ? e.lh : e.lw));
       const TT = Math.max(0, ...Cs.map(c => c.th));
-      const lay = layered(Ns, Es.filter(e => !(e.u === e.v && (e.uc || e.vc))), Cs, dir, TT);
+      // A link into a subgraph keeps all its entry nodes below the link's source (and a link
+      // out, all its exit nodes above the target): rank-only "ghost" links.
+      const ghosts = [];
+      for (const e of Es) {
+        for (const [c, out] of [[e.vc, false], [e.uc, true]]) {
+          if (!c) continue;
+          const inside = Ns.filter(n => within(n.up, c) && !n.attach), ids = new Set(inside.map(n => n.id));
+          for (const f of inside) {
+            if (f === (out ? e.u : e.v) || G.edges.some(x => (out ? x.from : x.to) === f.id && ids.has(out ? x.to : x.from))) continue;
+            if (!out && f !== e.u) ghosts.push({ u: e.u, v: f, len: 1, ghost: true });
+            if (out && f !== e.v) ghosts.push({ u: f, v: e.v, len: 1, ghost: true });
+          }
+        }
+      }
+      const lay = layered(Ns, Es.filter(e => !(e.u === e.v && (e.uc || e.vc))).concat(ghosts), Cs, dir, TT, G.rankSep);
       // Transform layout space to the drawing.
       const T = dir === 'LR' ? p => [p[1], p[0]] : dir === 'RL' ? p => [-p[1], p[0]] : dir === 'BT' ? p => [p[0], -p[1]] : p => [p[0], p[1]];
       const tbox = b => { const a = T([b.x0, b.y0]), c = T([b.x1, b.y1]); return { x0: Math.min(a[0], c[0]), x1: Math.max(a[0], c[0]), y0: Math.min(a[1], c[1]), y1: Math.max(a[1], c[1]) }; };
@@ -2358,7 +2437,7 @@ const MM = (() => {
       for (const [v, pp] of ports) for (const list of [pp.bot, pp.top]) {
         if (list.length < 2) continue;
         list.sort((a, b) => a.x - b.x);
-        const k = list.length, sp = Math.min(18, (LRd ? v.n.h : v.n.w) * 0.85 / (k - 1));
+        const k = list.length, sp = Math.min(G.portGap || 18, (LRd ? v.n.h : v.n.w) * 0.85 / (k - 1));
         list.forEach((o, i) => { o.le[o.s ? 'sOff' : 'tOff'] = (i - (k - 1) / 2) * sp; });
       }
       const reach = (n, d) => {
@@ -2429,49 +2508,481 @@ const MM = (() => {
       if (!e.segs) continue;
       for (const s of e.segs) for (const q of s) grow(q[0], q[1], q[0], q[1]);
       if (e.lx != null) grow(e.lx - e.lw / 2, e.ly - e.lh / 2, e.lx + e.lw / 2, e.ly + e.lh / 2);
+      // Labels at the ends (multiplicities): a little along the line, off to its side.
+      e.ends = [];
+      for (const [t, atEnd] of [[e.sl, false], [e.el, true]]) {
+        if (t == null || !String(t).trim()) continue;
+        const sg = atEnd ? e.segs[e.segs.length - 1] : e.segs[0], o = atEnd ? sg[3] : sg[0];
+        let q = atEnd ? sg[2] : sg[1];
+        if (Math.hypot(q[0] - o[0], q[1] - o[1]) < 1) q = atEnd ? sg[0] : sg[3];
+        const l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1, ux = (q[0] - o[0]) / l, uy = (q[1] - o[1]) / l;
+        const lines2 = labelLines(t), w = textW(lines2) + 4, h = lines2.length * LH;
+        const flat = Math.abs(ux) > Math.abs(uy), along = 8 + (flat ? w / 2 : h / 2), side = flat ? h / 2 + 3 : w / 2 + 5;
+        const x = o[0] + ux * along - uy * side, y = o[1] + uy * along + ux * side;
+        e.ends.push({ x, y, lines: lines2 });
+        grow(x - w / 2, y - h / 2, x + w / 2, y + h / 2);
+      }
     }
     const M = 8, dx = M - X0, dy = M - Y0;
     const mv = q => [q[0] + dx, q[1] + dy];
     // Clusters, outermost first.
     let svg = '';
     for (const c of C.slice().sort((a, b) => depth(a) - depth(b))) {
-      const b = c.fb, st = c.s.style ? c.s.style.shape.join(';') : '';
-      svg += `<g class="mm-cluster"><rect class="mm-cluster-box" x="${r1(b.x0 + dx)}" y="${r1(b.y0 + dy)}" width="${r1(b.x1 - b.x0)}" height="${r1(b.y1 - b.y0)}" rx="6"${st ? ` style="${st}"` : ''}/>`;
+      const b = c.fb, st = c.s.style ? c.s.style.shape.join(';') : '', cls = c.s.cls === undefined ? 'mm-cluster-box' : c.s.cls;
+      svg += '<g class="mm-cluster">';
+      if (cls) svg += `<rect class="${cls}" x="${r1(b.x0 + dx)}" y="${r1(b.y0 + dy)}" width="${r1(b.x1 - b.x0)}" height="${r1(b.y1 - b.y0)}" rx="${c.s.rx ?? 6}"${st ? ` style="${st}"` : ''}/>`;
       if (c.tw) svg += txt((b.x0 + b.x1) / 2 + dx, b.y0 + dy + 6 + c.title.length * LH / 2, c.title, 'mm-cluster-title', 'middle', c.s.style ? c.s.style.text.join(';') : '');
       svg += '</g>';
+      // Concurrent regions: dashed lines between neighbouring regions.
+      const rs = C.filter(k => k.up === c && k.s.region);
+      if (rs.length > 1) {
+        const across = rs.every((r, i) => !i || r.fb.y0 >= rs[i - 1].fb.y1 - 1 || r.fb.y1 <= rs[i - 1].fb.y0 + 1) && !rs.every((r, i) => !i || r.fb.x0 >= rs[i - 1].fb.x1 - 1 || r.fb.x1 <= rs[i - 1].fb.x0 + 1);
+        const ax = across ? 1 : 0, sorted = rs.slice().sort((p, q) => (ax ? p.fb.y0 - q.fb.y0 : p.fb.x0 - q.fb.x0));
+        for (let i = 1; i < sorted.length; i++) {
+          const m = ax ? (sorted[i - 1].fb.y1 + sorted[i].fb.y0) / 2 : (sorted[i - 1].fb.x1 + sorted[i].fb.x0) / 2;
+          svg += ax ? `<path class="mm-region-sep" d="M${r1(b.x0 + dx)},${r1(m + dy)}H${r1(b.x1 + dx)}"/>` : `<path class="mm-region-sep" d="M${r1(m + dx)},${r1(b.y0 + dy + c.th)}V${r1(b.y1 + dy)}"/>`;
+        }
+      }
+    }
+    // Notes beside a node: a dashed line between the two.
+    for (const n of N) {
+      if (!n.attach) continue;
+      const t = n.attach.n, a = [n.cx + dx, n.cy + dy], z = [t.cx + dx, t.cy + dy];
+      const box = (q, m) => ({ x0: q.cx + dx - q.w / 2 - m, x1: q.cx + dx + q.w / 2 + m, y0: q.cy + dy - q.h / 2 - m, y1: q.cy + dy + q.h / 2 + m });
+      const p0 = hit(z, a, box(n, 0.6)), p1 = hit(a, z, box(t, 0.6));   // where the centre line leaves each box
+      svg += `<path class="mm-note-link" d="M${r1(p0[0])},${r1(p0[1])}L${r1(p1[0])},${r1(p1[1])}"/>`;
     }
     // Edges.
     for (const e of E) {
       if (!e.segs || e.type === 'invisible') continue;
       const segs = e.segs.map(s => s.map(mv));
-      const shorten = (pt, toward) => { const vx = pt[0] - toward[0], vy = pt[1] - toward[1], l = Math.hypot(vx, vy) || 1; return [pt[0] - vx / l * 4, pt[1] - vy / l * 4]; };
-      const last = segs[segs.length - 1];
-      if (e.end) last[3] = shorten(last[3], Math.hypot(last[3][0] - last[2][0], last[3][1] - last[2][1]) > 1 ? last[2] : last[0]);
-      if (e.start) segs[0][0] = shorten(segs[0][0], Math.hypot(segs[0][0][0] - segs[0][1][0], segs[0][0][1] - segs[0][1][1]) > 1 ? segs[0][1] : segs[0][3]);
+      const shorten = (pt, toward, k) => { const vx = pt[0] - toward[0], vy = pt[1] - toward[1], l = Math.hypot(vx, vy) || 1; return [pt[0] - vx / l * k, pt[1] - vy / l * k]; };
+      const last = segs[segs.length - 1], cutE = e.end ? G.markers[e.end].cut : 0, cutS = e.start ? G.markers[e.start].cut : 0;
+      if (cutE) last[3] = shorten(last[3], Math.hypot(last[3][0] - last[2][0], last[3][1] - last[2][1]) > 1 ? last[2] : last[0], cutE);
+      if (cutS) segs[0][0] = shorten(segs[0][0], Math.hypot(segs[0][0][0] - segs[0][1][0], segs[0][0][1] - segs[0][1][1]) > 1 ? segs[0][1] : segs[0][3], cutS);
       const d = 'M' + segs[0][0].map(r1).join(',') + segs.map(s => 'C' + s.slice(1).map(q => q.map(r1).join(',')).join(' ')).join('');
-      const mark = { '>': 'fa', o: 'fo', x: 'fx' };
       const st = e.style ? e.style.shape.join(';') : '';
-      svg += `<path class="mm-edge mm-${e.type}" d="${d}"${e.end ? ` marker-end="url(#${P}-${mark[e.end]})"` : ''}${e.start ? ` marker-start="url(#${P}-${mark[e.start]})"` : ''}${st ? ` style="${st}"` : ''}/>`;
+      svg += `<path class="mm-edge mm-${e.type}" d="${d}"${e.end ? ` marker-end="url(#${P}-${e.end})"` : ''}${e.start ? ` marker-start="url(#${P}-${e.start})"` : ''}${st ? ` style="${st}"` : ''}/>`;
     }
     for (const e of E) {
       if (e.lx == null || e.type === 'invisible') continue;
       const x = e.lx + dx, y = e.ly + dy;
       svg += `<g class="mm-elabel"><rect x="${r1(x - e.lw / 2)}" y="${r1(y - e.lh / 2)}" width="${r1(e.lw)}" height="${r1(e.lh)}" rx="3"/>${txt(x, y, e.ll, 'mm-elabel-text', 'middle', e.style ? e.style.text.join(';') : '')}</g>`;
     }
+    for (const e of E) for (const q of e.ends || []) svg += txt(q.x + dx, q.y + dy, q.lines, 'mm-end-text');
     // Nodes.
     for (const n of N) {
       if (n.hidden) continue;
-      const x = n.cx + dx, y = n.cy + dy, sh = n.src.shape;
-      const ty = sh === 'cyl' ? y + Math.max(5, Math.min(12, n.w * 0.08)) / 2 : y, tx = sh === 'odd' ? x + n.h / 8 : x;
-      let g = `<g class="mm-node">${n.src.tip ? `<title>${esc(n.src.tip)}</title>` : ''}${shapeSvg(sh, x, y, n.w, n.h, n.css.shape.join(';'))}${txt(tx, ty, n.lines, 'mm-label', 'middle', n.css.text.join(';'))}</g>`;
+      let g = `<g class="${n.src.cls || 'mm-node'}">${n.src.tip ? `<title>${esc(n.src.tip)}</title>` : ''}${n.src.draw(n.cx + dx, n.cy + dy)}</g>`;
       if (n.src.href) { const u = MD.safeUrl(n.src.href); if (u !== '#') g = `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${g}</a>`; }
       svg += g;
     }
-    const defs =
-      `<marker id="${P}-fa" viewBox="0 0 10 10" refX="5.6" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-head" d="M0,0.5L10,5L0,9.5z"/></marker>` +
-      `<marker id="${P}-fo" viewBox="0 0 10 10" refX="4.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle class="mm-head-open" cx="5" cy="5" r="3.8"/></marker>` +
-      `<marker id="${P}-fx" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-cross" d="M1.5,1.5L8.5,8.5M8.5,1.5L1.5,8.5"/></marker>`;
-    return finish('flowchart', svg, X1 - X0 + 2 * M, Y1 - Y0 + 2 * M, title, defs);
+    const used = new Set(E.flatMap(e => [e.start, e.end]).filter(Boolean));
+    const defs = Object.entries(G.markers).filter(([k]) => used.has(k)).map(([, m]) => m.def).join('');
+    return finish(G.kind, svg, X1 - X0 + 2 * M, Y1 - Y0 + 2 * M, G.title, defs);
+  }
+
+  /* =====================================================================
+     State diagram
+     ===================================================================== */
+  const SID = String.raw`[\p{L}\p{N}_.]+(?:-(?!-)[\p{L}\p{N}_.]+)*`;
+  const S_END = String.raw`(?:\[\*\]|${SID})(?::::[\w-]+)?`;
+  const S_TRANS = new RegExp(String.raw`^(${S_END})\s*-->\s*(${S_END})\s*(?::\s*(.*))?$`, 'u');
+  const DIRS = { TD: 'TB', TB: 'TB', BT: 'BT', RL: 'RL', LR: 'LR' };
+  function stateDiagram(lines, hi, title) {
+    const head = lines[hi].trim().match(/^stateDiagram(?:-v2)?\s*(.*)$/i);
+    if (head && head[1].trim()) fail(`Unexpected "${head[1].trim()}" after stateDiagram`, hi);
+    let dir = 'TB';
+    const states = new Map(), subs = new Map(), edges = [], notes = [], classDefs = new Map(), styles = [], stack = [];
+    const top = () => (stack.length ? stack[stack.length - 1] : null);
+    // A state: kind is state, start, end, fork, join or choice.
+    const state = (id, ln) => {
+      if (subs.has(id)) return null;
+      let s = states.get(id);
+      if (!s) { s = { id, label: id, desc: [], kind: 'state', classes: [], style: [], parent: top(), ln }; states.set(id, s); }
+      return s;
+    };
+    const endpoint = (raw, ln, isStart) => {
+      const m = raw.match(/^(.*?)(?::::([\w-]+))?$/), name = m[1];
+      if (name === '[*]') {   // one start and one end per composite (or region)
+        const c = top(), id = `[*]${isStart ? 'start' : 'end'}${c ? '@' + c.id : ''}`;
+        const s = state(id, ln); s.kind = isStart ? 'start' : 'end'; s.label = '';
+        return id;
+      }
+      const s = state(name, ln);
+      if (s && m[2]) s.classes.push(m[2]);
+      return name;
+    };
+    const opened = (id, label, ln) => {
+      if (subs.has(id)) fail(`"${id}" is already a composite state`, ln);
+      const sg = { id, title: label ?? id, parent: top(), dir: null, style: null, cls: 'mm-cluster-box mm-state-box', rx: 10, ln, kids: 0 };
+      const old = states.get(id);
+      if (old) { states.delete(id); sg.title = old.label !== id ? old.label : old.desc.length ? old.desc.join('<br>') : sg.title; }
+      subs.set(id, sg); stack.push(sg);
+    };
+    for (let ln = hi + 1; ln < lines.length; ln++) {
+      const t = lines[ln].trim();
+      if (!t || t.startsWith('%%')) continue;
+      let m;
+      if (/^accDescr\s*\{/.test(t)) { while (ln < lines.length && !lines[ln].includes('}')) ln++; continue; }
+      if (/^(accTitle|accDescr)\b/.test(t) || /^hide\s+empty\s+description$/i.test(t) || /^scale\s/i.test(t)) continue;
+      if ((m = t.match(/^direction\s+(\S+)$/i))) {
+        const d = DIRS[m[1].toUpperCase()];
+        if (!d) fail(`Unknown direction "${m[1]}". Use TB, BT, LR or RL.`, ln);
+        const c = top(); if (!c) dir = d; else (c.region ? c.parent : c).dir = d;
+        continue;
+      }
+      if (t === '}') {
+        if (!stack.length) fail('"}" without an open composite state', ln);
+        if (top().region) stack.pop();
+        stack.pop();
+        continue;
+      }
+      if (t === '--') {
+        const c = top();
+        if (!c) fail('"--" (concurrent regions) only works inside a composite state', ln);
+        let comp = c;
+        if (c.region) { stack.pop(); comp = c.parent; }
+        else {   // the first region takes everything declared so far
+          const r1 = { id: `${c.id}#r1`, title: '', parent: c, region: true, cls: null, style: null, ln };
+          for (const s of states.values()) if (s.parent === c) s.parent = r1;
+          for (const sg of subs.values()) if (sg.parent === c) sg.parent = r1;
+          for (const n of notes) if (n.parent === c) n.parent = r1;
+          subs.set(r1.id, r1); comp.nr = 1;
+        }
+        const r = { id: `${comp.id}#r${++comp.nr}`, title: '', parent: comp, region: true, cls: null, style: null, ln };
+        subs.set(r.id, r); stack.push(r);
+        continue;
+      }
+      if ((m = t.match(new RegExp(String.raw`^state\s+(?:"([^"]*)"\s+as\s+(${SID})|(${SID}))\s*(?:<<(fork|join|choice)>>|\[\[(fork|join|choice)\]\])?\s*(\{)?\s*(\})?$`, 'iu')))) {
+        const id = m[2] || m[3], kind = (m[4] || m[5] || '').toLowerCase();
+        if (m[6]) {
+          if (kind) fail(`A ${kind} cannot hold other states`, ln);
+          opened(id, m[1], ln);
+          if (m[7]) stack.pop();
+          continue;
+        }
+        const s = state(id, ln);
+        if (!s) continue;
+        if (m[1] != null) s.label = m[1];
+        if (kind) { s.kind = kind; s.label = ''; }
+        continue;
+      }
+      if (/^state\b/i.test(t) && !/^state\s*-->/i.test(t) && !/^state\s*:/i.test(t)) fail('Write a state as: state Name, state "Text" as Name, state Name { … } or state Name <<fork>>', ln);
+      if ((m = t.match(new RegExp(String.raw`^note\s+(left|right)\s+of\s+(${SID})\s*(?::\s*(.*))?$`, 'iu')))) {
+        let text = m[3];
+        if (text == null) {   // multi-line, up to "end note"
+          const body = [];
+          for (ln++; ln < lines.length && !/^\s*end\s+note\s*$/i.test(lines[ln]); ln++) body.push(lines[ln].trim());
+          if (ln >= lines.length) fail('The note is missing its "end note"', ln - body.length - 1);
+          text = body.join('<br>');
+        }
+        notes.push({ to: m[2], side: m[1].toLowerCase() === 'left' ? -1 : 1, text, parent: top(), ln });
+        continue;
+      }
+      if ((m = t.match(/^note\s+"([^"]*)"\s+as\s+(\S+)$/i))) { notes.push({ to: null, text: m[1], parent: top(), ln, id: m[2] }); continue; }
+      if (/^note\b/i.test(t)) fail('Write a note as: note right of State : text (or left of; or several lines ending with "end note")', ln);
+      if ((m = t.match(/^classDef\s+(\S+)\s+(.+)$/i))) { for (const c of m[1].split(',')) classDefs.set(c.trim(), cssOf(m[2])); continue; }
+      if ((m = t.match(/^class\s+(\S+(?:\s*,\s*\S+)*)\s+([\w-]+)$/i))) { for (const id of m[1].split(',')) { const s = state(id.trim(), ln); if (s) s.classes.push(m[2]); else styles.push([id.trim(), null, ln, m[2]]); } continue; }
+      if ((m = t.match(/^style\s+(\S+)\s+(.+)$/i))) { styles.push([m[1], m[2], ln]); continue; }
+      if ((m = t.match(S_TRANS))) {
+        const a = endpoint(m[1], ln, true), b = endpoint(m[2], ln, false);
+        edges.push({ from: a, to: b, len: 1, label: m[3] ?? null, type: 'normal', start: '', end: 'fa', style: null, ln });
+        continue;
+      }
+      if ((m = t.match(new RegExp(String.raw`^(${SID})\s*:\s*(.*)$`, 'u')))) { const s = state(m[1], ln); if (s) s.desc.push(m[2]); else subs.get(m[1]).title = m[2]; continue; }
+      if ((m = t.match(new RegExp(String.raw`^(${SID})(?::::([\w-]+))?$`, 'u')))) { const s = state(m[1], ln); if (s && m[2]) s.classes.push(m[2]); continue; }
+      fail(`Cannot read "${t.length > 40 ? t.slice(0, 40) + '…' : t}"`, ln);
+    }
+    if (stack.length) { const c = stack.find(x => !x.region); fail(`Composite state "${c.id}" is missing its "}"`, c.ln); }
+    if (!states.size && !subs.size) fail('Add a state or a transition, e.g. [*] --> Still', hi);
+    for (const [id, spec, ln, cls] of styles) {
+      const sg = subs.get(id);
+      if (sg) { if (spec) sg.style = cssOf(spec); else if (classDefs.get(cls)) sg.style = classDefs.get(cls); continue; }
+      const s = state(id, ln);
+      if (s) s.style.push(spec);
+    }
+    for (const e of edges) for (const id of [e.from, e.to]) if (!states.has(id) && !subs.has(id)) fail(`Unknown state "${id}"`, e.ln);
+    // Nodes.
+    const dirOf = sg => { for (let c = sg; c; c = c.parent) if (c.dir) return c.dir; return dir; };
+    const defStyle = classDefs.get('default');
+    const nodes = [];
+    for (const s of states.values()) {
+      const css = { shape: [], text: [] };
+      for (const d of [s.kind === 'state' ? defStyle : null, ...s.classes.map(k => classDefs.get(k))]) if (d) { css.shape.push(...d.shape); css.text.push(...d.text); }
+      for (const st of s.style) { const d = cssOf(st); css.shape.push(...d.shape); css.text.push(...d.text); }
+      const sst = css.shape.join(';'), tst = css.text.join(';'), sa = sst ? ` style="${sst}"` : '';
+      const n = { id: s.id, parent: s.parent, shape: 'rect', cls: 'mm-node mm-state' };
+      if (s.kind === 'start') Object.assign(n, { w: 16, h: 16, shape: 'circle', draw: (x, y) => `<circle class="mm-st-dot"${sa} cx="${r1(x)}" cy="${r1(y)}" r="7"/>` });
+      else if (s.kind === 'end') Object.assign(n, { w: 18, h: 18, shape: 'circle', draw: (x, y) => `<circle class="mm-st-ring"${sa} cx="${r1(x)}" cy="${r1(y)}" r="8"/><circle class="mm-st-dot"${sa} cx="${r1(x)}" cy="${r1(y)}" r="4.5"/>` });
+      else if (s.kind === 'fork' || s.kind === 'join') {
+        const lr = /LR|RL/.test(dirOf(s.parent)), w = lr ? 8 : 72, h = lr ? 72 : 8;
+        Object.assign(n, { w, h, draw: (x, y) => `<rect class="mm-st-dot"${sa} x="${r1(x - w / 2)}" y="${r1(y - h / 2)}" width="${w}" height="${h}" rx="2"/>` });
+      } else if (s.kind === 'choice') Object.assign(n, { w: 28, h: 28, shape: 'diamond', draw: (x, y) => shapeSvg('diamond', x, y, 28, 28, sst) });
+      else {
+        const nm = wrap(labelLines(s.label), 220), tw = textW(nm), nh = nm.length * LH;
+        const ds = s.desc.length ? wrap(s.desc.flatMap(labelLines), 260) : null, dw = ds ? textW(ds) : 0, dh = ds ? ds.length * LH : 0;
+        const w = Math.max(tw, dw) + 30, h = ds ? nh + dh + 26 : nh + 18;
+        Object.assign(n, { w: Math.max(w, 50), h, draw: (x, y) => {
+          const W = Math.max(w, 50), x0 = x - W / 2, y0 = y - h / 2;
+          let g = `<rect class="mm-shape"${sa} x="${r1(x0)}" y="${r1(y0)}" width="${r1(W)}" height="${r1(h)}" rx="8"/>`;
+          if (!ds) return g + txt(x, y, nm, 'mm-label', 'middle', tst);
+          g += txt(x, y0 + 7 + nh / 2, nm, 'mm-label', 'middle', tst);
+          g += `<path class="mm-shape-line"${sa} d="M${r1(x0)},${r1(y0 + nh + 12)}H${r1(x0 + W)}"/>`;
+          return g + txt(x, y0 + nh + 19 + dh / 2, ds, 'mm-label', 'middle', tst);
+        } });
+      }
+      nodes.push(n);
+    }
+    notes.forEach((nt, i) => {
+      const ls = wrap(labelLines(nt.text), 220), w = Math.max(textW(ls) + 20, 50), h = ls.length * LH + 14;
+      const onSub = nt.to && subs.has(nt.to);
+      if (nt.to && !onSub && !states.has(nt.to)) fail(`Unknown state "${nt.to}"`, nt.ln);
+      nodes.push({ id: nt.id || `\u0002note${i}`, w, h, shape: 'rect', parent: onSub ? subs.get(nt.to).parent : nt.to ? states.get(nt.to).parent : nt.parent, cls: 'mm-snote',
+        attach: nt.to && !onSub ? { to: nt.to, side: nt.side } : null,
+        draw: (x, y) => `<rect class="mm-note" x="${r1(x - w / 2)}" y="${r1(y - h / 2)}" width="${r1(w)}" height="${r1(h)}" rx="3"/>${txt(x, y, ls, 'mm-note-text')}` });
+    });
+    const depth = c => (c.parent ? depth(c.parent) + 1 : 0);
+    return graph({ kind: 'state', title, dir, nodes, edges, subs: [...subs.values()].sort((a, b) => depth(a) - depth(b)), markers: FLOW_MARKERS });
+  }
+
+  /* =====================================================================
+     Class diagram
+     ===================================================================== */
+  const CID = String.raw`(?:\x60[^\x60]+\x60|[\p{L}\p{N}_]+(?:[-.](?![-.])[\p{L}\p{N}_]+)*)(?:~[^~\s]*(?:~[^~\s]*~)?[^~\s]*~)?`;
+  const C_REL = new RegExp(String.raw`^(${CID})\s*(?:"([^"]*)"\s*)?(<\||\*|o|<|\(\))?(--|\.\.)(\|>|\*|o|>|\(\))?\s*(?:"([^"]*)"\s*)?(${CID})\s*(?::\s*(.*))?$`, 'u');
+  // List~int~ → List<int>: a ~ before a word character opens, any other closes.
+  const generic = s => s.replace(/~(?=[\p{L}\p{N}_~])|~/gu, (m, i) => (/[\p{L}\p{N}_]/u.test(s[i + 1] || '') ? '<' : '>'));
+  const CLASS_MARKERS = {
+    ext: { cut: 0, def: `<marker id="${P}-ext" viewBox="0 0 20 20" refX="19" refY="10" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-head-hollow" d="M1,2L19,10L1,18z"/></marker>` },
+    comp: { cut: 0, def: `<marker id="${P}-comp" viewBox="0 0 24 14" refX="23" refY="7" markerWidth="24" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-head" d="M1,7L12,1.5L23,7L12,12.5z"/></marker>` },
+    aggr: { cut: 0, def: `<marker id="${P}-aggr" viewBox="0 0 24 14" refX="23" refY="7" markerWidth="24" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-head-hollow" d="M1,7L12,1.5L23,7L12,12.5z"/></marker>` },
+    assoc: { cut: 0, def: `<marker id="${P}-assoc" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mm-head-open" d="M1,1L13,7L1,13"/></marker>` },
+    lolli: { cut: 0, def: `<marker id="${P}-lolli" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><circle class="mm-head-hollow" cx="8" cy="8" r="6.5"/></marker>` },
+  };
+  const C_END = { '<|': 'ext', '|>': 'ext', '*': 'comp', o: 'aggr', '<': 'assoc', '>': 'assoc', '()': 'lolli' };
+  function classDiagram(lines, hi, title) {
+    const head = lines[hi].trim().match(/^classDiagram(?:-v2)?\s*(.*)$/i);
+    if (head && head[1].trim()) fail(`Unexpected "${head[1].trim()}" after classDiagram`, hi);
+    let dir = 'TB';
+    const classes = new Map(), edges = [], notes = [], classDefs = new Map(), styles = [], spaces = [], stack = [];
+    const cname = raw => { const m = raw.match(/^(?:\x60([^\x60]+)\x60|([^~]+))(?:~(.*)~)?$/u); return { id: (m[1] ?? m[2]), generic: m[3] != null ? generic('~' + m[3] + '~') : '' }; };
+    const cls = (raw, ln) => {
+      const { id, generic: g } = cname(raw);
+      let c = classes.get(id);
+      if (!c) { c = { id, label: id, generic: '', ann: [], attrs: [], methods: [], classes: [], style: [], parent: stack.length ? stack[stack.length - 1] : null, ln }; classes.set(id, c); }
+      if (g) c.generic = g;
+      return c;
+    };
+    const member = (c, raw) => {
+      let t = raw.trim();
+      if (!t) return;
+      const am = t.match(/^<<\s*(.+?)\s*>>$/);
+      if (am) { c.ann.push(am[1]); return; }
+      let k = '';
+      if (/[$*]$/.test(t)) { k = t.endsWith('$') ? 'mm-static' : 'mm-abstract'; t = t.slice(0, -1).trim(); }
+      (t.includes('(') ? c.methods : c.attrs).push({ text: generic(t), k });
+    };
+    for (let ln = hi + 1; ln < lines.length; ln++) {
+      const t = lines[ln].trim();
+      if (!t || t.startsWith('%%')) continue;
+      let m;
+      if (/^accDescr\s*\{/.test(t)) { while (ln < lines.length && !lines[ln].includes('}')) ln++; continue; }
+      if (/^(accTitle|accDescr|callback)\b/.test(t)) continue;
+      if ((m = t.match(/^direction\s+(\S+)$/i))) { const d = DIRS[m[1].toUpperCase()]; if (!d) fail(`Unknown direction "${m[1]}". Use TB, BT, LR or RL.`, ln); dir = d; continue; }
+      if ((m = t.match(/^namespace\s+(\S+)\s*\{\s*(\})?$/i))) {
+        const ns = { id: 'ns:' + m[1] + ':' + spaces.length, title: m[1], parent: stack.length ? stack[stack.length - 1] : null, style: null, ln };
+        spaces.push(ns); if (!m[2]) stack.push(ns);
+        continue;
+      }
+      if (t === '}') { if (!stack.length) fail('"}" without an open namespace or class', ln); stack.pop(); continue; }
+      if ((m = t.match(new RegExp(String.raw`^class\s+(${CID})\s*(?:\["([^"]*)"\])?\s*(?::::([\w-]+))?\s*(?:<<\s*(.+?)\s*>>)?\s*(\{)?\s*(.*)$`, 'u')))) {
+        const c = cls(m[1], ln);
+        if (m[2] != null) c.label = m[2];
+        if (m[3]) c.classes.push(m[3]);
+        if (m[4]) c.ann.push(m[4]);
+        if (m[5]) {   // a body, up to "}" (possibly on this line)
+          let rest = m[6], done = false;
+          for (;;) {
+            const e = rest.indexOf('}');
+            if (e >= 0) { member(c, rest.slice(0, e)); if (rest.slice(e + 1).trim()) fail(`Unexpected "${rest.slice(e + 1).trim()}" after "}"`, ln); done = true; break; }
+            member(c, rest);
+            if (++ln >= lines.length) break;
+            rest = lines[ln].trim();
+            if (rest.startsWith('%%')) rest = '';
+          }
+          if (!done) fail(`Class "${c.id}" is missing its "}"`, c.ln);
+        } else if (m[6]) fail(`Unexpected "${m[6]}" after the class name`, ln);
+        continue;
+      }
+      if ((m = t.match(new RegExp(String.raw`^<<\s*(.+?)\s*>>\s*(${CID})$`, 'u')))) { cls(m[2], ln).ann.push(m[1]); continue; }
+      if ((m = t.match(new RegExp(String.raw`^note\s+for\s+(${CID})\s+"([^"]*)"$`, 'u')))) { notes.push({ to: cname(m[1]).id, text: m[2], ln }); continue; }
+      if ((m = t.match(/^note\s+"([^"]*)"$/))) { notes.push({ to: null, text: m[1], ln, parent: stack.length ? stack[stack.length - 1] : null }); continue; }
+      if (/^note\b/i.test(t)) fail('Write a note as: note "text" or note for ClassName "text"', ln);
+      if ((m = t.match(/^classDef\s+(\S+)\s+(.+)$/i))) { for (const c of m[1].split(',')) classDefs.set(c.trim(), cssOf(m[2])); continue; }
+      if ((m = t.match(/^cssClass\s+"([^"]+)"\s+([\w-]+)$/i))) { for (const id of m[1].split(',')) cls(id.trim(), ln).classes.push(m[2]); continue; }
+      if ((m = t.match(/^style\s+(\S+)\s+(.+)$/i))) { styles.push([m[1], m[2], ln]); continue; }
+      if ((m = t.match(new RegExp(String.raw`^(click\s+(${CID})\s+href|link\s+(${CID}))\s+"([^"]+)"(?:\s+"([^"]*)")?(?:\s+_\w+)?$`, 'u')))) {
+        const c = cls(m[2] || m[3], ln); c.href = m[4]; c.tip = m[5] || ''; continue;
+      }
+      if (/^(click|link)\b/.test(t)) continue;   // callbacks are never run
+      if ((m = t.match(C_REL))) {
+        const a = cls(m[1], ln), b = cls(m[7], ln);
+        edges.push({ from: a.id, to: b.id, len: 1, label: m[8] ?? null, type: m[4] === '..' ? 'dotted' : 'normal', start: C_END[m[3]] || '', end: C_END[m[5]] || '', sl: m[2] ?? null, el: m[6] ?? null, style: null, ln });
+        continue;
+      }
+      if ((m = t.match(new RegExp(String.raw`^(${CID})\s*:\s*(.*)$`, 'u')))) { member(cls(m[1], ln), m[2]); continue; }
+      if ((m = t.match(new RegExp(String.raw`^(${CID})$`, 'u')))) { cls(m[1], ln); continue; }
+      fail(`Cannot read "${t.length > 40 ? t.slice(0, 40) + '…' : t}"`, ln);
+    }
+    if (stack.length) fail(`Namespace "${stack[stack.length - 1].title}" is missing its "}"`, stack[stack.length - 1].ln);
+    if (!classes.size && !notes.length) fail('Add a class or a relation, e.g. Animal <|-- Duck', hi);
+    for (const [id, spec, ln] of styles) cls(id, ln).style.push(spec);
+    const defStyle = classDefs.get('default');
+    const nodes = [];
+    for (const c of classes.values()) {
+      const css = { shape: [], text: [] };
+      for (const d of [defStyle, ...c.classes.map(k => classDefs.get(k))]) if (d) { css.shape.push(...d.shape); css.text.push(...d.text); }
+      for (const st of c.style) { const d = cssOf(st); css.shape.push(...d.shape); css.text.push(...d.text); }
+      const sst = css.shape.join(';'), tst = css.text.join(';'), sa = sst ? ` style="${sst}"` : '', ta = tst ? ` style="${tst}"` : '';
+      const anns = c.ann.map(a => `«${a}»`), name = c.label + c.generic;
+      const abstract = c.ann.some(a => /^abstract$/i.test(a));
+      const nameW = measure(name, 600), annW = Math.max(0, ...anns.map(a => measure(a, 400, 12)));
+      const memW = Math.max(0, ...[...c.attrs, ...c.methods].map(x => measure(x.text)));
+      const w = Math.max(nameW, annW, memW) + 24, h0 = anns.length * 16 + LH + 12;
+      const hA = c.attrs.length ? c.attrs.length * LH + 10 : 12, hM = c.methods.length ? c.methods.length * LH + 10 : 12;
+      const h = h0 + hA + hM;
+      const rows = (list, x, y) => list.map((it, i) => `<text class="mm-cls-member${it.k ? ' ' + it.k : ''}" x="${r1(x)}" y="${r1(y + i * LH + LH / 2)}" dy=".35em"${ta}>${esc(it.text)}</text>`).join('');
+      nodes.push({ id: c.id, w, h, shape: 'rect', parent: c.parent, href: c.href, tip: c.tip, cls: 'mm-node mm-class',
+        draw: (x, y) => {
+          const x0 = x - w / 2, y0 = y - h / 2;
+          let g = `<rect class="mm-shape"${sa} x="${r1(x0)}" y="${r1(y0)}" width="${r1(w)}" height="${r1(h)}" rx="3"/>`;
+          anns.forEach((a, i) => { g += `<text class="mm-cls-ann" x="${r1(x)}" y="${r1(y0 + 8 + i * 16 + 8)}" dy=".35em" text-anchor="middle">${esc(a)}</text>`; });
+          g += `<text class="mm-cls-name${abstract ? ' mm-abstract' : ''}" x="${r1(x)}" y="${r1(y0 + 6 + anns.length * 16 + LH / 2)}" dy=".35em" text-anchor="middle"${ta}>${esc(name)}</text>`;
+          g += `<path class="mm-shape-line"${sa} d="M${r1(x0)},${r1(y0 + h0)}H${r1(x0 + w)}M${r1(x0)},${r1(y0 + h0 + hA)}H${r1(x0 + w)}"/>`;
+          return g + rows(c.attrs, x0 + 12, y0 + h0 + 5) + rows(c.methods, x0 + 12, y0 + h0 + hA + 5);
+        } });
+    }
+    notes.forEach((nt, i) => {
+      const ls = wrap(nt.text.split(/\\n|<br\s*\/?>/i).flatMap(labelLines), 240), w = Math.max(textW(ls) + 20, 50), h = ls.length * LH + 14;
+      if (nt.to && !classes.has(nt.to)) fail(`Unknown class "${nt.to}"`, nt.ln);
+      nodes.push({ id: `\u0002note${i}`, w, h, shape: 'rect', parent: nt.to ? classes.get(nt.to).parent : nt.parent, cls: 'mm-snote',
+        attach: nt.to ? { to: nt.to, side: 1 } : null,
+        draw: (x, y) => `<rect class="mm-note" x="${r1(x - w / 2)}" y="${r1(y - h / 2)}" width="${r1(w)}" height="${r1(h)}" rx="3"/>${txt(x, y, ls, 'mm-note-text')}` });
+    });
+    const subs = spaces.map(ns => ({ ...ns }));
+    const sOf = new Map(spaces.map((ns, i) => [ns, subs[i]]));
+    for (const sg of subs) sg.parent = sg.parent ? sOf.get(sg.parent) : null;
+    for (const n of nodes) n.parent = n.parent ? sOf.get(n.parent) : null;
+    return graph({ kind: 'class', title, dir, nodes, edges, subs, markers: CLASS_MARKERS, rankSep: 60, portGap: 28 });
+  }
+
+  /* =====================================================================
+     Entity relationship diagram
+     ===================================================================== */
+  const ER_ENT = String.raw`(?:"[^"]+"|[\p{L}\p{N}_]+(?:-[\p{L}\p{N}_]+)*)`;
+  const ENT_ALIAS = String.raw`(${ER_ENT})(?:\[\s*(?:"([^"]*)"|([^\]"]*?))\s*\])?(?::::([\w-]+))?`;
+  const ER_REL = new RegExp(String.raw`^${ENT_ALIAS}\s*(\|o|\|\||\}o|\}\|)(--|\.\.|\.-|-\.)(o\||\|\||o\{|\|\{)\s*${ENT_ALIAS}\s*(?::\s*(.*))?$`, 'u');
+  const ER_WORD = String.raw`one or zero|zero or one|one or more|one or many|many\(1\)|1\+|zero or more|zero or many|many\(0\)|0\+|only one|1`;
+  const ER_WORDS = new RegExp(String.raw`^${ENT_ALIAS}\s+(${ER_WORD})\s+(optionally to|to)\s+(${ER_WORD})\s+${ENT_ALIAS}\s*(?::\s*(.*))?$`, 'iu');
+  const ER_CARD = { '|o': 'zo', 'o|': 'zo', '||': 'one', '}o': 'zm', 'o{': 'zm', '}|': 'om', '|{': 'om' };
+  const erWord = w => { w = w.toLowerCase(); return /^(one or zero|zero or one)$/.test(w) ? 'zo' : /^(one or more|one or many|many\(1\)|1\+)$/.test(w) ? 'om' : /^(zero or more|zero or many|many\(0\)|0\+)$/.test(w) ? 'zm' : 'one'; };
+  const crow = (id, body) => `<marker id="${P}-${id}" viewBox="0 0 26 20" refX="26" refY="10" markerWidth="26" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse">${body}</marker>`;
+  const ER_MARKERS = {
+    one: { cut: 0, def: crow('one', '<path class="mm-crow" d="M15,3V17M20,3V17"/>') },
+    zo: { cut: 0, def: crow('zo', '<path class="mm-crow" d="M20,3V17"/><circle class="mm-crow" cx="9" cy="10" r="4.5"/>') },
+    om: { cut: 0, def: crow('om', '<path class="mm-crow" d="M13,10L26,3M13,10L26,10M13,10L26,17M9,3V17"/>') },
+    zm: { cut: 0, def: crow('zm', '<path class="mm-crow" d="M15,10L26,3M15,10L26,10M15,10L26,17"/><circle class="mm-crow" cx="8.5" cy="10" r="4.5"/>') },
+  };
+  function erDiagram(lines, hi, title) {
+    const head = lines[hi].trim().match(/^erDiagram\s*(.*)$/i);
+    if (head && head[1].trim()) fail(`Unexpected "${head[1].trim()}" after erDiagram`, hi);
+    let dir = 'TB';
+    const ents = new Map(), edges = [], classDefs = new Map(), styles = [];
+    const ent = (raw, al1, al2, cls, ln) => {
+      const id = raw.replace(/^"(.*)"$/, '$1');
+      let e = ents.get(id);
+      if (!e) { e = { id, label: id, attrs: [], classes: [], style: [], ln }; ents.set(id, e); }
+      const al = al1 ?? al2;
+      if (al != null && al !== '') e.label = al;
+      if (cls) e.classes.push(cls);
+      return e;
+    };
+    const unq = s => (s ?? '').trim().replace(/^"(.*)"$/, '$1');
+    for (let ln = hi + 1; ln < lines.length; ln++) {
+      const t = lines[ln].trim();
+      if (!t || t.startsWith('%%')) continue;
+      let m;
+      if (/^accDescr\s*\{/.test(t)) { while (ln < lines.length && !lines[ln].includes('}')) ln++; continue; }
+      if (/^(accTitle|accDescr)\b/.test(t)) continue;
+      if ((m = t.match(/^direction\s+(\S+)$/i))) { const d = DIRS[m[1].toUpperCase()]; if (!d) fail(`Unknown direction "${m[1]}". Use TB, BT, LR or RL.`, ln); dir = d; continue; }
+      if ((m = t.match(/^classDef\s+(\S+)\s+(.+)$/i))) { for (const c of m[1].split(',')) classDefs.set(c.trim(), cssOf(m[2])); continue; }
+      if ((m = t.match(/^class\s+(\S+(?:\s*,\s*\S+)*)\s+([\w-]+)$/i))) { for (const id of m[1].split(',')) ent(id.trim(), null, null, m[2], ln); continue; }
+      if ((m = t.match(/^style\s+(\S+)\s+(.+)$/i))) { styles.push([m[1], m[2], ln]); continue; }
+      if ((m = t.match(ER_REL))) {
+        const a = ent(m[1], m[2], m[3], m[4], ln), b = ent(m[8], m[9], m[10], m[11], ln);
+        edges.push({ from: a.id, to: b.id, len: 1, label: unq(m[12]), type: m[6] === '--' ? 'normal' : 'dotted', start: ER_CARD[m[5]], end: ER_CARD[m[7]], style: null, ln });
+        continue;
+      }
+      if ((m = t.match(ER_WORDS))) {
+        const a = ent(m[1], m[2], m[3], m[4], ln), b = ent(m[8], m[9], m[10], m[11], ln);
+        edges.push({ from: a.id, to: b.id, len: 1, label: unq(m[12]), type: /^optionally/i.test(m[6]) ? 'dotted' : 'normal', start: erWord(m[5]), end: erWord(m[7]), style: null, ln });
+        continue;
+      }
+      if ((m = t.match(new RegExp(String.raw`^${ENT_ALIAS}\s*(\{)?\s*(\})?$`, 'u')))) {
+        const e = ent(m[1], m[2], m[3], m[4], ln);
+        if (!m[5] || m[6]) continue;
+        for (ln++; ; ln++) {   // attributes, up to "}"
+          if (ln >= lines.length) fail(`Entity "${e.id}" is missing its "}"`, e.ln);
+          const a = lines[ln].trim();
+          if (!a || a.startsWith('%%')) continue;
+          if (a === '}') break;
+          const am = a.match(/^([\p{L}_*][\w()[\]<>,.*-]*?)\s+([\p{L}\p{N}_*][\w*()-]*)\s*((?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*)?\s*(?:"([^"]*)")?$/u);
+          if (!am) fail(`Write an attribute as: type name [PK, FK, UK] ["comment"], not "${a.length > 40 ? a.slice(0, 40) + '…' : a}"`, ln);
+          e.attrs.push({ type: am[1], name: am[2], keys: (am[3] || '').replace(/\s+/g, ''), cmt: am[4] ?? '' });
+        }
+        continue;
+      }
+      if (/\|o|\|\||\}o|\}\||o\||o\{|\|\{/.test(t)) fail('Write a relationship as: A ||--o{ B : label (ends |o, ||, }o, }| and o|, ||, o{, |{)', ln);
+      fail(`Cannot read "${t.length > 40 ? t.slice(0, 40) + '…' : t}"`, ln);
+    }
+    if (!ents.size) fail('Add an entity or a relationship, e.g. CUSTOMER ||--o{ ORDER : places', hi);
+    for (const [id, spec, ln] of styles) ent(id, null, null, null, ln).style.push(spec);
+    const defStyle = classDefs.get('default');
+    const nodes = [];
+    for (const e of ents.values()) {
+      const css = { shape: [], text: [] };
+      for (const d of [defStyle, ...e.classes.map(k => classDefs.get(k))]) if (d) { css.shape.push(...d.shape); css.text.push(...d.text); }
+      for (const st of e.style) { const d = cssOf(st); css.shape.push(...d.shape); css.text.push(...d.text); }
+      const sst = css.shape.join(';'), tst = css.text.join(';'), sa = sst ? ` style="${sst}"` : '', ta = tst ? ` style="${tst}"` : '';
+      const nameW = measure(e.label, 600), RH = LH + 8, PADX = 10;
+      // Columns: type, name, keys, comment (only those used).
+      const cols = [['type', 'mm-er-type'], ['name', ''], ['keys', 'mm-er-key'], ['cmt', 'mm-er-cmt']].filter(([k]) => e.attrs.some(a => a[k]));
+      const cw = cols.map(([k, c]) => Math.max(...e.attrs.map(a => measure(a[k] || '', c === 'mm-er-key' ? 600 : 400))) + 2 * PADX);
+      const tableW = cw.reduce((s, x) => s + x, 0);
+      const w = Math.max(nameW + 32, tableW, 100), headH = e.attrs.length ? LH + 14 : LH + 30, h = headH + e.attrs.length * RH;
+      if (tableW && tableW < w) { const k = w / tableW; for (let i = 0; i < cw.length; i++) cw[i] *= k; }
+      nodes.push({ id: e.id, w, h, shape: 'rect', parent: null, cls: 'mm-node mm-entity', draw: (x, y) => {
+        const x0 = x - w / 2, y0 = y - h / 2;
+        let g = `<rect class="mm-shape"${sa} x="${r1(x0)}" y="${r1(y0)}" width="${r1(w)}" height="${r1(h)}" rx="3"/>`;
+        if (e.attrs.length) g += `<rect class="mm-er-head"${sa} x="${r1(x0 + 0.7)}" y="${r1(y0 + 0.7)}" width="${r1(w - 1.4)}" height="${r1(headH - 0.7)}" rx="2.5"/>`;
+        g += `<text class="mm-cls-name" x="${r1(x)}" y="${r1(y0 + headH / 2)}" dy=".35em" text-anchor="middle"${ta}>${esc(e.label)}</text>`;
+        e.attrs.forEach((a, i) => {
+          const ry = y0 + headH + i * RH;
+          if (i % 2) g += `<rect class="mm-er-row" x="${r1(x0 + 0.7)}" y="${r1(ry)}" width="${r1(w - 1.4)}" height="${r1(RH)}"/>`;
+          let cx = x0;
+          cols.forEach(([k, c], j) => {
+            if (a[k]) g += `<text class="mm-cls-member${c ? ' ' + c : ''}" x="${r1(cx + PADX)}" y="${r1(ry + RH / 2)}" dy=".35em"${ta}>${esc(a[k])}</text>`;
+            cx += cw[j];
+          });
+        });
+        g += `<path class="mm-shape-line"${sa} d="M${r1(x0)},${r1(y0 + headH)}H${r1(x0 + w)}`;
+        let cx = x0;
+        for (let j = 0; j + 1 < cols.length; j++) { cx += cw[j]; g += `M${r1(cx)},${r1(y0 + headH)}V${r1(y0 + h)}`; }
+        return g + '"/>' + `<rect class="mm-shape" style="fill:none${sst ? ';' + sst.replace(/fill:[^;]*;?/g, '') : ''}" x="${r1(x0)}" y="${r1(y0)}" width="${r1(w)}" height="${r1(h)}" rx="3"/>`;
+      } });
+    }
+    return graph({ kind: 'er', title, dir, nodes, edges, subs: [], markers: ER_MARKERS, rankSep: 76, portGap: 36 });
   }
 
   /* =====================================================================
@@ -2851,12 +3362,15 @@ const MM = (() => {
       if (i >= lines.length) fail('The front matter is not closed with ---', s);
       i++; skip();
     }
-    if (i >= lines.length) fail('Empty diagram: start with flowchart TD, sequenceDiagram or pie', 0);
+    if (i >= lines.length) fail('Empty diagram: start with flowchart TD, sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram or pie', 0);
     const first = lines[i].trim().split(/[\s;]/)[0];
     if (/^(graph|flowchart|flowchart-elk)$/i.test(first)) return flowchart(lines, i, title);
     if (/^sequenceDiagram$/i.test(first)) return sequence(lines, i, title);
+    if (/^stateDiagram(-v2)?$/i.test(first)) return stateDiagram(lines, i, title);
+    if (/^classDiagram(-v2)?$/i.test(first)) return classDiagram(lines, i, title);
+    if (/^erDiagram$/i.test(first)) return erDiagram(lines, i, title);
     if (/^pie$/i.test(first)) return pie(lines, i, title);
-    fail(`"${first}" diagrams are not supported. Use flowchart (or graph), sequenceDiagram or pie.`, i);
+    fail(`"${first}" diagrams are not supported. Use flowchart (or graph), sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram or pie.`, i);
   }
   const cache = new Map();
   function render(src) {
@@ -2872,6 +3386,9 @@ const MM = (() => {
     flowchart: 'flowchart TD\n    A[Start] --> B{Is it working?}\n    B -->|Yes| C[Ship it]\n    B -->|No| D[Debug]\n    D --> B',
     sequence: 'sequenceDiagram\n    participant A as Alice\n    participant B as Bob\n    A->>+B: Hello Bob, how are you?\n    B-->>-A: Great, thanks!',
     pie: 'pie title Pets adopted\n    "Dogs" : 386\n    "Cats" : 85\n    "Rabbits" : 15',
+    state: 'stateDiagram-v2\n    [*] --> Idle\n    Idle --> Running : start\n    Running --> Idle : stop\n    Running --> Failed : error\n    Failed --> [*]',
+    class: 'classDiagram\n    Animal <|-- Duck\n    Animal <|-- Fish\n    Animal : +int age\n    Animal : +isMammal() bool\n    class Duck {\n        +String beakColor\n        +swim()\n    }\n    class Fish {\n        -int sizeInFeet\n        -canEat()\n    }',
+    er: 'erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER {\n        string name\n        string email PK\n    }\n    ORDER {\n        int number PK\n        date placed\n    }',
   };
   return { render, PREFIX: P, TEMPLATES };
 })();
@@ -6672,6 +7189,9 @@ $('#toolbar').addEventListener('click', e => {
     openMenu(b, [
       { label: 'Flowchart', icon: 'diagram', action: () => insertDiagram('flowchart') },
       { label: 'Sequence diagram', icon: 'diagram', action: () => insertDiagram('sequence') },
+      { label: 'State diagram', icon: 'diagram', action: () => insertDiagram('state') },
+      { label: 'Class diagram', icon: 'diagram', action: () => insertDiagram('class') },
+      { label: 'ER diagram', icon: 'diagram', action: () => insertDiagram('er') },
       { label: 'Pie chart', icon: 'diagram', action: () => insertDiagram('pie') },
     ]);
     return;
