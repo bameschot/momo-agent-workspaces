@@ -382,6 +382,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .hl-ln{padding:0 var(--hl-pr,0) 0 var(--hl-pl,0)}
 .hl-ln.cur{background:var(--cur-line)}
 :is(.hl,.hl-snip) .m{color:var(--faint)}
+:is(.hl,.hl-snip) .fmt{color:var(--muted)}
 :is(.hl,.hl-snip) .h{font-weight:700}
 :is(.hl,.hl-snip) .h1,:is(.hl,.hl-snip) .h2{color:var(--accent-text)}
 :is(.hl,.hl-snip) .b{font-weight:700}
@@ -1815,11 +1816,24 @@ flowchart LR
 ```
 ````
 
+## Front matter
+
+A block of YAML between `---` lines at the very top of a document (closed by `---` or `...`) is metadata: it is kept in the text (and in Markdown downloads), dimmed in the editor, and left out of the preview, HTML export, printing and the document title.
+
+```example
+---
+title: Weekly report
+tags: [work, reports]
+---
+# Week 12
+
+The visible document starts here.
+```
+
 ## Not supported
 
 - HTML tags (shown as text), including `<details>`, `<br>` and comments `<!-- -->`.
 - Maths (`$…$`), definition lists, sub- and superscript, emoji shortcodes (`:smile:`) and custom heading ids (`{#id}`).
-- YAML front matter is not hidden in the preview (Format document leaves it untouched).
 </script>
 
 <script>
@@ -2292,8 +2306,22 @@ const MD = (() => {
     caution: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v4M12 16h.01"/></svg>',
   };
   // opts.wiki(title) -> whether a [[link]] target exists (missing ones are styled as such).
+  // YAML front matter: `---` on the first line, closed by `---` or `...`, whose first line reads as
+  // YAML (key:, a list item or a comment), so a document that opens with a divider keeps it.
+  // Returns the closing line's index, or -1.
+  function frontMatter(lines) {
+    if (!/^---[ \t]*$/.test(lines[0] || '')) return -1;
+    for (let i = 1; i < lines.length; i++) {
+      if (!/^(?:---|\.\.\.)[ \t]*$/.test(lines[i])) continue;
+      const first = lines.slice(1, i).find(l => l.trim());
+      return first && /^\s*(?:#|- |[^\s:#][^:]*:(?:\s|$))/.test(first) ? i : -1;
+    }
+    return -1;
+  }
   function parse(src, opts = {}) {
     const lines = src.replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/^\t+/, t => '    '.repeat(t.length)));
+    // Front matter is not shown (its lines are blanked, so data-line numbers stay right).
+    for (let k = frontMatter(lines); k >= 0; k--) lines[k] = '';
     const ctx = { refs: {}, headings: [], slugs: {}, wiki: opts.wiki, fn: { defs: {}, order: [], refs: {} } };
     let fence = null;
     for (let i = 0; i < lines.length; i++) {
@@ -2345,7 +2373,7 @@ const MD = (() => {
     return { html, headings: ctx.headings };
   }
 
-  return { parse, highlight, tokens, safeUrl };
+  return { parse, highlight, tokens, safeUrl, frontMatter };
 })();
 
 /* =====================================================================
@@ -4377,7 +4405,8 @@ function titleFull(content) {
   return t;
 }
 function computeTitle(content) {
-  const lines = content.split('\n');
+  let lines = content.split('\n');
+  lines = lines.slice(MD.frontMatter(lines) + 1);
   let inFence = false;
   for (const raw of lines) {
     if (/^\s*(```|~~~)/.test(raw)) { inFence = !inFence; continue; }
@@ -4878,6 +4907,7 @@ function hlInline(str, off) {
 // `state`: 'f' inside a fence, 'o' an opening fence line, 't' a table row, '' anything else.
 function hlLine(line, state, setext) {
   let m;
+  if (state === 'y') return span('fmt', hlText(line, 0));   // YAML front matter
   if (state === 'f' || state === 'fm') return /^ {0,3}(`{3,}|~{3,})[ \t]*$/.test(line) ? span('m', hlText(line, 0)) : state === 'fm' ? hlMermaid(line) : span('cb', hlText(line, 0));
   if (state === 't') return hlTableRow(line, 0);
   if (state === 'o' && (m = line.match(/^( {0,3})(`{3,}|~{3,})(.*)$/))) return hlText(m[1], 0) + span('m', hlText(m[2], m[1].length)) + span('li', hlText(m[3], m[1].length + m[2].length));
@@ -4952,7 +4982,7 @@ function renderEditorLines() {
     return;
   }
   if (hlRaw) { hlIn.replaceChildren(); hlRaw = false; }
-  const lines = text.split('\n'), next = new Array(lines.length);
+  const lines = text.split('\n'), next = new Array(lines.length), fmEnd = MD.frontMatter(lines);
   let fence = null, fenceMm = false, table = false;
   const cache = new Map();
   // Find-bar matches (global offsets) replace the sidebar-search marks while the bar has a query.
@@ -4984,7 +5014,7 @@ function renderEditorLines() {
     const f = l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
     const opens = !fence && !!f && !(f[1][0] === '`' && f[2].includes('`'));
     if (opens) table = false;
-    const state = fence ? (fenceMm ? 'fm' : 'f') : opens ? 'o' : table ? 't' : '';
+    const state = i <= fmEnd ? 'y' : fence ? (fenceMm ? 'fm' : 'f') : opens ? 'o' : table ? 't' : '';
     const key = state + '\u0001' + setext + '\u0001' + rkey + '\u0001' + l;
     let h = cache.get(key) ?? hlCache.get(key);
     if (h === undefined) { hlRanges = rs || hlRangesFor(l); h = hlLine(l, state, setext) || '\u200b'; hlRanges = []; }
@@ -5870,11 +5900,8 @@ function formatMarkdown(src) {
   const pushBlank = () => { if (!blankLast()) out.push(''); };
   let i = 0;
   // YAML front matter
-  if (lines[0] === '---') {
-    const end = lines.indexOf('---', 1), end2 = lines.indexOf('...', 1);
-    const e = end < 0 ? end2 : end2 < 0 ? end : Math.min(end, end2);
-    if (e > 0) { out.push(...lines.slice(0, e + 1)); i = e + 1; }
-  }
+  const e = MD.frontMatter(lines);
+  if (e > 0) { out.push(...lines.slice(0, e + 1)); i = e + 1; }
   while (i < lines.length) {
     const line = lines[i];
     // Fenced code: copied verbatim up to the closing fence.
@@ -7716,7 +7743,7 @@ const REFS = { md: { title: 'Markdown reference', src: 'mdRefSrc' }, mermaid: { 
 const refDlg = $('#refDialog'), refBody = $('#refBody');
 // Markdown source coloured like the editor overlay (same line states: fences, tables, setext headings).
 function hlMarkdown(text) {
-  const lines = text.split('\n'), out = [];
+  const lines = text.split('\n'), out = [], fmEnd = MD.frontMatter(lines);
   let fence = null, fenceMm = false, table = false;
   lines.forEach((l, i) => {
     let setext = 0;
@@ -7730,6 +7757,7 @@ function hlMarkdown(text) {
     const f = l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
     const opens = !fence && !!f && !(f[1][0] === '`' && f[2].includes('`'));
     if (opens) table = false;
+    if (i <= fmEnd) { out.push(hlLine(l, 'y', 0)); return; }
     out.push(hlLine(l, fence ? (fenceMm ? 'fm' : 'f') : opens ? 'o' : table ? 't' : '', setext));
     if (opens) { fence = f[1]; fenceMm = /^\s*mermaid(?:\s|$)/i.test(f[2]); }
     else if (fence && f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
