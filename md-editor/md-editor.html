@@ -100,7 +100,13 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 
 /* ===================== Sidebar ===================== */
 .sb-head{display:flex;align-items:center;gap:8px;padding:12px 10px 8px 16px;min-width:var(--sbw)}
-.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;letter-spacing:-.01em;flex:1;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;letter-spacing:-.01em;flex:1;white-space:nowrap;min-width:0;
+  margin:-4px 0 -4px -6px;padding:4px 6px;border-radius:8px;text-align:left;transition:background .12s}
+.brand:disabled{cursor:default;opacity:1}
+.brand:not(:disabled):hover{background:var(--hover)}
+.ws-name{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ws-folder .ic{width:14px;height:14px;color:#fff}
+.ws-chev{width:14px;height:14px;color:var(--faint);flex:none;transform:rotate(90deg)}
 .logo{width:22px;height:22px;border-radius:6px;background:var(--accent);display:grid;place-items:center;color:#fff}
 .logo svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .new-btn{color:var(--text)}
@@ -786,7 +792,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 <div class="app" id="app" data-view="split">
   <aside class="sidebar" id="sidebar" aria-label="Documents">
     <div class="sb-head">
-      <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><use href="#i-logo"/></svg></span><span>MD Editor</span></div>
+      <button type="button" class="brand" id="wsBtn" aria-haspopup="menu" disabled><span class="logo" id="wsLogo"><svg viewBox="0 0 24 24"><use href="#i-logo"/></svg></span><span class="logo ws-folder" id="wsFolderIc" hidden><svg class="ic"><use href="#i-folder"/></svg></span><span class="ws-name" id="wsName">MD Editor</span><svg class="ic ws-chev" id="wsChev" aria-hidden="true" hidden><use href="#i-chev"/></svg></button>
       <button class="icon-btn" id="selectBtn" type="button" aria-label="Select documents" aria-pressed="false"><svg class="ic"><use href="#i-select"/></svg></button>
       <button class="icon-btn" id="sortBtn" type="button" aria-label="Sort documents" aria-haspopup="menu"><svg class="ic"><use href="#i-sort"/></svg></button>
       <button class="icon-btn" id="newFolderBtn" type="button" aria-label="New folder" title="New folder"><svg class="ic"><use href="#i-folder-plus"/></svg></button>
@@ -904,11 +910,13 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     </div>
 
     <div class="empty" id="empty" hidden>
-      <h2>No documents</h2>
-      <p>Create a new document, or import a JSON backup or Markdown files.</p>
+      <h2 id="emptyTitle">No documents</h2>
+      <p id="emptyText">Create a new document, or import a JSON backup or Markdown files.</p>
       <div class="actions">
         <button class="btn primary" type="button" id="emptyNew"><svg class="ic"><use href="#i-plus"/></svg>New document</button>
         <button class="btn" type="button" id="emptyImport"><svg class="ic"><use href="#i-upload"/></svg>Import</button>
+        <button class="btn primary" type="button" id="emptyAllow" hidden><svg class="ic"><use href="#i-folder"/></svg>Allow access</button>
+        <button class="btn" type="button" id="emptyLocal" hidden>Use browser storage</button>
       </div>
     </div>
 
@@ -1716,6 +1724,8 @@ Filed under #project and #ideas/later.
 
 Paste, drop or upload an image (the toolbar's image button) to keep it inside the app: it is shrunk to at most 1600 px, stored locally, and written as `![name](img:…)`. Those images work offline and are included in JSON backups and HTML exports.
 
+When you work in a folder on disk (Chrome or Edge on a computer: the switcher at the top of the sidebar), a pasted image is saved as a file in the folder's `assets/` subfolder instead, and linked with a relative path such as `![name](../assets/name.png)`. Relative paths to other images in the folder work too.
+
 ## Blockquotes and callouts
 
 Start lines with `>`. Quotes can hold any other Markdown and can be nested.
@@ -2016,7 +2026,12 @@ const MD = (() => {
     return `<a href="${esc(h)}"${title ? ` title="${esc(title)}"` : ''}${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}>${textHtml}</a>`;
   }
   // img:<id> refers to an image stored in IndexedDB; the app fills in its src after rendering.
+  // With opts.relImg (a folder workspace) a relative path is resolved by the app too (data-rel).
+  let relImg = false;
   const image = (src, alt, title) => {
+    const rel = (src || '').trim();
+    if (relImg && rel && !/^(?:[a-z][\w+.-]*:|\/|#)/i.test(rel))
+      return `<img data-rel="${esc(rel)}" alt="${esc(alt)}"${title ? ` title="${esc(title)}"` : ''} loading="lazy">`;
     const local = /^img:([\w-]+)$/.exec((src || '').trim());
     return `<img ${local ? `data-img="${esc(local[1])}"` : `src="${esc(safeUrl(src, true))}"`} alt="${esc(alt)}"${title ? ` title="${esc(title)}"` : ''} loading="lazy">`;
   };
@@ -2325,6 +2340,7 @@ const MD = (() => {
     // Front matter is not shown (its lines are blanked, so data-line numbers stay right).
     for (let k = frontMatter(lines); k >= 0; k--) lines[k] = '';
     const ctx = { refs: {}, headings: [], slugs: {}, wiki: opts.wiki, fn: { defs: {}, order: [], refs: {} } };
+    relImg = !!opts.relImg;
     let fence = null;
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
@@ -4505,6 +4521,7 @@ const makeFolder = (name, parent = null) => { const now = Date.now(); return { i
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 const folderStamp = f => Math.max(f.updated, f.deletedAt || 0);
 function saveFolders() {
+  if (FS) { fsSchedule(); return true; }
   const err = writeJSON(K_FOLDERS, folders);
   if (err) { toast('Could not save folders to local storage.'); return false; }
   storedFolderIds = new Set(folders.map(f => f.id));
@@ -4557,6 +4574,7 @@ const fileNameOf = (doc, ext) => (titleOf(doc.content).replace(/…$/, '').repla
    Saving
    ===================================================================== */
 let saveTimer = 0, saveFailed = false;
+let FS = null;   // the open folder workspace, or null for browser storage (see "Folder workspaces")
 const saveStateEl = $('#saveState');
 function setSaveState(kind) {
   saveStateEl.className = 'save' + (kind === 'pending' ? ' pending' : kind === 'error' ? ' err' : '');
@@ -4564,6 +4582,7 @@ function setSaveState(kind) {
 }
 function saveDocsNow() {
   clearTimeout(saveTimer); saveTimer = 0;
+  if (FS) { fsSchedule(); return true; }        // a folder: written to disk, never to localStorage
   const err = writeJSON(K_DOCS, docs);
   if (err) {
     setSaveState('error');
@@ -4732,7 +4751,7 @@ function renderHeader() {
   if (!active) { $('#docName').textContent = 'MD Editor'; $('#docSub').textContent = ''; document.title = 'MD Editor'; return; }
   const t = titleOf(active.content);
   $('#docName').textContent = t;
-  const path = folderOf(active) ? folderPath(active.folder) + ' · ' : '';
+  const path = FS ? (active._path || 'New file') + ' · ' : folderOf(active) ? folderPath(active.folder) + ' · ' : '';
   $('#docSub').textContent = path + 'Edited ' + relTime(active.updated).replace(/^Just now$/, 'just now');
   document.title = `${t} · MD Editor`;
 }
@@ -4775,7 +4794,7 @@ let renderTimer = 0;
 function renderPreview() {
   clearTimeout(renderTimer); renderTimer = 0;
   if (!active) return;
-  const { html, headings } = MD.parse(active.content, { wiki: t => !!docByTitle(t) });
+  const { html, headings } = MD.parse(active.content, { wiki: t => !!docByTitle(t), relImg: !!FS });
   preview.innerHTML = (active.content.trim() ? html : '<p class="empty-doc">Nothing to preview yet.</p>') + backlinksHtml(active);
   resolveImages(preview);
   renderDiagrams(preview, active.id);
@@ -5208,6 +5227,11 @@ function rememberView() {
 function showEmpty(on) {
   app.classList.toggle('no-doc', on);
   $('#empty').hidden = !on;
+  if (!on) return;
+  $('#emptyTitle').textContent = 'No documents';
+  $('#emptyText').textContent = FS ? `The folder “${FS.name}” has no Markdown files yet. Create a new document, or import files.` : 'Create a new document, or import a JSON backup or Markdown files.';
+  $('#emptyNew').hidden = $('#emptyImport').hidden = false;
+  $('#emptyAllow').hidden = $('#emptyLocal').hidden = true;
 }
 function openDoc(id, { focus = false } = {}) {
   flushSave();
@@ -6118,11 +6142,12 @@ const IDB = (() => {
   function open() {
     if (!dbp) dbp = new Promise((res, rej) => {
       if (!window.indexedDB) { rej(new Error('IndexedDB unavailable')); return; }
-      const r = indexedDB.open('md-editor', 2);
+      const r = indexedDB.open('md-editor', 3);
       r.onupgradeneeded = () => {
         const db = r.result;
         if (!db.objectStoreNames.contains('history')) db.createObjectStore('history', { keyPath: ['docId', 'ts'] });
         if (!db.objectStoreNames.contains('images')) db.createObjectStore('images', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('fs')) db.createObjectStore('fs', { keyPath: 'id' });     // folder handles {id, handle}
       };
       r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; res(r.result); };   // let a newer tab upgrade
       r.onerror = () => rej(r.error);
@@ -6249,7 +6274,7 @@ function renderDiff(oldText, newText) {
 
 /* ---------- History dialog ---------- */
 const histDlg = $('#histDialog');
-const KIND_LABEL = { open: 'Opened', big: 'Before a large change', restore: 'Before restore' };
+const KIND_LABEL = { open: 'Opened', big: 'Before a large change', restore: 'Before restore', disk: 'Changed on disk' };
 let histItems = [], histSel = 0, histMode = 'diff', histDocId = null;
 async function openHistory() {
   if (!active) return;
@@ -6284,7 +6309,7 @@ function renderHistView() {
   if (!r) { box.innerHTML = ''; return; }
   $('#histRestore').disabled = r.content === active.content;
   if (histMode === 'diff') box.innerHTML = renderDiff(r.content, active.content);
-  else if (histMode === 'preview') { box.innerHTML = `<article class="md">${r.content.trim() ? MD.parse(r.content).html : '<p class="empty-doc">This version is empty.</p>'}</article>`; resolveImages(box); renderDiagrams(box, null); }
+  else if (histMode === 'preview') { box.innerHTML = `<article class="md">${r.content.trim() ? MD.parse(r.content, { relImg: !!FS }).html : '<p class="empty-doc">This version is empty.</p>'}</article>`; resolveImages(box, docs.find(d => d.id === histDocId)); renderDiagrams(box, null); }
   else box.innerHTML = `<pre class="hist-src">${esc(r.content)}</pre>`;
   box.scrollTop = 0;
 }
@@ -6474,13 +6499,13 @@ async function imgUrl(id) {
   imgUrls.set(id, url);
   return url;
 }
-function resolveImages(root) {
-  for (const im of root.querySelectorAll('img[data-img]')) {
-    imgUrl(im.dataset.img).then(u => {
-      if (u) im.src = u;
-      else { im.classList.add('missing-img'); im.alt = (im.alt ? im.alt + ' ' : '') + '(image not found)'; }
-    });
-  }
+function resolveImages(root, doc = active) {
+  const fill = im => u => {
+    if (u) im.src = u;
+    else { im.classList.add('missing-img'); im.alt = (im.alt ? im.alt + ' ' : '') + '(image not found)'; }
+  };
+  for (const im of root.querySelectorAll('img[data-img]')) imgUrl(im.dataset.img).then(fill(im));
+  for (const im of root.querySelectorAll('img[data-rel]')) fsImgUrl(im.dataset.rel, doc).then(fill(im), () => fill(im)(null));   // files in a folder workspace
 }
 const canvasBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
 async function compressImage(file) {
@@ -6513,10 +6538,10 @@ async function insertImages(files) {
   const parts = [];
   for (const f of files) {
     try {
-      const id = await storeImage(f);
+      const ref = FS ? await fsStoreImage(f, active) : 'img:' + await storeImage(f);    // a folder: a file in assets/
       const alt = f.name && !/^image\.\w+$/i.test(f.name) ? f.name.replace(/\.[^.]+$/, '').replace(/[\[\]\\]/g, '') : 'image';
-      parts.push(`![${alt}](img:${id})`);
-    } catch { toast(window.indexedDB ? 'Could not add that image.' : 'Images need IndexedDB, which this browser does not allow here.'); }
+      parts.push(`![${alt}](${ref})`);
+    } catch { toast(FS ? 'Could not save that image in the folder.' : window.indexedDB ? 'Could not add that image.' : 'Images need IndexedDB, which this browser does not allow here.'); }
   }
   if (!parts.length) return;
   const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd;
@@ -6553,6 +6578,9 @@ async function imageGC() {
     const keys = await IDB.keys('images');
     if (!keys.length) return;
     const used = new Set(docs.flatMap(d => imageIdsIn(d.content)));
+    // Also those of browser storage while a folder is open, and those of every folder workspace.
+    if (FS) for (const d of readJSON(K_DOCS, []) || []) if (d && typeof d.content === 'string') imageIdsIn(d.content).forEach(id => used.add(id));
+    for (const w of wsSaved()) for (const id of (readJSON(wsMetaKey(w.id), {}) || {}).imgs || []) used.add(id);
     for (const r of await IDB.getAll('history')) for (const id of imageIdsIn(r.content)) used.add(id);
     const stale = [];
     for (const id of keys) if (!used.has(id)) { const rec = await IDB.get('images', id); if (rec && Date.now() - rec.created > 3600e3) stale.push(id); }
@@ -6595,7 +6623,7 @@ async function exportHtml(doc) {
   if (!doc) return;
   flushSave();
   const box = document.createElement('div');
-  box.innerHTML = MD.parse(doc.content, { wiki: t => !!docByTitle(t) }).html;
+  box.innerHTML = MD.parse(doc.content, { wiki: t => !!docByTitle(t), relImg: !!FS }).html;
   renderDiagrams(box, null);
   box.querySelectorAll('.cb-bar,.mmd-bar').forEach(el => el.remove());
   box.querySelectorAll('[data-ln]').forEach(el => el.removeAttribute('data-ln'));
@@ -6622,6 +6650,15 @@ async function exportHtml(doc) {
       if (rec && rec.blob) { im.src = `data:${rec.type || rec.blob.type || 'image/png'};base64,${await blobToB64(rec.blob)}`; continue; }
     } catch {}
     missing++; im.alt = (im.alt ? im.alt + ' ' : '') + '(image not found)';
+  }
+  for (const im of box.querySelectorAll('img[data-rel]')) {
+    const rel = im.dataset.rel;
+    im.removeAttribute('data-rel'); im.removeAttribute('loading');
+    try {
+      const r = await fsImgFile(rel, doc);
+      if (r) { im.src = `data:${r.file.type || 'image/png'};base64,${await blobToB64(r.file)}`; continue; }
+    } catch {}
+    im.setAttribute('src', rel); missing++;
   }
   const title = titleOf(doc.content);
   const html = `<!doctype html>
@@ -6748,6 +6785,10 @@ const COMMANDS = () => [
   active && { label: 'Download .md', icon: 'download', run: () => download(fileNameOf(active, '.md'), active.content, 'text/markdown') },
   active && { label: 'Print / save as PDF', icon: 'print', run: printDoc },
   active && { label: 'Move document to trash', icon: 'trash', run: () => deleteDoc(active.id) },
+  FS_OK && { label: 'Open folder…', icon: 'folder-plus', run: openFolder },
+  FS && { label: 'Switch to browser storage', icon: 'file', run: () => switchWorkspace(null) },
+  ...(FS_OK ? wsSaved().filter(w => !FS || w.id !== FS.id).map(w => ({ label: 'Switch to folder: ' + w.name, icon: 'folder', run: () => switchWorkspace(w.id) })) : []),
+  FS && active && { label: 'Rename file…', icon: 'file', run: renameFile },
   { label: 'Export backup (JSON)', icon: 'download', run: exportBackup },
   { label: 'Export Markdown files (.zip)', icon: 'download', run: exportAllZip },
   { label: 'Import…', icon: 'upload', run: () => pickFiles() },
@@ -6968,13 +7009,13 @@ async function tagMany(list) {
   toast(n ? `Tagged ${n} ${n === 1 ? 'document' : 'documents'} #${tag}` : `All already tagged #${tag}`);
 }
 // Promise-based text prompt (null when cancelled).
-function promptDialog(title, placeholder, okLabel, suggestions = []) {
+function promptDialog(title, placeholder, okLabel, suggestions = [], value = '') {
   const dlg = $('#promptDialog'), inp = $('#promptInput');
   $('#promptTitle').textContent = title; $('#promptOk').textContent = okLabel;
-  inp.value = ''; inp.placeholder = placeholder;
+  inp.value = value; inp.placeholder = placeholder;
   $('#promptList').innerHTML = suggestions.map(t => `<option value="${esc(t)}">`).join('');
   dlg.returnValue = '';
-  dlg.showModal(); inp.focus();
+  dlg.showModal(); inp.focus(); if (value) inp.select();
   return new Promise(res => dlg.addEventListener('close', () => res(dlg.returnValue === 'ok' ? inp.value : null), { once: true }));
 }
 $('#promptDialog').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close('cancel'); });
@@ -8435,6 +8476,7 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'New from template…', icon: 'copy', action: () => pickTemplate(newDocFolder()) },
     { label: "Today's note", icon: 'file', hint: combo('mod', 'alt', 'D'), action: openToday },
     { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'doc', id }) },
+    FS && { label: 'Rename file…', icon: 'file', action: renameFile },
     '-',
     { label: 'Go to… / commands', icon: 'search', hint: combo('mod', 'P'), action: () => openSwitcher('') },
     { label: 'Keyboard shortcuts', icon: 'keyboard', action: showShortcuts },
@@ -8503,6 +8545,7 @@ window.addEventListener('pagehide', () => { flushSave(); histFlush(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flushSave(); histFlush(); } });
 window.addEventListener('beforeprint', () => { if (active) renderPreview(); });
 window.addEventListener('storage', e => {
+  if (FS) return;                     // a folder workspace follows the disk instead
   if (e.key === K_FOLDERS) {
     const remote = (readJSON(K_FOLDERS, []) || []).map(normFolder).filter(Boolean);
     const local = new Map(folders.map(f => [f.id, f])), remoteIds = new Set(remote.map(f => f.id));
@@ -8540,6 +8583,496 @@ darkMQ.addEventListener('change', applyTheme);
 setInterval(() => { if (document.visibilityState === 'visible') { purgeExpired(); renderHeader(); if (settings.sideTab === 'docs' && !search.value) renderList(); } }, 60000);
 
 /* =====================================================================
+   Folder workspaces (File System Access API: Chromium on desktop).
+   Besides browser storage, documents can live in a folder on disk: every .md file is a
+   document and every subfolder a folder. The in-memory model (docs, folders) is the same
+   in both; in a folder, saveDocsNow() / saveFolders() hand over to fsSync(), which brings
+   the disk in line with the model (create, move, write, delete), and fsScan() brings the
+   model in line with the disk (on open, on focus and every FS_POLL ms), so changes made by
+   other programs show up. Items carry _path (their place relative to the folder), _disk
+   (the text last read or written) and _mtime. A document's file is named from its title
+   when it is first written and keeps that name (d.file) until "Rename file…".
+   Trash: .trash/ inside the folder. Pasted images: assets/ (relative links). Ids, pins,
+   goals and trash dates are kept per workspace in localStorage (md-editor:ws:<id>), by path.
+   ===================================================================== */
+const FS_OK = typeof window.showDirectoryPicker === 'function';
+const K_WS = 'md-editor:workspaces', FS_TRASH = '.trash', FS_ASSETS = 'assets', FS_POLL = 3000;
+const wsMetaKey = id => 'md-editor:ws:' + id;
+const wsSaved = () => { const v = readJSON(K_WS, null); return Array.isArray(v && v.list) ? v.list.filter(w => w && typeof w.id === 'string' && w.id) : []; };
+const wsSetSaved = list => writeJSON(K_WS, { list });
+const pDir = p => p.slice(0, Math.max(0, p.lastIndexOf('/')));
+const pBase = p => p.slice(p.lastIndexOf('/') + 1);
+const pJoin = (d, b) => (d ? d + '/' + b : b);
+const pSplit = (b, isDir) => (isDir ? [b, ''] : /^(.*?)((?:\.[^.]*)?)$/.exec(b).slice(1));
+// A name that works on every desktop file system (and in a Markdown link).
+const fsSafe = (name, fallback) => String(name).replace(/[\\/:*?"<>|#\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim()
+  .replace(/^\.+/, '').slice(0, 80).replace(/[. ]+$/, '') || fallback;
+const isDocItem = x => 'content' in x;
+const idFree = id => typeof id === 'string' && id && !docs.some(d => d.id === id) && !folders.some(f => f.id === id);
+
+async function fsDir(path, create = false) {
+  let h = FS.root;
+  for (const part of path ? path.split('/') : []) h = await h.getDirectoryHandle(part, { create });
+  return h;
+}
+const fsFile = async (path, create = false) => (await fsDir(pDir(path), create)).getFileHandle(pBase(path), { create });
+async function fsExists(path) {
+  let d;
+  try { d = await fsDir(pDir(path)); } catch { return false; }
+  try { await d.getFileHandle(pBase(path)); return true; } catch (e) { if (e.name === 'TypeMismatchError') return true; }
+  try { await d.getDirectoryHandle(pBase(path)); return true; } catch { return false; }
+}
+// The first free spot for `base` in `dir`: "name.md", then "name 2.md", … (`own` may be kept).
+async function fsFree(dir, base, own, isDir) {
+  const [stem, ext] = pSplit(base, isDir);
+  const taken = new Set([...folders, ...docs].filter(x => x._path).map(x => x._path.toLowerCase()));
+  for (let n = 1; n < 1000; n++) {
+    const p = pJoin(dir, n === 1 ? base : `${stem} ${n}${ext}`), low = p.toLowerCase();
+    if (own && low === own.toLowerCase()) return p;
+    if (!taken.has(low) && !(await fsExists(p))) return p;
+  }
+  throw new Error(`No free name for “${base}”`);
+}
+// Whether an item at `cur` is where it should be: in `dir`, named `base` or "base N".
+function fsFits(cur, dir, base, isDir) {
+  if (!cur || pDir(cur) !== dir) return false;
+  const b = pBase(cur);
+  if (b === base) return true;
+  const [stem, ext] = pSplit(base, isDir);
+  return b.startsWith(stem + ' ') && b.endsWith(ext) && /^ \d+$/.test(b.slice(stem.length, b.length - ext.length));
+}
+async function fsWrite(path, data) {
+  const fh = await fsFile(path, true), w = await fh.createWritable();
+  await w.write(data);
+  await w.close();
+  return (await fh.getFile()).lastModified;
+}
+async function fsCopy(src, destDir, name) {
+  if (src.kind === 'file') {
+    const w = await (await destDir.getFileHandle(name, { create: true })).createWritable();
+    await w.write(await src.getFile()); await w.close();
+    return;
+  }
+  const d = await destDir.getDirectoryHandle(name, { create: true });
+  for await (const [n, c] of src.entries()) await fsCopy(c, d, n);
+}
+async function fsMove(from, to, isDir) {
+  const src = isDir ? await fsDir(from) : await fsFile(from), dest = await fsDir(pDir(to), true);
+  if (typeof src.move === 'function') {
+    try { await src.move(dest, pBase(to)); return; } catch (e) { if (e.name === 'NotFoundError') throw e; }
+  }
+  await fsCopy(src, dest, pBase(to));                       // no native move here: copy, then remove
+  await (await fsDir(pDir(from))).removeEntry(pBase(from), { recursive: true });
+}
+async function fsRemove(path) {
+  try { await (await fsDir(pDir(path))).removeEntry(pBase(path), { recursive: true }); }
+  catch (e) { if (e.name !== 'NotFoundError') throw e; }
+}
+// Everything below a folder that moved moves with it.
+function fsRebase(from, to) {
+  const pre = from + '/';
+  for (const x of [...folders, ...docs]) if (x._path && x._path.startsWith(pre)) x._path = to + '/' + x._path.slice(pre.length);
+}
+
+/* ---------- Model -> disk ---------- */
+let fsQueue = Promise.resolve(), fsQueued = false, fsRetry = 0, fsErrShown = false;
+function fsRun(fn) { const p = fsQueue.then(fn).catch(fsFail); fsQueue = p; return p; }
+function fsFail(e) {
+  setSaveState('error');
+  if (fsErrShown || !FS) return;
+  fsErrShown = true;
+  if (e && e.name === 'NotAllowedError') toast(`No permission to save in “${FS.name}”.`, { label: 'Allow', fn: fsReconnect });
+  else toast(`Could not save to the folder: ${(e && e.message) || e}`);
+}
+function fsSchedule() {
+  if (!FS || !FS.ready) return;
+  setSaveState('pending');
+  if (fsQueued) return;
+  fsQueued = true;
+  fsRun(async () => { fsQueued = false; await fsSync(); });
+}
+async function fsSync() {
+  const ws = FS;
+  if (!ws || !ws.ready) return;
+  // Folders, parents first. A trashed folder goes to .trash/, the folders trashed with it stay inside it.
+  const done = new Set();
+  const placeFolder = async (f, seen) => {
+    if (done.has(f.id) || seen.has(f.id)) return;
+    seen.add(f.id);
+    let dir = '';
+    if (f.deleted && !f.trashedWith) dir = FS_TRASH;
+    else {
+      const p = f.deleted ? folderById(f.parent) : folderById(parentOf(f));
+      if (p && (!f.deleted || p.deleted)) { await placeFolder(p, seen); dir = p._path || (f.deleted ? FS_TRASH : ''); }
+      else if (f.deleted) dir = FS_TRASH;
+    }
+    const base = fsSafe(f.name, 'Folder');
+    if (!fsFits(f._path, dir, base, true)) {
+      const to = await fsFree(dir, base, f._path, true);
+      if (f._path) { await fsMove(f._path, to, true); fsRebase(f._path, to); }
+      else await fsDir(to, true);
+      f._path = to;
+    }
+    done.add(f.id);
+  };
+  for (const f of [...folders]) { if (ws !== FS) return; await placeFolder(f, new Set()); }
+  // Documents. A new one is written once it has text, and named from its title once that is typed.
+  let wait = false;
+  for (const d of [...docs]) {
+    if (ws !== FS) return;
+    let dir = '';
+    if (d.deleted && !d.trashedWith) dir = FS_TRASH;
+    else {
+      const f = d.deleted ? folderById(d.folder) : folderById(folderOf(d));
+      dir = f && f._path && (!d.deleted || f.deleted) ? f._path : d.deleted ? FS_TRASH : '';
+    }
+    if (!d._path) {
+      if (!d.content.trim()) continue;
+      if (d === active && Date.now() - d.updated < 3000) { wait = true; continue; }
+      if (!d.file) d.file = fsSafe(titleFull(d.content), 'Untitled') + '.md';
+    }
+    const base = d.file || pBase(d._path);
+    if (!fsFits(d._path, dir, base, false)) {
+      const to = await fsFree(dir, base, d._path, false);
+      if (d._path) await fsMove(d._path, to, false);
+      d._path = to; d.file = pBase(to);
+    }
+    if (d.content !== d._disk) { const text = d.content; d._mtime = await fsWrite(d._path, text); d._disk = text; }
+  }
+  // Items deleted for good: remove what they left on disk (unless something else lives there now).
+  const live = new Map([...folders, ...docs].filter(x => x._path).map(x => [x.id, x._path]));
+  const paths = [...live.values()];
+  for (const [id, p] of ws.onDisk) {
+    if (live.has(id) || paths.some(q => q === p || q.startsWith(p + '/'))) continue;
+    await fsRemove(p);
+  }
+  ws.onDisk = live;
+  fsSaveMeta();
+  fsErrShown = false;
+  clearTimeout(fsRetry);
+  if (wait) fsRetry = setTimeout(fsSchedule, 1500);
+  setSaveState(wait ? 'pending' : 'saved');
+  if (active) renderHeader();
+}
+function fsSaveMeta() {
+  if (!FS) return;
+  const items = {};
+  for (const f of folders) if (f._path) items[f._path] = { id: f.id, created: f.created, deletedAt: f.deleted ? f.deletedAt : undefined, parent: f.deleted && !f.trashedWith ? f.parent : undefined };
+  for (const d of docs) if (d._path) items[d._path] = { id: d.id, created: d.created, pinned: d.pinned || undefined, pinnedAt: d.pinnedAt || undefined,
+    goal: d.goal || undefined, goalAt: d.goalAt || undefined, deletedAt: d.deleted ? d.deletedAt : undefined, folder: d.deleted && !d.trashedWith ? d.folder : undefined };
+  // Images in browser storage that these files use, so imageGC() keeps them.
+  const imgs = [...new Set(docs.flatMap(d => imageIdsIn(d.content)))];
+  writeJSON(wsMetaKey(FS.id), { items, imgs });
+}
+
+/* ---------- Disk -> model ---------- */
+async function fsWalk(root) {
+  const out = new Map();
+  const walk = async (h, path, depth) => {
+    for await (const [name, c] of h.entries()) {
+      const p = pJoin(path, name);
+      if (c.kind === 'directory') {
+        if (name === 'node_modules' || (name[0] === '.' && p !== FS_TRASH) || p === FS_ASSETS || depth > 24) continue;
+        out.set(p, { dir: true });
+        await walk(c, p, depth + 1);
+      } else if (/\.md$/i.test(name) && name[0] !== '.') {
+        const file = await c.getFile();
+        out.set(p, { dir: false, file, mtime: file.lastModified });
+      }
+    }
+  };
+  await walk(root, '', 0);
+  return out;
+}
+const fsText = async file => (await file.text()).replace(/\r\n?/g, '\n');
+async function fsScan(initial) {
+  const ws = FS;
+  if (!ws || !ws.ready) return;
+  const disk = await fsWalk(ws.root);
+  if (ws !== FS) return;
+  const meta = (readJSON(wsMetaKey(ws.id), {}) || {}).items || {};
+  const byPath = new Map([...folders, ...docs].filter(x => x._path).map(x => [x._path, x]));
+  let changed = false, activeGone = false;
+  // Gone: known items whose path is not there any more (deleted, or moved by another program).
+  const goneDocs = [];
+  for (const [p, x] of byPath) {
+    const e = disk.get(p);
+    if (e && e.dir === !isDocItem(x)) continue;
+    byPath.delete(p); ws.onDisk.delete(x.id); x._path = undefined; changed = true;
+    if (isDocItem(x)) goneDocs.push(x); else folders = folders.filter(f => f !== x);
+  }
+  // New: folders (parents first), then files. A file whose text matches a vanished one is that
+  // document, moved or renamed elsewhere: it keeps its id (and so its history and pin).
+  const fresh = [...disk.keys()].filter(p => !byPath.has(p) && p !== FS_TRASH).sort((a, b) => a.split('/').length - b.split('/').length);
+  const trashTop = p => { const s = p.split('/'); return s[0] === FS_TRASH && s.length > 2 ? byPath.get(s[0] + '/' + s[1]) : null; };
+  const now = Date.now();
+  for (const p of fresh) {
+    if (!disk.get(p).dir) continue;
+    const m = meta[p] || {}, inTrash = p.startsWith(FS_TRASH + '/'), top = trashTop(p);
+    const parent = inTrash && !top ? (typeof m.parent === 'string' ? m.parent : null) : (byPath.get(pDir(p)) || {}).id || null;
+    const created = m.created || now;
+    const f = { id: idFree(m.id) ? m.id : uid(), name: pBase(p), parent, created, updated: created, deleted: inTrash,
+      deletedAt: inTrash ? m.deletedAt || now : 0, trashedWith: top ? top.id : null, _path: p };
+    folders.push(f); byPath.set(p, f); changed = true;
+  }
+  for (const p of fresh) {
+    const e = disk.get(p);
+    if (e.dir) continue;
+    const text = await fsText(e.file);
+    if (ws !== FS) return;
+    const m = meta[p] || {}, inTrash = p.startsWith(FS_TRASH + '/'), top = trashTop(p);
+    let d = goneDocs.find(g => g._disk === text);
+    if (d) goneDocs.splice(goneDocs.indexOf(d), 1);
+    else {
+      d = makeDoc(text, null);
+      if (idFree(m.id)) d.id = m.id;
+      d.created = m.created || e.mtime; d.updated = e.mtime;
+      d.pinned = !!m.pinned; d.pinnedAt = m.pinnedAt || 0; d.goal = m.goal || 0; d.goalAt = m.goalAt || 0;
+      docs.push(d);
+    }
+    d.deleted = inTrash; d.deletedAt = inTrash ? m.deletedAt || now : 0; d.trashedWith = top ? top.id : null;
+    d.folder = inTrash && !top ? (typeof m.folder === 'string' ? m.folder : null) : (byPath.get(pDir(p)) || {}).id || null;
+    d.file = pBase(p); d._path = p; d._disk = text; d._mtime = e.mtime;
+    byPath.set(p, d); ws.onDisk.set(d.id, p); changed = true;
+  }
+  for (const f of folders) if (f._path) ws.onDisk.set(f.id, f._path);
+  for (const g of goneDocs) {
+    if (g.content !== g._disk) { g._disk = undefined; continue; }      // unsaved edits: it is written again
+    docs = docs.filter(x => x !== g);
+    if (g === active) activeGone = true;
+  }
+  // Changed by another program: take the new text, unless this copy has edits not yet written.
+  for (const [p, x] of byPath) {
+    const e = disk.get(p);
+    if (!e || e.dir || !isDocItem(x) || e.mtime === x._mtime) continue;
+    x._mtime = e.mtime;
+    const text = await fsText(e.file);
+    if (ws !== FS) return;
+    if (text === x._disk) continue;
+    if (x.content === x._disk) {
+      x._disk = x.content = text; x.updated = e.mtime; changed = true;
+      if (x === active) fsReloadEditor();
+    } else {
+      x._disk = text;                                                    // this copy is written over it next
+      snapshot(x.id, text, 'disk');
+      toast(`“${titleOf(x.content)}” was also changed on disk. Your version is kept; the other is in Version history.`,
+        { label: 'Use disk version', fn: () => fsUseText(x, text) });
+      fsSchedule();
+    }
+  }
+  if (initial || !changed) return;
+  if (activeGone) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); }
+  else { renderList(); renderHeader(); }
+}
+function fsReloadEditor() {
+  const s = editor.selectionStart, e = editor.selectionEnd, n = active.content.length;
+  editor.value = active.content;
+  editor.setSelectionRange(Math.min(s, n), Math.min(e, n));
+  titleBase = titleFull(active.content);
+  renderEditorHL(); renderPreview();
+}
+function fsUseText(d, text) {
+  if (!docs.includes(d)) return;
+  if (d === active && effView() !== 'preview') { edit(0, editor.value.length, text, 0, 0); return; }
+  d.content = text; d.updated = Date.now();
+  if (d === active) fsReloadEditor();
+  saveDocsNow(); renderList();
+}
+setInterval(() => { if (FS && FS.ready && document.visibilityState === 'visible' && !fsQueued) fsRun(() => fsScan(false)); }, FS_POLL);
+window.addEventListener('focus', () => { if (FS && FS.ready) fsRun(() => fsScan(false)); });
+
+/* ---------- Images in assets/ ---------- */
+const fsImgUrls = new Map();     // resolved path -> object URL (or null), for this workspace
+function fsResolvePath(rel, doc) {
+  let r = rel.split(/[?#]/)[0];
+  try { r = decodeURIComponent(r); } catch {}
+  const f = doc && !doc._path && folderOf(doc) && folderById(folderOf(doc));
+  const parts = [];
+  for (const s of pJoin(doc && doc._path ? pDir(doc._path) : f && f._path ? f._path : '', r).split('/')) {
+    if (!s || s === '.') continue;
+    if (s === '..') { if (!parts.length) return null; parts.pop(); } else parts.push(s);
+  }
+  return parts.join('/') || null;
+}
+// The image file a relative link points at; a link that broke when its document moved still finds it in assets/.
+async function fsImgFile(rel, doc) {
+  if (!FS || !FS.ready) return null;
+  const p = fsResolvePath(rel, doc), name = pBase(p || (() => { try { return decodeURIComponent(rel.split(/[?#]/)[0]); } catch { return rel; } })());
+  for (const q of p ? [p, pJoin(FS_ASSETS, name)] : name ? [pJoin(FS_ASSETS, name)] : []) { try { return { path: q, file: await (await fsFile(q)).getFile() }; } catch {} }
+  return null;
+}
+async function fsImgUrl(rel, doc) {
+  const k = fsResolvePath(rel, doc) || rel;
+  if (fsImgUrls.has(k)) return fsImgUrls.get(k);
+  const r = await fsImgFile(rel, doc), url = r ? URL.createObjectURL(r.file) : null;
+  fsImgUrls.set(k, url);
+  return url;
+}
+async function fsStoreImage(file, doc) {
+  if (!FS || !FS.ready) throw new Error('The folder is not open');
+  const { blob } = await compressImage(file);
+  const ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/svg+xml': 'svg' }[blob.type] || (/\.(\w{1,5})$/.exec(file.name || '') || [])[1] || 'png';
+  let stem = fsSafe((file.name || '').replace(/\.[^.]+$/, ''), '').replace(/\s+/g, '-');
+  if (!stem || /^image$/i.test(stem)) stem = 'image-' + new Date().toISOString().slice(0, 19).replace(/\D/g, '').replace(/^(\d{8})/, '$1-');
+  const path = await fsFree(FS_ASSETS, `${stem}.${ext}`, null, false);
+  await fsWrite(path, blob);
+  fsImgUrls.set(path, URL.createObjectURL(blob));
+  const f = !doc._path && folderOf(doc) && folderById(folderOf(doc));
+  const dir = doc._path ? pDir(doc._path) : f && f._path ? f._path : '';
+  return '../'.repeat(dir ? dir.split('/').length : 0) + path.split('/').map(encodeURIComponent).join('/');
+}
+
+/* ---------- Switching ---------- */
+async function fsPermit(h, ask) {
+  const o = { mode: 'readwrite' };
+  try {
+    if (!h.queryPermission || (await h.queryPermission(o)) === 'granted') return true;
+    return !!ask && (await h.requestPermission(o)) === 'granted';
+  } catch { return false; }
+}
+const wsKey = () => (FS ? FS.id : 'local');
+function wsStash() {
+  if (!settings.wsState || typeof settings.wsState !== 'object') settings.wsState = {};
+  settings.wsState[wsKey()] = { activeId: active ? active.id : settings.activeId, collapsed: [...collapsed], recent: settings.recent || [] };
+}
+function wsUnstash() {
+  const s = (settings.wsState || {})[wsKey()] || {};
+  settings.activeId = s.activeId || null;
+  settings.recent = Array.isArray(s.recent) ? s.recent : [];
+  collapsed.clear();
+  for (const id of Array.isArray(s.collapsed) ? s.collapsed : []) collapsed.add(id);
+  settings.collapsed = [...collapsed];
+}
+// Load a workspace (null = browser storage) and open its last document.
+async function wsEnter(ws, restore) {
+  active = null;
+  fsImgUrls.forEach(u => u && URL.revokeObjectURL(u)); fsImgUrls.clear();
+  clearTimeout(fsRetry);
+  if (ws) {
+    FS = { id: ws.id, name: ws.name, root: ws.root, ready: true, onDisk: new Map() };
+    docs = []; folders = [];
+    try { await fsScan(true); }
+    catch (e) { toast(`Could not read “${ws.name}”: ${e.message || e}`); ws = null; }
+    if (ws) fsSaveMeta();
+  }
+  if (!ws) {
+    FS = null;
+    docs = (readJSON(K_DOCS, []) || []).map(normDoc).filter(Boolean); storedIds = new Set(docs.map(d => d.id));
+    folders = (readJSON(K_FOLDERS, []) || []).map(normFolder).filter(Boolean); storedFolderIds = new Set(folders.map(f => f.id));
+  }
+  settings.workspace = FS ? FS.id : null;
+  if (restore) wsUnstash();
+  saveSettings();
+  if (selecting) setSelecting(false);
+  trashView = false; tagFilter = null;
+  if (search.value) { search.value = ''; setHlTerms(); }
+  renderWsBtn();
+  setSaveState('saved');
+  purgeExpired();
+  const start = docs.find(d => d.id === settings.activeId && !d.deleted) || sortedDocs()[0];
+  openDoc(start ? start.id : null);
+}
+async function switchWorkspace(id) {
+  if ((FS ? FS.id : null) === id && (!FS || FS.ready)) return;
+  flushSave(); histFlush(); checkRename();
+  await fsQueue;
+  let ws = null;
+  if (id) {
+    let rec = null;
+    try { rec = await IDB.get('fs', id); } catch {}
+    if (!rec || !rec.handle) { toast('That folder is not available any more.'); wsSetSaved(wsSaved().filter(w => w.id !== id)); return; }
+    if (!(await fsPermit(rec.handle, true))) { toast(`No access to “${rec.handle.name}”.`); return; }
+    ws = { id, name: rec.handle.name, root: rec.handle };
+  }
+  if (!FS || FS.ready) wsStash();
+  await wsEnter(ws, true);
+  toast(FS ? `Working in the folder “${FS.name}”` : 'Working in browser storage');
+}
+async function openFolder() {
+  if (!FS_OK) return;
+  let h;
+  try { h = await window.showDirectoryPicker({ id: 'md-editor', mode: 'readwrite' }); }
+  catch (e) { if (e.name !== 'AbortError') toast('Could not open that folder.'); return; }
+  const list = wsSaved();
+  for (const w of list) {
+    try {
+      const r = await IDB.get('fs', w.id);
+      if (r && r.handle && await r.handle.isSameEntry(h)) { await IDB.put('fs', { id: w.id, handle: h }); return switchWorkspace(w.id); }
+    } catch {}
+  }
+  const id = 'w' + uid();
+  try { await IDB.put('fs', { id, handle: h }); }
+  catch { toast('Folders need IndexedDB, which this browser does not allow here.'); return; }
+  list.push({ id, name: h.name }); wsSetSaved(list);
+  await switchWorkspace(id);
+}
+async function forgetFolder(id) {
+  const w = wsSaved().find(x => x.id === id);
+  if (FS && FS.id === id) await switchWorkspace(null);
+  wsSetSaved(wsSaved().filter(x => x.id !== id));
+  try { await IDB.del('fs', id); } catch {}
+  localStorage.removeItem(wsMetaKey(id));
+  if (settings.wsState) { delete settings.wsState[id]; saveSettings(); }
+  toast(`Removed “${w ? w.name : 'folder'}” from the list. Its files are untouched.`);
+}
+// Asked again for access to the folder last used (the browser forgets it between visits).
+async function fsReconnect() {
+  if (!FS) return;
+  if (FS.ready) { if (await fsPermit(FS.root, true)) { fsErrShown = false; fsSchedule(); } return; }
+  if (!FS.root || !(await fsPermit(FS.root, true))) { toast(`No access to “${FS.name}”.`); return; }
+  await wsEnter({ id: FS.id, name: FS.root.name, root: FS.root }, false);
+}
+async function fsBoot() {
+  showGate('loading');
+  let rec = null;
+  try { rec = await IDB.get('fs', FS.id); } catch {}
+  if (!rec || !rec.handle) { await wsEnter(null, true); toast('The folder used last is not available any more.'); return; }
+  FS.root = rec.handle; FS.name = rec.handle.name; renderWsBtn();
+  if (await fsPermit(rec.handle, false)) await wsEnter({ id: FS.id, name: FS.name, root: rec.handle }, false);
+  else showGate('permission');
+}
+// The empty area doubles as the gate while a folder opens or needs permission again.
+function showGate(kind) {
+  showEmpty(true);
+  const t = { loading: ['Opening the folder…', ''],
+    permission: [`Open “${FS ? FS.name : ''}”`, 'The browser asks for permission again to read and save the files in this folder.'] }[kind];
+  $('#emptyTitle').textContent = t[0]; $('#emptyText').textContent = t[1];
+  $('#emptyNew').hidden = $('#emptyImport').hidden = true;
+  $('#emptyAllow').hidden = $('#emptyLocal').hidden = kind !== 'permission';
+}
+function renderWsBtn() {
+  const b = $('#wsBtn');
+  $('#wsName').textContent = FS ? FS.name : 'MD Editor';
+  b.title = !FS_OK ? '' : FS ? `Folder “${FS.name}” · switch storage` : 'Browser storage · switch storage';
+  b.disabled = !FS_OK;
+  $('#wsChev').toggleAttribute('hidden', !FS_OK);   // an SVG element has no .hidden property
+  $('#wsLogo').hidden = !!FS; $('#wsFolderIc').hidden = !FS;
+}
+$('#wsBtn').addEventListener('click', e => {
+  if (!FS_OK) return;
+  const cur = FS ? FS.id : null;
+  openMenu(e.currentTarget, [
+    { label: 'Browser storage', icon: cur ? 'file' : 'check', action: () => switchWorkspace(null) },
+    ...wsSaved().map(w => ({ label: w.name, icon: w.id === cur ? 'check' : 'folder', action: () => switchWorkspace(w.id) })),
+    '-',
+    { label: 'Open folder…', icon: 'folder-plus', action: openFolder },
+    FS && { label: `Remove “${FS.name}” from this list`, icon: 'x', action: () => forgetFolder(FS.id) },
+  ]);
+});
+$('#emptyAllow').addEventListener('click', fsReconnect);
+$('#emptyLocal').addEventListener('click', () => { wsEnter(null, true); });
+async function renameFile() {
+  if (!FS || !active) return;
+  const d = active, cur = (d.file || fsSafe(titleFull(d.content), 'Untitled') + '.md').replace(/\.md$/i, '');
+  const v = await promptDialog('File name', cur, 'Rename', [], cur);
+  if (v == null) return;
+  const name = fsSafe(v.trim().replace(/\.md$/i, ''), '');
+  if (!name || name + '.md' === d.file) return;
+  d.file = name + '.md';
+  saveDocsNow();
+}
+
+/* =====================================================================
    Installability: runtime favicon + service worker
    ===================================================================== */
 function drawIcon(size) {
@@ -8568,7 +9101,11 @@ try {
 /* =====================================================================
    Boot
    ===================================================================== */
-if (!docs.length && !settings.seeded) {
+// The folder used last opens again (after permission, if the browser asks); else browser storage.
+const bootWs = FS_OK && settings.workspace ? wsSaved().find(w => w.id === settings.workspace) : null;
+if (bootWs) { FS = { id: bootWs.id, name: bootWs.name, root: null, ready: false, onDisk: new Map() }; docs = []; folders = []; }
+else settings.workspace = null;
+if (!FS && !docs.length && !settings.seeded) {
   docs.push(makeDoc(WELCOME));
   settings.seeded = true;
   saveDocsNow(); saveSettings();
@@ -8581,10 +9118,14 @@ applySplit();
 applyView();
 hlGeometry();
 setSideTab(settings.sideTab === 'outline' ? 'outline' : 'docs');
-purgeExpired();
+renderWsBtn();
 setTimeout(imageGC, 15000);
-const startDoc = docs.find(d => d.id === settings.activeId && !d.deleted) || sortedDocs()[0];
-openDoc(startDoc ? startDoc.id : null);
+if (FS) fsBoot();
+else {
+  purgeExpired();
+  const startDoc = docs.find(d => d.id === settings.activeId && !d.deleted) || sortedDocs()[0];
+  openDoc(startDoc ? startDoc.id : null);
+}
 })();
 </script>
 </body>
