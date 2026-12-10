@@ -1772,7 +1772,11 @@ const MM = (() => {
         continue;
       }
       if (/^end$/i.test(t)) { if (!stack.length) fail('"end" without an open subgraph', ln); stack.pop(); continue; }
-      if (/^direction\s+(TB|TD|BT|RL|LR)$/i.test(t)) continue;   // per-subgraph direction: not supported, ignored
+      if ((m = t.match(/^direction\s+(TB|TD|BT|RL|LR)$/i))) {   // per subgraph; at the top level it is ignored
+        if (stack.length) stack[stack.length - 1].dir = { TD: 'TB' }[m[1].toUpperCase()] || m[1].toUpperCase();
+        continue;
+      }
+      if (/^direction\b/i.test(t)) fail('Write a direction as: direction TB (or TD, BT, LR, RL)', ln);
       if ((m = t.match(/^classDef\s+(\S+)\s+(.+)$/i))) { for (const c of m[1].split(',')) classDefs.set(c.trim(), cssOf(m[2])); continue; }
       if ((m = t.match(/^class\s+(\S+(?:\s*,\s*\S+)*)\s+([\w-]+)$/i))) { for (const id of m[1].split(',')) mention(id.trim(), ln).classes.push(m[2]); continue; }
       if ((m = t.match(/^style\s+(\S+)\s+(.+)$/i))) { styles.push([m[1], m[2], ln]); continue; }
@@ -2099,103 +2103,161 @@ const MM = (() => {
     const F = parseFlow(lines, hi);
     if (!F.nodes.length && !F.subs.length) fail('Add a node or a link, e.g. A --> B', hi);
     const defStyle = F.classDefs.get('default');
-    const nodeList = F.nodes;
-    // Subgraphs: depth, title size, and a placeholder node for empty ones.
-    const C = F.subs.map(s => ({ s, parent: null, title: wrap(labelLines(s.title), 260, 600) }));
-    const cOf = new Map(C.map(c => [c.s, c]));
-    for (const c of C) { c.parent = c.s.parent ? cOf.get(c.s.parent) : null; c.tw = c.title.some(Boolean) ? textW(c.title, 600) : 0; }
-    const TT = Math.max(0, ...C.map(c => (c.tw ? c.title.length * LH + 8 : 0)));
+    const PAD = 14, blank = () => ({ shape: [], text: [] });
+    // Subgraphs: title size, and which ones lay out in their own direction. As in Mermaid, a
+    // subgraph's `direction` counts only when none of the links crosses its border (links to
+    // the subgraph itself are fine); such a subgraph ("own") is laid out by itself and then
+    // placed in its parent as one box, through a stand-in node (`sn`).
+    const C = F.subs.map(s => ({ s, up: null, parent: null, title: wrap(labelLines(s.title), 260, 600) }));
+    const cOf = new Map(C.map(c => [c.s, c])), cById = new Map(C.map(c => [c.s.id, c])), nById = new Map(F.nodes.map(n => [n.id, n]));
+    for (const c of C) { c.up = c.s.parent ? cOf.get(c.s.parent) : null; c.tw = c.title.some(Boolean) ? textW(c.title, 600) : 0; c.th = c.tw ? c.title.length * LH + 8 : 0; }
+    const within = (c, k) => { for (; c; c = c.up) if (c === k) return true; return false; };
+    const clOf = n => (n && n.parent ? cOf.get(n.parent) : null);
+    const startOf = id => { const j = cById.get(id); return j ? j.up : clOf(nById.get(id)); };   // the subgraph a link end sits in
+    for (const c of C) {   // parents come before their children
+      const inherit = c.up ? c.up.dir : F.dir;
+      c.own = !!c.s.dir && c.s.dir !== inherit && F.edges.every(e => within(startOf(e.from), c) === within(startOf(e.to), c));
+      c.dir = c.own ? c.s.dir : inherit;
+    }
+    const scopeOf = c => { while (c && !c.own) c = c.up; return c; };
+    for (const c of C) c.parent = c.up && !c.up.own ? c.up : null;   // the parent within its layout
     const N = [];
-    for (const n of nodeList) {
+    for (const n of F.nodes) {
       const lines2 = wrap(labelLines(n.label ?? n.id), 200);
       const tw = textW(lines2), th = lines2.length * LH;
       const [w, h] = nodeSize(n.shape, tw, th);
-      const css = { shape: [], text: [] };
+      const css = blank();
       for (const d of [defStyle, ...n.classes.map(k => F.classDefs.get(k))]) if (d) { css.shape.push(...d.shape); css.text.push(...d.text); }
       for (const s of n.style) { const d = cssOf(s); css.shape.push(...d.shape); css.text.push(...d.text); }
-      N.push({ id: n.id, src: n, lines: lines2, w, h, cl: n.parent ? cOf.get(n.parent) : null, css, loopA: 0 });
+      const k = clOf(n);
+      N.push({ id: n.id, src: n, lines: lines2, w, h, up: k, cl: k && !k.own ? k : null, sc: scopeOf(k), css, loopA: 0 });
     }
-    for (const c of C) {
-      if (!N.some(n => { for (let x = n.cl; x; x = x.parent) if (x === c) return true; return false; })) {
-        N.push({ id: '\u0000' + c.s.id, src: null, lines: [], w: Math.max(c.tw + 28, 60), h: 16, cl: c, css: { shape: [], text: [] }, hidden: true, loopA: 0 });
-      }
+    for (const c of C) if (c.own) N.push(c.sn = { id: '\u0001' + c.s.id, src: null, lines: [], w: 0, h: 0, up: c.up, cl: c.parent, sc: scopeOf(c.up), css: blank(), hidden: true, loopA: 0 });
+    for (const c of C) {   // a placeholder gives an empty subgraph its size
+      if (!c.own && !N.some(n => within(n.up, c))) N.push({ id: '\u0000' + c.s.id, src: null, lines: [], w: Math.max(c.tw + 28, 60), h: 16, up: c, cl: c, sc: scopeOf(c), css: blank(), hidden: true, loopA: 0 });
     }
     const byId = new Map(N.map(n => [n.id, n]));
-    const firstIn = c => N.find(n => { for (let x = n.cl; x; x = x.parent) if (x === c) return true; return false; });
-    const cById = new Map(C.map(c => [c.s.id, c]));
-    // Edges (an end can be a subgraph: it is laid out against the subgraph's first node).
-    const LRd = F.dir === 'LR' || F.dir === 'RL';
+    // Edges are laid out in the innermost own subgraph holding both ends. An end inside a
+    // nested own subgraph becomes its stand-in; an end that is a subgraph is laid out against
+    // its first node and clipped at its box.
+    const owns = id => { const s = []; for (let x = startOf(id); x; x = x.up) if (x.own) s.push(x); return s; };
+    const rep = (id, S) => {
+      const j = cById.get(id);
+      let top = null;
+      for (let x = j || clOf(nById.get(id)); x && x !== S; x = x.up) if (x.own) top = x;
+      if (top) return [top.sn, null];
+      return j ? [N.find(n => n.sc === S && within(n.up, j)), j] : [byId.get(id), null];
+    };
     const E = F.edges.map(e => {
-      const uc = cById.get(e.from), vc = cById.get(e.to);
-      const u = uc ? firstIn(uc) : byId.get(e.from), v = vc ? firstIn(vc) : byId.get(e.to);
+      const B = new Set(owns(e.to)), S = owns(e.from).find(x => B.has(x)) || null;
+      const [u, uc] = rep(e.from, S), [v, vc] = rep(e.to, S);
       const ll = e.label ? wrap(labelLines(e.label), 160) : null;
       const lw = ll ? textW(ll) + 12 : 0, lh = ll ? ll.length * LH + 6 : 0;
-      return { ...e, u, v, uc, vc, ll, lw, lh };
+      return { ...e, u, v, uc, vc, S, ll, lw, lh };
     });
-    for (const e of E) if (e.u === e.v && !e.uc && !e.vc) e.u.loopA = Math.max(e.u.loopA, 40 + (LRd ? e.lh : e.lw));
-    const lay = layered(N, E.filter(e => !(e.u === e.v && (e.uc || e.vc))), C, F.dir, TT);
-    // Transform layout space to the drawing.
-    const T = F.dir === 'LR' ? p => [p[1], p[0]] : F.dir === 'RL' ? p => [-p[1], p[0]] : F.dir === 'BT' ? p => [p[0], -p[1]] : p => [p[0], p[1]];
-    const tbox = b => { const a = T([b.x0, b.y0]), c = T([b.x1, b.y1]); return { x0: Math.min(a[0], c[0]), x1: Math.max(a[0], c[0]), y0: Math.min(a[1], c[1]), y1: Math.max(a[1], c[1]) }; };
-    const items = { clusters: [], edges: [], labels: [], nodes: [] };
+    const depth = c => (c.up ? depth(c.up) + 1 : 0);
+    // Lays out one scope (the whole chart, or one own subgraph) in its local coordinates:
+    // sets node centres (cx, cy), subgraph boxes (fb), edge curves and label spots, and
+    // returns the bounding box.
+    function place(S) {
+      const dir = S ? S.dir : F.dir, LRd = dir === 'LR' || dir === 'RL';
+      const Ns = N.filter(n => n.sc === S), Es = E.filter(e => e.S === S), Cs = C.filter(c => !c.own && scopeOf(c) === S);
+      if (!Ns.length) return null;
+      for (const e of Es) if (e.u === e.v && !e.uc && !e.vc) e.u.loopA = Math.max(e.u.loopA, 40 + (LRd ? e.lh : e.lw));
+      const TT = Math.max(0, ...Cs.map(c => c.th));
+      const lay = layered(Ns, Es.filter(e => !(e.u === e.v && (e.uc || e.vc))), Cs, dir, TT);
+      // Transform layout space to the drawing.
+      const T = dir === 'LR' ? p => [p[1], p[0]] : dir === 'RL' ? p => [-p[1], p[0]] : dir === 'BT' ? p => [p[0], -p[1]] : p => [p[0], p[1]];
+      const tbox = b => { const a = T([b.x0, b.y0]), c = T([b.x1, b.y1]); return { x0: Math.min(a[0], c[0]), x1: Math.max(a[0], c[0]), y0: Math.min(a[1], c[1]), y1: Math.max(a[1], c[1]) }; };
+      let X0 = Infinity, Y0 = Infinity, X1 = -Infinity, Y1 = -Infinity;
+      const grow = (x0, y0, x1, y1) => { X0 = Math.min(X0, x0); Y0 = Math.min(Y0, y0); X1 = Math.max(X1, x1); Y1 = Math.max(Y1, y1); };
+      for (const n of Ns) { const [cx, cy] = T([n.v.x, n.v.y]); n.cx = cx; n.cy = cy; if (!n.hidden || n.sg) grow(cx - n.w / 2, cy - n.h / 2, cx + n.w / 2, cy + n.h / 2); }
+      for (const c of Cs) {
+        const b = tbox(c.box);
+        const need = c.tw + 28 - (b.x1 - b.x0);
+        if (need > 0) { b.x0 -= need / 2; b.x1 += need / 2; }
+        c.fb = b; grow(b.x0, b.y0, b.x1, b.y1);
+      }
+      // Several edges on one side of a node leave or arrive side by side, in the order of where
+      // they go, instead of all at its centre. `reach` is how far the border is from the centre
+      // along the rank axis at offset d across it.
+      const ports = new Map();
+      const portOf = v => { let o = ports.get(v); if (!o) ports.set(v, (o = { bot: [], top: [] })); return o; };
+      for (const le of lay.LE) {
+        const p = le.path;
+        portOf(p[0]).bot.push({ le, x: p[1].x, s: true });
+        portOf(p[p.length - 1]).top.push({ le, x: p[p.length - 2].x, s: false });
+      }
+      for (const [v, pp] of ports) for (const list of [pp.bot, pp.top]) {
+        if (list.length < 2) continue;
+        list.sort((a, b) => a.x - b.x);
+        const k = list.length, sp = Math.min(18, (LRd ? v.n.h : v.n.w) * 0.6 / (k - 1));
+        list.forEach((o, i) => { o.le[o.s ? 'sOff' : 'tOff'] = (i - (k - 1) / 2) * sp; });
+      }
+      const reach = (n, d) => {
+        const A = (LRd ? n.h : n.w) / 2, B = (LRd ? n.w : n.h) / 2, t = Math.min(1, Math.abs(d) / A), sh = n.src ? n.src.shape : 'rect';
+        if (sh === 'diamond') return B * (1 - t);
+        if (sh === 'circle' || sh === 'dcircle') return Math.sqrt(Math.max(0, B * B - d * d));
+        if (LRd && sh === 'hex') return B - (n.h / 4) * t;
+        if (LRd && sh === 'stadium') return B - n.h / 2 + Math.sqrt(Math.max(0, n.h * n.h / 4 - d * d));
+        return B;
+      };
+      // Edge paths.
+      for (const le of lay.LE) {
+        const p = le.path, e = le.e, ps = p[0], pt = p[p.length - 1], so = le.sOff || 0, to = le.tOff || 0;
+        let pts = [[ps.x + so, ps.y + reach(ps.n, so)]];
+        for (let i = 1; i < p.length - 1; i++) pts.push([p[i].x, p[i].y]);
+        pts.push([pt.x + to, pt.y - reach(pt.n, to)]);
+        if (le.rev) pts.reverse();
+        if (e.vc) pts = clipEnd(pts, e.vc.box);
+        if (e.uc) pts = clipStart(pts, e.uc.box);
+        const lab = p.find(v => v.kind === 'l');
+        e.segs = curve(pts, true).map(s => s.map(T));
+        if (lab) { const [lx, ly] = T([lab.x, lab.y]); e.lx = lx; e.ly = ly; }
+      }
+      // Self loops, on the far side of the node along the order axis.
+      const loops = new Map();
+      for (const e of Es) {
+        if (e.u !== e.v || e.uc || e.vc) continue;
+        const n = e.u, k = loops.get(n) || 0; loops.set(n, k + 1);
+        const a0 = (LRd ? n.h : n.w) / 2, b = (LRd ? n.w : n.h), x = n.v.x, y = n.v.y, r = 30 + 8 * k;
+        const pts = [[x + a0, y - b / 4], [x + a0 + r, y - b / 2 - 6], [x + a0 + r, y + b / 2 + 6], [x + a0, y + b / 4]];
+        e.segs = [pts.map(T)];
+        if (e.ll) { const [lx, ly] = T([x + a0 + r + (LRd ? e.lh : e.lw) / 2 + 4, y]); e.lx = lx; e.ly = ly; }
+      }
+      for (const e of Es) {
+        if (!e.segs) continue;
+        for (const s of e.segs) for (const q of s) grow(q[0], q[1], q[0], q[1]);
+        if (e.lx != null) grow(e.lx - e.lw / 2, e.ly - e.lh / 2, e.lx + e.lw / 2, e.ly + e.lh / 2);
+      }
+      return { X0, Y0, X1, Y1 };
+    }
+    // Own subgraphs first, innermost first, so each stand-in knows its size.
+    const owned = C.filter(c => c.own).sort((a, b) => depth(b) - depth(a));
+    for (const c of owned) {
+      const b = c.ib = place(c);
+      c.sn.sg = c;
+      c.sn.w = Math.max(b ? b.X1 - b.X0 + 2 * PAD : 0, c.tw + 28, 60);
+      c.sn.h = (b ? b.Y1 - b.Y0 + 2 * PAD : 16 + PAD) + c.th;
+    }
+    place(null);
+    // Move each own subgraph's drawing into its stand-in's box, outermost first (which also
+    // moves the stand-ins of the subgraphs nested in it).
+    const shift = (S, dx, dy) => {
+      const mv = q => [q[0] + dx, q[1] + dy];
+      for (const n of N) if (n.sc === S) { n.cx += dx; n.cy += dy; }
+      for (const c of C) if (!c.own && scopeOf(c) === S) c.fb = { x0: c.fb.x0 + dx, x1: c.fb.x1 + dx, y0: c.fb.y0 + dy, y1: c.fb.y1 + dy };
+      for (const e of E) if (e.S === S) { if (e.segs) e.segs = e.segs.map(s => s.map(mv)); if (e.lx != null) { e.lx += dx; e.ly += dy; } }
+    };
+    for (const c of owned.slice().reverse()) {
+      const sn = c.sn, x0 = sn.cx - sn.w / 2, y0 = sn.cy - sn.h / 2;
+      c.fb = { x0, y0, x1: x0 + sn.w, y1: y0 + sn.h };
+      if (c.ib) shift(c, x0 + (sn.w - (c.ib.X1 - c.ib.X0)) / 2 - c.ib.X0, y0 + c.th + PAD - c.ib.Y0);
+    }
     let X0 = Infinity, Y0 = Infinity, X1 = -Infinity, Y1 = -Infinity;
     const grow = (x0, y0, x1, y1) => { X0 = Math.min(X0, x0); Y0 = Math.min(Y0, y0); X1 = Math.max(X1, x1); Y1 = Math.max(Y1, y1); };
-    for (const n of N) { const [cx, cy] = T([n.v.x, n.v.y]); n.cx = cx; n.cy = cy; if (!n.hidden) grow(cx - n.w / 2, cy - n.h / 2, cx + n.w / 2, cy + n.h / 2); }
-    const depth = c => (c.parent ? depth(c.parent) + 1 : 0);
-    for (const c of C) {
-      const b = tbox(c.box);
-      const need = c.tw + 28 - (b.x1 - b.x0);
-      if (need > 0) { b.x0 -= need / 2; b.x1 += need / 2; }
-      c.fb = b; grow(b.x0, b.y0, b.x1, b.y1);
-    }
-    // Several edges on one side of a node leave or arrive side by side, in the order of where
-    // they go, instead of all at its centre. `reach` is how far the border is from the centre
-    // along the rank axis at offset d across it.
-    const ports = new Map();
-    const portOf = v => { let o = ports.get(v); if (!o) ports.set(v, (o = { bot: [], top: [] })); return o; };
-    for (const le of lay.LE) {
-      const p = le.path;
-      portOf(p[0]).bot.push({ le, x: p[1].x, s: true });
-      portOf(p[p.length - 1]).top.push({ le, x: p[p.length - 2].x, s: false });
-    }
-    for (const [v, pp] of ports) for (const list of [pp.bot, pp.top]) {
-      if (list.length < 2) continue;
-      list.sort((a, b) => a.x - b.x);
-      const k = list.length, sp = Math.min(18, (LRd ? v.n.h : v.n.w) * 0.6 / (k - 1));
-      list.forEach((o, i) => { o.le[o.s ? 'sOff' : 'tOff'] = (i - (k - 1) / 2) * sp; });
-    }
-    const reach = (n, d) => {
-      const A = (LRd ? n.h : n.w) / 2, B = (LRd ? n.w : n.h) / 2, t = Math.min(1, Math.abs(d) / A), sh = n.src ? n.src.shape : 'rect';
-      if (sh === 'diamond') return B * (1 - t);
-      if (sh === 'circle' || sh === 'dcircle') return Math.sqrt(Math.max(0, B * B - d * d));
-      if (LRd && sh === 'hex') return B - (n.h / 4) * t;
-      if (LRd && sh === 'stadium') return B - n.h / 2 + Math.sqrt(Math.max(0, n.h * n.h / 4 - d * d));
-      return B;
-    };
-    // Edge paths.
-    for (const le of lay.LE) {
-      const p = le.path, e = le.e, ps = p[0], pt = p[p.length - 1], so = le.sOff || 0, to = le.tOff || 0;
-      let pts = [[ps.x + so, ps.y + reach(ps.n, so)]];
-      for (let i = 1; i < p.length - 1; i++) pts.push([p[i].x, p[i].y]);
-      pts.push([pt.x + to, pt.y - reach(pt.n, to)]);
-      if (le.rev) pts.reverse();
-      if (e.vc) pts = clipEnd(pts, e.vc.box);
-      if (e.uc) pts = clipStart(pts, e.uc.box);
-      const lab = p.find(v => v.kind === 'l');
-      e.pts = pts.map(T);
-      e.segs = curve(pts, true).map(s => s.map(T));
-      if (lab) { const [lx, ly] = T([lab.x, lab.y]); e.lx = lx; e.ly = ly; }
-    }
-    // Self loops, on the far side of the node along the order axis.
-    const loops = new Map();
-    for (const e of E) {
-      if (e.u !== e.v || e.uc || e.vc) continue;
-      const n = e.u, k = loops.get(n) || 0; loops.set(n, k + 1);
-      const a0 = (LRd ? n.h : n.w) / 2, b = (LRd ? n.w : n.h), x = n.v.x, y = n.v.y, r = 30 + 8 * k;
-      const pts = [[x + a0, y - b / 4], [x + a0 + r, y - b / 2 - 6], [x + a0 + r, y + b / 2 + 6], [x + a0, y + b / 4]];
-      e.segs = [pts.map(T)];
-      if (e.ll) { const [lx, ly] = T([x + a0 + r + (LRd ? e.lh : e.lw) / 2 + 4, y]); e.lx = lx; e.ly = ly; }
-    }
+    for (const n of N) if (!n.hidden) grow(n.cx - n.w / 2, n.cy - n.h / 2, n.cx + n.w / 2, n.cy + n.h / 2);
+    for (const c of C) grow(c.fb.x0, c.fb.y0, c.fb.x1, c.fb.y1);
     for (const e of E) {
       if (!e.segs) continue;
       for (const s of e.segs) for (const q of s) grow(q[0], q[1], q[0], q[1]);
@@ -2282,14 +2344,21 @@ const MM = (() => {
       const t = lines[ln].trim();
       if (!t || t.startsWith('%%')) continue;
       let m;
-      if ((m = t.match(/^(?:create\s+)?(participant|actor)\s+(.+)$/i))) {
-        const rest = m[2].replace(/@\{[^}]*\}/, '').trim(), am = rest.match(/^(\S+)\s+as\s+(.+)$/i);
+      if ((m = t.match(/^(create\s+)?(participant|actor)\s+(.+)$/i))) {
+        const rest = m[3].replace(/@\{[^}]*\}/, '').trim(), am = rest.match(/^(\S+)\s+as\s+(.+)$/i);
         const p = part(am ? am[1] : rest, ln);
-        p.type = m[1].toLowerCase();
+        p.type = m[2].toLowerCase();
         if (am) p.label = am[2].trim();
+        if (m[1]) {   // drawn where its creating message (the next one to or from it) is
+          if (p.create != null) fail(`${p.id} is already created further up`, ln);
+          if (ev.some(e => e.from === p || e.to === p || e.p === p || (e.ps && e.ps.includes(p)))) fail(`${p.id} is used before this "create" line`, ln);
+          p.create = ln;
+          ev.push({ k: 'create', p, ln });
+        }
         continue;
       }
-      if (/^destroy\s/i.test(t)) continue;
+      if ((m = t.match(/^destroy\s+(\S+)$/i))) { ev.push({ k: 'destroy', p: part(m[1], ln), ln }); continue; }
+      if (/^(create|destroy)\b/i.test(t)) fail(`Write this as: ${/^c/i.test(t) ? 'create participant B' : 'destroy B'}`, ln);
       if ((m = t.match(/^box\b(.*)$/i))) {
         if (stack.length) fail('A box cannot be inside another box or block', ln);
         const b = { ...parseBox(m[1]), parts: [], ln };
@@ -2362,7 +2431,7 @@ const MM = (() => {
       if (e.k === 'msg') {
         e.lines = labelLines(e.text); e.tw = textW(e.lines);
         if (e.from === e.to) need(e.from.idx, e.from.idx + 1, e.tw + 56);
-        else need(e.from.idx, e.to.idx, e.tw + 40 + (auto ? 20 : 0));
+        else need(e.from.idx, e.to.idx, e.tw + 40 + (auto ? 20 : 0) + (e.from.create ? e.from.w / 2 : 0) + (e.to.create ? e.to.w / 2 : 0));
       } else if (e.k === 'note') {
         e.lines = labelLines(e.text); e.w = Math.max(textW(e.lines) + 20, 60); e.h = e.lines.length * LH + 14;
         const i = e.ps[0].idx;
@@ -2386,8 +2455,12 @@ const MM = (() => {
       switch (e.k) {
         case 'auto': counter = e.v ? { ...e.v } : null; break;
         case 'msg': {
-          const th = e.lines.some(Boolean) ? e.lines.length * LH : 0;
+          for (const q of [e.from, e.to]) alive(q, e.ln, false);
+          const th = e.lines.some(Boolean) ? e.lines.length * LH : 0, yb = y;
+          // A participant being created gets its head box centred on this message.
+          const cr = e.from.state === 'new' ? e.from : e.to.state === 'new' ? e.to : null;
           y += th + 8;
+          if (cr) { y = Math.max(y, yb + cr.h / 2 + 6); cr.topY = y - cr.h / 2; cr.state = 'live'; }
           const cls = `mm-msg mm-${e.line}`, endM = e.head ? ` marker-end="url(#${P}-${mk[e.head]})"` : '', startM = e.tail ? ` marker-start="url(#${P}-${mk[e.tail]})"` : '';
           let xa;
           if (e.from === e.to) {
@@ -2399,8 +2472,9 @@ const MM = (() => {
             lastY = y; y += 22;
           } else {
             const right = e.from.idx < e.to.idx;
-            xa = edgeX(e.from, !right);
-            const xb = edgeX(e.to, right);
+            const half = cr && (cr.type === 'actor' ? 16 : cr.w / 2);
+            xa = e.from === cr ? X[cr.idx] + (right ? half : -half) : edgeX(e.from, !right);
+            const xb = e.to === cr ? X[cr.idx] + (right ? -half : half) : edgeX(e.to, right);
             L.msgs += `<path class="${cls}" d="M${r1(xa)},${r1(y)}H${r1(xb)}"${endM}${startM}/>`;
             if (th) L.msgs += txt((xa + xb) / 2 + (counter ? (right ? 8 : -8) : 0), y - 6 - th / 2, e.lines, 'mm-msg-text');
             grow(Math.min(xa, xb), Math.max(xa, xb));
@@ -2416,17 +2490,24 @@ const MM = (() => {
             if (!s.length) fail(`${e.from.id} is not active, so it cannot be deactivated`, e.ln);
             const a = s.pop(); L.bars += bar(e.from, s.length, a.y0, y);
           }
+          // A participant being destroyed ends its lifeline here, with a cross.
+          for (const q of new Set([e.from, e.to])) if (q.state === 'dying') kill(q, y);
           y += 16;
+          if (cr) y = Math.max(y, cr.topY + cr.h + 8);
           break;
         }
-        case 'activate': acts.get(e.p).push({ y0: lastY }); break;
+        case 'create': e.p.state = 'new'; break;
+        case 'destroy': alive(e.p, e.ln, true); e.p.state = 'dying'; e.p.dieY = y; break;
+        case 'activate': alive(e.p, e.ln, true); acts.get(e.p).push({ y0: lastY }); break;
         case 'deactivate': {
+          alive(e.p, e.ln, true);
           const s = acts.get(e.p);
           if (!s.length) fail(`${e.p.id} is not active, so it cannot be deactivated`, e.ln);
           const a = s.pop(); L.bars += bar(e.p, s.length, a.y0, Math.max(lastY, a.y0 + 14));
           break;
         }
         case 'note': {
+          for (const q of e.ps) alive(q, e.ln, true);
           y += 4;
           let nx, w = e.w;
           const p = e.ps[0];
@@ -2465,7 +2546,22 @@ const MM = (() => {
         }
       }
     }
+    // Created with no message to show it, or destroyed with none to end it: right here.
+    for (const p of parts) if (p.state === 'new') { p.topY = y + 6; p.state = 'live'; y = p.topY + p.h + 10; }
+    for (const p of parts) if (p.state === 'dying') { kill(p, Math.max(y, p.dieY) + 10); y = Math.max(y, p.endY) + 18; }
     for (const p of parts) { const s = acts.get(p); while (s.length) { const a = s.pop(); L.bars += bar(p, s.length, a.y0, Math.max(y, a.y0 + 14)); } }
+    function alive(p, ln, strict) {
+      if (p.create != null && !p.state) fail(`${p.id} is used before its "create" line`, ln);
+      if (p.state === 'dead') fail(`${p.id} was destroyed further up, so it cannot take part any more`, ln);
+      if (strict && p.state === 'new') fail(`After "create", the next message must go to or from ${p.id}`, ln);
+    }
+    function kill(p, at) {
+      const s = acts.get(p);
+      while (s.length) { const a = s.pop(); L.bars += bar(p, s.length, a.y0, Math.max(at, a.y0 + 14)); }
+      p.endY = at; p.state = 'dead';
+      const x = X[p.idx];
+      L.msgs += `<path class="mm-cross mm-destroy" d="M${r1(x - 9)},${r1(at - 9)}L${r1(x + 9)},${r1(at + 9)}M${r1(x + 9)},${r1(at - 9)}L${r1(x - 9)},${r1(at + 9)}"/>`;
+    }
     function bar(p, lvl, a, b) { return `<rect class="mm-act" x="${r1(X[p.idx] - 5 + lvl * 5)}" y="${r1(a)}" width="10" height="${r1(b - a)}"/>`; }
     y += 8;
     const footY = y;
@@ -2483,19 +2579,20 @@ const MM = (() => {
       }
     }
     // Participants (top and bottom) and lifelines.
-    const head2 = (p, top) => {
+    const head2 = (p, top, hh = headH) => {
       const x = X[p.idx];
       grow(x - p.w / 2, x + p.w / 2);
       if (p.type === 'actor') {
-        const fy = top + headH - p.h;
+        const fy = top + hh - p.h;
         return `<g class="mm-actor-fig"><circle cx="${r1(x)}" cy="${r1(fy + 10)}" r="8"/><path d="M${r1(x)},${r1(fy + 18)}v16M${r1(x - 13)},${r1(fy + 24)}h26M${r1(x)},${r1(fy + 34)}l-10,13M${r1(x)},${r1(fy + 34)}l10,13"/></g>` +
           txt(x, fy + 54 + p.lines.length * LH / 2, p.lines, 'mm-actor-text');
       }
-      return `<rect class="mm-actor" x="${r1(x - p.w / 2)}" y="${r1(top)}" width="${r1(p.w)}" height="${r1(headH)}" rx="4"/>${txt(x, top + headH / 2, p.lines, 'mm-actor-text')}`;
+      return `<rect class="mm-actor" x="${r1(x - p.w / 2)}" y="${r1(top)}" width="${r1(p.w)}" height="${r1(hh)}" rx="4"/>${txt(x, top + hh / 2, p.lines, 'mm-actor-text')}`;
     };
     for (const p of parts) {
-      L.life += `<path class="mm-life" d="M${r1(X[p.idx])},${r1(headH)}V${r1(footY)}"/>`;
-      L.heads += head2(p, 0) + head2(p, footY);
+      const made = p.topY != null;
+      L.life += `<path class="mm-life" d="M${r1(X[p.idx])},${r1(made ? p.topY + p.h : headH)}V${r1(p.endY ?? footY)}"/>`;
+      L.heads += (made ? head2(p, p.topY, p.h) : head2(p, 0)) + (p.endY != null ? '' : head2(p, footY));
     }
     let boxSvg = '', boxTop = 0;
     if (boxes.length) {
