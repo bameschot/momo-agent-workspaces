@@ -2163,7 +2163,7 @@ const MD = (() => {
           body.push(lines[i].replace(strip, ''));
           i++;
         }
-        const lng = (info.split(/\s+/)[0] || '').toLowerCase().replace(/^\{|\}$/g, '');
+        const lng = fenceLang(info);
         // Diagram: the app draws it into this placeholder with renderDiagrams().
         if (lng === 'mermaid') { out += `<div class="mmd"${attr(start)} data-ln="${lns[start] + 1}" data-src="${esc(body.join('\n'))}"></div>\n`; continue; }
         out += `<div class="codeblock"${attr(start)}><div class="cb-bar">${lng ? `<span class="cb-lang">${esc(lng)}</span>` : ''}` +
@@ -2318,6 +2318,8 @@ const MD = (() => {
     }
     return -1;
   }
+  // A fence's language: the first word of its info string, lower case, braces dropped (```{js}).
+  const fenceLang = info => (info.trim().split(/\s+/)[0] || '').toLowerCase().replace(/^\{|\}$/g, '');
   function parse(src, opts = {}) {
     const lines = src.replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/^\t+/, t => '    '.repeat(t.length)));
     // Front matter is not shown (its lines are blanked, so data-line numbers stay right).
@@ -2373,7 +2375,7 @@ const MD = (() => {
     return { html, headings: ctx.headings };
   }
 
-  return { parse, highlight, tokens, safeUrl, frontMatter };
+  return { parse, highlight, tokens, safeUrl, frontMatter, fenceLang };
 })();
 
 /* =====================================================================
@@ -2529,6 +2531,7 @@ const MM = (() => {
         if (kv.shape && !SHAPE_ALIAS[kv.shape.toLowerCase()]) fail(`Unknown shape "${kv.shape}"`, ln);
         return { shape: SHAPE_ALIAS[(kv.shape || 'rect').toLowerCase()], text: kv.label ?? null, end: e + 1 };
       }
+      let best = null;
       for (const [o, c, shape] of SHAPES) {
         if (!s.startsWith(o, p)) continue;
         let q = p + o.length;
@@ -2542,9 +2545,9 @@ const MM = (() => {
           return { shape, text, end: q + c.length };
         }
         const e = s.indexOf(c, q);
-        if (e < 0) continue;
-        return { shape, text: s.slice(q, e).trim(), end: e + c.length };
+        if (e >= 0 && (!best || e < best.e)) best = { e, shape, text: s.slice(q, e).trim(), end: e + c.length };   // ties: the longer opener (listed first)
       }
+      if (best) return { shape: best.shape, text: best.text, end: best.end };
       if ('[({>'.includes(s[p])) fail(`Unclosed node shape at "${s.slice(p, p + 20)}"`, ln);
       return null;
     }
@@ -5003,15 +5006,15 @@ function renderEditorLines() {
       ls = le + 1;
     }
     let setext = 0;
-    if (!fence && l.trim() && i + 1 < lines.length) {
+    if (i > fmEnd && !fence && l.trim() && i + 1 < lines.length) {
       const nx = lines[i + 1];
       if (/^ {0,3}=+[ \t]*$/.test(nx)) setext = 1;
       else if (/^ {0,3}-+[ \t]*$/.test(nx) && !/^\s*([-*+>#]|\d+[.)]|`{3}|~{3})/.test(l)) setext = 2;
     }
     // Tables: a row with pipes followed by a delimiter row starts one; it runs to the next blank line.
-    if (!fence && !table && l.includes('|') && i + 1 < lines.length && RE_HL_DELIM.test(lines[i + 1]) && lines[i + 1].includes('-')) table = true;
+    if (i > fmEnd && !fence && !table && l.includes('|') && i + 1 < lines.length && RE_HL_DELIM.test(lines[i + 1]) && lines[i + 1].includes('-')) table = true;
     else if (table && !l.trim()) table = false;
-    const f = l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    const f = i > fmEnd ? l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/) : null;
     const opens = !fence && !!f && !(f[1][0] === '`' && f[2].includes('`'));
     if (opens) table = false;
     const state = i <= fmEnd ? 'y' : fence ? (fenceMm ? 'fm' : 'f') : opens ? 'o' : table ? 't' : '';
@@ -5020,7 +5023,7 @@ function renderEditorLines() {
     if (h === undefined) { hlRanges = rs || hlRangesFor(l); h = hlLine(l, state, setext) || '\u200b'; hlRanges = []; }
     cache.set(key, h);
     next[i] = h;
-    if (opens) { fence = f[1]; fenceMm = /^\s*mermaid(?:\s|$)/i.test(f[2]); }
+    if (opens) { fence = f[1]; fenceMm = MD.fenceLang(f[2]) === 'mermaid'; }
     else if (fence && f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
   }
   // Keep only what this text uses, so the cache never outgrows the document.
@@ -7503,6 +7506,14 @@ $('#replAll').addEventListener('click', replaceAll);
    the editor, the zoom/pan viewer, Copy SVG and Download PNG.
    ===================================================================== */
 const mmLast = new Map();   // block key -> last SVG that rendered (shown dimmed while the source has an error)
+// Keys are "<doc>:<block index>". When a document's number of diagrams changes the indexes shift,
+// so its old drawings are dropped instead of being shown for the wrong block.
+const mmCounts = new Map();
+function mmRecount(prefix, n) {
+  if (mmCounts.get(prefix) === n) return;
+  mmCounts.set(prefix, n);
+  for (const k of [...mmLast.keys()]) if (k.startsWith(prefix + ':')) mmLast.delete(k);
+}
 let mmSeq = 0;
 const mmPrefix = () => 'mm' + (++mmSeq).toString(36);
 const mmUnique = svg => svg.split(MM.PREFIX).join(mmPrefix());
@@ -7527,7 +7538,9 @@ function mmFill(el, src, key, ln, bar = true) {
 // Render every ```mermaid block in a container MD.parse() output went into (like resolveImages()).
 // `key` (the document id) lets a block keep showing its last good diagram while it has an error.
 function renderDiagrams(root, key) {
-  root.querySelectorAll('.mmd[data-src]').forEach((el, k) => {
+  const blocks = root.querySelectorAll('.mmd[data-src]');
+  if (key) mmRecount(key, blocks.length);
+  blocks.forEach((el, k) => {
     const src = el.dataset.src, ln = el.dataset.ln;
     el.removeAttribute('data-src');
     mmFill(el, src, key ? key + ':' + k : null, ln != null ? +ln : null);
@@ -7667,7 +7680,7 @@ function mfScan(text) {
   let f = null;
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
-    if (!f) { if (m && !(m[1][0] === '`' && m[2].includes('`'))) f = { fence: m[1], mm: /^\s*mermaid(?:\s|$)/i.test(m[2]), a: i }; }
+    if (!f) { if (m && !(m[1][0] === '`' && m[2].includes('`'))) f = { fence: m[1], mm: MD.fenceLang(m[2]) === 'mermaid', a: i }; }
     else if (m && m[1][0] === f.fence[0] && m[1].length >= f.fence.length && !m[2].trim()) { f.b = i; if (f.mm) out.push(f); f = null; }
   }
   if (f && f.mm) { f.b = lines.length - 1; f.open = true; out.push(f); }
@@ -7682,7 +7695,9 @@ function mfUpdate() {
     const text = editor.value, pos = editor.selectionStart;
     let line = 0;
     for (let p = text.indexOf('\n'); p !== -1 && p < pos; p = text.indexOf('\n', p + 1)) line++;
-    f = mfScan(text).find(x => line >= x.a && line <= x.b) || null;
+    const fs = mfScan(text);
+    mmRecount('f:' + active.id, fs.length);
+    f = fs.find(x => line >= x.a && line <= x.b) || null;
   }
   const id = f ? active.id + ':' + f.k : null;
   if (mfHidden && mfHidden !== id) mfHidden = null;   // leaving the block brings the preview back next time
@@ -7734,6 +7749,8 @@ function insertBlock(block, caret) {
   let from = le, to = le, text = '\n\n' + block;
   if (!v.slice(ls, le).trim()) { from = ls; to = le; text = (prevBlank ? '' : '\n') + block; }
   const at = from + text.length - block.length + caret;
+  // Keep it apart from what follows, or a table, list or paragraph below would run into it.
+  if (to < v.length) { const ne = v.indexOf('\n', to + 1); if (v.slice(to + 1, ne < 0 ? v.length : ne).trim()) text += '\n'; }
   edit(from, to, text, at, at);
   editor.focus();
 }
@@ -7747,19 +7764,19 @@ function hlMarkdown(text) {
   let fence = null, fenceMm = false, table = false;
   lines.forEach((l, i) => {
     let setext = 0;
-    if (!fence && l.trim() && i + 1 < lines.length) {
+    if (i > fmEnd && !fence && l.trim() && i + 1 < lines.length) {
       const nx = lines[i + 1];
       if (/^ {0,3}=+[ \t]*$/.test(nx)) setext = 1;
       else if (/^ {0,3}-+[ \t]*$/.test(nx) && !/^\s*([-*+>#]|\d+[.)]|`{3}|~{3})/.test(l)) setext = 2;
     }
-    if (!fence && !table && l.includes('|') && i + 1 < lines.length && RE_HL_DELIM.test(lines[i + 1]) && lines[i + 1].includes('-')) table = true;
+    if (i > fmEnd && !fence && !table && l.includes('|') && i + 1 < lines.length && RE_HL_DELIM.test(lines[i + 1]) && lines[i + 1].includes('-')) table = true;
     else if (table && !l.trim()) table = false;
-    const f = l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    const f = i > fmEnd ? l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/) : null;
     const opens = !fence && !!f && !(f[1][0] === '`' && f[2].includes('`'));
     if (opens) table = false;
     if (i <= fmEnd) { out.push(hlLine(l, 'y', 0)); return; }
     out.push(hlLine(l, fence ? (fenceMm ? 'fm' : 'f') : opens ? 'o' : table ? 't' : '', setext));
-    if (opens) { fence = f[1]; fenceMm = /^\s*mermaid(?:\s|$)/i.test(f[2]); }
+    if (opens) { fence = f[1]; fenceMm = MD.fenceLang(f[2]) === 'mermaid'; }
     else if (fence && f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
   });
   return out.join('\n');
@@ -8490,7 +8507,7 @@ window.addEventListener('storage', e => {
   else openDoc(null);
 });
 
-narrowMQ.addEventListener('change', () => { closeDrawer(); applyView(); });
+narrowMQ.addEventListener('change', () => { closeDrawer(); applyView(); mfUpdate(); });
 darkMQ.addEventListener('change', applyTheme);
 setInterval(() => { if (document.visibilityState === 'visible') { purgeExpired(); renderHeader(); if (settings.sideTab === 'docs' && !search.value) renderList(); } }, 60000);
 
