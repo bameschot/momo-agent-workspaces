@@ -699,6 +699,21 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .mm-nav.next{right:12px}
 .mm-dlg.img-multi .mm-nav{display:grid}
 #preview img:not(.missing-img){cursor:zoom-in}
+.md .img-box{position:relative;display:inline-block;max-width:100%}
+.md .img-fold{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;opacity:0;transition:opacity .12s}
+.md .img-fold .ic{width:16px;height:16px;transform:rotate(-90deg)}
+.md .img-box:hover > .img-fold,.md .img-fold:focus-visible{opacity:.92}
+@media (hover:none){.md .img-fold{opacity:.75}}
+.md .img-small > .img-fold{display:none}
+.md .img-bar{display:none;align-items:center;gap:6px;max-width:100%;padding:4px 10px 4px 6px;border:1px solid var(--border);border-radius:8px;background:var(--code-bg);color:var(--muted);font:inherit;font-size:.88em;line-height:1.5;cursor:pointer;vertical-align:middle;text-align:left}
+.md .img-bar:hover{color:var(--text);border-color:var(--border-strong)}
+.md .img-bar .ic{width:15px;height:15px}
+.md .img-name{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.md .img-dims{white-space:nowrap}
+.md .img-dims:not(:empty)::before{content:'· '}
+.md .img-collapsed > img,.md .img-collapsed > .img-fold{display:none}
+.md .img-collapsed > .img-bar{display:inline-flex}
+@media print{.md .img-fold,.md .img-bar{display:none!important}.md .img-collapsed > img{display:inline!important}}
 #preview a[href] img{cursor:pointer}
 .md .table-wrap{overflow-x:auto;scrollbar-width:thin}
 .md table{border-collapse:collapse;font-size:.93em;min-width:50%}
@@ -1808,6 +1823,8 @@ Filed under #project and #ideas/later.
 ```
 
 Paste, drop or upload an image (the toolbar's image button) to keep it inside the app: it is stored locally at full size and quality, exactly as pasted, and written as `![name](img:…)`. Those images work offline and are included in JSON backups and HTML exports.
+
+To fold an image away in the preview, hover it and click the arrow in its corner: it becomes a one-line bar with its name and size, and clicking the bar shows it again. **Collapse all images** and **Expand all images** are in the ⋯ menu and the command palette. This browser remembers which images of each document are collapsed; the Markdown does not change, and printing and HTML export show every image.
 
 Click an image in the preview to open it full screen. Zoom with the wheel, a pinch or + / −, drag to move around, and double-click or press 0 to fit it to the window. ← / → step through the document's images. Copy and Download take the image at full size. An image that is a link opens the link instead.
 
@@ -5270,6 +5287,75 @@ async function setGoal() {
   toast(d.goal ? `Goal set: ${d.goal.toLocaleString()} words` : 'Goal removed');
 }
 let renderTimer = 0;
+/* ---------- Collapsible images in the preview ----------
+   Each image gets a wrapper (.img-box) with a collapse button; a collapsed one shows a one-line bar
+   instead. Which images are collapsed is kept per document in this browser (imgFolds: doc id → image
+   keys); the Markdown never changes, and print and exports show every image. */
+const IMGC_KEY = 'md-editor:imgfold';
+const imgFolds = (() => { try { const o = JSON.parse(localStorage.getItem(IMGC_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
+const imgcSave = () => { try { localStorage.setItem(IMGC_KEY, JSON.stringify(imgFolds)); } catch {} };
+function imgKey(im) {                              // the same image (by source) is the same key everywhere in the document
+  const k = im.dataset.img ? 'img:' + im.dataset.img : im.dataset.rel != null ? 'rel:' + im.dataset.rel : im.getAttribute('src') || '';
+  if (k.length <= 300) return k;
+  let h = 0x811c9dc5;                              // a data: URI: store a hash, not the image
+  for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'h:' + (h >>> 0).toString(36) + ':' + k.length;
+}
+const imgcSet = doc => new Set((doc && imgFolds[doc.id]) || []);
+function imgcStore(doc, set) {
+  if (set.size) imgFolds[doc.id] = [...set]; else delete imgFolds[doc.id];
+  imgcSave();
+}
+function imgDecorate(root) {
+  if (!active) return;
+  const set = imgcSet(active);
+  for (const im of root.querySelectorAll('img')) {
+    if (im.closest('.img-box, .mmd')) continue;
+    const key = imgKey(im);
+    if (!key) continue;
+    const box = document.createElement('span');
+    box.className = 'img-box'; box.dataset.ik = key;
+    im.replaceWith(box);
+    box.append(im);
+    box.insertAdjacentHTML('beforeend', '<button type="button" class="img-fold" aria-label="Collapse image" title="Collapse image"><svg class="ic"><use href="#i-chev"/></svg></button>'
+      + '<button type="button" class="img-bar" aria-label="Expand image" title="Expand image"><svg class="ic img-chev"><use href="#i-chev"/></svg><svg class="ic"><use href="#i-image"/></svg><span class="img-name"></span><span class="img-dims"></span></button>');
+    box.querySelector('.img-name').textContent = (im.getAttribute('alt') || '').trim() || 'Image';
+    const loaded = () => {
+      const w = im.naturalWidth, h = im.naturalHeight;
+      if (!w) return;
+      box.classList.toggle('img-small', w < 64 || h < 40);   // an icon-sized image gets no button over it
+      box.querySelector('.img-dims').textContent = `${w} × ${h}`;
+    };
+    im.addEventListener('load', loaded);
+    loaded();
+    if (set.has(key)) imgcApply(box, true);
+  }
+}
+function imgcApply(box, on) {
+  box.classList.toggle('img-collapsed', on);
+  const im = box.querySelector('img'), dims = box.querySelector('.img-dims');
+  // A collapsed lazy image never loads: take its size from the stored record.
+  if (on && !dims.textContent && im && im.dataset.img) IDB.get('images', im.dataset.img).then(r => { if (r && r.w && !dims.textContent) dims.textContent = `${r.w} × ${r.h}`; }, () => {});
+}
+function imgToggle(box, from) {
+  if (!active || !box) return;
+  const key = box.dataset.ik, on = !box.classList.contains('img-collapsed'), set = imgcSet(active);
+  if (on) set.add(key); else set.delete(key);
+  imgcStore(active, set);
+  for (const b of preview.querySelectorAll('.img-box')) if (b.dataset.ik === key) imgcApply(b, on);
+  if (from && document.activeElement === from) box.querySelector(on ? '.img-bar' : '.img-fold').focus({ preventScroll: true });
+}
+function imgcAll(on) {
+  if (!active) return;
+  if (previewStale || pvDoc !== active.id || !preview.children.length) renderPreview();
+  const boxes = [...preview.querySelectorAll('.img-box')].filter(b => !on || !b.classList.contains('img-small'));   // icons stay
+  if (!boxes.length) { toast('This document has no images to collapse.'); return; }
+  imgcStore(active, on ? new Set(boxes.map(b => b.dataset.ik)) : new Set());
+  for (const b of boxes) imgcApply(b, on);
+  toast(on ? 'All images collapsed' : 'All images expanded');
+}
+const hasImages = doc => !!doc && /!\[/.test(doc.content);
+
 function renderPreview() {
   clearTimeout(renderTimer); renderTimer = 0;
   if (!active) return;
@@ -5283,6 +5369,7 @@ function renderPreview() {
     pvBlocks = kids.length === all.length ? all.map((h, k) => ({ html: h, key: pvKey(h), el: kids[k] })) : null;
     pvDoc = active.id;
     resolveImages(preview);
+    imgDecorate(preview);
     renderDiagrams(preview, active.id);
   }
   pvZoomRestore();
@@ -5324,7 +5411,7 @@ function pvPatch(all) {
     x.html = all[k];
   }
   pvBlocks = next;
-  for (const el of fresh) resolveImages(el);
+  for (const el of fresh) { resolveImages(el); imgDecorate(el); }
   // Diagrams: draw the new ones. Every block's key is its index among the document's diagrams, so
   // kept blocks after an inserted or removed diagram are renamed, and their zoom goes with them.
   const mmds = preview.querySelectorAll('.mmd'), views = new Map(), keptKeys = new Set();
@@ -6315,6 +6402,7 @@ function purgeDocs(ids) {
   const set = new Set(ids);
   docs = docs.filter(d => !set.has(d.id));
   for (const id of ids) { viewState.delete(id); plainCache.delete(id); tagCache.delete(id); linkCache.delete(id); }
+  if (ids.some(id => imgFolds[id])) { for (const id of ids) delete imgFolds[id]; imgcSave(); }
   histRemove(ids);
   saveDocsNow();
   renderList();
@@ -8742,6 +8830,8 @@ const COMMANDS = () => [
   active && { label: 'Format document', icon: 'format', hint: combo('shift', 'alt', 'F'), run: () => setTimeout(formatAnywhere) },
   active && effView() !== 'preview' && { label: 'Fold all sections', icon: 'chev', run: () => setTimeout(() => withEditor(foldAll)) },
   active && hasFolds(editor.value) && { label: 'Unfold all', icon: 'chev', run: () => setTimeout(() => withEditor(unfoldAll)) },
+  hasImages(active) && { label: 'Collapse all images', icon: 'image', run: () => imgcAll(true) },
+  hasImages(active) && { label: 'Expand all images', icon: 'image', run: () => imgcAll(false) },
   active && { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), run: () => setFocus(true) },
   active && { label: 'Version history', icon: 'history', run: openHistory },
   { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), run: openGraph },
@@ -10126,6 +10216,8 @@ preview.addEventListener('click', e => {
   const mb = e.target.closest('[data-mm]');
   if (mb && /^z(in|out|fit)$/.test(mb.dataset.mm)) { pvZoomButton(mb); return; }
   if (mb) { mmAction(mb.dataset.mm, mb.closest('.mmd').querySelector('svg.mm-svg')); return; }
+  const fb = e.target.closest('.img-fold, .img-bar');
+  if (fb) { e.preventDefault(); imgToggle(fb.closest('.img-box'), fb); return; }
   const img = e.target.closest('img');
   if (img && viewableImg(img)) { openImageViewer(img); return; }
   const copy = e.target.closest('[data-copy]');
@@ -10716,7 +10808,11 @@ $('#statusInstall').addEventListener('click', async () => {
   mdBoot.installPrompt = null; $('#statusDialog').close();
   p.prompt(); try { await p.userChoice; } catch {}
 });
-function printDoc() { flushSave(); renderPreview(); setTimeout(() => window.print(), 30); }
+function printDoc() {
+  flushSave(); renderPreview();
+  for (const im of preview.querySelectorAll('img[loading="lazy"]')) im.loading = 'eager';   // collapsed images too: print shows them all
+  setTimeout(() => window.print(), 30);
+}
 $('#moreBtn').addEventListener('click', e => {
   if (!active) return;
   const id = active.id;
@@ -10727,6 +10823,8 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), action: () => setFocus(true) },
     { label: 'Version history', icon: 'history', action: openHistory },
     { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), action: openGraph },
+    hasImages(active) && { label: 'Collapse all images', icon: 'image', action: () => imgcAll(true) },
+    hasImages(active) && { label: 'Expand all images', icon: 'image', action: () => imgcAll(false) },
     { label: active.goal ? 'Change word goal…' : 'Set word goal…', icon: 'target', action: setGoal },
     effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
     { label: 'Rename…', icon: 'file', hint: 'F2', action: () => renameDoc(id) },
