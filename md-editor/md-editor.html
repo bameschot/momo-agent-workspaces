@@ -1614,7 +1614,7 @@ Most of it is standard [CommonMark](https://commonmark.org/help/) and GitHub-sty
 **Suggestions while you type.** You don't need to remember all of this: the editor offers it where it fits.
 
 - **/** at the start of a line, after a list or quote marker, or after a space opens the commands: headings, lists, quote, divider, table, code block, a diagram of each type, link, image, front matter, table of contents, callouts, bold, italic, strikethrough, inline code, highlight, today's date, now, and a link to a document. Type to narrow it (`/tab`, `/h2`, `/note`); formats select their `text` so you can type over it.
-- At the start of a line, `#` offers the heading levels, `-` `*` `+` bullets, tasks and dividers, `>` quotes and callouts, `|` a header row, then the separator and rows that fit the table above, and `` ` `` or `~` a code block or diagram.
+- At the start of a line, `#` offers the heading levels, `-` `*` `+` bullets, tasks and dividers, `>` quotes and callouts, `|` a header row, then the separator and rows that fit the table above, and `` ` `` a code block or diagram (`~` a code block).
 - After an opening fence (```` ``` ````), the languages: picking one closes an unclosed fence, and `mermaid` adds a first line.
 - **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac) shows the commands that fit at the caret. **Tab** accepts, **Enter** accepts after choosing with the arrow keys (otherwise it starts a new line), **Esc** closes. There are no suggestions in code, inline code or front matter.
 
@@ -7503,7 +7503,7 @@ function mdCommands(b, line, lines, q) {
     const low = c.name.toLowerCase();
     let rank = 0, m;
     if (q) {
-      const i = low.startsWith(q) ? 0 : low.indexOf(' ' + q) + 1 || low.indexOf(':' + q) + 1 || -1;
+      const i = low.startsWith(q) ? 0 : low.indexOf(' ' + q) + 1 || -1;      // the name or one of its words
       if (i >= 0) { rank = i ? 1 : 0; m = [i, i + q.length]; }
       else if (c.keys.split(' ').some(k => k.startsWith(q))) { rank = 2; m = null; }
       else continue;
@@ -7525,41 +7525,43 @@ function mdSuggest(force) {
   const lines = srcLines(text), line = lineOf(text, pos);
   if (line <= MD.frontMatter(lines)) return null;
   const fs = MD.fences(lines), inFence = fs.find(f => line >= f.a && line <= f.b);
-  if (fenceM && inFence && inFence.a === line && !(fenceM[2][0] === '`' && text.slice(pos, text.indexOf('\n', pos) >>> 0).includes('`'))) {
-    // A fence's language. An unclosed fence gets its closing line; a diagram gets a first line.
-    const q = fenceM[3].toLowerCase(), start = pos - fenceM[3].length;
-    let le = text.indexOf('\n', pos); if (le < 0) le = text.length;
+  let le = text.indexOf('\n', pos); if (le < 0) le = text.length;
+  if (fenceM && inFence && inFence.a === line && !(fenceM[2][0] === '`' && text.slice(pos, le).includes('`'))) {
+    // A fence's language. An unclosed fence gets its closing line, a diagram a first line, and the
+    // caret goes into the body (also for the language already typed in full, then listed first).
+    const q = fenceM[3].toLowerCase(), start = pos - fenceM[3].length, ind = fenceM[1];
     const fence = fenceM[2], body = lines[line + 1];
-    const items = MD_LANGS.filter(([l, h]) => l !== q && (l.startsWith(q) || h.toLowerCase().startsWith(q))).map(([l, hint]) => {
-      const first = l === 'mermaid' ? 'flowchart TD\n    ' : '';
+    const items = MD_LANGS.filter(([l, h]) => l.startsWith(q) || h.toLowerCase().startsWith(q)).map(([l, hint]) => {
+      const first = ind + (l === 'mermaid' ? 'flowchart TD\n' + ind + '    ' : '');
       const it = { t: l, hint, md: true, ins: l, tail: true, then: l === 'mermaid' ? 'mc' : null, m: l.startsWith(q) && q ? [0, q.length] : null };
-      if (inFence.open) { it.ins = l + '\n' + first; it.sel = [it.ins.length, it.ins.length]; it.ins += '\n' + fence; it.end = le; }
+      if (inFence.open) { it.ins = l + '\n' + first; it.sel = [it.ins.length, it.ins.length]; it.ins += '\n' + ind + fence; it.end = le; }
       else if (line + 1 < inFence.b && !body.trim()) { it.ins = l + '\n' + first; it.end = le + 1 + body.length; }
       return it;
-    });
+    }).filter(it => it.t !== q || it.end !== undefined).sort((a, b) => (b.t === q) - (a.t === q));
     return { start, q, items };
   }
   if (inFence) return null;
   if (slashM) {
     const sl = pos - slashM[1].length - 1, b = head.slice(0, sl - ls);
-    if (((b.match(/`/g) || []).length % 2) === 0) return { start: sl, q: slashM[1].toLowerCase(), items: mdCommands(b, line, lines, slashM[1].toLowerCase()) };
+    if (((b.match(/`/g) || []).length % 2) === 0 && !/\[\[[^\]]*$/.test(b)) return { start: sl, q: slashM[1].toLowerCase(), items: mdCommands(b, line, lines, slashM[1].toLowerCase()) };
   }
   if (symM) {
     const lead = symM[1], q = symM[2], start = ls + lead.length, plain = /^\s*$/.test(lead), items = [];
+    const empty = !text.slice(pos, le).trim();          // nothing after the caret on the line
     const add = (t, hint, ins, more) => { if (t.startsWith(q) && ins !== q) items.push({ t, hint, md: true, ins, ...more }); };
-    if (q[0] === '#' && lead.replace(/[\s>]/g, '').length === 0 && !/ {4}$/.test(lead.replace(/^.*>/, ''))) {
+    if (q[0] === '#' && !/ {4}$/.test(lead.replace(/^.*>/, ''))) {      // not indented code
       for (let n = 1; n <= 6; n++) add('#'.repeat(n), `Heading ${n}`, '#'.repeat(n) + ' ');
     } else if ('-*+'.includes(q[0])) {
       const c = q[0];
       add(c, 'Bullet list', c + ' '); add(c + ' [ ]', 'Task', c + ' [ ] '); add(c + ' [x]', 'Done task', c + ' [x] ');
       if (c !== '+' && plain && lead.length < 4) {
-        if (c === '-' && line === 0) add('---', 'Front matter', '---\ntitle: \n---', { sel: [11, 11], block: true });
+        if (c === '-' && line === 0 && !lead) add('---', 'Front matter', '---\ntitle: \n---', { sel: [11, 11], block: true });
         else add(c.repeat(3), 'Horizontal rule', c.repeat(3), { block: true });
       }
     } else if (q === '>' && plain) {
       add('>', 'Quote', '> '); add('> >', 'Nested quote', '> > ');
       for (const c of MD_CALLOUTS) add(`> [!${c}]`, `${callCase(c)} callout`, `> [!${c}]\n> `, { block: true });
-    } else if (q === '|' && plain) {
+    } else if (q === '|' && plain && empty) {
       const prev = lines[line - 1];
       if (mdIsRow(prev)) {
         const cells = mdCells(prev), n = cells.length;
@@ -7573,7 +7575,7 @@ function mdSuggest(force) {
         add('| Column 1 | Column 2 |', 'Header row, 2 columns', '| Column 1 | Column 2 |', { sel: [2, 10] });
         add('| Column 1 | Column 2 | Column 3 |', 'Header row, 3 columns', '| Column 1 | Column 2 | Column 3 |', { sel: [2, 10] });
       }
-    } else if ('`~'.includes(q[0]) && plain && lead.length < 4) {
+    } else if ('`~'.includes(q[0]) && plain && lead.length < 4 && empty) {
       if (q[0] === '`') {
         add('```', 'Code block', '```\n\n```', { sel: [3, 3], block: true, then: 'mc' });
         add('```mermaid', 'Diagram', '```mermaid\nflowchart TD\n    \n```', { sel: [28, 28], block: true, then: 'mc' });
@@ -7601,7 +7603,8 @@ function mdAccept(it) {
     const prevBlank = ls === 0 || !v.slice(v.lastIndexOf('\n', ls - 2) + 1, ls - 1).trim();
     const pre = prevBlank ? '' : '\n';
     let post = '';
-    if (end < v.length) { const ne = v.indexOf('\n', end + 1); if (end === le && v.slice(end + 1, ne < 0 ? v.length : ne).trim()) post = '\n'; else if (end < le) post = '\n' + indent; }
+    if (end < le) post = / $/.test(ins) ? '' : '\n\n' + indent;       // the rest of the line: a callout's text, else a paragraph
+    else if (end < v.length) { const ne = v.indexOf('\n', end + 1); if (v.slice(end + 1, ne < 0 ? v.length : ne).trim()) post = '\n'; }
     ins = pre + indent + ins + post;
     sel = [sel[0] + pre.length + indent.length, sel[1] + pre.length + indent.length];
     start = ls;
