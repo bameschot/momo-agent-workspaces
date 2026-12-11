@@ -7219,7 +7219,7 @@ const MC_KW = {
   pie: ['title', 'showData'],
 };
 const MC_ARGS = new Set(['subgraph', 'direction', 'classDef', 'class', 'style', 'linkStyle', 'click', 'participant', 'actor', 'create', 'destroy', 'activate', 'deactivate',
-  'Note', 'note', 'loop', 'alt', 'else', 'opt', 'par', 'and', 'critical', 'option', 'break', 'rect', 'box', 'title', 'state', 'namespace', 'cssClass', 'link', 'flowchart', 'graph']);
+  'Note', 'note', 'loop', 'alt', 'else', 'opt', 'par', 'and', 'critical', 'option', 'break', 'rect', 'box', 'title', 'state', 'namespace', 'cssClass', 'link', 'flowchart', 'graph', 'pie']);
 // Line types per diagram: [text, description, selection to make inside it after inserting].
 const MC_ARROWS = {
   flow: [['-->', 'arrow'], ['---', 'line'], ['-.->', 'dotted arrow'], ['-.-', 'dotted line'], ['==>', 'thick arrow'], ['===', 'thick line'],
@@ -7243,7 +7243,8 @@ const MC_ARROWS = {
     ['}o..o|', 'zero or more to zero or one, dashed'], ['}o..||', 'zero or more to exactly one, dashed'], ['}o..o{', 'zero or more to zero or more, dashed'], ['}o..|{', 'zero or more to one or more, dashed'],
     ['}|..o|', 'one or more to zero or one, dashed'], ['}|..||', 'one or more to exactly one, dashed'], ['}|..o{', 'one or more to zero or more, dashed'], ['}|..|{', 'one or more to one or more, dashed']],
 };
-const MC_ER_WORDS = ['zero or one', 'zero or more', 'one or more', 'only one', 'to', 'optionally to'];
+const MC_ER_CARDS = ['zero or one', 'zero or more', 'one or more', 'only one'];
+const MC_ER_CARD = String.raw`(?:one or zero|zero or one|one or more|one or many|many\(1\)|1\+|zero or more|zero or many|many\(0\)|0\+|only one|1)`;   // = MM's ER_WORD
 // The caret's diagram: block, the line's context, the text before the word being typed, that word.
 function mcContext() {
   const text = editor.value, pos = editor.selectionStart;
@@ -7268,7 +7269,7 @@ function mcNames(c) {
   for (let i = c.f.a + 1; i <= (c.f.open ? c.f.b : c.f.b - 1); i++) {
     const l = i === c.line ? c.lines[i].slice(0, c.start - (editor.value.lastIndexOf('\n', c.start - 1) + 1)) : c.lines[i];
     for (const [cls, t] of MD.mmTokens(l, ctx)) if (cls === 'fn') names.add(t.trim());
-    const d = /^\s*(?:classDef|cssClass\s+"[^"]*")\s+([\w,-]+)/.exec(l) || /^\s*cssClass\s+"[^"]*"\s+([\w-]+)/.exec(l);
+    const d = /^\s*(?:classDef|cssClass\s+"[^"]*")\s+([\w,-]+)/.exec(l);
     if (d) d[1].split(',').forEach(x => x && classes.add(x));
     ctx = MD.mmNext(ctx, c.lines[i]);
   }
@@ -7287,9 +7288,11 @@ function mcArrows(c, pre) {
   const k = c.kind;
   if (k === 'state' && !pre.trim()) return [{ t: '--', hint: 'concurrent region separator', sp: false }];
   const first = /^\s*([\w-]+)/.exec(pre)?.[1];
-  if (!MC_SPOT[k] || /^\s*%%/.test(pre) || (first && (MC_KW[k].includes(first) || MC_ARGS.has(first)))) return null;
+  if (!MC_SPOT[k] || /^\s*%%/.test(pre) || (first && MC_KW[k].some(w => w.toLowerCase() === first.toLowerCase()))) return null;
   const p = pre.replace(/"[^"]*"/g, k === 'class' ? '""' : 'x').replace(/:::[\w-]+/g, '');
-  if (p.includes(':') || !MC_SPOT[k].test(p)) return null;
+  // After a `:` comes a label (a message, description or relation label); in a flowchart a `:` is only
+  // ever inside a node's text or a |label|, which the depth check below handles.
+  if ((k !== 'flow' && p.includes(':')) || !MC_SPOT[k].test(p)) return null;
   if (k === 'flow') {                                // not inside a node's text or a |label|
     let depth = 0;
     for (const ch of p) depth += '[({'.includes(ch) ? 1 : ')]}'.includes(ch) ? -1 : 0;
@@ -7309,7 +7312,7 @@ function mcItems(c) {
     else if (/^\s*pie\s+(?:showData\s+)?$/.test(b)) add(['showData', 'title'], 'keyword', true);
     return out;
   }
-  if (c.ctx === 'yaml') { if (atStart) add(['title'], 'key'); return out; }
+  if (c.ctx === 'yaml') { if (atStart) add(['title:'], 'key', true); return out; }
   if (c.ctx === 'class.body') { if (/^\s*$/.test(b)) add(['<<interface>>', '<<abstract>>', '<<service>>', '<<enumeration>>'], 'annotation'); return out; }
   if (c.ctx === 'er.body') {
     if (atStart) add(['string', 'int', 'float', 'boolean', 'date', 'datetime'], 'type', true);
@@ -7343,8 +7346,14 @@ function mcItems(c) {
   }
   if (k === 'class' && /^\s*note\s+$/.test(b)) { add(['for'], 'keyword', true); return out; }
   if (k === 'class' && /^\s*note\s+for\s+$/.test(b)) { add(lazy().names, 'class'); return out; }
-  if (k === 'er' && /(?:[|}][|o](?:--|\.\.)[|o][|{]|\bto)\s*$/.test(b)) { add(lazy().names, 'entity'); return out; }
-  if (k === 'er' && (m = /^\s*\S+\s+((?:zero|one|only|optionally)[\w ]*\s+)?$/.exec(b))) { if (!m[1]) out.push(...(mcArrows(c, b) || [])); add(MC_ER_WORDS, 'cardinality', true); return out; }
+  if (k === 'er') {
+    const ent = String.raw`^\s*\S+\s+`, rel = String.raw`${MC_ER_CARD}\s+(?:optionally to|to)\s+`, part = '((?:[a-z]+\\s+)*)$';
+    if (/[|}][|o](?:--|\.\.)[|o][|{]\s*$/.test(b) || new RegExp(ent + rel + MC_ER_CARD + String.raw`\s+$`, 'i').test(b)) { add(lazy().names, 'entity'); return out; }
+    const phrase = (list, hint, back) => list.forEach(t => out.push({ t, hint, sp: true, back, m: [0, back.length + c.word.length] }));
+    if ((m = new RegExp(ent + rel + part, 'i').exec(b))) { phrase(MC_ER_CARDS, 'cardinality', m[1]); return out; }
+    if ((m = new RegExp(ent + MC_ER_CARD + String.raw`\s+` + part, 'i').exec(b))) { phrase(['to', 'optionally to'], 'identifying / not', m[1]); return out; }
+    if ((m = new RegExp(ent + part, 'i').exec(b))) { if (!m[1]) out.push(...(mcArrows(c, b) || [])); phrase(MC_ER_CARDS, 'cardinality', m[1]); return out; }
+  }
   // After a link or relation: the names to link to.
   if ((k === 'flow' && /(?:-{2,}[>ox]|-{3,}|={2,}[>ox]|={3,}|-\.+-[>ox]?|~{3,}|\||&)\s*$/.test(b)) || (k === 'class' && /(?:<\||\*|o|<|\(\))?(?:--|\.\.)(?:\|>|\*|o|>|\(\))?\s*(?:"[^"]*"\s*)?$/.test(b) && !atStart)) {
     add(lazy().names, k === 'class' ? 'class' : 'node'); return out;
@@ -7356,7 +7365,8 @@ function mcItems(c) {
 function mcClose() { if (mc) { mc = null; mcPop.hidden = true; } }
 // Show the suggestions for the caret (force: Ctrl+Space, also without a typed word); outside a diagram,
 // mdSuggest()'s. False where there is nothing to suggest (code), so Ctrl+Space keeps its default.
-function mcUpdate(force) {
+// next: right after a line type was accepted, so what follows it (not that line type again).
+function mcUpdate(force, next) {
   if (!active || document.activeElement !== editor || effView() === 'preview') { mcClose(); return false; }
   const c = mcContext();
   if (!c) {                                          // plain Markdown
@@ -7364,16 +7374,18 @@ function mcUpdate(force) {
     if (!r || !r.items.length) { mcClose(); return !!r; }
     return mcShow(r.start, r.q, r.items);
   }
+  // Items starting with q (a phrase's words typed before it, `back`, included). One typed in full stays,
+  // listed first, only when accepting it still does something (a space and the next list, or a link's).
   const pick = (list, q, max) => {
-    const seen = new Set();
+    const seen = new Set(), qq = x => (x.back || '').toLowerCase() + q;
     return list.filter(x => {
       const low = x.t.toLowerCase();
-      if (seen.has(x.t) || (q && !low.startsWith(q)) || (q && low === q)) return false;
+      if (seen.has(x.t) || !low.startsWith(qq(x)) || (q && low === qq(x) && !((x.sp ?? MC_ARGS.has(x.t)) || x.chain))) return false;
       seen.add(x.t); return true;
-    }).slice(0, max);
+    }).sort((a, b) => (q && b.t.toLowerCase() === qq(b)) - (q && a.t.toLowerCase() === qq(a))).slice(0, max);
   };
   // A line type being typed (`A -.`) takes precedence; otherwise the word (or nothing, with Ctrl+Space).
-  let q = c.ap, start = c.apStart, items = c.ap ? pick(mcArrows(c, c.pre) || [], q, 60) : [];
+  let q = c.ap, start = c.apStart, items = c.ap && !next ? pick(mcArrows(c, c.pre) || [], q, 60) : [];
   if (!items.length) {
     if (!force && !c.word) { mcClose(); return true; }
     q = c.word.toLowerCase(); start = c.start;
@@ -7405,12 +7417,12 @@ function mcAccept(i) {
   const tail = it.arrow ? '' : /^[\p{L}\p{N}_-]*/u.exec(v.slice(s))[0];   // the rest of a word the caret is inside
   const end = s + tail.length;
   const sp = (it.sp ?? MC_ARGS.has(it.t)) && v[end] !== ' ' ? ' ' : '';
-  const start = mc.start;
+  const start = mc.start - (it.back || '').length;
   mcClose();
   mcBusy = true;
   try { it.sel ? edit(start, end, it.t + sp, start + it.sel[0], start + it.sel[1]) : edit(start, end, it.t + sp); } finally { mcBusy = false; }
   if (it.sel) return;                           // a label placeholder is selected, to type over
-  if (sp || it.chain) mcUpdate(true);           // the next part (e.g. Note → left of → a participant)
+  if (sp || it.chain) mcUpdate(true, it.arrow); // the next part (e.g. Note → left of → a participant)
   if (mc && !mc.items.length) mcClose();
 }
 function mcKey(e) {
