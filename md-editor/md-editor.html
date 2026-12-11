@@ -195,6 +195,13 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .tag-chip[aria-pressed="true"] i{color:rgba(255,255,255,.75)}
 .md a.wikilink{text-decoration-style:dotted}
 .md a.wikilink.missing{color:var(--danger);text-decoration-color:color-mix(in srgb, var(--danger) 50%, transparent);text-decoration-style:dashed}
+/* ![[Doc]] embeds: the other document, read-only, in a framed box with a link to it on top. */
+.md .embed{margin:1em 0;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:10px 16px 2px;background:color-mix(in srgb, var(--accent) 3%, transparent)}
+.md .embed-head{font-size:12px;font-weight:600;margin:0 0 6px;color:var(--muted)}
+.md .embed-head a{text-decoration:none}
+.md .embed-body > :first-child{margin-top:0}
+.md .embed-body h1{font-size:1.5em}
+.md .embed-note{color:var(--muted);font-style:italic;font-size:.92em}
 .backlinks{margin-top:3.2em;padding-top:1.1em;border-top:1px solid var(--border);font-size:14px;line-height:1.5}
 .backlinks h4{margin:0 0 .6em;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .backlinks ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
@@ -206,6 +213,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .wl-item small{display:block;color:var(--faint);font-size:11px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .wl-item[aria-selected="true"]{background:var(--accent-soft)}
 .wl-item mark{background:none;color:var(--accent-text);font-weight:650}
+.wl-item .wl-h{color:var(--faint);font-family:var(--font-mono);font-size:11px}
 .mc-pop{width:auto;min-width:200px;max-width:340px;max-height:min(320px,60vh);overflow-y:auto}
 .mc-item{display:flex;align-items:baseline;gap:14px;padding:4px 9px}
 .mc-t{font:500 13px/1.5 var(--font-mono);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
@@ -378,12 +386,23 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .app[data-view="edit"] .panes,.app[data-view="preview"] .panes{grid-template-columns:1fr}
 .app[data-view="edit"] .pane-preview,.app[data-view="preview"] .pane-editor{display:none}
 .app[data-view="edit"] .pane-editor{border-right:0}
+/* withEditor(): the editor pane shown invisibly for one programmatic edit in Preview view, so execCommand can
+   focus it and the change lands in the textarea's native undo history. */
+.app.ed-ghost[data-view] .pane-editor{display:block;position:fixed;left:0;top:0;width:min(100vw,900px);height:100px;opacity:0;pointer-events:none;z-index:-1}
 .app[data-view="preview"] .toolbar{display:none}
 
 #editor{display:block;width:100%;height:100%;resize:none;border:0;outline:none;background:transparent;color:var(--text);
   font:14.5px/25px var(--font-mono);padding:36px max(28px, calc((100% - 720px) / 2)) 35vh;
   tab-size:4;white-space:pre-wrap;overflow-wrap:break-word;overflow-y:auto;scrollbar-width:thin;caret-color:var(--accent);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 #editor::placeholder{color:var(--faint)}
+/* Folding: the margin button beside a foldable line, and a folded section's placeholder line, whose
+   label is absolutely placed over the transparent token so the line's metrics do not change. */
+.fold-btn{position:absolute;z-index:3;width:20px;height:20px;display:grid;place-items:center;border-radius:5px;color:var(--faint)}
+.fold-btn:hover{color:var(--text);background:var(--hover)}
+.fold-btn .ic{width:14px;height:14px;transform:rotate(90deg);transition:transform .12s}
+.fold-btn.folded .ic{transform:none}
+.hl .fold-ph{position:relative;color:transparent}
+.hl .fold-ph::after{content:attr(data-label);position:absolute;left:0;top:50%;transform:translateY(-50%);white-space:nowrap;font:500 11.5px/18px var(--font-ui);color:var(--muted);background:var(--hover);border:1px solid var(--border);border-radius:9px;padding:0 8px}
 #editor::selection{background:var(--accent-soft)}
 /* Source highlighting: the textarea keeps the caret, selection and input with transparent
    text; an aligned layer underneath draws the coloured text, one div per source line. */
@@ -1623,6 +1642,10 @@ Most of it is standard [CommonMark](https://commonmark.org/help/) and GitHub-sty
 - After an opening fence (```` ``` ````), the languages: picking one closes an unclosed fence, and `mermaid` adds a first line.
 - **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac) shows the commands that fit at the caret. **Tab** accepts, **Enter** accepts after choosing with the arrow keys (otherwise it starts a new line), **Esc** closes. There are no suggestions in code, inline code or front matter.
 
+**Pasting.** Text copied from a web page, Google Docs or Word comes in as Markdown: headings, paragraphs, bold, italic, strikethrough, links, images, lists (nested, numbered and tasks), quotes, code and tables. Plain text, and code copied from a code editor, pastes as it is. **Ctrl+Shift+V** (⌥⇧⌘V on a Mac) always pastes plain text, and so does pasting into code, a diagram or front matter.
+
+**Folding.** Hover a heading, an opening code fence or a list item with nested items, and click the arrow in the margin (or press **Ctrl+Shift+[**, ⌘⌥[ on a Mac) to hide its section behind a single *⋯ N lines* line. Click that line, or press **Ctrl+Shift+]** (⌘⌥]), to show it again. Folding only hides text in the editor: the preview, search, saving and links always use all of it. **Fold all sections** and **Unfold all** are in the command palette, Find opens every fold, and copying a folded section copies its text.
+
 ## Paragraphs and line breaks
 
 Text separated by a blank line makes paragraphs. A single line break inside a paragraph is kept as a space; end a line with two spaces or a backslash to force a break.
@@ -1745,11 +1768,13 @@ Markdown was created in 2004.[^1] Footnotes are an extension.[^ext]
 ## Links between documents and tags
 
 - `[[Title]]` links to the document with that title (its first line or front matter `title`, ignoring case); `[[Title|text]]` shows other text. A link to a title that does not exist yet is shown dashed; clicking it creates the document. Typing `[[` in the editor suggests titles.
-- Renaming a document (changing its title) updates the links to it in other documents, with an Undo.
+- `[[Title#Heading]]` links to a section of another document, `[[#Heading]]` to one in this document. Typing `#` inside `[[…]]` suggests that document's headings.
+- `![[Title]]` on a line of its own shows that whole document inside this one in the preview, `![[Title#Heading]]` just that section. Embeds are read-only, have a link to their document on top and can hold embeds of their own (three levels deep); a document that would end up inside itself is not shown again.
+- Renaming a document (changing its title) updates the links and embeds that point to it in other documents, with an Undo.
 - `#word` anywhere in the text is a tag. Tags need at least one letter (`#2024` is not one) and are not read inside code, headings or link addresses. Click a tag to list the documents that have it.
 
 ```example
-See [[Welcome to MD Editor]] and [[Meeting notes|last week's notes]].
+See [[Welcome to MD Editor]], [[Meeting notes|last week's notes]] and [[#Images]] below.
 
 Filed under #project and #ideas/later.
 ```
@@ -2346,12 +2371,16 @@ const MD = (() => {
       const r = ctx.fn.refs[k] = (ctx.fn.refs[k] || 0) + 1;
       return ph(`<sup class="fnref" id="fnref-${n}${r > 1 ? '-' + r : ''}"><a href="#fn-${n}" aria-label="Footnote ${n}">${n}</a></sup>`);
     });
-    // [[Title]] / [[Title|label]] links to other documents
-    s = s.replace(/\[\[([^\[\]|\n]+?)(?:\|([^\[\]\n]+?))?\]\]/g, (all, t, label) => {
-      const title = t.trim();
-      if (!title) return all;
-      const ok = ctx.wiki ? ctx.wiki(title) : true;
-      return ph(`<a class="wikilink${ok ? '' : ' missing'}" href="#" data-wl="${esc(title)}" title="${ok ? esc(title) : esc(`Create “${title}”`)}">${esc((label || t).trim())}</a>`);
+    // [[Title]] / [[Title|label]] links to other documents, [[Title#Heading]] to a section of one and
+    // [[#Heading]] to a section of this one. A ![[embed]] inside other text is shown as a link.
+    s = s.replace(/!?\[\[([^\[\]|\n]+?)(?:\|([^\[\]\n]+?))?\]\]/g, (all, t, label) => {
+      const w = wikiTarget(t, ctx.wiki);
+      if (!w) return all;
+      const { title, head } = w;
+      const ok = !title || (ctx.wiki ? ctx.wiki(title, head) : true);
+      const show = label ? label.trim() : head ? (title ? `${title} › ${head}` : head) : title;
+      const tip = ok ? (head ? `${title || 'This document'} › ${head}` : title) : ctx.wiki && head && ctx.wiki(title) ? `No heading “${head}” in “${title}”` : `Create “${title}”`;
+      return ph(`<a class="wikilink${ok ? '' : ' missing'}" href="#" data-wl="${esc(title)}"${head ? ` data-wh="${esc(head)}"` : ''} title="${esc(tip)}">${esc(show)}</a>`);
     });
     s = s.replace(/<((?:https?|mailto|ftp):[^\s<>]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)>/gi,
       (_, u) => ph(link(/^[a-z]+:/i.test(u) ? u : 'mailto:' + u, esc(u))));
@@ -2406,6 +2435,14 @@ const MD = (() => {
 
   /* ---------- Blocks ---------- */
   const textOf = html => html.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]);
+  // [[…]] text -> { title, head }: the part before the first # names the document (empty: this one),
+  // the rest a heading. A title that itself contains # (an existing "C# notes") wins over the split.
+  function wikiTarget(t, wiki) {
+    const raw = t.trim(), k = raw.indexOf('#');
+    if (k < 0 || (k > 0 && wiki && wiki(raw))) return raw ? { title: raw, head: '' } : null;
+    const title = raw.slice(0, k).trim(), head = raw.slice(k + 1).trim();
+    return title || head ? { title, head } : null;
+  }
   function slug(text, ctx) {
     let base = text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-') || 'section';
     let s = base, n = 1;
@@ -2542,6 +2579,9 @@ const MD = (() => {
         para.push(l.replace(/^ +/, ''));
         i++;
       }
+      const em = !done && para.length === 1 && ctx.embed && /^!\[\[([^\[\]|\n]+?)(?:\|[^\[\]\n]*)?\]\]\s*$/.exec(para[0]);
+      const et = em && wikiTarget(em[1], ctx.wiki);
+      if (et && et.title) { out += `<div class="embed"${attr(start)}>${ctx.embed(et.title, et.head)}</div>\n`; continue; }
       if (!done && para.length) out += `<p${attr(start)}>${inline(para.join('\n').replace(/[ \t]+$/, ''), ctx)}</p>\n`;
     }
     return out;
@@ -2646,7 +2686,7 @@ const MD = (() => {
     const lines = src.replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/^\t+/, t => '    '.repeat(t.length)));
     // Front matter is not shown (its lines are blanked, so data-line numbers stay right).
     for (let k = frontMatter(lines); k >= 0; k--) lines[k] = '';
-    const ctx = { refs: {}, headings: [], slugs: {}, wiki: opts.wiki, fn: { defs: {}, order: [], refs: {} }, cuts: [] };
+    const ctx = { refs: {}, headings: [], slugs: {}, wiki: opts.wiki, embed: opts.embed, fn: { defs: {}, order: [], refs: {} }, cuts: [] };
     relImg = !!opts.relImg;
     let fence = null;
     for (let i = 0; i < lines.length; i++) {
@@ -2705,7 +2745,7 @@ const MD = (() => {
     return { html, headings: ctx.headings, parts };
   }
 
-  return { parse, highlight, tokens, safeUrl, frontMatter, fences, codeLines, fenceLang, mmNext, mmTokens };
+  return { parse, highlight, tokens, safeUrl, frontMatter, fences, codeLines, fenceLang, mmNext, mmTokens, wikiTarget };
 })();
 
 /* =====================================================================
@@ -4816,8 +4856,9 @@ function plainOf(doc) {
   return plain;
 }
 function snippetOf(doc) {
-  const p = plainOf(doc), t = titleOf(doc);
-  const rest = p.startsWith(t.replace(/…$/, '')) ? p.slice(t.replace(/…$/, '').length).trim() : p;
+  // Leave out the title when the text starts with it as whole words ("Big doc" must not cut "Big document").
+  const p = plainOf(doc), t = titleFull(doc);
+  const rest = p.startsWith(t) && !/[\p{L}\p{N}_]/u.test(p[t.length] || '') ? p.slice(t.length).trim() : p;
   return rest.slice(0, 160);
 }
 function relTime(ts) {
@@ -5014,6 +5055,17 @@ let listRows = null;
 function drawRows(rows) {
   const prev = listRows, kids = docList.children;
   listRows = rows;
+  // A redrawn row loses keyboard focus (e.g. its snippet changed after Format document from the sidebar):
+  // remember the focused row and control, and focus the same one in the new row.
+  const ae = document.activeElement, row = ae && ae !== docList && docList.contains(ae) ? ae.closest('#docList li[data-id], #docList li[data-fid]') : null;
+  const ctl = r => [r, ...r.querySelectorAll('button, a, input, [tabindex]')];
+  const at = row ? ctl(row).indexOf(ae) : -1;
+  const refocus = () => {
+    if (!row || row.isConnected) return;
+    const sel = (row.dataset.id ? `li[data-id="${CSS.escape(row.dataset.id)}"]` : `li[data-fid="${CSS.escape(row.dataset.fid)}"]`) + (row.dataset.pinrow ? '[data-pinrow]' : ':not([data-pinrow])');
+    const nr = docList.querySelector(sel);
+    if (nr) (ctl(nr)[at] || nr).focus({ preventScroll: true });
+  };
   if (prev && prev.length === rows.length && kids.length === rows.length) {
     const diff = [];
     for (let k = 0; k < rows.length; k++) if (rows[k] !== prev[k]) diff.push(k);
@@ -5024,10 +5076,12 @@ function drawRows(rows) {
         const t = document.createElement('template'); t.innerHTML = rows[k];
         kids[k].replaceWith(t.content);
       }
+      refocus();
       return;
     }
   }
   docList.innerHTML = rows.join('');
+  refocus();
 }
 // A folder row and, when open, its contents. `pinRow`: the copy at the top of the Pinned section,
 // which opens and closes on its own (collapsed key 'p:' + id, in data-ck) and can be dragged to reorder.
@@ -5199,7 +5253,7 @@ let renderTimer = 0;
 function renderPreview() {
   clearTimeout(renderTimer); renderTimer = 0;
   if (!active) return;
-  const { headings, parts } = MD.parse(active.content, { wiki: wikiIn(titleIndex()), relImg: !!FS, parts: true });
+  const { headings, parts } = MD.parse(active.content, { ...mdOpts(active), parts: true });
   const all = active.content.trim() && parts.length ? parts.slice() : ['<p class="empty-doc">Nothing to preview yet.</p>'];
   const back = backlinksHtml(active);
   if (back) all.push(back);
@@ -5664,7 +5718,7 @@ function renderEditorLines() {
     if (fence && fenceMm) { state = 'fm:' + mmCtx + (mmErr.get(i) === l ? '!' : ''); mmCtx = MD.mmNext(mmCtx, l); }
     const key = state + '\u0001' + setext + '\u0001' + rkey + '\u0001' + l;
     let h = cache.get(key) ?? hlCache.get(key);
-    if (h === undefined) { hlRanges = rs || hlRangesFor(l); h = hlLine(l, state, setext) || '​'; hlRanges = []; }
+    if (h === undefined) { hlRanges = rs || hlRangesFor(l); h = (isFoldTok(l) ? foldPh(l) : hlLine(l, state, setext)) || '​'; hlRanges = []; }
     cache.set(key, h);
     next[i] = h;
     if (opens) { fence = f[1]; fenceMm = MD.fenceLang(f[2]) === 'mermaid'; mmCtx = 'pre'; }
@@ -5840,7 +5894,7 @@ function computeAnchors() {
   if (!active || app.dataset.view !== 'split' || narrowMQ.matches) return;
   const blocks = Array.from(preview.children).filter(el => el.dataset.line !== undefined);
   if (!blocks.length) return;
-  const edY = measureLines(editor.value, blocks.map(b => +b.dataset.line));
+  const edY = measureLines(editor.value, blocks.map(b => toView(+b.dataset.line)));
   const base = previewPane.getBoundingClientRect().top - previewPane.scrollTop;
   const ed = [0], pv = [0];
   blocks.forEach((b, i) => {
@@ -5906,6 +5960,7 @@ function goToHeading(id, line) {
     }
   }
   if (view !== 'preview') {
+    line = toView(line, true);
     const y = measureLines(editor.value, [line])[0];
     expectEd = Math.round(Math.max(0, Math.min(edScroll.scrollHeight - edScroll.clientHeight, y - 24)));
     edScroll.scrollTop = expectEd;
@@ -5916,11 +5971,251 @@ function goToHeading(id, line) {
   if (narrowMQ.matches) closeDrawer();
 }
 
+/* ---------- Folding ----------
+   A folded section's lines leave the textarea: they are replaced by one line holding a single
+   private-use "token" character, and foldTexts maps the token to the text it stands for (which
+   may hold tokens of folds inside it). The document itself (active.content, saving, preview,
+   search, links) is always the full text, unfoldText(editor.value). Folding and unfolding go
+   through edit(), so each is one native undo step, and undo can bring a token back at any time,
+   which is why foldTexts never forgets one. The overlay draws a token line as a "⋯ N lines"
+   label (foldPh) over the transparent token, so line metrics stay identical. Deleting a token
+   deletes what it stands for, like deleting any other text. */
+const foldTexts = new Map();
+const RE_FOLD_TOK = /[-]/, RE_FOLD_TOKS = /[-]/g;
+let foldNext = 0xE000;
+const isFoldTok = l => l.length === 1 && foldTexts.has(l);
+const hasFolds = v => foldTexts.size > 0 && RE_FOLD_TOK.test(v);
+function unfoldText(v) {
+  if (!hasFolds(v)) return v;
+  return v.replace(RE_FOLD_TOKS, c => (foldTexts.has(c) ? unfoldText(foldTexts.get(c)) : c));
+}
+function foldTok(v) {
+  const full = unfoldText(v);
+  for (let k = 0; k < 6400; k++) {
+    const c = String.fromCharCode(foldNext);
+    foldNext = foldNext >= 0xF8FF ? 0xE000 : foldNext + 1;
+    if (!foldTexts.has(c) && !full.includes(c)) return c;
+  }
+  return null;
+}
+const foldLabel = c => { const n = unfoldText(foldTexts.get(c)).split('\n').length; return `⋯ ${n} line${n === 1 ? '' : 's'}`; };
+const foldPh = c => `<span class="fold-ph" data-label="${foldLabel(c)}">${c}</span>`;
+const RE_FOLD_H = /^ {0,3}(#{1,6})(?:[ \t]|$)/, RE_FOLD_LI = /^(\s*)(?:[-*+]|\d+[.)])[ \t]/;
+// The view lines [a, b] that folding line L hides: a heading's section (up to the next heading of
+// the same or a higher level), a fenced block's body, or a list item's indented children; trailing
+// blank lines stay visible. Null when L does not fold or is folded already.
+let foldInfo = null;
+function foldLinesInfo(lines) {
+  if (foldInfo && foldInfo.lines === lines) return foldInfo;
+  return (foldInfo = { lines, code: MD.codeLines(lines), fences: MD.fences(lines), fm: MD.frontMatter(lines) });
+}
+function foldRangeAt(lines, L) {
+  const line = lines[L];
+  if (line == null || !line.trim() || (lines[L + 1] != null && isFoldTok(lines[L + 1]))) return null;
+  const { code, fences, fm } = foldLinesInfo(lines);
+  if (L <= fm) return null;
+  const trim = (a, b) => { while (b >= a && !lines[b].trim()) b--; return b >= a ? { a, b } : null; };
+  const fence = fences.find(f => f.a === L);
+  if (fence) return trim(L + 1, fence.open ? fence.b : fence.b - 1);
+  if (code[L]) return null;
+  let m = RE_FOLD_H.exec(line);
+  if (m) {
+    const lvl = m[1].length;
+    let b = lines.length - 1;
+    for (let k = L + 1; k < lines.length; k++) { const h = !code[k] && RE_FOLD_H.exec(lines[k]); if (h && h[1].length <= lvl) { b = k - 1; break; } }
+    return trim(L + 1, b);
+  }
+  if ((m = RE_FOLD_LI.exec(line))) {
+    const ind = m[1].length;
+    let b = L;
+    for (let k = L + 1; k < lines.length; k++) {
+      if (!lines[k].trim()) continue;
+      if (/^\s*/.exec(lines[k])[0].length > ind || isFoldTok(lines[k])) b = k; else break;
+    }
+    return b > L ? trim(L + 1, b) : null;
+  }
+  return null;
+}
+// The line a fold command at view line L acts on: L itself, or the nearest heading above whose section holds L.
+function foldTarget(lines, L) {
+  if (foldRangeAt(lines, L)) return L;
+  for (let k = L - 1; k >= 0; k--) { const r = foldRangeAt(lines, k); if (r && r.b >= L && RE_FOLD_H.test(lines[k])) return k; }
+  return -1;
+}
+function foldAt(L) {
+  const v = editor.value, lines = srcLines(v), r = foldRangeAt(lines, L);
+  if (!r) return false;
+  const start = lineStart(v, r.a), end = lineStart(v, r.b) + lines[r.b].length, c = foldTok(v);
+  if (!c) return false;
+  foldTexts.set(c, v.slice(start, end));
+  const map = p => (p < start ? p : p > end ? p - (end - start) + 1 : start - 1);
+  const s = map(editor.selectionStart), e = map(editor.selectionEnd), top = edScroll.scrollTop;
+  edit(start, end, c, s, e);
+  edScroll.scrollTop = top;
+  return true;
+}
+// Unfold the token at offset p; the caret goes to the start of the text unless it was elsewhere.
+function unfoldAt(p, caretIn) {
+  const v = editor.value, c = v[p];
+  if (!foldTexts.has(c)) return false;
+  const t = foldTexts.get(c), d = t.length - 1;
+  const map = x => (x <= p ? x : x + d);
+  const s = caretIn ? p : map(editor.selectionStart), e = caretIn ? p : map(editor.selectionEnd), top = edScroll.scrollTop;
+  edit(p, p + 1, t, s, e);
+  edScroll.scrollTop = top;
+  return true;
+}
+// View line L's fold: the token on the line after it (a folded line) or on L itself (the placeholder).
+function unfoldLine(L, caretIn) {
+  const v = editor.value, lines = srcLines(v);
+  for (const k of [L + 1, L]) if (lines[k] != null && isFoldTok(lines[k])) return unfoldAt(lineStart(v, k), caretIn);
+  return false;
+}
+function toggleFoldAt(L) { if (!unfoldLine(L)) { const lines = srcLines(editor.value), t = foldTarget(lines, L); if (t >= 0) foldAt(t); } }
+// Unfold everything in one edit (one undo step), keeping the caret on the same text.
+function unfoldAll() {
+  const v = editor.value;
+  if (!hasFolds(v)) return false;
+  let a = -1, b = -1;
+  for (let i = 0; i < v.length; i++) if (foldTexts.has(v[i])) { if (a < 0) a = i; b = i; }
+  if (a < 0) return false;
+  const mid = unfoldText(v.slice(a, b + 1)), d = mid.length - (b + 1 - a);
+  const map = x => (x <= a ? x : x > b ? x + d : a + unfoldText(v.slice(a, x)).length);
+  const s = map(editor.selectionStart), e = map(editor.selectionEnd), top = edScroll.scrollTop;
+  edit(a, b + 1, mid, s, e);
+  edScroll.scrollTop = top;
+  return true;
+}
+// Fold every heading's section, innermost first, so the outline is all that shows (a lone top-level
+// title heading stays open). One undo step.
+function foldAll() {
+  if (!active) return;
+  let v = unfoldText(editor.value);
+  const lines = v.split('\n'), code = MD.codeLines(lines), fm = MD.frontMatter(lines);
+  const hs = [];
+  lines.forEach((l, k) => { const m = k > fm && !code[k] && RE_FOLD_H.exec(l); if (m) hs.push({ k, lvl: m[1].length }); });
+  if (!hs.length) { toast('No headings to fold.'); return; }
+  const min = Math.min(...hs.map(h => h.lvl)), skip = hs.filter(h => h.lvl === min).length === 1 ? min : 0;
+  // Sections nest, so folding from the last heading up puts inner folds' tokens inside outer ones.
+  // `cur` keeps one slot per full line: a fold's first line becomes its token, the rest null.
+  const cur = lines.slice(), used = new Set(v.match(RE_FOLD_TOKS) || []);
+  for (let j = hs.length - 1; j >= 0; j--) {
+    const h = hs[j];
+    if (h.lvl === skip) continue;
+    let b = lines.length - 1;
+    for (let k = j + 1; k < hs.length; k++) if (hs[k].lvl <= h.lvl) { b = hs[k].k - 1; break; }
+    while (b > h.k && !lines[b].trim()) b--;
+    if (b <= h.k) continue;
+    let c = null;
+    for (let n = 0; n < 6400 && !c; n++) { const t = String.fromCharCode(foldNext); foldNext = foldNext >= 0xF8FF ? 0xE000 : foldNext + 1; if (!foldTexts.has(t) && !used.has(t)) c = t; }
+    if (!c) break;
+    foldTexts.set(c, cur.slice(h.k + 1, b + 1).filter(x => x !== null).join('\n'));
+    cur[h.k + 1] = c; cur.fill(null, h.k + 2, b + 1);
+  }
+  const nv = cur.filter(x => x !== null).join('\n'), curV = editor.value;
+  foldAllApply(nv, curV);
+}
+function foldAllApply(nv, cur) {
+  if (nv === cur) return;
+  let a = 0; while (a < cur.length && a < nv.length && cur[a] === nv[a]) a++;
+  let b = 0; while (b < cur.length - a && b < nv.length - a && cur[cur.length - 1 - b] === nv[nv.length - 1 - b]) b++;
+  edit(a, cur.length - b, nv.slice(a, nv.length - b), Math.min(editor.selectionStart, a), Math.min(editor.selectionStart, a));
+}
+// Per view line, the full-text line it starts on (cached per editor text).
+let foldStarts = null;
+function viewStarts() {
+  const v = editor.value;
+  if (foldStarts && foldStarts.v === v) return foldStarts;
+  const lines = srcLines(v), starts = new Array(lines.length);
+  let f = 0;
+  for (let k = 0; k < lines.length; k++) { starts[k] = f; f += RE_FOLD_TOK.test(lines[k]) ? unfoldText(lines[k]).split('\n').length : 1; }
+  return (foldStarts = { v, starts, total: f });
+}
+// Full-text line -> view line; with reveal, folds holding that line are opened first.
+function toView(fullLine, reveal) {
+  for (let guard = 0; guard < 64; guard++) {
+    if (!hasFolds(editor.value)) return fullLine;
+    const { starts } = viewStarts();
+    let lo = 0, hi = starts.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= fullLine) lo = mid; else hi = mid - 1; }
+    const k = lo, span = (k + 1 < starts.length ? starts[k + 1] : viewStarts().total) - starts[k];
+    if (span <= 1 || !reveal) return k;
+    const v = editor.value, line = srcLines(v)[k], off = [...line].findIndex(ch => foldTexts.has(ch));
+    if (off < 0 || !unfoldAt(lineStart(v, k) + off)) return k;
+  }
+  return fullLine;
+}
+// The line under a pointer position, from the overlay's line divs.
+function lineAtY(clientY) {
+  if (!hlEls.length) return -1;
+  const y = clientY - hl.getBoundingClientRect().top;
+  let lo = 0, hi = hlEls.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (hlEls[mid].offsetTop <= y) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+// The fold button: shown in the left margin beside the foldable (or folded) line under the pointer.
+// ⌘⇧[ / ⌘⇧] switch tabs in macOS browsers, so the Mac shortcut uses ⌥ (both work everywhere).
+const FOLD_KEYS = isMac ? [combo('mod', 'alt', '['), combo('mod', 'alt', ']')] : [combo('mod', 'shift', '['), combo('mod', 'shift', ']')];
+const foldBtn = document.createElement('button');
+foldBtn.type = 'button'; foldBtn.className = 'fold-btn'; foldBtn.hidden = true; foldBtn.tabIndex = -1;
+editorPane.append(foldBtn);
+let foldHover = -1, foldRaf = 0;
+function foldBtnAt(clientY) {
+  const L = lineAtY(clientY), lines = srcLines(editor.value);
+  if (L < 0 || !hlEls[L]) { foldBtn.hidden = true; foldHover = -1; return; }
+  const folded = lines[L + 1] != null && isFoldTok(lines[L + 1]);
+  if (!folded && !foldRangeAt(lines, L)) { foldBtn.hidden = true; foldHover = -1; return; }
+  foldHover = L;
+  const pr = editorPane.getBoundingClientRect(), r = hlEls[L].getBoundingClientRect();
+  const lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
+  foldBtn.innerHTML = svgIc('chev', 'ic');
+  foldBtn.classList.toggle('folded', folded);
+  foldBtn.setAttribute('aria-label', folded ? 'Unfold' : 'Fold');
+  foldBtn.title = folded ? `Unfold (${FOLD_KEYS[1]})` : `Fold (${FOLD_KEYS[0]})`;
+  foldBtn.style.top = Math.round(r.top - pr.top + (lh - 20) / 2) + 'px';
+  foldBtn.style.left = Math.max(2, Math.round(r.left - pr.left - 24)) + 'px';
+  foldBtn.hidden = false;
+}
+editor.addEventListener('mousemove', e => { cancelAnimationFrame(foldRaf); const y = e.clientY; foldRaf = requestAnimationFrame(() => foldBtnAt(y)); });
+editorPane.addEventListener('mouseleave', () => { foldBtn.hidden = true; foldHover = -1; });
+edScroll.addEventListener('scroll', () => { foldBtn.hidden = true; }, { passive: true });
+foldBtn.addEventListener('mousedown', e => e.preventDefault());
+foldBtn.addEventListener('click', () => { if (foldHover >= 0) { toggleFoldAt(foldHover); foldBtn.hidden = true; } });
+// A click on a placeholder unfolds it; typing on one unfolds it instead of typing beside the token.
+// Checked a moment after the click: a click inside a selection collapses it only after the click event.
+editor.addEventListener('click', () => setTimeout(() => {
+  if (editor.selectionStart !== editor.selectionEnd || !hasFolds(editor.value)) return;
+  const v = editor.value, p = editor.selectionStart, ls = v.lastIndexOf('\n', p - 1) + 1;
+  if (isFoldTok(v.slice(ls, ls + 1)) && (v[ls + 1] === '\n' || ls + 1 === v.length)) unfoldAt(ls, true);
+}));
+function foldKey(e) {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && (e.shiftKey || e.altKey) && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
+    const L = lineOf(editor.value, editor.selectionStart);
+    if (e.code === 'BracketRight') { if (!unfoldLine(L)) { const lines = srcLines(editor.value), t = foldTarget(lines, L); if (t >= 0) unfoldLine(t); } }
+    else { const lines = srcLines(editor.value), t = foldTarget(lines, L); if (t >= 0 && !foldAt(t)) unfoldLine(t); }
+    return true;
+  }
+  if (!mod && !e.altKey && (e.key.length === 1 || e.key === 'Enter') && editor.selectionStart === editor.selectionEnd && hasFolds(editor.value)) {
+    const v = editor.value, p = editor.selectionStart, ls = v.lastIndexOf('\n', p - 1) + 1;
+    if (isFoldTok(v.slice(ls, ls + 1)) && (v[ls + 1] === '\n' || ls + 1 === v.length) && p > ls) return unfoldAt(ls, true);
+  }
+  return false;
+}
+// Copying or cutting across a fold copies the text it stands for.
+for (const type of ['copy', 'cut']) editor.addEventListener(type, e => {
+  const s = editor.selectionStart, en = editor.selectionEnd, sel = editor.value.slice(s, en);
+  if (!hasFolds(sel) || !e.clipboardData) return;
+  e.preventDefault();
+  e.clipboardData.setData('text/plain', unfoldText(sel));
+  if (type === 'cut') edit(s, en, '');
+});
+
 /* =====================================================================
    Opening / creating / deleting documents
    ===================================================================== */
 function rememberView() {
-  if (active) viewState.set(active.id, { s: editor.selectionStart, e: editor.selectionEnd, ed: edScroll.scrollTop, pv: previewPane.scrollTop });
+  if (active) viewState.set(active.id, { s: editor.selectionStart, e: editor.selectionEnd, ed: edScroll.scrollTop, pv: previewPane.scrollTop, v: hasFolds(editor.value) ? editor.value : null });
 }
 function showEmpty(on) {
   app.classList.toggle('no-doc', on);
@@ -5946,8 +6241,10 @@ function openDoc(id, { focus = false } = {}) {
   settings.collapsed = [...collapsed]; saveSettings();
   snapshot(doc.id, doc.content, 'open');
   showEmpty(false);
-  editor.value = doc.content;
-  find.pos = viewState.get(doc.id)?.s ?? 0;
+  // Folds of this session come back while the text is unchanged since.
+  const vs0 = viewState.get(doc.id);
+  editor.value = vs0 && vs0.v && unfoldText(vs0.v) === doc.content ? vs0.v : doc.content;
+  find.pos = vs0?.s ?? 0;
   renderEditorHL();
   renderPreview();
   renderHeader();
@@ -6209,7 +6506,7 @@ function toggleFolderPin(fid) {
 function onContentChanged(e) {
   if (!active) return;
   const before = active.content;
-  active.content = editor.value;
+  active.content = unfoldText(editor.value);
   histOnChange(active, before);
   active.updated = Date.now();
   renderEditorHL();
@@ -6338,7 +6635,14 @@ async function importFiles(files) {
    Editing helpers
    ===================================================================== */
 // Replace a range while keeping the browser's native undo history when possible.
+// Chrome's undoable insertText costs about (inserted lines × document lines): ~8 ms per inserted line
+// in a 5,500-line document, in a bare textarea too. A change past this budget is made with
+// setRangeText instead, which is instant but clears the textarea's undo history, so a toast offers
+// Undo for it (and says Ctrl+Z will not).
+const EDIT_BUDGET = 300000;
 function edit(start, end, text, selStart, selEnd) {
+  const nl = text.length > 200 ? (text.match(/\n/g) || []).length : 0;
+  if (nl && nl * srcLines(editor.value).length > EDIT_BUDGET) { bigEdit(start, end, text, selStart, selEnd); return; }
   editor.focus({ preventScroll: true });
   editor.setSelectionRange(start, end);
   let ok = false;
@@ -6353,6 +6657,22 @@ function edit(start, end, text, selStart, selEnd) {
   }
   const a = selStart ?? start + text.length;
   editor.setSelectionRange(a, selEnd ?? a);
+}
+function bigEdit(start, end, text, selStart, selEnd) {
+  const before = editor.value, top = edScroll.scrollTop;
+  editor.setRangeText(text, start, end, 'end');
+  editor.dispatchEvent(new Event('input', { bubbles: true }));
+  const a = selStart ?? start + text.length;
+  editor.setSelectionRange(a, selEnd ?? a);
+  edScroll.scrollTop = top;
+  const after = editor.value, doc = active;
+  // After the caller's own toast, which this one replaces.
+  setTimeout(() => toast('Done. This change is too large for Ctrl+Z', { label: 'Undo', fn: () => {
+    if (active !== doc || editor.value !== after) { toast('The text has changed since.'); return; }
+    editor.setRangeText(before, 0, after.length, 'start');
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    editor.setSelectionRange(Math.min(start, before.length), Math.min(start, before.length));
+  } }), 0);
 }
 function wrapSel(before, after = before, placeholder = 'text') {
   const v = editor.value;
@@ -6814,9 +7134,28 @@ function formatMermaid(body) {
   }
   return null;
 }
-function formatDocument() {
-  const v = editor.value, nv = formatMarkdown(v);
-  if (nv === v) { toast('Already formatted'); return; }
+// Runs fn with the editor focusable (Preview view hides it), then gives focus back to where it was.
+function withEditor(fn) {
+  const prev = document.activeElement, hidden = !editor.offsetParent;
+  if (hidden) app.classList.add('ed-ghost');
+  try { return fn(); }
+  finally {
+    if (hidden) app.classList.remove('ed-ghost');
+    if (prev && prev !== editor && prev !== document.body && prev.isConnected) prev.focus({ preventScroll: true });
+    else if (hidden) editor.blur();
+  }
+}
+// Format document from anywhere (Shift+Alt+F outside the editor, the command palette): stays in the view.
+function formatAnywhere() {
+  if (!active) return;
+  if (document.activeElement === editor) { formatDocument(); return; }
+  const top = edScroll.scrollTop;
+  withEditor(() => formatDocument(true));
+  edScroll.scrollTop = top;
+}
+function formatDocument(away) {
+  const v = editor.value, nv = formatMarkdown(unfoldText(v));
+  if (nv === unfoldText(v)) { toast('Already formatted'); return; }
   // Replace only the changed span (one undo step) and keep the caret near the same text.
   let a = 0; const max = Math.min(v.length, nv.length);
   while (a < max && v[a] === nv[a]) a++;
@@ -6827,7 +7166,8 @@ function formatDocument() {
   const top = edScroll.scrollTop;
   edit(a, v.length - b, nv.slice(a, nv.length - b), s, e);
   edScroll.scrollTop = top;
-  toast('Document formatted');
+  // Away from the editor Ctrl+Z would not reach it, so the toast offers Undo.
+  toast('Document formatted', away ? { label: 'Undo', fn: () => withEditor(() => { if (editor.value === nv) { editor.focus({ preventScroll: true }); document.execCommand('undo'); } }) } : null);
 }
 
 /* ---------- Line operations ---------- */
@@ -6907,6 +7247,7 @@ editor.addEventListener('input', onContentChanged);
 editor.addEventListener('keydown', e => {
   if (e.isComposing || e.keyCode === 229) return;
   if (mcKey(e)) { e.preventDefault(); return; }       // Mermaid and Markdown suggestions (and Ctrl+Space)
+  if (foldKey(e)) { e.preventDefault(); return; }
   if (!e.metaKey && !e.ctrlKey && !e.altKey && wlKey(e)) { e.preventDefault(); return; }
   const mod = e.metaKey || e.ctrlKey;
   if (e.key === 'Escape') { tabEscape = true; if (find.open) { closeFind(); e.preventDefault(); } return; }
@@ -6934,17 +7275,197 @@ editor.addEventListener('keydown', e => {
   else if (e.altKey && !e.shiftKey) cmd = { 1: 'h1', 2: 'h2', 3: 'h3', c: 'codeblock', t: 'formatTable' }[k];
   if (cmd) { e.preventDefault(); runCmd(cmd); }
 });
+/* ---------- Paste formatted text (web pages, Google Docs, Word) as Markdown ----------
+   htmlToMd(html) converts clipboard HTML: headings, paragraphs, line breaks, bold, italic,
+   strikethrough, highlight, inline code, links, images (http/https), lists (nested, numbered,
+   tasks), quotes, code blocks, tables and rules. It returns null when the HTML has none of
+   those (plain text, or code copied from a code editor, which is coloured spans only), so the
+   browser pastes the plain text. The HTML is parsed into an inert document: nothing runs or loads. */
+const PASTE_BLOCK = new Set(['P', 'DIV', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'MAIN', 'ASIDE', 'NAV', 'FIGURE', 'FIGCAPTION', 'DL', 'DT', 'DD', 'ADDRESS', 'CENTER', 'BODY', 'HTML', 'FORM', 'FIELDSET', 'DETAILS', 'SUMMARY']);
+const PASTE_SKIP = new Set(['SCRIPT', 'STYLE', 'HEAD', 'TITLE', 'META', 'LINK', 'NOSCRIPT', 'TEMPLATE', 'IFRAME', 'OBJECT', 'SVG', 'CANVAS', 'VIDEO', 'AUDIO', 'BUTTON', 'SELECT', 'TEXTAREA']);
+const URL_ESC = { '(': '%28', ')': '%29' };
+function htmlToMd(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const root = doc.body;
+  if (!root) return null;
+  const st = el => (el.getAttribute && el.getAttribute('style') || '').toLowerCase();
+  const isBold = el => /^(B|STRONG)$/.test(el.tagName) ? !/font-weight\s*:\s*(normal|[1-5]00)\b/.test(st(el)) : /font-weight\s*:\s*(bold|[6-9]00)\b/.test(st(el));
+  const isItal = el => /^(I|EM|CITE|VAR|DFN)$/.test(el.tagName) ? !/font-style\s*:\s*normal/.test(st(el)) : /font-style\s*:\s*italic/.test(st(el));
+  const isStrike = el => /^(S|STRIKE|DEL)$/.test(el.tagName) || /text-decoration[^;]*line-through/.test(st(el));
+  // Structure check: anything Markdown can express beyond plain text.
+  const structured = [...root.querySelectorAll('*')].some(el =>
+    /^(H[1-6]|UL|OL|TABLE|BLOCKQUOTE|PRE|HR|IMG|CODE|MARK)$/.test(el.tagName) || (el.tagName === 'A' && /^(https?:|mailto:)/i.test(el.getAttribute('href') || '')) ||
+    isBold(el) || isItal(el) || isStrike(el));
+  if (!structured) return null;
+  const esc = t => t.replace(/([\\`*\[\]])/g, '\\$1').replace(/(^|[^\p{L}\p{N}])_|_(?=[^\p{L}\p{N}]|$)/gu, m => m.replace('_', '\\_')).replace(/~~/g, '\\~\\~').replace(/==/g, '\\=\\=');
+  const ticks = (t, min) => { let n = min; for (const m of t.match(/`+/g) || []) n = Math.max(n, m.length + 1); return '`'.repeat(n); };
+  const fmt = { b: false, i: false, s: false };
+  // Inline content of a node: Markdown text with \n for hard breaks.
+  function inline(node, pre) {
+    let out = '';
+    for (const n of node.childNodes) {
+      if (n.nodeType === 3) { out += pre ? n.data : esc(n.data.replace(/\s+/g, ' ')); continue; }
+      if (n.nodeType !== 1 || PASTE_SKIP.has(n.tagName)) continue;
+      const el = n, tag = el.tagName;
+      if (tag === 'BR') { out += '\n'; continue; }
+      if (tag === 'IMG') {
+        const src = el.getAttribute('src') || '';
+        if (/^https?:\/\//i.test(src)) out += `![${esc((el.getAttribute('alt') || '').replace(/\s+/g, ' ').trim())}](${src.replace(/[()\s]/g, c => URL_ESC[c] || '%20')})`;
+        continue;
+      }
+      if (/^(UL|OL|TABLE|PRE|BLOCKQUOTE|H[1-6]|HR)$/.test(tag) || PASTE_BLOCK.has(tag) || tag === 'LI') { out += ' ' + inline(el, pre) + ' '; continue; }
+      if (tag === 'INPUT') continue;
+      if (tag === 'CODE' || tag === 'KBD' || tag === 'SAMP' || tag === 'TT') {
+        const t = el.textContent.replace(/\s+/g, ' ');
+        if (t.trim()) { const q = ticks(t, 1); out += q + (/^`|`$/.test(t) ? ' ' + t + ' ' : t) + q; }
+        continue;
+      }
+      if (tag === 'A') {
+        const href = (el.getAttribute('href') || '').trim(), inner = inline(el, pre).replace(/\n/g, ' ');
+        if (/^(https?:|mailto:)/i.test(href) && inner.trim()) {
+          const plain = el.textContent.trim();
+          out += plain === href || 'mailto:' + plain === href ? plain : `[${inner.trim()}](${href.replace(/[()\s]/g, c => URL_ESC[c] || '%20')})`;
+        } else out += inner;
+        continue;
+      }
+      // Emphasis: markers go round the trimmed text, spaces stay outside; nested same marks are not doubled.
+      const marks = [];
+      if (isBold(el) && !fmt.b) marks.push(['b', '**']);
+      if (isItal(el) && !fmt.i) marks.push(['i', '*']);
+      if (isStrike(el) && !fmt.s) marks.push(['s', '~~']);
+      if (tag === 'MARK') marks.push(['m', '==']);
+      for (const [k] of marks) fmt[k] = true;
+      const inner = inline(el, pre);
+      for (const [k] of marks) fmt[k] = false;
+      if (!marks.length || !inner.trim()) { out += inner; continue; }
+      const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(inner), open = marks.map(x => x[1]).join(''), close = marks.map(x => x[1]).reverse().join('');
+      out += m[1] + m[2].split('\n').map(l => (l.trim() ? open + l.trim() + close : l)).join('\n') + m[3];
+    }
+    return out;
+  }
+  const clean = t => t.split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).join('  \n').replace(/^(\s*)([#>+-]|\d+[.)])(?=\s)/, '$1\\$2');
+  // Blocks: an array of Markdown blocks (joined with blank lines), each possibly several lines.
+  function blocks(node, out = []) {
+    let para = '';
+    const flush = () => { const t = clean(para); if (t.replace(/\\/g, '').trim()) out.push(t); para = ''; };
+    for (const n of node.childNodes) {
+      if (n.nodeType === 3) { para += esc(n.data.replace(/\s+/g, ' ')); continue; }
+      if (n.nodeType !== 1 || PASTE_SKIP.has(n.tagName)) continue;
+      const el = n, tag = el.tagName;
+      const h = /^H([1-6])$/.exec(tag);
+      if (h) { flush(); const t = clean(inline(el)).replace(/ {2}\n/g, ' '); if (t) out.push('#'.repeat(+h[1]) + ' ' + t); continue; }
+      if (tag === 'UL' || tag === 'OL') { flush(); const l = list(el, 0); if (l) out.push(l); continue; }
+      if (tag === 'LI') { flush(); const l = list({ children: [el], tagName: 'UL' }, 0); if (l) out.push(l); continue; }
+      if (tag === 'PRE') {
+        flush();
+        const code = el.querySelector('br') ? [...el.childNodes].map(x => x.nodeName === 'BR' ? '\n' : x.textContent).join('') : el.textContent;
+        const lang = (/(?:lang(?:uage)?-)([\w+#-]+)/.exec((el.className || '') + ' ' + ((el.querySelector('code') || {}).className || '')) || [])[1] || '';
+        const t = code.replace(/\n$/, ''), q = ticks(t, 3);
+        out.push(q + lang + '\n' + t + '\n' + q);
+        continue;
+      }
+      if (tag === 'BLOCKQUOTE') { flush(); const inner = blocks(el, []); if (inner.length) out.push(inner.join('\n\n').split('\n').map(l => (l ? '> ' + l : '>')).join('\n')); continue; }
+      if (tag === 'HR') { flush(); out.push('---'); continue; }
+      if (tag === 'TABLE') { flush(); const t = table(el); if (t) out.push(t); continue; }
+      // Word list paragraphs: <p class="MsoListParagraph…" style="mso-list:…"> with the bullet in an mso-list:Ignore span.
+      if (tag === 'P' && /mso-list/.test(st(el))) {
+        flush();
+        const ign = el.querySelector('[style*="mso-list:Ignore" i]'), mark = ign ? ign.textContent.trim() : '';
+        if (ign) ign.remove();
+        const lvl = +((/level(\d+)/.exec(st(el)) || [])[1] || 1);
+        const num = /^\d+[.)]$/.test(mark) ? mark.replace(')', '.') : '-';
+        const t = clean(inline(el)).replace(/ {2}\n/g, ' ');
+        const item = '  '.repeat(lvl - 1) + num + ' ' + t;
+        if (out.length && out[out.length - 1].__list) { out[out.length - 1] = Object.assign(new String(out[out.length - 1] + '\n' + item), { __list: true }); }
+        else out.push(Object.assign(new String(item), { __list: true }));
+        continue;
+      }
+      if (PASTE_BLOCK.has(tag)) {
+        // A block holding only inline content is a paragraph; one holding blocks recurses.
+        const hasBlock = [...el.children].some(c => /^(H[1-6]|UL|OL|LI|PRE|BLOCKQUOTE|HR|TABLE)$/.test(c.tagName) || PASTE_BLOCK.has(c.tagName));
+        flush();
+        if (hasBlock) blocks(el, out); else { para = inline(el); flush(); }
+        continue;
+      }
+      // An inline element wrapping blocks (Google Docs wraps everything in <b style="font-weight:normal">).
+      if ([...el.children].some(c => /^(H[1-6]|UL|OL|LI|PRE|BLOCKQUOTE|HR|TABLE)$/.test(c.tagName) || PASTE_BLOCK.has(c.tagName))) { flush(); blocks(el, out); continue; }
+      para += inline({ childNodes: [el] });
+    }
+    flush();
+    return out;
+  }
+  function list(el, depth) {
+    const ol = el.tagName === 'OL';
+    let n = ol ? +(el.getAttribute && el.getAttribute('start') || 1) || 1 : 0;
+    const lines = [];
+    for (const li of el.children) {
+      if (li.tagName !== 'LI') { if (li.tagName === 'UL' || li.tagName === 'OL') lines.push(list(li, depth + 1)); continue; }
+      // Google Docs keeps nesting in aria-level on flat lists.
+      const lvl = Math.max(depth, (+li.getAttribute('aria-level') || 1) - 1);
+      const box = li.querySelector(':scope > input[type=checkbox], :scope > p > input[type=checkbox], :scope > label > input[type=checkbox]');
+      const marker = (ol ? n++ + '.' : '-') + (box ? (box.checked || box.hasAttribute('checked') ? ' [x]' : ' [ ]') : '');
+      const ind = '  '.repeat(lvl), cont = ind + ' '.repeat(marker.replace(/ \[.\]$/, '').length + 1);
+      const sub = [], body = doc.createElement('div');     // in the inert document: nothing loads
+      for (const c of [...li.childNodes]) { if (c.nodeType === 1 && (c.tagName === 'UL' || c.tagName === 'OL')) sub.push(c); else body.appendChild(c.cloneNode(true)); }
+      const parts = blocks(body, []).map(String);
+      const first = (parts.shift() || '').split('\n');
+      lines.push(ind + marker + ' ' + first[0] + first.slice(1).map(l => '\n' + cont + l).join(''));
+      for (const p of parts) lines.push('\n' + p.split('\n').map(l => (l ? cont + l : '')).join('\n'));
+      for (const s of sub) lines.push(list(s, lvl + 1));
+    }
+    return lines.filter(Boolean).join('\n');
+  }
+  function table(el) {
+    const rows = [...el.querySelectorAll('tr')].filter(tr => tr.closest('table') === el);
+    if (!rows.length) return '';
+    const cells = rows.map(tr => [...tr.children].filter(c => /^T[HD]$/.test(c.tagName)).map(c => clean(inline(c)).replace(/ {2}\n/g, '<br>').replace(/\|/g, '\\|')));
+    const cols = Math.max(...cells.map(r => r.length));
+    if (!cols) return '';
+    const row = r => '| ' + Array.from({ length: cols }, (_, k) => r[k] || '').join(' | ') + ' |';
+    const lines = [row(cells[0]), '|' + ' --- |'.repeat(cols), ...cells.slice(1).map(row)];
+    return formatTableLines(lines).join('\n');
+  }
+  const md = blocks(root).map(String).join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
+  return md || null;
+}
+// Ctrl+Shift+V (⌘⇧V) pastes plain text: the keydown marks the paste that follows.
+let plainPaste = false;
+editor.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyV') { plainPaste = true; setTimeout(() => (plainPaste = false), 0); } }, true);
+// Where pasted text must stay as it is: fenced code (diagrams too), front matter and inline code.
+function plainSpot(pos) {
+  const v = editor.value, lines = srcLines(v), ln = lineOf(v, pos);
+  if (MD.codeLines(lines)[ln]) return true;
+  const fm = MD.frontMatter(lines);
+  if (fm > 0 && ln <= fm) return true;
+  const before = v.slice(v.lastIndexOf('\n', pos - 1) + 1, pos);
+  return ((before.match(/`/g) || []).length % 2) === 1;
+}
 editor.addEventListener('paste', e => {
   // An image on the clipboard (and no text, e.g. a screenshot) is stored and inserted.
   const imgs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(f => /^image\//.test(f.type));
   if (imgs.length && !(e.clipboardData.getData('text/plain') || '').trim()) { e.preventDefault(); insertImages(imgs); return; }
   const t = (e.clipboardData && e.clipboardData.getData('text/plain') || '').trim();
   const s = editor.selectionStart, en = editor.selectionEnd;
-  if (s === en || !/^https?:\/\/\S+$/.test(t)) return;
-  const sel = editor.value.slice(s, en);
-  if (sel.includes('\n') || /^https?:\/\//.test(sel)) return;
+  if (s !== en && /^https?:\/\/\S+$/.test(t)) {
+    const sel = editor.value.slice(s, en);
+    if (!sel.includes('\n') && !/^https?:\/\//.test(sel)) { e.preventDefault(); edit(s, en, `[${sel}](${t})`); return; }
+  }
+  const html = e.clipboardData && e.clipboardData.getData('text/html');
+  if (!html || plainPaste || plainSpot(s)) return;
+  let md;
+  try { md = htmlToMd(html); } catch { md = null; }
+  if (!md) return;
   e.preventDefault();
-  edit(s, en, `[${sel}](${t})`);
+  // Blocks go on lines of their own; one short paragraph pastes inline.
+  const v = editor.value, ls = v.lastIndexOf('\n', s - 1) + 1, le = (v.indexOf('\n', en) + 1 || v.length + 1) - 1;
+  const multi = /\n/.test(md) || /^(#{1,6} |[-*+] |\d+\. |> |```|\|)/.test(md) || md === '---';
+  let ins = md;
+  if (multi) {
+    const pre = v.slice(ls, s), post = v.slice(en, le);
+    if (pre.trim()) ins = '\n\n' + ins; else if (ls > 0 && v[ls - 2] !== '\n' && v.slice(0, ls).trim()) ins = '\n' + ins;
+    if (post.trim()) ins += '\n\n';
+  }
+  edit(s, en, ins);
 });
 
 
@@ -7190,7 +7711,56 @@ function titleIndex() {
   }
   return m;
 }
-const wikiIn = idx => t => idx.has(t.trim().toLowerCase());
+// [[link]] check for MD.parse: the document exists, and so does the heading when one is named.
+const wikiIn = idx => (t, h) => { const d = idx.get(t.trim().toLowerCase()); return !!d && (!h || !!headingOf(d, h)); };
+// A document's headings ({level, text, id, line}), parsed once per content.
+const headCache = new Map();
+function headsOf(doc) {
+  if (doc === active) return headingsNow();
+  const c = headCache.get(doc.id);
+  if (c && c.content === doc.content) return c.heads;
+  const heads = MD.parse(doc.content).headings;
+  headCache.set(doc.id, { content: doc.content, heads });
+  return heads;
+}
+// The heading a [[Doc#Heading]] names: its text (any case) or its slug.
+function headingOf(doc, h) {
+  const q = h.trim().toLowerCase(), sq = q.replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
+  const hs = headsOf(doc);
+  return hs.find(x => x.text.toLowerCase() === q) || hs.find(x => x.id === q || x.id === sq) || null;
+}
+/* ---------- ![[Doc]] / ![[Doc#Heading]] embeds ----------
+   MD.parse calls opts.embed(title, heading) for a paragraph that is only an embed; the result goes in
+   <div class="embed">. The embedded document is parsed with the same options, so embeds nest, up to
+   EMBED_DEPTH; `chain` holds the documents being shown, so one that embeds itself (directly or
+   through others) gets a note instead. Embedded HTML loses data-line/data-ln (scroll sync and task
+   toggles belong to the open document), heading ids and checkbox actions: it is read-only. */
+const EMBED_DEPTH = 3;
+function mdOpts(doc, idx = titleIndex(), chain = doc ? [doc.id] : []) {
+  const wiki = wikiIn(idx);
+  return { wiki, relImg: !!FS, embed: (t, h) => embedHtml(t, h, idx, chain) };
+}
+function embedHtml(t, h, idx, chain) {
+  const d = idx.get(t.trim().toLowerCase());
+  const head = (label, cls = '') => `<div class="embed-head"><a class="wikilink${cls}" href="#" data-wl="${esc(t)}"${h ? ` data-wh="${esc(h)}"` : ''}>${esc(label)}</a></div>`;
+  const name = h ? `${t} › ${h}` : t;
+  if (!d) return head(name, ' missing') + `<p class="embed-note">There is no document called “${esc(t)}” yet.</p>`;
+  if (chain.includes(d.id)) return head(name) + `<p class="embed-note">Not shown here: this would embed a document inside itself.</p>`;
+  if (chain.length > EMBED_DEPTH) return head(name) + `<p class="embed-note">Embedded too deeply to show here.</p>`;
+  let src = d.content;
+  if (h) {
+    const hd = headingOf(d, h);
+    if (!hd) return head(name, ' missing') + `<p class="embed-note">“${esc(titleOf(d))}” has no heading “${esc(h)}”.</p>`;
+    const hs = headsOf(d), lines = src.split('\n');
+    const next = hs.find(x => x.line > hd.line && x.level <= hd.level);
+    src = lines.slice(hd.line, next ? next.line : lines.length).join('\n');
+  }
+  const html = MD.parse(src, mdOpts(d, idx, [...chain, d.id])).html
+    .replace(/ data-(?:line|ln)="[^"]*"/g, '')
+    .replace(/ id="(?:h-|fn)[^"]*"/g, '')
+    .replace(/<input type="checkbox"/g, '<input type="checkbox" disabled');
+  return head(name) + `<div class="embed-body" data-embed="${esc(d.id)}">${html}</div>`;
+}
 const linkCache = new Map();
 function linksOf(doc) {
   const c = linkCache.get(doc.id);
@@ -7199,7 +7769,7 @@ function linksOf(doc) {
   if (doc.content.includes('[[')) {
     const lines = doc.content.split('\n'), code = MD.codeLines(lines);
     const text = lines.filter((_, i) => !code[i]).join('\n').replace(/(`+)[^`\n][\s\S]*?\1/g, '');
-    for (const m of text.matchAll(RE_WIKI)) links.add(m[1].trim().toLowerCase());
+    for (const m of text.matchAll(RE_WIKI)) { const w = MD.wikiTarget(m[1], m[1].includes('#') ? t => !!docByTitle(t) : null); if (w && w.title) links.add(w.title.toLowerCase()); }
   }
   linkCache.set(doc.id, { content: doc.content, links });
   return links;
@@ -7212,8 +7782,14 @@ function backlinksHtml(doc) {
   return `<aside class="backlinks"><h4>Linked from</h4><ul>${from.map(d => `<li><button type="button" data-open="${esc(d.id)}">${esc(titleOf(d))}` +
     `${folderOf(d) ? `<small>${esc(folderPath(d.folder))}</small>` : ''}</button></li>`).join('')}</ul></aside>`;
 }
-async function followWiki(t) {
-  const d = docByTitle(t);
+async function followWiki(t, h) {
+  const d = t ? docByTitle(t) : active;
+  if (d && h) {
+    if (d !== active) openDoc(d.id);
+    const hd = headingOf(d, h);
+    if (hd) requestAnimationFrame(() => goToHeading(hd.id, hd.line)); else toast(`No heading “${h}” in this document.`);
+    return;
+  }
   if (d) { openDoc(d.id); return; }
   if (!await confirmDialog(`Create “${t}”?`, 'There is no document with this title yet. Create it in the same folder as this one?', 'Create', false)) return;
   newDoc(`# ${t}\n\n`, active ? folderOf(active) : null);
@@ -7225,7 +7801,7 @@ let titleBase = null, titleTimer = 0;
 // document still has the old title. Returns [{d, before, after}] for Undo; the caller saves.
 function relinkTitle(old, now, self) {
   if (!old || old === 'Untitled' || /[\[\]|]/.test(now) || now === 'Untitled' || docByTitle(old)) return [];
-  const re = new RegExp(String.raw`\[\[\s*` + reEscape(old) + String.raw`\s*(\|[^\[\]\n]*)?\]\]`, 'gi');
+  const re = new RegExp(String.raw`\[\[\s*` + reEscape(old) + String.raw`\s*((?:#[^\[\]|\n]*)?(?:\|[^\[\]\n]*)?)\]\]`, 'gi');
   const changed = [], ts = Date.now();
   for (const d of docs) {
     if (d === self || d.deleted || !d.content.includes('[[')) continue;
@@ -7365,6 +7941,18 @@ function wlUpdate() {
   const v = editor.value, s = editor.selectionStart, ls = v.lastIndexOf('\n', s - 1) + 1;
   const m = v.slice(ls, s).match(/\[\[([^\[\]|\n]*)$/);
   if (!m) return wlClose();
+  // After "#": the headings of that document ([[#…]]: this one).
+  const hash = m[1].indexOf('#');
+  if (hash >= 0 && !docByTitle(m[1].trim())) {
+    const t = m[1].slice(0, hash).trim(), d = t ? docByTitle(t) : active, hq = m[1].slice(hash + 1).trim().toLowerCase();
+    if (!d) return wlClose();
+    const items = headsOf(d).filter(h => !hq || h.text.toLowerCase().includes(hq))
+      .sort((a, b) => b.text.toLowerCase().startsWith(hq) - a.text.toLowerCase().startsWith(hq)).slice(0, 8)
+      .map(h => ({ t: h.text, head: true, level: h.level }));
+    if (!items.length) return wlClose();
+    const sel = wlState && wlState.q === '#' + hq ? Math.min(wlState.sel, items.length - 1) : 0;
+    return wlShow({ start: s - (m[1].length - hash - 1), items, sel, q: '#' + hq }, hq);
+  }
   const q = m[1].trim().toLowerCase();
   const items = liveDocs().filter(d => d !== active && !isTemplate(d)).map(d => ({ d, t: titleFull(d) }))
     .filter(x => !q || x.t.toLowerCase().includes(q))
@@ -7374,10 +7962,14 @@ function wlUpdate() {
   if (q && !exact) items.push({ t: m[1].trim(), isNew: true });
   if (!items.length) return wlClose();
   const sel = wlState && wlState.q === q ? Math.min(wlState.sel, items.length - 1) : 0;
-  wlState = { start: s - m[1].length, items, sel, q };
+  wlShow({ start: s - m[1].length, items, sel, q }, q);
+}
+function wlShow(st, q) {
+  wlState = st;
+  const { items, sel } = st;
   const hi = t => { const i = q ? t.toLowerCase().indexOf(q) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + `<mark>${esc(t.slice(i, i + q.length))}</mark>` + esc(t.slice(i + q.length)); };
   wlPop.innerHTML = items.map((x, i) => `<button type="button" class="wl-item${x.isNew ? ' wl-new' : ''}" role="option" data-i="${i}" aria-selected="${i === sel}" tabindex="-1">` +
-    (x.isNew ? `Link to new “${esc(x.t)}”<small>Creates it when you follow the link</small>` : hi(x.t) + (folderOf(x.d) ? `<small>${esc(folderPath(x.d.folder))}</small>` : '')) + '</button>').join('');
+    (x.isNew ? `Link to new “${esc(x.t)}”<small>Creates it when you follow the link</small>` : x.head ? '<span class="wl-h">' + '#'.repeat(x.level) + '</span> ' + hi(x.t) : hi(x.t) + (folderOf(x.d) ? `<small>${esc(folderPath(x.d.folder))}</small>` : '')) + '</button>').join('');
   wlPop.hidden = false;
   const { x, y } = caretXY(wlState.start - 2), lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
   const top = y - edScroll.scrollTop + lh + 4, h = wlPop.offsetHeight, w = wlPop.offsetWidth;
@@ -7982,7 +8574,7 @@ async function exportHtml(doc) {
   if (!doc) return;
   flushSave();
   const box = document.createElement('div');
-  box.innerHTML = MD.parse(doc.content, { wiki: wikiIn(titleIndex()), relImg: !!FS }).html;
+  box.innerHTML = MD.parse(doc.content, mdOpts(doc)).html;
   renderDiagrams(box, null);
   box.querySelectorAll('.cb-bar,.mmd-bar').forEach(el => el.remove());
   box.querySelectorAll('[data-ln]').forEach(el => el.removeAttribute('data-ln'));
@@ -8129,7 +8721,9 @@ const COMMANDS = () => [
   { label: 'New from template…', icon: 'copy', run: () => setTimeout(() => pickTemplate(newDocFolder())) },
   active && !isTemplate(active) && { label: 'Save document as template', icon: 'copy', run: () => saveAsTemplate(active) },
   active && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), run: () => { if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split'); setTimeout(() => openFind(true)); } },
-  active && { label: 'Format document', icon: 'format', hint: combo('shift', 'alt', 'F'), run: () => { if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split'); setTimeout(() => runCmd('formatDoc')); } },
+  active && { label: 'Format document', icon: 'format', hint: combo('shift', 'alt', 'F'), run: () => setTimeout(formatAnywhere) },
+  active && effView() !== 'preview' && { label: 'Fold all sections', icon: 'chev', run: () => setTimeout(() => withEditor(foldAll)) },
+  active && hasFolds(editor.value) && { label: 'Unfold all', icon: 'chev', run: () => setTimeout(() => withEditor(unfoldAll)) },
   active && { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), run: () => setFocus(true) },
   active && { label: 'Version history', icon: 'history', run: openHistory },
   { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), run: openGraph },
@@ -8839,6 +9433,7 @@ function refreshFind(reveal) {
 }
 function openFind(withReplace) {
   if (!active || effView() === 'preview') return false;
+  unfoldAll();     // matches inside folded sections must be found and replaced too
   const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd, sel = v.slice(s, e);
   if (sel && !sel.includes('\n') && sel.length <= 200) findInput.value = settings.findRegex ? reEscape(sel) : sel;
   find.open = true; find.q = findInput.value; find.pos = s; find.sig = '';
@@ -9359,7 +9954,7 @@ function buildRef(kind) {
     const ex = refExample(src, `<span class="hl-snip">${hlMarkdown(src)}</span>`);
     const out = document.createElement('div');
     out.className = 'ref-out md';
-    out.innerHTML = MD.parse(src, { wiki: t => !!docByTitle(t) }).html;
+    out.innerHTML = MD.parse(src, mdOpts(null)).html;
     out.querySelectorAll('input[type=checkbox]').forEach(c => { c.disabled = true; });
     ex.append(out); cb.replaceWith(ex);
   });
@@ -9430,7 +10025,7 @@ preview.addEventListener('click', e => {
     return;
   }
   const wl = e.target.closest('a.wikilink');
-  if (wl) { e.preventDefault(); followWiki(wl.dataset.wl); return; }
+  if (wl) { e.preventDefault(); followWiki(wl.dataset.wl, wl.dataset.wh); return; }
   const bl = e.target.closest('.backlinks [data-open]');
   if (bl) { openDoc(bl.dataset.open); return; }
   const a = e.target.closest('a[href^="#"]');
@@ -9462,7 +10057,8 @@ function toggleTask(line, checked) {
   if (!m || (m[2] !== ' ') === checked) return;
   // Replace just the one character inside the brackets through edit(), so the change
   // joins the editor's native undo history, then put caret, scroll and focus back.
-  const pos = lineStart(active.content, line) + m[1].length + 1;
+  const vl = toView(line, true);      // opens a fold holding the line first
+  const pos = lineStart(editor.value, vl) + m[1].length + 1;
   const s = editor.selectionStart, e = editor.selectionEnd, top = edScroll.scrollTop, pvTop = previewPane.scrollTop;
   const hadFocus = document.activeElement;
   edit(pos, pos + 1, checked ? 'x' : ' ', s, e);
@@ -9685,6 +10281,7 @@ const SHORTCUTS = [
   ['Numbered list', combo('mod', 'shift', '7')], ['Bulleted list', combo('mod', 'shift', '8')], ['Task list', combo('mod', 'shift', '9')],
   ['Quote', combo('mod', 'shift', '.')], ['Code block', combo('mod', 'alt', 'C')], ['Indent / outdent', 'Tab / ' + combo('shift', 'Tab')],
   ['Next / previous table cell', 'Tab / ' + combo('shift', 'Tab')], ['Format table', combo('mod', 'alt', 'T')], ['Format document', combo('shift', 'alt', 'F')],
+  ['Fold / unfold the section at the cursor', FOLD_KEYS[0] + ' / ' + FOLD_KEYS[1]], ['Paste without formatting', isMac ? combo('mod', 'alt', 'shift', 'V') : combo('mod', 'shift', 'V')],
   ['Toggle task done', combo('mod', 'Enter')], ['Move line up / down', combo('alt', '↑') + ' / ' + combo('alt', '↓')],
   ['Duplicate line', combo('shift', 'alt', '↓')], ['Wrap a selection in * _ ` ~ " [ (', 'type the character'],
   ['Leave the editor with Tab', 'Esc, then Tab'],
@@ -10041,6 +10638,10 @@ $('#moreBtn').addEventListener('click', e => {
 
 const isTyping = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable);
 document.addEventListener('keydown', e => {
+  // Shift+Alt+F in the editor is handled there; elsewhere (preview, sidebar) it formats without switching view.
+  if (!e.ctrlKey && !e.metaKey && e.altKey && e.shiftKey && e.code === 'KeyF' && !e.defaultPrevented && !isTyping(e.target) && !document.querySelector('dialog[open]')) {
+    e.preventDefault(); closeMenu(); formatAnywhere(); return;
+  }
   if (e.key === 'F2' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !document.querySelector('dialog[open]') && !(isTyping(e.target) && e.target !== editor)) {
     const row = document.activeElement && docList.contains(document.activeElement) && document.activeElement.closest('.doc:not(.trashed), .folder');
     if (row && row.dataset.fid) { e.preventDefault(); renameFolder(row.dataset.fid); return; }
@@ -10126,7 +10727,7 @@ window.addEventListener('storage', e => {
   if (keepLocal) scheduleSave();
   const same = active && docs.find(d => d.id === active.id && !d.deleted);
   if (same) {
-    const changed = same.content !== editor.value;
+    const changed = same.content !== unfoldText(editor.value);
     active = same;
     if (changed) { const s = editor.selectionStart; editor.value = same.content; editor.setSelectionRange(s, s); titleBase = titleFull(same); renderEditorHL(); renderPreview(); }
     renderList(); renderHeader();
