@@ -815,6 +815,8 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 5h5.5a3.5 3.5 0 0 1 0 7H7zM7 12h6.5a3.5 3.5 0 0 1 0 7H7z" stroke-width="2.1"/></symbol>
     <symbol id="i-italic" viewBox="0 0 24 24"><path d="M11 5h7M6 19h7M14.5 5l-5 14"/></symbol>
     <symbol id="i-strike" viewBox="0 0 24 24"><path d="M4.5 12h15M16.5 7.5c-.5-1.5-2.1-2.5-4.3-2.5-2.5 0-4.4 1.3-4.4 3.2 0 1 .4 1.7 1.2 2.3M7.5 16.3c.6 1.6 2.3 2.7 4.7 2.7 2.7 0 4.5-1.3 4.5-3.3 0-.5-.1-1-.3-1.4"/></symbol>
+    <symbol id="i-indent" viewBox="0 0 24 24"><path d="M4 5h16M11.5 10h8.5M11.5 14h8.5M4 19h16M4.5 9l3.5 3-3.5 3"/></symbol>
+    <symbol id="i-outdent" viewBox="0 0 24 24"><path d="M4 5h16M11.5 10h8.5M11.5 14h8.5M4 19h16M8 9l-3.5 3L8 15"/></symbol>
     <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5 5v14M10 8h9M10 12h9M10 16h6"/></symbol>
     <symbol id="i-ul" viewBox="0 0 24 24"><circle cx="5" cy="6.5" r="1.1" fill="currentColor"/><circle cx="5" cy="12" r="1.1" fill="currentColor"/><circle cx="5" cy="17.5" r="1.1" fill="currentColor"/><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"/></symbol>
     <symbol id="i-ol" viewBox="0 0 24 24"><path d="M10.5 6.5H20M10.5 12H20M10.5 17.5H20M4.2 4.8h1.3v4M3.9 8.8h3M3.8 14.3c.3-.6.9-.9 1.6-.9.8 0 1.4.5 1.4 1.2 0 1.3-3 1.8-3 3.6h3.1" stroke-width="1.5"/></symbol>
@@ -931,6 +933,8 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <button class="icon-btn" type="button" data-cmd="ul" aria-label="Bulleted list"><svg class="ic"><use href="#i-ul"/></svg></button>
       <button class="icon-btn" type="button" data-cmd="ol" aria-label="Numbered list"><svg class="ic"><use href="#i-ol"/></svg></button>
       <button class="icon-btn" type="button" data-cmd="task" aria-label="Task list"><svg class="ic"><use href="#i-task"/></svg></button>
+      <button class="icon-btn" type="button" data-cmd="outdent" aria-label="Outdent"><svg class="ic"><use href="#i-outdent"/></svg></button>
+      <button class="icon-btn" type="button" data-cmd="indent" aria-label="Indent"><svg class="ic"><use href="#i-indent"/></svg></button>
       <span class="sep"></span>
       <button class="icon-btn" type="button" data-cmd="code" aria-label="Inline code"><svg class="ic"><use href="#i-code"/></svg></button>
       <button class="icon-btn" type="button" data-cmd="codeblock" aria-label="Code block"><svg class="ic"><use href="#i-codeblock"/></svg></button>
@@ -1741,7 +1745,7 @@ The toolbar's **H** button cycles a line through levels 1–3; `Ctrl+Alt+1`–`3
 
 ## Lists
 
-Bullets start with `-`, `*` or `+`; numbered items with `1.` or `1)`. A list starts at its first number. Indent an item (Tab in the editor) to nest it. A blank line between items makes a list with more space between them.
+Bullets start with `-`, `*` or `+`; numbered items with `1.` or `1)`. A list starts at its first number. Indent an item to nest it: **Tab** / **Shift+Tab**, **Ctrl+]** / **Ctrl+[** (⌘] / ⌘[ on a Mac) or the toolbar's Indent and Outdent buttons move it one level, under the previous item's text (3 spaces under `1. `, 2 under `- `) or back to its parent, and its nested items go with it. Other lines move 2 spaces. A blank line between items makes a list with more space between them.
 
 ```example
 - Fruit
@@ -6817,7 +6821,76 @@ function transformLines(fn) {
   } else edit(ls, le, out, ls, ls + out.length);
 }
 const LIST_PREFIX = /^(\s*)(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)?/;
+/* ---------- Indent / outdent whole lines (toolbar, Ctrl+] / Ctrl+[, Tab on list items) ----------
+   A list item moves one list level: indenting puts it under the previous sibling's text (3 spaces
+   under "1. ", 2 under "- "), outdenting back to its parent's indent. Other lines (and every line in
+   fenced code) move 2 spaces. The item's nested lines move with it, every line by the same amount,
+   and folded sections in the range are opened by the same edit. */
+const LIST_ITEM = /^([ \t]*)([-*+]|\d{1,9}[.)])( +|\t|$)/;
+const indentCols = ws => { let c = 0; for (const ch of ws) c = ch === '\t' ? c + 4 - (c % 4) : c + 1; return c; };
+const leadOf = l => /^[ \t]*/.exec(l)[0];
+function listItemAt(lines, code, k) {             // {ind, col}: indent and content column of a list item line, or null
+  if (code[k]) return null;
+  const m = LIST_ITEM.exec(lines[k]);
+  if (!m) return null;
+  const ind = indentCols(m[1]), gap = m[3] === '' ? 1 : m[3] === '\t' || m[3].length > 4 ? 1 : m[3].length;
+  return { ind, col: ind + m[2].length + gap };
+}
+function indentLines(dir) {
+  const v = editor.value, s = editor.selectionStart, e = editor.selectionEnd;
+  const lines = srcLines(v), code = MD.codeLines(lines);
+  const first = lineOf(v, s), ee = e > s && v[e - 1] === '\n' ? e - 1 : e;
+  let last = lineOf(v, ee);
+  const vis = k => (isFoldTok(lines[k]) ? unfoldText(lines[k]).split('\n')[0] : lines[k]);   // a folded line counts as its first line
+  const blank = k => !vis(k).trim();
+  let F = first;
+  while (F < last && blank(F)) F++;
+  const item = listItemAt(lines, code, F);
+  let delta = dir * 2;
+  if (item) {
+    const i = item.ind;
+    let target = -1;
+    for (let k = F - 1, n = 0; k >= 0 && n < 400; k--, n++) {
+      if (blank(k) || code[k]) continue;
+      const it = listItemAt(lines, code, k), ind = indentCols(leadOf(vis(k)));
+      if (it) {
+        if (dir > 0 && it.ind === i) { target = it.col; break; }          // the previous sibling: go under its text
+        if (it.ind < i) { if (dir < 0) target = it.ind; break; }          // the parent: outdent to its level
+      } else if (ind === 0) break;                                           // a paragraph outside the list
+    }
+    if (target >= 0 && Math.sign(target - i) === dir) delta = target - i;
+    // The item's nested lines go with it.
+    let k = last + 1, keep = last;
+    while (k < lines.length && (blank(k) || indentCols(leadOf(vis(k))) > i)) { if (!blank(k)) keep = k; k++; }
+    last = keep;
+  }
+  const ls = lines.slice(0, first).reduce((a, l) => a + l.length + 1, 0);
+  const old = lines.slice(first, last + 1).join('\n'), le = ls + old.length;
+  const folded = hasFolds(old);
+  const shift = l => {
+    if (!l.trim()) return l;
+    if (delta > 0) return ' '.repeat(delta) + l;
+    if (l[0] === '\t') return l.slice(1);
+    const sp = /^ */.exec(l)[0].length;
+    return l.slice(Math.min(sp, -delta));
+  };
+  const src = folded ? unfoldText(old) : old, outLines = src.split('\n').map(shift), out = outLines.join('\n');
+  if (out === src && !folded) { editor.focus(); return; }
+  if (folded) { edit(ls, le, out, ls, ls + out.length); return; }
+  // Keep the selection on the same text: each position moves with its line.
+  const inLines = old.split('\n'), starts = [];
+  let a = ls, b = ls;
+  const map = p => {
+    let k = 0, ia = ls, ib = ls;
+    while (k < inLines.length - 1 && p > ia + inLines[k].length) { ia += inLines[k].length + 1; ib += outLines[k].length + 1; k++; }
+    const d = outLines[k].length - inLines[k].length;
+    return Math.max(ib, p + (ib - ia) + d);
+  };
+  edit(ls, le, out, map(Math.max(s, ls)), map(Math.min(e, le)));
+}
 const CMDS = {
+  indent: () => indentLines(1),
+  outdent: () => indentLines(-1),
   bold: () => wrapSel('**', '**', 'bold text'),
   highlight: () => wrapSel('==', '==', 'highlighted text'),
   italic: () => wrapSel('*', '*', 'italic text'),
@@ -7346,8 +7419,8 @@ function handleTab(shift) {
   const multi = v.slice(s, e).includes('\n');
   if (!multi && formatTable(shift ? -1 : 1)) return;
   const isList = /^\s*([-*+]|\d+[.)])(\s|$)/.test(v.slice(ls, le));
-  if (shift) { transformLines(lines => lines.map(l => l.replace(/^( {1,2}|\t)/, ''))); return; }
-  if (multi || isList) { transformLines(lines => lines.map(l => (l.trim() ? '  ' + l : l))); return; }
+  if (shift) { indentLines(-1); return; }
+  if (multi || isList) { indentLines(1); return; }
   edit(s, e, '  ');
 }
 
@@ -7378,7 +7451,7 @@ editor.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.altKey && !e.shiftKey) { e.preventDefault(); toggleTaskLines(); return; }
   const k = keyOf(e);
   let cmd = null;
-  if (!e.altKey && !e.shiftKey) cmd = { b: 'bold', i: 'italic', k: 'link', e: 'code' }[e.key.toLowerCase()];
+  if (!e.altKey && !e.shiftKey) cmd = { b: 'bold', i: 'italic', k: 'link', e: 'code' }[e.key.toLowerCase()] || { BracketRight: 'indent', BracketLeft: 'outdent' }[e.code];
   else if (!e.altKey && e.shiftKey) cmd = { KeyX: 'strike', KeyH: 'highlight', Digit7: 'ol', Digit8: 'ul', Digit9: 'task', Period: 'quote' }[e.code];
   else if (e.altKey && !e.shiftKey) cmd = { 1: 'h1', 2: 'h2', 3: 'h3', c: 'codeblock', t: 'formatTable' }[k];
   if (cmd) { e.preventDefault(); runCmd(cmd); }
@@ -8828,6 +8901,8 @@ const COMMANDS = () => [
   active && !isTemplate(active) && { label: 'Save document as template', icon: 'copy', run: () => saveAsTemplate(active) },
   active && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), run: () => { if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : 'split'); setTimeout(() => openFind(true)); } },
   active && { label: 'Format document', icon: 'format', hint: combo('shift', 'alt', 'F'), run: () => setTimeout(formatAnywhere) },
+  active && effView() !== 'preview' && { label: 'Indent lines', icon: 'indent', hint: combo('mod', ']'), run: () => setTimeout(() => { editor.focus(); runCmd('indent'); }) },
+  active && effView() !== 'preview' && { label: 'Outdent lines', icon: 'outdent', hint: combo('mod', '['), run: () => setTimeout(() => { editor.focus(); runCmd('outdent'); }) },
   active && effView() !== 'preview' && { label: 'Fold all sections', icon: 'chev', run: () => setTimeout(() => withEditor(foldAll)) },
   active && hasFolds(editor.value) && { label: 'Unfold all', icon: 'chev', run: () => setTimeout(() => withEditor(unfoldAll)) },
   hasImages(active) && { label: 'Collapse all images', icon: 'image', run: () => imgcAll(true) },
@@ -10482,7 +10557,8 @@ const SHORTCUTS = [
   ['Bold', combo('mod', 'B')], ['Italic', combo('mod', 'I')], ['Strikethrough', combo('mod', 'shift', 'X')], ['Highlight', combo('mod', 'shift', 'H')],
   ['Inline code', combo('mod', 'E')], ['Link', combo('mod', 'K')], ['Heading 1 / 2 / 3', combo('mod', 'alt', '1') + ' – 3'],
   ['Numbered list', combo('mod', 'shift', '7')], ['Bulleted list', combo('mod', 'shift', '8')], ['Task list', combo('mod', 'shift', '9')],
-  ['Quote', combo('mod', 'shift', '.')], ['Code block', combo('mod', 'alt', 'C')], ['Indent / outdent', 'Tab / ' + combo('shift', 'Tab')],
+  ['Quote', combo('mod', 'shift', '.')], ['Code block', combo('mod', 'alt', 'C')],
+  ['Indent / outdent lines (a list item by one level)', combo('mod', ']') + ' / ' + combo('mod', '[')], ['Indent / outdent (list items, selections)', 'Tab / ' + combo('shift', 'Tab')],
   ['Next / previous table cell', 'Tab / ' + combo('shift', 'Tab')], ['Format table', combo('mod', 'alt', 'T')], ['Format document', combo('shift', 'alt', 'F')],
   ['Fold / unfold the section at the cursor', FOLD_KEYS[0] + ' / ' + FOLD_KEYS[1]], ['Paste without formatting', isMac ? combo('mod', 'alt', 'shift', 'V') : combo('mod', 'shift', 'V')],
   ['Toggle task done', combo('mod', 'Enter')], ['Move line up / down', combo('alt', '↑') + ' / ' + combo('alt', '↓')],
@@ -10515,7 +10591,7 @@ const TB_TITLES = {
   heading: 'Heading (cycles H1–H3)', bold: `Bold (${combo('mod', 'B')})`, italic: `Italic (${combo('mod', 'I')})`,
   strike: `Strikethrough (${combo('mod', 'shift', 'X')})`, quote: `Quote (${combo('mod', 'shift', '.')})`,
   ul: `Bulleted list (${combo('mod', 'shift', '8')})`, ol: `Numbered list (${combo('mod', 'shift', '7')})`,
-  task: `Task list (${combo('mod', 'shift', '9')})`, code: `Inline code (${combo('mod', 'E')})`,
+  task: `Task list (${combo('mod', 'shift', '9')})`, indent: `Indent (${combo('mod', ']')})`, outdent: `Outdent (${combo('mod', '[')})`, code: `Inline code (${combo('mod', 'E')})`,
   codeblock: `Code block (${combo('mod', 'alt', 'C')})`, link: `Link (${combo('mod', 'K')})`, image: 'Image (upload, paste or drop one too)', table: 'Table', diagram: 'Diagram (Mermaid flowchart, sequence, state, class, ER or pie)', hr: 'Divider',
   formatDoc: `Format document: align tables, tidy spacing and diagrams (${combo('shift', 'alt', 'F')})`,
 };
