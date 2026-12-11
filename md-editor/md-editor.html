@@ -199,6 +199,10 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .wl-item small{display:block;color:var(--faint);font-size:11px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .wl-item[aria-selected="true"]{background:var(--accent-soft)}
 .wl-item mark{background:none;color:var(--accent-text);font-weight:650}
+.mc-pop{width:auto;min-width:200px;max-width:340px;max-height:min(320px,60vh);overflow-y:auto}
+.mc-item{display:flex;align-items:baseline;gap:14px;padding:4px 9px}
+.mc-t{font:500 13px/1.5 var(--font-mono);overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.mc-item small{display:inline;flex:none;font-size:11px}
 .wl-new{color:var(--muted)}
 :is(.hl,.hl-snip) .wl{color:var(--accent-text)}
 .md .tag{color:var(--accent-text);background:var(--accent-soft);border-radius:5px;padding:.05em .35em;font-size:.9em;cursor:pointer;white-space:nowrap}
@@ -655,7 +659,11 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .md tbody tr:last-child td{border-bottom:0}
 .md .empty-doc{color:var(--faint);font-style:italic}
 .hl-kw{color:var(--hl-kw)} .hl-str{color:var(--hl-str)} .hl-num{color:var(--hl-num)} .hl-com{color:var(--hl-com);font-style:italic}
-.hl-fn{color:var(--hl-fn)} .hl-lit{color:var(--hl-lit)} .hl-tag{color:var(--hl-tag)} .hl-attr{color:var(--hl-attr)}
+.hl-fn{color:var(--hl-fn)} .hl-lit{color:var(--hl-lit)} .hl-tag{color:var(--hl-tag)} .hl-attr{color:var(--hl-attr)} .hl-pun{color:var(--muted)} .hl-mth{color:var(--hl-fn)}
+/* Mermaid in the editor: the line a diagram fails on, and the bracket pair at the caret (CSS Custom Highlight API) */
+.hl .mm-err{text-decoration:underline wavy var(--danger);text-decoration-skip-ink:none;text-underline-offset:3px}
+::highlight(mm-br){background-color:color-mix(in srgb,var(--accent) 26%,transparent)}
+::highlight(mm-br-bad){background-color:color-mix(in srgb,var(--danger) 30%,transparent)}
 .hl-ins{color:var(--hl-ins)} .hl-del{color:var(--hl-del)}
 
 /* ===================== Menu / toast / dialog ===================== */
@@ -1091,6 +1099,13 @@ flowchart LR
 Every example below shows its source next to the drawing. **Insert** puts it into the open document at the caret (one undo step); **Copy** copies the source. Hover a drawing for **SVG** (copy), **PNG** (download) and **⤢** (zoom and pan).
 
 The diagram types this editor draws are flowcharts, sequence, state, class and ER diagrams, and pie charts. They are drawn by the editor itself, offline, and follow Mermaid's syntax; the few things that are not supported are listed per type.
+
+While you type a diagram, the editor helps:
+
+- **Colours** follow the diagram type: keywords, node and participant names, labels, arrows and styles each get their own colour.
+- **Errors**: shortly after you stop typing, the line a diagram fails on gets a wavy red underline.
+- **Brackets**: with the caret next to a bracket, it and its partner are highlighted; a bracket without a partner turns red.
+- **Suggestions** appear as you type a word, or with **Ctrl+Space**: keywords that fit the spot (a direction after `flowchart`, a style property after `style A`, a cardinality in an ER relation) and the names already in the diagram. **Tab** accepts the selected one. **Enter** accepts only after you picked one with the arrow keys, so it still starts a new line otherwise. **Esc** closes the list.
 
 ## Basics
 
@@ -1967,7 +1982,7 @@ const MD = (() => {
       ['lit', kw('true false null yes no on off')],
       ['num', String.raw`-?\b\d+(?:\.\d+)?\b`],
     ], 'gm'),
-    mermaid: lang([
+    mermaidFlat: lang([      // diagram types without their own rules (see mmTokens)
       ['com', '%%.*'],
       ['str', '"[^"\\n]*"'],
       ['attr', ':::[\\w-]+'],
@@ -1993,6 +2008,12 @@ const MD = (() => {
   };
   // [[tokenClass | null, text], …] covering all of `code`.
   function tokens(code, name) {
+    if (name === 'mermaid') {        // line by line, in each line's context
+      const out = [];
+      let ctx = 'pre';
+      code.split('\n').forEach((l, i) => { if (i) out.push([null, '\n']); out.push(...mmTokens(l, ctx)); ctx = mmNext(ctx, l); });
+      return out;
+    }
     const L = LANGS[ALIAS[name] || name];
     if (!L) return [[null, code]];
     const out = [];
@@ -2007,6 +2028,237 @@ const MD = (() => {
     }
     if (last < code.length) out.push([null, code.slice(last)]);
     return out;
+  }
+  /* ---------- Mermaid source, line by line (editor overlay, code views, completion) ----------
+     mmNext(ctx, line) gives the context of the next line: 'pre' (before the header), 'yaml'
+     (front matter), then the diagram kind (flow, seq, state, class, er, pie, other), with a
+     sub-context after a dot inside multi-line parts: class.body, er.body, state.note.
+     mmTokens(line, ctx) colours one line in its context: [[class | null, text], …]. */
+  const MM_HEAD = /^\s*(flowchart-elk|flowchart|graph|sequenceDiagram|stateDiagram-v2|stateDiagram|classDiagram-v2|classDiagram|erDiagram|pie)(?![\w-])/;
+  const MM_KIND = { flowchart: 'flow', 'flowchart-elk': 'flow', graph: 'flow', sequenceDiagram: 'seq', stateDiagram: 'state', 'stateDiagram-v2': 'state',
+    classDiagram: 'class', 'classDiagram-v2': 'class', erDiagram: 'er', pie: 'pie' };
+  function mmNext(ctx, line) {
+    const t = line.trim(), base = ctx.split('.')[0];
+    if (ctx === 'pre') {
+      if (!t || t.startsWith('%%')) return 'pre';
+      if (/^---$/.test(t)) return 'yaml';
+      const m = MM_HEAD.exec(line);
+      return m ? MM_KIND[m[1]] : 'other';
+    }
+    if (ctx === 'yaml') return t === '---' ? 'pre' : 'yaml';
+    if (ctx === 'class.body' || ctx === 'er.body') return t.startsWith('}') ? base : ctx;
+    if (ctx === 'state.note') return /^end\s+note\b/i.test(t) ? 'state' : ctx;
+    if (t.startsWith('%%')) return ctx;
+    if (base === 'class' && /^class\s[^{}]*\{$/.test(t)) return 'class.body';
+    if (base === 'er' && /^[^{}:"]+\{$/.test(t)) return 'er.body';
+    if (base === 'state' && /^note\s+(?:left|right)\s+of\s+[^:]+$/i.test(t)) return 'state.note';
+    return ctx;
+  }
+  // Scan with sticky rules [class | fn(match, push), regex]; text no rule takes is plain.
+  function mmScan(s, rules, out = []) {
+    let i = 0, plain = '';
+    const push = (c, t) => {
+      if (!t) return;
+      if (!c) { plain += t; return; }
+      if (plain) { out.push([null, plain]); plain = ''; }
+      out.push([c, t]);
+    };
+    while (i < s.length) {
+      let hit = false;
+      for (const [c, re] of rules) {
+        re.lastIndex = i;
+        const m = re.exec(s);
+        if (!m || !m[0]) continue;
+        if (typeof c === 'function') c(m, push); else push(c, m[0]);
+        i += m[0].length; hit = true;
+        break;
+      }
+      if (!hit) push(null, s[i++]);
+    }
+    if (plain) out.push([null, plain]);
+    return out;
+  }
+  // A match whose groups cover it in order, each with its class ([class, …] by group).
+  const groups = cls => (m, push) => { for (let g = 1; g < m.length; g++) if (m[g]) push(cls[g - 1], m[g]); };
+  const ID = String.raw`[\p{L}\p{N}_](?:[\p{L}\p{N}_]|-(?![-.>=ox](?:[^\p{L}\p{N}_]|$))|\.(?![-.]))*`;
+  const R = (src, f = '') => new RegExp(src, 'y' + (/\\p\{/.test(src) ? 'u' : '') + f);
+  const MM_COM = ['com', R('%%.*')], MM_STR = ['str', R('"[^"\\n]*"?')];
+  // fill:#f9f,stroke:#333 — keys, values, separators.
+  const MM_PROPS = [MM_STR, [null, R('\\s+')], ['attr', R(String.raw`[\w-]+(?=\s*:)`)], ['pun', R('[:,;]')], ['lit', R('[^,;:"]+')]];
+  const props = s => mmScan(s, MM_PROPS);
+  // Flowchart node shapes: opener, label (maybe quoted), closer.
+  const SHAPES = [['(((', ')))'], ['((', '))'], ['([', '])'], ['[[', ']]'], ['[(', ')]'], ['[/', '/]', '\\]'], ['[\\', '\\]', '/]'], ['{{', '}}'], ['[', ']'], ['(', ')'], ['{', '}'], ['>', ']']];
+  function shape(s, i, push) {
+    const sh = SHAPES.find(([o]) => s.startsWith(o, i));
+    if (!sh) return 0;
+    const o = sh[0];
+    let j = i + o.length;
+    if (s[j] === '"') { const q = s.indexOf('"', j + 1); j = q < 0 ? s.length : q + 1; }
+    let end = -1, cl = '';
+    for (const c of sh.slice(1)) { const k = s.indexOf(c, j); if (k >= 0 && (end < 0 || k < end)) { end = k; cl = c; } }
+    push('pun', o);
+    if (end < 0) { push('str', s.slice(i + o.length)); return s.length - i; }
+    push('str', s.slice(i + o.length, end)); push('pun', cl);
+    return end + cl.length - i;
+  }
+  const MM_ARROW_FLOW = String.raw`[<ox]?(?:-{2,}|={2,}|-?\.+-)>|[<ox]?(?:-{2,}|={2,}|-?\.+-)[ox](?![\p{L}\p{N}_])|<?(?:-{3,}|={3,}|-?\.+-|~{3,})|--`;
+  const flowRules = [
+    MM_COM, MM_STR,
+    [(m, push) => { push('pun', '@{'); mmScan(m[1], MM_PROPS).forEach(([c, t]) => push(c, t)); if (m[2]) push('pun', m[2]); }, R(String.raw`@\{([^}]*)(\})?`)],
+    // A -- text --> B   and   A -. text .-> B
+    [groups(['tag', null, 'str', null, 'tag']), R(String.raw`(--|==|-\.)( +)([^\s>|"-](?:.*?[^\s])?)( +)(-{2,}>|-{3,}|={2,}>|={3,}|\.-+>|\.-+|-{2,}[ox]|={2,}[ox])`)],
+    ['tag', R(MM_ARROW_FLOW)],
+    [(m, push) => { push('pun', '|'); push('str', m[1]); if (m[2]) push('pun', '|'); }, R(String.raw`\|([^|]*)(\|)?`)],
+    ['attr', R(String.raw`:::[\w-]+`)],
+    ['pun', R('[&;]')],
+  ];
+  function flowLine(s, out) {
+    // ids followed by a shape: run the shape scanner right after each id.
+    const idRe = R(ID);
+    let i = 0, plain = '';
+    const push = (c, t) => { if (!t) return; if (!c) { plain += t; return; } if (plain) { out.push([null, plain]); plain = ''; } out.push([c, t]); };
+    let afterId = false;
+    while (i < s.length) {
+      if (afterId) { const n = shape(s, i, push); afterId = false; if (n) { i += n; continue; } }
+      idRe.lastIndex = i;
+      const m = idRe.exec(s);
+      if (m && (i === 0 || !/[\p{L}\p{N}_]/u.test(s[i - 1]))) { push('fn', m[0]); i += m[0].length; afterId = true; continue; }
+      let hit = false;
+      for (const [c, re] of flowRules) {
+        re.lastIndex = i;
+        const r = re.exec(s);
+        if (!r || !r[0]) continue;
+        if (typeof c === 'function') c(r, push); else push(c, r[0]);
+        i += r[0].length; hit = true;
+        break;
+      }
+      if (!hit) { const n = shape(s, i, push); if (n) i += n; else push(null, s[i++]); }
+    }
+    if (plain) out.push([null, plain]);
+    return out;
+  }
+  const kwRe = words => new RegExp(String.raw`^(\s*)(${words})(?![\w-])(.*)$`, 'i');
+  const ws = s => /^\s*/.exec(s)[0];
+  // classDef / class / style / linkStyle / direction / click: shared by several diagram types.
+  function common(line, kinds) {
+    let m;
+    if ((m = /^(\s*)(direction)(\s+)(\w+)(.*)$/.exec(line))) return [[null, m[1]], ['kw', m[2]], [null, m[3]], ['lit', m[4]], [null, m[5]]];
+    if ((m = /^(\s*)(classDef)(\s+)([\w,-]+)(.*)$/.exec(line))) return [[null, m[1]], ['kw', m[2]], [null, m[3]], ...mmScan(m[4], [['pun', R(',')], ['attr', R('[^,]+')]]), ...props(m[5])];
+    if ((m = /^(\s*)(style)(\s+)(\S+)(.*)$/.exec(line))) return [[null, m[1]], ['kw', m[2]], [null, m[3]], ['fn', m[4]], ...props(m[5])];
+    if ((m = /^(\s*)(linkStyle)(\s+)([\w,]+)(.*)$/.exec(line))) return [[null, m[1]], ['kw', m[2]], [null, m[3]], ...mmScan(m[4], [['lit', R('default')], ['num', R('\\d+')], ['pun', R(',')]]), ...props(m[5])];
+    if ((m = /^(\s*)(class)(\s+)(\S+)(\s+)([\w-]+)(\s*;?\s*)$/.exec(line)) && kinds !== 'class')
+      return [[null, m[1]], ['kw', m[2]], [null, m[3]], ...mmScan(m[4], [['pun', R(',')], ['fn', R('[^,]+')]]), [null, m[5]], ['attr', m[6]], [null, m[7]]];
+    if ((m = /^(\s*)(cssClass)(\s+)("[^"]*"?)(\s*)(.*)$/.exec(line))) return [[null, m[1]], ['kw', m[2]], [null, m[3]], ['str', m[4]], [null, m[5]], ['attr', m[6]]];
+    if ((m = /^(\s*)(click|link|callback)(\s+)(\S+)(.*)$/.exec(line)))
+      return [[null, m[1]], ['kw', m[2]], [null, m[3]], ['fn', m[4]], ...mmScan(m[5], [MM_STR, ['kw', R('\\b(?:href|call)\\b')], ['lit', R('_(?:blank|self|parent|top)\\b')]])];
+    return null;
+  }
+  const HEAD_REST = [MM_COM, ['lit', R('\\b(?:TB|TD|BT|RL|LR)\\b')], ['kw', R('\\b(?:showData|title)\\b')]];
+  function preLine(line) {
+    const t = line.trim();
+    if (t.startsWith('%%')) return [['com', line]];
+    if (t === '---') return [['pun', line]];
+    const m = MM_HEAD.exec(line);
+    if (!m) return [[null, line]];
+    const a = m[0].length - m[1].length;
+    const rest = line.slice(m[0].length), ti = rest.search(/\btitle\b/);
+    return [[null, line.slice(0, a)], ['kw', m[1]], ...(ti < 0 ? mmScan(rest, HEAD_REST) : [...mmScan(rest.slice(0, ti), HEAD_REST), ['kw', 'title'], ['str', rest.slice(ti + 5)]])];
+  }
+  const SEQ_ARROW = String.raw`<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\)`;
+  function seqLine(line) {
+    let m;
+    if ((m = /^(\s*)((?:create\s+)?)(participant|actor)(\s+)(.+?)(?:(\s+)(as)(\s+)(.*))?$/.exec(line)))
+      return [[null, m[1]], ['kw', m[2]], ['kw', m[3]], [null, m[4]], ['fn', m[5]], [null, m[6]], ['kw', m[7]], [null, m[8]], ['str', m[9]]];
+    if ((m = /^(\s*)(destroy|activate|deactivate)(\s+)(.*)$/.exec(line))) return [[null, m[1]], ['kw', m[2]], [null, m[3]], ['fn', m[4]]];
+    if ((m = /^(\s*)(autonumber)(.*)$/.exec(line))) return [[null, m[1]], ['kw', m[2]], ...mmScan(m[3], [['num', R('\\d+')], ['kw', R('off')]])];
+    if ((m = /^(\s*)(note)(\s+)(left of|right of|over)(\s+)([^:]*)(:?)(.*)$/i.exec(line)))
+      return [[null, m[1]], ['kw', m[2]], [null, m[3]], ['lit', m[4]], [null, m[5]], ...mmScan(m[6], [['pun', R(',')], ['fn', R('[^,\\s]+')]]), ['pun', m[7]], ['str', m[8]]];
+    if ((m = kwRe('loop|alt|else|opt|par|and|critical|option|break|box|title').exec(line))) return [[null, m[1]], ['kw', m[2]], ['str', m[3]]];
+    if ((m = kwRe('rect').exec(line))) return [[null, m[1]], ['kw', m[2]], ['lit', m[3]]];
+    if ((m = kwRe('end').exec(line)) && !m[3].trim()) return [[null, m[1]], ['kw', m[2]], [null, m[3]]];
+    if ((m = new RegExp(String.raw`^(\s*)([^\s:<>-][^:]*?)(\s*)(${SEQ_ARROW})([+-]?)(\s*)([^:]*?)(\s*)(?:(:)(.*))?$`).exec(line)))
+      return [[null, m[1]], ['fn', m[2]], [null, m[3]], ['tag', m[4]], ['tag', m[5]], [null, m[6]], ['fn', m[7]], [null, m[8]], ['pun', m[9]], ['str', m[10]]];
+    return mmScan(line, [MM_COM, MM_STR]);
+  }
+  const STATE_RULES = [
+    MM_COM, MM_STR,
+    ['lit', R(String.raw`\[\*\]`)],
+    ['tag', R('-->')],
+    ['attr', R(String.raw`:::[\w-]+|<<\s*\w+\s*>>`)],
+    [groups(['pun', 'str']), R('(:)(.*)')],
+    ['pun', R('[{}]|--')],
+    ['fn', R(ID)],
+  ];
+  function stateLine(line) {
+    let m;
+    const c = common(line, 'state');
+    if (c) return c;
+    if ((m = /^(\s*)(state)(\s+)("[^"]*"?)(\s+)(as)(\s+)(.*)$/.exec(line))) return [[null, m[1]], ['kw', m[2]], [null, m[3]], ['str', m[4]], [null, m[5]], ['kw', m[6]], [null, m[7]], ...mmScan(m[8], STATE_RULES)];
+    if ((m = /^(\s*)(state)(\s+)(.*)$/.exec(line))) return [[null, m[1]], ['kw', m[2]], [null, m[3]], ...mmScan(m[4], STATE_RULES)];
+    if ((m = /^(\s*)(note)(\s+)(left of|right of)(\s+)([^:]*?)(\s*)(?:(:)(.*))?$/i.exec(line)))
+      return [[null, m[1]], ['kw', m[2]], [null, m[3]], ['lit', m[4]], [null, m[5]], ['fn', m[6]], [null, m[7]], ['pun', m[8]], ['str', m[9]]];
+    if ((m = /^(\s*)(end\s+note)(.*)$/i.exec(line))) return [[null, m[1]], ['kw', m[2]], [null, m[3]]];
+    return mmScan(line, STATE_RULES);
+  }
+  // A class member: visibility, name(params) return type, classifiers, annotations.
+  function member(s) {
+    const m = /^(\s*)([+\-#~]?)(.*?)(\s*[$*]?\s*)$/.exec(s);
+    const out = [[null, m[1]], ['lit', m[2]]], body = m[3], p = body.indexOf('(');
+    if (/^<<.*>>$/.test(body.trim())) out.push(['attr', body]);
+    else if (p > 0) {
+      const name = /(\S+)$/.exec(body.slice(0, p));
+      out.push([null, body.slice(0, p - (name ? name[1].length : 0))], ['mth', name ? name[1] : ''], ...mmScan(body.slice(p), [['pun', R('[(),]')], ['attr', R('~[^~]*~')], ['lit', R('[$*](?=\\s|$)')]]));
+    } else out.push(...mmScan(body, [['attr', R('~[^~]*~')]]));
+    out.push(['lit', m[4]]);
+    return out;
+  }
+  const CLASS_REL = String.raw`(?:<\||\*|o|<|\(\))?(?:--|\.\.)(?:\|>|\*|o(?![\p{L}\p{N}_])|>|\(\))?`;
+  const CLASS_RULES = [MM_COM, MM_STR, ['tag', R(CLASS_REL)], ['attr', R(String.raw`~[^~]*~|:::[\w-]+|<<[^>]*>>`)], [groups(['pun', 'str']), R('(:)(.*)')], ['pun', R('[{}\\[\\]]')], ['fn', R(ID)]];
+  function classLine(line, ctx) {
+    let m;
+    if (ctx === 'class.body') return /^\s*\}/.test(line) ? mmScan(line, [['pun', R('[{}]')]]) : member(line);
+    const c = common(line, 'class');
+    if (c) return c;
+    if ((m = /^(\s*)(class|namespace)(\s+)(.*)$/.exec(line))) return [[null, m[1]], ['kw', m[2]], [null, m[3]], ...mmScan(m[4], CLASS_RULES)];
+    if ((m = /^(\s*)(note)(?:(\s+)(for)(\s+)(\S+))?(\s*)("[^"]*"?)(.*)$/.exec(line)))
+      return [[null, m[1]], ['kw', m[2]], [null, m[3]], ['kw', m[4]], [null, m[5]], ['fn', m[6]], [null, m[7]], ['str', m[8]], [null, m[9]]];
+    if ((m = new RegExp(String.raw`^(\s*)(${ID}(?:~[^~]*~)?)(\s*)(:)(.*)$`, 'u').exec(line)) && !new RegExp(CLASS_REL, 'u').test(m[5].split('"')[0]))
+      return [[null, m[1]], ...mmScan(m[2], CLASS_RULES), [null, m[3]], ['pun', m[4]], ...member(m[5])];
+    return mmScan(line, CLASS_RULES);
+  }
+  const ER_REL = String.raw`[|}][|o](?:--|\.\.)[|o][|{]|\b(?:zero or one|zero or more|zero or many|one or more|one or many|many\(\d+\)|only one|optionally to|to|one|many|\d\+?)\b`;
+  const ER_RULES = [MM_COM, MM_STR, [groups(['pun', 'str', 'pun']), R('(\\[)([^\\]]*)(\\]?)')], ['tag', R(String.raw`[|}][|o](?:--|\.\.)[|o][|{]`)], ['lit', R(ER_REL)], [groups(['pun', 'str']), R('(:)(.*)')], ['pun', R('[{}\\[\\]]')], ['fn', R(ID)]];
+  function erLine(line, ctx) {
+    let m;
+    if (ctx === 'er.body') {
+      if (/^\s*\}/.test(line)) return mmScan(line, [['pun', R('[{}]')]]);
+      if ((m = /^(\s*)(\S+)(\s+)(\S+)((?:\s+(?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*)?)(\s*)("[^"]*"?)?(.*)$/.exec(line)))
+        return [[null, m[1]], ['attr', m[2]], [null, m[3]], [null, m[4]], ...mmScan(m[5], [['lit', R('PK|FK|UK')]]), [null, m[6]], ['str', m[7]], [null, m[8]]];
+      return mmScan(line, [MM_COM, MM_STR]);
+    }
+    return common(line, 'er') || mmScan(line, ER_RULES);
+  }
+  const PIE_RULES = [MM_COM, MM_STR, ['kw', R('\\b(?:title|showData)\\b')], ['pun', R(':')], ['num', R('-?\\d+(?:\\.\\d+)?')]];
+  function mmTokens(line, ctx) {
+    const base = ctx.split('.')[0];
+    let out;
+    if (/^\s*%%/.test(line)) out = [['com', line]];
+    else if (ctx === 'pre') out = preLine(line);
+    else if (ctx === 'yaml') out = line.trim() === '---' ? [['pun', line]] : mmScan(line, [['attr', R(String.raw`[\w-]+(?=\s*:)`)], ['pun', R(':')], ['str', R('.+')]]);
+    else if (base === 'flow') {
+      let m;
+      if ((m = /^(\s*)(subgraph)(?![\w-])(\s*)(.*)$/.exec(line)))
+        out = [[null, m[1]], ['kw', m[2]], [null, m[3]], ...(new RegExp('^' + ID + String.raw`\s*[\[(]`, 'u').test(m[4]) ? flowLine(m[4], []) : [['str', m[4]]])];
+      else if ((m = /^(\s*)(end)(\s*;?\s*)$/.exec(line))) out = [[null, m[1]], ['kw', m[2]], [null, m[3]]];
+      else out = common(line, 'flow') || flowLine(line, []);
+    }
+    else if (base === 'seq') out = seqLine(line);
+    else if (base === 'state') out = ctx === 'state.note' ? (/^\s*end\s+note/i.test(line) ? [[null, ws(line)], ['kw', line.trim()]] : [['str', line]]) : stateLine(line);
+    else if (base === 'class') out = classLine(line, ctx);
+    else if (base === 'er') out = erLine(line, ctx);
+    else if (base === 'pie') out = mmScan(line, PIE_RULES);
+    else out = tokens(line, 'mermaidFlat');
+    return out.filter(t => t[1]);
   }
   function highlight(code, name) {
     return tokens(code, name).map(([c, t]) => (c ? `<span class="hl-${c}">${esc(t)}</span>` : esc(t))).join('');
@@ -2391,7 +2643,7 @@ const MD = (() => {
     return { html, headings: ctx.headings };
   }
 
-  return { parse, highlight, tokens, safeUrl, frontMatter, fenceLang };
+  return { parse, highlight, tokens, safeUrl, frontMatter, fenceLang, mmNext, mmTokens };
 })();
 
 /* =====================================================================
@@ -4958,7 +5210,7 @@ function hlInline(str, off) {
 function hlLine(line, state, setext) {
   let m;
   if (state === 'y') return span('fmt', hlText(line, 0));   // YAML front matter
-  if (state === 'f' || state === 'fm') return /^ {0,3}(`{3,}|~{3,})[ \t]*$/.test(line) ? span('m', hlText(line, 0)) : state === 'fm' ? hlMermaid(line) : span('cb', hlText(line, 0));
+  if (state === 'f' || state.startsWith('fm')) return /^ {0,3}(`{3,}|~{3,})[ \t]*$/.test(line) ? span('m', hlText(line, 0)) : state !== 'f' ? hlMermaid(line, state) : span('cb', hlText(line, 0));
   if (state === 't') return hlTableRow(line, 0);
   if (state === 'o' && (m = line.match(/^( {0,3})(`{3,}|~{3,})(.*)$/))) return hlText(m[1], 0) + span('m', hlText(m[2], m[1].length)) + span('li', hlText(m[3], m[1].length + m[2].length));
   if ((m = line.match(/^( {0,3})(#{1,6})([ \t].*|)$/))) {
@@ -4979,11 +5231,23 @@ function hlLine(line, state, setext) {
   }
   return hlBody(line, 0);
 }
-// Mermaid source inside a ```mermaid fence: the MD highlighter's tokens.
-function hlMermaid(line) {
+// Mermaid source inside a ```mermaid fence. `state` is 'fm:<context>' (MD.mmNext), plus '!'
+// when the diagram fails on this line (underlined from its first non-blank character).
+function hlMermaid(line, state) {
+  const err = state.endsWith('!'), ctx = state.replace(/^fm:?|!$/g, '') || 'pre';
   let out = '', k = 0;
-  for (const [cls, t] of MD.tokens(line, 'mermaid')) { out += cls ? span('hl-' + cls, hlText(t, k)) : hlText(t, k); k += t.length; }
-  return out;
+  const lead = err ? /^\s*/.exec(line)[0].length : -1;
+  for (const [cls, t] of MD.mmTokens(line, ctx)) {
+    if (k <= lead && lead < k + t.length && lead > k) {           // split a token at the underline start
+      const a = t.slice(0, lead - k), b = t.slice(lead - k);
+      out += (cls ? span('hl-' + cls, hlText(a, k)) : hlText(a, k)) + '<span class="mm-err">' + (cls ? span('hl-' + cls, hlText(b, lead)) : hlText(b, lead));
+    } else {
+      if (k === lead) out += '<span class="mm-err">';
+      out += cls ? span('hl-' + cls, hlText(t, k)) : hlText(t, k);
+    }
+    k += t.length;
+  }
+  return err && lead < line.length ? out + '</span>' : out;
 }
 function hlBody(line, off) {
   let m, pre = '';
@@ -5033,7 +5297,7 @@ function renderEditorLines() {
   }
   if (hlRaw) { hlIn.replaceChildren(); hlRaw = false; }
   const lines = text.split('\n'), next = new Array(lines.length), fmEnd = MD.frontMatter(lines);
-  let fence = null, fenceMm = false, table = false;
+  let fence = null, fenceMm = false, table = false, mmCtx = 'pre';
   const cache = new Map();
   // Find-bar matches (global offsets) replace the sidebar-search marks while the bar has a query.
   const fm = find.open && find.re ? find.matches : null;
@@ -5064,13 +5328,14 @@ function renderEditorLines() {
     const f = i > fmEnd ? l.match(/^ {0,3}(`{3,}|~{3,})(.*)$/) : null;
     const opens = !fence && !!f && !(f[1][0] === '`' && f[2].includes('`'));
     if (opens) table = false;
-    const state = i <= fmEnd ? 'y' : fence ? (fenceMm ? 'fm' : 'f') : opens ? 'o' : table ? 't' : '';
+    let state = i <= fmEnd ? 'y' : fence ? 'f' : opens ? 'o' : table ? 't' : '';
+    if (fence && fenceMm) { state = 'fm:' + mmCtx + (mmErr.get(i) === l ? '!' : ''); mmCtx = MD.mmNext(mmCtx, l); }
     const key = state + '\u0001' + setext + '\u0001' + rkey + '\u0001' + l;
     let h = cache.get(key) ?? hlCache.get(key);
     if (h === undefined) { hlRanges = rs || hlRangesFor(l); h = hlLine(l, state, setext) || '\u200b'; hlRanges = []; }
     cache.set(key, h);
     next[i] = h;
-    if (opens) { fence = f[1]; fenceMm = MD.fenceLang(f[2]) === 'mermaid'; }
+    if (opens) { fence = f[1]; fenceMm = MD.fenceLang(f[2]) === 'mermaid'; mmCtx = 'pre'; }
     else if (fence && f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
   }
   // Keep only what this text uses, so the cache never outgrows the document.
@@ -5090,6 +5355,7 @@ function renderEditorLines() {
   }
   hlLines = next;
   hlCur = -1;
+  mmBrackets.key = null;
   for (const el of hlIn.querySelectorAll('.para')) el.classList.toggle('para', false);   // indices shifted
   paraRange = [-1, -1];
   updateCurLine();
@@ -5097,8 +5363,88 @@ function renderEditorLines() {
   if (w !== hl.style.width && editor.clientWidth) hl.style.width = w;
   hlScroll();
   mfUpdate();
+  clearTimeout(mmErrTimer);
+  if (text !== mmErrText) mmErrTimer = setTimeout(mmCheck, 900);
+}
+// Diagram errors, found after a pause in typing: doc line index -> that line's text (a mark is shown
+// only while the line still reads the same, so an edit never leaves it on the wrong line).
+let mmErr = new Map(), mmErrText = null, mmErrTimer = 0;
+function mmCheck() {
+  const text = editor.value;
+  mmErrText = text;
+  const next = new Map();
+  if (active && editorPane.classList.contains('hl-on')) {
+    const lines = text.split('\n');
+    for (const f of mfScan(text)) {
+      if (!f.src.trim()) continue;
+      const r = MM.render(f.src), i = r.error && r.line != null ? f.a + 1 + r.line : -1;
+      if (i > f.a && (f.open ? i <= f.b : i < f.b)) next.set(i, lines[i]);
+    }
+  }
+  if (next.size === mmErr.size && [...next].every(([i, t]) => mmErr.get(i) === t)) return;
+  mmErr = next;
+  renderEditorLines();
+}
+// The bracket pair at the caret inside a diagram: matched pairs get one colour, a lone bracket another.
+const BR_OK = !!(window.CSS && CSS.highlights && typeof Highlight === 'function');
+const BR_OPEN = '([{', BR_CLOSE = ')]}';
+function mmBrackets() {
+  if (!BR_OK) return;
+  const good = [], bad = [];
+  if (document.activeElement === editor && editor.selectionStart === editor.selectionEnd && editorPane.classList.contains('hl-on')) {
+    const text = editor.value, pos = editor.selectionStart;
+    let line = 0; for (let p = text.indexOf('\n'); p !== -1 && p < pos; p = text.indexOf('\n', p + 1)) line++;
+    const f = mfScan(text).find(x => line > x.a && (x.open ? line <= x.b : line < x.b));
+    if (f) {
+      const lines = text.split('\n'), at = [];     // [line, col, char] of every bracket that counts
+      let ctx = 'pre';
+      for (let i = f.a + 1; i <= (f.open ? f.b : f.b - 1); i++) {
+        const l = lines[i], kind = ctx.split('.')[0];
+        // Not brackets: comments, quoted text, ER cardinalities (}o, |{), sequence arrows (-), --)).
+        const skip = new Array(l.length).fill(false), mark = re => { for (const m of l.matchAll(re)) for (let k = m.index; k < m.index + m[0].length; k++) skip[k] = true; };
+        mark(/%%.*$/g); mark(/"[^"]*"?/g);
+        if (kind === 'er') mark(/[|}][|o](?:--|\.\.)[|o][|{]/g);
+        if (kind === 'seq') mark(/--?\)/g);
+        for (let c = 0; c < l.length; c++) {
+          const ch = l[c];
+          if (skip[c]) continue;
+          if (BR_OPEN.includes(ch) || BR_CLOSE.includes(ch)) at.push([i, c, ch]);
+          else if (ch === '>' && kind === 'flow' && c && /[\p{L}\p{N}_]/u.test(l[c - 1])) at.push([i, c, '>']);   // A>text] (asymmetric shape)
+        }
+        ctx = MD.mmNext(ctx, l);
+      }
+      const pair = new Map(), stack = [];
+      for (let k = 0; k < at.length; k++) {
+        const ch = at[k][2];
+        if (ch === '>' || BR_OPEN.includes(ch)) { stack.push(k); continue; }
+        const want = BR_OPEN[BR_CLOSE.indexOf(ch)];
+        const top = stack.length ? at[stack[stack.length - 1]][2] : null;
+        if (top === want || (ch === ']' && top === '>')) { const o = stack.pop(); pair.set(o, k); pair.set(k, o); }
+      }
+      const col = pos - (text.lastIndexOf('\n', pos - 1) + 1);
+      let k = at.findIndex(b => b[0] === line && b[1] === col - 1);
+      if (k < 0) k = at.findIndex(b => b[0] === line && b[1] === col);
+      if (k >= 0) {
+        if (pair.has(k)) good.push(at[k], at[pair.get(k)]);
+        else if (at[k][2] !== '>') bad.push(at[k]);
+      }
+    }
+  }
+  const key = JSON.stringify([good, bad]);
+  if (key === mmBrackets.key && CSS.highlights.has('mm-br') === !!good.length) return;
+  mmBrackets.key = key;
+  const range = ([i, c]) => {
+    const el = hlIn.children[i];
+    if (!el) return null;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n, k = 0; (n = w.nextNode()); k += n.length) if (c < k + n.length) { const r = document.createRange(); r.setStart(n, c - k); r.setEnd(n, c - k + 1); return r; }
+    return null;
+  };
+  const set = (name, list) => { const rs = list.map(range).filter(Boolean); if (rs.length) CSS.highlights.set(name, new Highlight(...rs)); else CSS.highlights.delete(name); };
+  set('mm-br', good); set('mm-br-bad', bad);
 }
 function updateCurLine() {
+  mmBrackets();
   let idx = -1;
   if (document.activeElement === editor && editor.selectionStart === editor.selectionEnd) {
     const v = editor.value, s = editor.selectionStart;
@@ -5502,7 +5848,7 @@ function togglePin(id) {
   d.pinnedAt = Date.now();
   saveDocsNow(); renderList();
 }
-function onContentChanged() {
+function onContentChanged(e) {
   if (!active) return;
   const before = active.content;
   active.content = editor.value;
@@ -5513,6 +5859,7 @@ function onContentChanged() {
   scheduleRender();
   scheduleListRender();
   wlUpdate();
+  mcOnInput(e);
   clearTimeout(titleTimer); titleTimer = setTimeout(checkRename, 1200);
 }
 let listTimer = 0;
@@ -6091,6 +6438,7 @@ function handleTab(shift) {
 editor.addEventListener('input', onContentChanged);
 editor.addEventListener('keydown', e => {
   if (e.isComposing || e.keyCode === 229) return;
+  if (mcKey(e)) { e.preventDefault(); return; }       // Mermaid suggestions (and Ctrl+Space)
   if (!e.metaKey && !e.ctrlKey && !e.altKey && wlKey(e)) { e.preventDefault(); return; }
   const mod = e.metaKey || e.ctrlKey;
   if (e.key === 'Escape') { tabEscape = true; if (find.open) { closeFind(); e.preventDefault(); } return; }
@@ -6484,6 +6832,192 @@ editor.addEventListener('blur', () => setTimeout(() => { if (document.activeElem
 edScroll.addEventListener('scroll', wlClose, { passive: true });
 editor.addEventListener('pointerdown', wlClose);
 editor.addEventListener('keyup', e => { if (wlState && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) wlUpdate(); });
+
+/* ---------- Suggestions inside a ```mermaid block ----------
+   Opens by itself while a word is typed, or with Ctrl+Space anywhere in the block. What it offers
+   depends on the diagram type and on what comes before the caret on the line (mcItems()): diagram
+   types, keywords, directions, arrows, note positions, cardinalities, the names already used in the
+   diagram (tokens the highlighter calls 'fn'), classDef names and style properties. Tab accepts;
+   Enter only once an item was chosen with the arrow keys, so Enter at a line end still breaks the line. */
+const mcPop = document.createElement('div');
+mcPop.className = 'wl-pop mc-pop'; mcPop.setAttribute('role', 'listbox'); mcPop.hidden = true;
+editorPane.append(mcPop);
+let mc = null, mcBusy = false;      // {start, caret, items, sel, nav}; mcBusy while inserting a choice
+const MC_TYPES = ['flowchart', 'graph', 'sequenceDiagram', 'stateDiagram-v2', 'classDiagram', 'erDiagram', 'pie'];
+const MC_DIRS = ['TB', 'TD', 'BT', 'LR', 'RL'];
+const MC_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'color', 'font-weight', 'font-style', 'opacity', 'fill-opacity', 'stroke-opacity'];
+const MC_KW = {
+  flow: ['subgraph', 'end', 'direction', 'classDef', 'class', 'style', 'linkStyle', 'click'],
+  seq: ['participant', 'actor', 'create', 'destroy', 'activate', 'deactivate', 'autonumber', 'Note', 'loop', 'alt', 'else', 'opt', 'par', 'and', 'critical', 'option', 'break', 'rect', 'box', 'end', 'title'],
+  state: ['state', 'note', 'direction', 'classDef', 'class', 'style'],
+  class: ['class', 'namespace', 'note', 'direction', 'classDef', 'cssClass', 'style', 'click', 'link'],
+  er: ['direction', 'classDef', 'class', 'style'],
+  pie: ['title', 'showData'],
+};
+const MC_ARGS = new Set(['subgraph', 'direction', 'classDef', 'class', 'style', 'linkStyle', 'click', 'participant', 'actor', 'create', 'destroy', 'activate', 'deactivate',
+  'Note', 'note', 'loop', 'alt', 'else', 'opt', 'par', 'and', 'critical', 'option', 'break', 'rect', 'box', 'title', 'state', 'namespace', 'cssClass', 'link', 'flowchart', 'graph']);
+const MC_ARROWS = {
+  flow: ['-->', '---', '-.->', '==>', '--o', '--x', '<-->', '-- text -->'],
+  seq: ['->>', '-->>', '->', '-->', '-x', '--x', '-)', '--)', '<<->>'],
+  state: ['-->'],
+  class: ['<|--', '*--', 'o--', '-->', '..>', '..|>', '--', '..'],
+  er: ['||--||', '||--o{', '||--|{', '}o--o{', '|o--o|', '}|..|{'],
+};
+const MC_ER_WORDS = ['zero or one', 'zero or more', 'one or more', 'only one', 'to', 'optionally to'];
+// The caret's diagram: block, the line's context, the text before the word being typed, that word.
+function mcContext() {
+  const text = editor.value, pos = editor.selectionStart;
+  if (editor.selectionEnd !== pos) return null;
+  let line = 0; for (let p = text.indexOf('\n'); p !== -1 && p < pos; p = text.indexOf('\n', p + 1)) line++;
+  const f = mfScan(text).find(x => line > x.a && (x.open ? line <= x.b : line < x.b));
+  if (!f) return null;
+  const lines = text.split('\n');
+  let ctx = 'pre';
+  for (let i = f.a + 1; i < line; i++) ctx = MD.mmNext(ctx, lines[i]);
+  const ls = text.lastIndexOf('\n', pos - 1) + 1, head = text.slice(ls, pos);
+  const word = /[\p{L}\p{N}_][\p{L}\p{N}_-]*$/u.exec(head)?.[0] || '';
+  return { f, lines, line, ctx, kind: ctx.split('.')[0], before: head.slice(0, head.length - word.length), word, start: pos - word.length };
+}
+// Names used in the diagram (ids, participants, classes, states, entities), and its classDef names.
+function mcNames(c) {
+  const names = new Set(), classes = new Set();
+  let ctx = 'pre';
+  for (let i = c.f.a + 1; i <= (c.f.open ? c.f.b : c.f.b - 1); i++) {
+    const l = i === c.line ? c.lines[i].slice(0, c.start - (editor.value.lastIndexOf('\n', c.start - 1) + 1)) : c.lines[i];
+    for (const [cls, t] of MD.mmTokens(l, ctx)) if (cls === 'fn') names.add(t.trim());
+    const d = /^\s*(?:classDef|cssClass\s+"[^"]*")\s+([\w,-]+)/.exec(l) || /^\s*cssClass\s+"[^"]*"\s+([\w-]+)/.exec(l);
+    if (d) d[1].split(',').forEach(x => x && classes.add(x));
+    ctx = MD.mmNext(ctx, c.lines[i]);
+  }
+  names.delete(''); names.delete(c.word);
+  return { names: [...names], classes: [...classes] };
+}
+// What fits at the caret: [{t: text, hint, sp: add a space after}].
+function mcItems(c) {
+  const b = c.before, k = c.kind, out = [], add = (list, hint, sp) => list.forEach(t => out.push({ t, hint, sp }));
+  const atStart = /^\s*$/.test(b);
+  const lazy = () => mcNames(c);
+  if (c.ctx === 'pre') {
+    if (atStart) add(MC_TYPES, 'diagram', null);
+    else if (/^\s*(?:flowchart|graph)\s+$/.test(b)) add(MC_DIRS, 'direction');
+    else if (/^\s*pie\s+(?:showData\s+)?$/.test(b)) add(['showData', 'title'], 'keyword', true);
+    return out;
+  }
+  if (c.ctx === 'yaml') { if (atStart) add(['title'], 'key'); return out; }
+  if (c.ctx === 'class.body') { if (/^\s*$/.test(b)) add(['<<interface>>', '<<abstract>>', '<<service>>', '<<enumeration>>'], 'annotation'); return out; }
+  if (c.ctx === 'er.body') {
+    if (atStart) add(['string', 'int', 'float', 'boolean', 'date', 'datetime'], 'type', true);
+    else if (/^\s*\S+\s+\S+\s+(?:(?:PK|FK|UK)\s*,\s*)?$/.test(b)) add(['PK', 'FK', 'UK'], 'key');
+    return out;
+  }
+  if (c.ctx === 'state.note') { if (atStart) add(['end note'], 'keyword'); return out; }
+  let m;
+  if (/(?:^|\s)direction\s+$/.test(b)) { add(MC_DIRS, 'direction'); return out; }
+  if (/:::$/.test(b)) { add(lazy().classes, 'classDef'); return out; }
+  if ((m = /^\s*(?:classDef\s+[\w,-]+|style\s+\S+|linkStyle\s+[\w,]+)\s+(.*)$/.exec(b))) {
+    if (/(?:^|,)\s*$/.test(m[1])) add(MC_PROPS.map(p => p + ':'), 'style');
+    return out;
+  }
+  if (k !== 'class' && /^\s*class\s+\S+\s+$/.test(b)) { add(lazy().classes, 'classDef'); return out; }
+  if (/^\s*cssClass\s+"[^"]*"\s+$/.test(b)) { add(lazy().classes, 'classDef'); return out; }
+  if (/^\s*(?:style|click|link|callback)\s+$/.test(b) || (k !== 'class' && /^\s*class\s+(?:\S+,)?$/.test(b))) { add(lazy().names, 'name'); return out; }
+  if (/^\s*click\s+\S+\s+$/.test(b)) { add(['href'], 'keyword', true); return out; }
+  if (k === 'seq') {
+    if (/^\s*create\s+$/.test(b)) { add(['participant', 'actor'], 'keyword', true); return out; }
+    if (/^\s*note\s+$/i.test(b)) { add(['left of', 'right of', 'over'], 'position', true); return out; }
+    if (/^\s*(?:note\s+(?:left of|right of|over)\s+(?:[^:,]+,\s*)?|activate\s+|deactivate\s+|destroy\s+)$/i.test(b)) { add(lazy().names, 'participant'); return out; }
+    if (/^\s*autonumber\s+$/.test(b)) return out;
+    if (new RegExp(String.raw`^\s*[^\s:]+\s*(?:<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))[+-]?\s*$`).test(b)) { add(lazy().names, 'participant'); return out; }
+    if (/^\s*[^\s:]+$/.test(b) || /^\s*[^\s:]+\s+$/.test(b)) { add(MC_ARROWS.seq, 'arrow', false); out.forEach(x => { x.chain = true; }); return out; }
+  }
+  if (k === 'state') {
+    if (/^\s*note\s+$/i.test(b)) { add(['left of', 'right of'], 'position', true); return out; }
+    if (/^\s*note\s+(?:left|right)\s+of\s+$/i.test(b)) { add(lazy().names, 'state'); return out; }
+    if (/^\s*state\s+\S+\s+$/.test(b)) { add(['<<fork>>', '<<join>>', '<<choice>>'], 'kind'); return out; }
+    if (/-->\s*$/.test(b)) { add(['[*]'], 'start/end'); add(lazy().names, 'state'); return out; }
+  }
+  if (k === 'class' && /^\s*note\s+$/.test(b)) { add(['for'], 'keyword', true); return out; }
+  if (k === 'class' && /^\s*note\s+for\s+$/.test(b)) { add(lazy().names, 'class'); return out; }
+  if (k === 'er' && /(?:[|}][|o](?:--|\.\.)[|o][|{]|\bto)\s*$/.test(b)) { add(lazy().names, 'entity'); return out; }
+  if (k === 'er' && (m = /^\s*\S+\s+((?:zero|one|only|optionally)[\w ]*\s+)?$/.exec(b))) { add(m[1] ? MC_ER_WORDS : [...MC_ARROWS.er, ...MC_ER_WORDS], 'cardinality', true); return out; }
+  // After a link or relation: the names to link to.
+  if ((k === 'flow' && /(?:-->|---|-\.->|-\.-|==>|===|--[ox]|\||&)\s*$/.test(b)) || (k === 'class' && /(?:<\||\*|o|<)?(?:--|\.\.)(?:\|>|\*|o|>)?\s*(?:"[^"]*"\s*)?$/.test(b) && !atStart)) {
+    add(lazy().names, k === 'class' ? 'class' : 'node'); return out;
+  }
+  if (atStart) { add(MC_KW[k] || [], 'keyword', null); add(lazy().names, k === 'seq' ? 'participant' : k === 'er' ? 'entity' : k === 'class' ? 'class' : k === 'state' ? 'state' : 'node'); if (k === 'state') add(['[*]'], 'start/end'); return out; }
+  if ((k === 'flow' || k === 'state' || k === 'class') && new RegExp(String.raw`^\s*[\p{L}\p{N}_][^\s]*\s+$`, 'u').test(b)) add(MC_ARROWS[k], 'arrow', true);
+  return out;
+}
+function mcClose() { if (mc) { mc = null; mcPop.hidden = true; } }
+// Show the suggestions for the caret (force: Ctrl+Space, also without a typed word). False outside a diagram.
+function mcUpdate(force) {
+  if (!active || document.activeElement !== editor || effView() === 'preview') { mcClose(); return false; }
+  const c = mcContext();
+  if (!c) { mcClose(); return false; }
+  if (!force && !c.word) { mcClose(); return true; }
+  const q = c.word.toLowerCase(), seen = new Set();
+  const items = mcItems(c).filter(x => {
+    const low = x.t.toLowerCase();
+    if (seen.has(x.t) || (q && !low.startsWith(q)) || (q && low === q)) return false;
+    seen.add(x.t); return true;
+  }).slice(0, 12);
+  if (!items.length) { mcClose(); return true; }
+  const keep = mc && mc.start === c.start && mc.items.length === items.length && mc.items.every((x, i) => x.t === items[i].t);
+  mc = { start: c.start, caret: editor.selectionStart, items, sel: keep ? mc.sel : 0, nav: keep && mc.nav };
+  mcPop.innerHTML = items.map((x, i) => `<button type="button" class="wl-item mc-item" role="option" data-i="${i}" aria-selected="${i === mc.sel}" tabindex="-1">` +
+    `<span class="mc-t">${q ? `<mark>${esc(x.t.slice(0, q.length))}</mark>${esc(x.t.slice(q.length))}` : esc(x.t)}</span><small>${esc(x.hint)}</small></button>`).join('');
+  mcPop.hidden = false;
+  const { x, y } = caretXY(c.start), lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
+  const top = y - edScroll.scrollTop + lh + 4, h = mcPop.offsetHeight, w = mcPop.offsetWidth;
+  mcPop.style.left = Math.max(8, Math.min(x, editorPane.clientWidth - w - 8)) + 'px';
+  mcPop.style.top = (top + h > editorPane.clientHeight - 8 ? Math.max(8, top - h - lh - 8) : top) + 'px';
+  mcPop.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  return true;
+}
+function mcAccept(i) {
+  const it = mc && mc.items[i];
+  if (!it) return;
+  const v = editor.value, s = editor.selectionStart;
+  const tail = /^[\p{L}\p{N}_-]*/u.exec(v.slice(s))[0];          // the rest of a word the caret is inside
+  const end = s + tail.length;
+  const sp = (it.sp ?? MC_ARGS.has(it.t)) && v[end] !== ' ' ? ' ' : '';
+  const start = mc.start;
+  mcClose();
+  mcBusy = true;
+  try { edit(start, end, it.t + sp); } finally { mcBusy = false; }
+  if (sp || it.chain) mcUpdate(true);           // the next part (e.g. Note → left of → a participant)
+  if (mc && !mc.items.length) mcClose();
+}
+function mcKey(e) {
+  if (e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'Space') return mcUpdate(true);
+  if (!mc || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const n = mc.items.length;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    mc.sel = (mc.sel + (e.key === 'ArrowDown' ? 1 : -1) + n) % n; mc.nav = true;
+    $$('.mc-item', mcPop).forEach((b, i) => b.setAttribute('aria-selected', String(i === mc.sel)));
+    mcPop.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+    return true;
+  }
+  if (e.key === 'Tab' && !e.shiftKey) { mcAccept(mc.sel); return true; }
+  if (e.key === 'Enter' && !e.shiftKey && mc.nav) { mcAccept(mc.sel); return true; }
+  if (e.key === 'Escape') { mcClose(); return true; }
+  if (e.key === 'Enter') mcClose();
+  return false;
+}
+// While typing: open on a word character, follow Backspace while open; anything else closes it.
+function mcOnInput(e) {
+  if (mcBusy) return;
+  const typed = e && e.inputType === 'insertText' && e.data && e.data.length <= 2 && /[\p{L}\p{N}_]$/u.test(e.data);
+  if (typed || (mc && e && e.inputType === 'deleteContentBackward')) mcUpdate(false);
+  else mcClose();
+}
+mcPop.addEventListener('mousedown', e => e.preventDefault());
+mcPop.addEventListener('click', e => { const b = e.target.closest('.mc-item'); if (b) mcAccept(+b.dataset.i); });
+editor.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== editor) mcClose(); }, 0));
+editor.addEventListener('pointerdown', mcClose);
+edScroll.addEventListener('scroll', () => { if (mc) mcClose(); }, { passive: true });
+document.addEventListener('selectionchange', () => { if (mc && document.activeElement === editor && (editor.selectionStart !== mc.caret || editor.selectionEnd !== mc.caret)) mcClose(); });
+
 
 
 /* =====================================================================
@@ -7830,7 +8364,7 @@ const refDlg = $('#refDialog'), refBody = $('#refBody');
 // Markdown source coloured like the editor overlay (same line states: fences, tables, setext headings).
 function hlMarkdown(text) {
   const lines = text.split('\n'), out = [], fmEnd = MD.frontMatter(lines);
-  let fence = null, fenceMm = false, table = false;
+  let fence = null, fenceMm = false, table = false, mmCtx = 'pre';
   lines.forEach((l, i) => {
     let setext = 0;
     if (i > fmEnd && !fence && l.trim() && i + 1 < lines.length) {
@@ -7844,8 +8378,9 @@ function hlMarkdown(text) {
     const opens = !fence && !!f && !(f[1][0] === '`' && f[2].includes('`'));
     if (opens) table = false;
     if (i <= fmEnd) { out.push(hlLine(l, 'y', 0)); return; }
-    out.push(hlLine(l, fence ? (fenceMm ? 'fm' : 'f') : opens ? 'o' : table ? 't' : '', setext));
-    if (opens) { fence = f[1]; fenceMm = MD.fenceLang(f[2]) === 'mermaid'; }
+    if (fence && fenceMm) { out.push(hlLine(l, 'fm:' + mmCtx, 0)); mmCtx = MD.mmNext(mmCtx, l); }
+    else out.push(hlLine(l, fence ? 'f' : opens ? 'o' : table ? 't' : '', setext));
+    if (opens) { fence = f[1]; fenceMm = MD.fenceLang(f[2]) === 'mermaid'; mmCtx = 'pre'; }
     else if (fence && f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
   });
   return out.join('\n');
