@@ -179,6 +179,10 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .folder-empty{padding:4px 10px 6px calc(30px + var(--depth,0) * 14px);color:var(--faint);font-size:12px;font-style:italic}
 .doc-list .doc > .doc-main{padding-left:calc(10px + var(--depth,0) * 14px)}
 .doc-list .doc[style*="--depth"] .doc-snippet{-webkit-line-clamp:1}
+/* Rows out of view skip layout and paint, so a search that changes every row of a long list only lays out
+   what shows. Not the active or focused row, nor a drop marker: containment would clip their rings. */
+.doc-list > :is(.doc,.folder):not(.active,:focus-within,.pin-before,.pin-after){content-visibility:auto;contain-intrinsic-size:auto 64px}
+.doc-list > .folder:not(:focus-within,.pin-before,.pin-after){contain-intrinsic-size:auto 33px}
 .folder.drop-target > .folder-main{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 .doc-list.drop-root{box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:9px}
 .doc-list .dragging{opacity:.4}
@@ -2445,6 +2449,7 @@ const MD = (() => {
     while (i < n) {
       const line = lines[i];
       if (!line.trim()) { i++; continue; }
+      if (top) ctx.cuts.push(out.length);         // where each top-level block starts (parse()'s `parts`)
 
       // Fenced code
       if ((m = line.match(RE.fence)) && !(m[2][0] === '`' && m[3].includes('`'))) {
@@ -2640,7 +2645,7 @@ const MD = (() => {
     const lines = src.replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/^\t+/, t => '    '.repeat(t.length)));
     // Front matter is not shown (its lines are blanked, so data-line numbers stay right).
     for (let k = frontMatter(lines); k >= 0; k--) lines[k] = '';
-    const ctx = { refs: {}, headings: [], slugs: {}, wiki: opts.wiki, fn: { defs: {}, order: [], refs: {} } };
+    const ctx = { refs: {}, headings: [], slugs: {}, wiki: opts.wiki, fn: { defs: {}, order: [], refs: {} }, cuts: [] };
     relImg = !!opts.relImg;
     let fence = null;
     for (let i = 0; i < lines.length; i++) {
@@ -2672,6 +2677,9 @@ const MD = (() => {
       }
     }
     let html = blocks(lines, lines.map((_, i) => i), ctx, true);
+    // opts.parts: the top-level blocks' HTML one by one as well (the preview patches only those that changed).
+    const cuts = ctx.cuts;
+    let parts = opts.parts ? cuts.map((c, k) => html.slice(c, k + 1 < cuts.length ? cuts[k + 1] : html.length)).filter(x => x.trim()) : null;
     // Footnotes in order of first reference (notes may reference further notes).
     if (ctx.fn.order.length) {
       let items = '';
@@ -2682,14 +2690,18 @@ const MD = (() => {
         body = /<\/p>\n?$/.test(body) ? body.replace(/<\/p>\n?$/, ` ${back}</p>\n`) : body + back;
         items += `<li id="fn-${n}">${body}</li>\n`;
       }
-      html += `<section class="footnotes" aria-label="Footnotes"><ol>\n${items}</ol></section>\n`;
+      const notes = `<section class="footnotes" aria-label="Footnotes"><ol>\n${items}</ol></section>\n`;
+      html += notes;
+      if (parts) parts.push(notes);
     }
     if (html.includes('\u0002TOC\u0002')) {
       const hs = ctx.headings, min = hs.length ? Math.min(...hs.map(h => h.level)) : 1;
       const list = hs.length ? '<ul>' + hs.map(h => `<li style="--l:${h.level - min}"><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`).join('') + '</ul>' : '<p class="empty-doc">No headings yet.</p>';
-      html = html.split('\u0002TOC\u0002').join('<p class="toc-title">Contents</p>' + list);
+      const toc = x => x.split('\u0002TOC\u0002').join('<p class="toc-title">Contents</p>' + list);
+      html = toc(html);
+      if (parts) parts = parts.map(toc);
     }
-    return { html, headings: ctx.headings };
+    return { html, headings: ctx.headings, parts };
   }
 
   return { parse, highlight, tokens, safeUrl, frontMatter, fences, codeLines, fenceLang, mmNext, mmTokens };
@@ -4535,7 +4547,9 @@ const MM = (() => {
 
   /* ---------- Entry ---------- */
   function build(src) {
-    fam = getComputedStyle(document.body).fontFamily;
+    // Read once: getComputedStyle() forces a style recalc, which after a preview update costs more than
+    // the whole layout. The body font is fixed (var(--font-ui) in every theme), like the render cache.
+    if (!fam) fam = getComputedStyle(document.body).fontFamily;
     const lines = src.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
     let i = 0, title = '';
     const skip = () => { while (i < lines.length && (!lines[i].trim() || /^\s*%%/.test(lines[i]))) i++; };
@@ -5000,12 +5014,17 @@ function drawRows(rows) {
   const prev = listRows, kids = docList.children;
   listRows = rows;
   if (prev && prev.length === rows.length && kids.length === rows.length) {
-    for (let k = 0; k < rows.length; k++) {
-      if (rows[k] === prev[k]) continue;
-      const t = document.createElement('template'); t.innerHTML = rows[k];
-      kids[k].replaceWith(t.content);
+    const diff = [];
+    for (let k = 0; k < rows.length; k++) if (rows[k] !== prev[k]) diff.push(k);
+    // Row by row only while few changed: replacing many rows one at a time is far slower than
+    // setting the whole list (each search keystroke changes every row's marks).
+    if (diff.length <= 24) {
+      for (const k of diff) {
+        const t = document.createElement('template'); t.innerHTML = rows[k];
+        kids[k].replaceWith(t.content);
+      }
+      return;
     }
-    return;
   }
   docList.innerHTML = rows.join('');
 }
@@ -5179,15 +5198,91 @@ let renderTimer = 0;
 function renderPreview() {
   clearTimeout(renderTimer); renderTimer = 0;
   if (!active) return;
-  const { html, headings } = MD.parse(active.content, { wiki: wikiIn(titleIndex()), relImg: !!FS });
-  preview.innerHTML = (active.content.trim() ? html : '<p class="empty-doc">Nothing to preview yet.</p>') + backlinksHtml(active);
-  resolveImages(preview);
-  renderDiagrams(preview, active.id);
+  const { headings, parts } = MD.parse(active.content, { wiki: wikiIn(titleIndex()), relImg: !!FS, parts: true });
+  const all = active.content.trim() && parts.length ? parts.slice() : ['<p class="empty-doc">Nothing to preview yet.</p>'];
+  const back = backlinksHtml(active);
+  if (back) all.push(back);
+  if (!pvPatch(all)) {
+    preview.innerHTML = all.join('');
+    const kids = preview.children;
+    pvBlocks = kids.length === all.length ? all.map((h, k) => ({ html: h, key: pvKey(h), el: kids[k] })) : null;
+    pvDoc = active.id;
+    resolveImages(preview);
+    renderDiagrams(preview, active.id);
+  }
   pvZoomRestore();
   lastHeadings = headings; headingsStale = false; previewStale = false;
   if (settings.sideTab === 'outline') renderOutline();
   renderStats();
   requestAnimationFrame(() => { computeAnchors(); if (document.activeElement === editor) queueSync('ed'); });
+}
+// The preview's top-level blocks as last drawn ({html, key, el}; key: the HTML without line numbers).
+// A re-render keeps every block whose key is unchanged, so typing rebuilds and lays out only the
+// blocks it touched, and their diagrams, images and zoom stay as they are. Blocks after an inserted
+// or deleted line keep their element and only get their line numbers updated (pvRenumber()).
+let pvBlocks = null, pvDoc = null;
+const pvKey = h => h.replace(/ data-(?:line|ln)="\d+"/g, '');
+function pvPatch(all) {
+  const old = pvBlocks, kids = preview.children;
+  if (!old || pvDoc !== active.id || kids.length !== old.length || old.some((x, k) => kids[k] !== x.el)) return false;
+  const keys = all.map(pvKey), n = all.length, m = old.length;
+  let a = 0, b = 0;
+  while (a < n && a < m && keys[a] === old[a].key) a++;
+  while (b < n - a && b < m - a && keys[n - 1 - b] === old[m - 1 - b].key) b++;
+  const mid = all.slice(a, n - b), t = document.createElement('template');
+  t.innerHTML = mid.join('');
+  const made = [...t.content.children];
+  if (made.length !== mid.length) return false;                  // a part that is not one element: draw it all
+  t.content.replaceChildren(...made);                            // (without the newlines between them)
+  for (let k = a; k < m - b; k++) old[k].el.remove();
+  preview.insertBefore(t.content, b ? old[m - b].el : null);
+  const next = [...old.slice(0, a), ...mid.map((h, k) => ({ html: h, key: keys[a + k], el: made[k] })), ...old.slice(m - b)];
+  const fresh = made.slice();
+  for (let k = 0; k < n; k++) {
+    const x = next[k];
+    if (x.html === all[k]) continue;
+    if (!pvRenumber(x.el, all[k])) {                              // (a diagram whose error names a line)
+      const r = document.createElement('template'); r.innerHTML = all[k];
+      const el = r.content.firstElementChild;
+      x.el.replaceWith(el); x.el = el; fresh.push(el);
+    }
+    x.html = all[k];
+  }
+  pvBlocks = next;
+  for (const el of fresh) resolveImages(el);
+  // Diagrams: draw the new ones. Every block's key is its index among the document's diagrams, so
+  // kept blocks after an inserted or removed diagram are renamed, and their zoom goes with them.
+  const mmds = preview.querySelectorAll('.mmd'), views = new Map(), keptKeys = new Set();
+  mmRecount(active.id, mmds.length);
+  for (const el of mmds) if (el.dataset.src == null && el.dataset.zk) keptKeys.add(el.dataset.zk);
+  mmds.forEach((el, k) => {
+    const zk = active.id + ':' + k;
+    if (el.dataset.src != null) {
+      const src = el.dataset.src, ln = el.dataset.ln;
+      el.removeAttribute('data-src'); el.dataset.zk = zk;
+      if (!keptKeys.has(zk) && pvZoom.views.has(zk)) views.set(zk, pvZoom.views.get(zk));   // an edited diagram keeps its zoom
+      mmFill(el, src, zk, ln != null ? +ln : null);
+    } else {
+      if (pvZoom.views.has(el.dataset.zk)) views.set(zk, pvZoom.views.get(el.dataset.zk));
+      el.dataset.zk = zk;
+    }
+  });
+  pvZoom.views = views;
+  return true;
+}
+// Move a kept block's line numbers (data-line, data-ln) to the new HTML's. False when that cannot be
+// done in place: the element no longer matches the HTML, or a diagram shows an error with a line number.
+function pvRenumber(el, html) {
+  if (el.querySelector('.mmd-err')) return false;
+  const tags = html.match(/<[a-z][^>]*? data-(?:line|ln)="\d+"[^>]*>/g) || [];
+  const els = [...(el.matches('[data-line],[data-ln]') ? [el] : []), ...el.querySelectorAll('[data-line],[data-ln]')];
+  if (els.length !== tags.length) return false;
+  els.forEach((x, k) => {
+    const l = / data-line="(\d+)"/.exec(tags[k]), n = / data-ln="(\d+)"/.exec(tags[k]);
+    if (l) x.dataset.line = l[1];
+    if (n) x.dataset.ln = n[1];
+  });
+  return true;
 }
 // While typing. In the Edit view the preview pane is hidden: keep the stats and the outline
 // current and draw the preview once it is shown again (applyView).
@@ -5214,7 +5309,13 @@ mirror.className = 'mirror'; mirror.setAttribute('aria-hidden', 'true');
 editorPane.appendChild(mirror);
 const MIRROR_PROPS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize',
   'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'textTransform', 'textIndent', 'fontVariantLigatures', 'fontFeatureSettings'];
+// Copied once per geometry change (hlGeometry(), the editor's width observer), not per lookup: reading
+// computed styles and the width forces a style recalc and a layout, and the popup positions itself
+// on every keystroke.
+let mirrorOk = false;
 function prepMirror() {
+  if (mirrorOk) return;
+  mirrorOk = true;
   const cs = getComputedStyle(editor);
   for (const p of MIRROR_PROPS) mirror.style[p] = cs[p];
   mirror.style.width = editor.clientWidth + 'px';
@@ -5285,6 +5386,7 @@ const find = { open: false, q: '', re: null, err: '', matches: [], capped: false
 const HL_PROPS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize',
   'paddingTop', 'paddingBottom', 'textTransform', 'textIndent', 'fontVariantLigatures', 'fontFeatureSettings'];
 function hlGeometry() {
+  mirrorOk = false;
   const cs = getComputedStyle(editor);
   for (const p of HL_PROPS) hl.style[p] = cs[p];
   hl.style.width = editor.clientWidth + 'px';
@@ -5593,18 +5695,26 @@ function renderEditorLines() {
 // Diagram errors, found after a pause in typing: doc line index -> that line's text (a mark is shown
 // only while the line still reads the same, so an edit never leaves it on the wrong line).
 let mmErr = new Map(), mmErrText = null, mmErrTimer = 0;
+// Each block's error line (within its source, or -1) by source. Kept here rather than relying on
+// MM.render()'s cache: a document with more blocks than that cache holds would draw every block again
+// on every check. Only the sources of the last check are kept.
+let mmErrSrc = new Map();
 function mmCheck() {
   const text = editor.value;
   mmErrText = text;
-  const next = new Map();
+  const next = new Map(), seen = new Map();
   if (active && editorPane.classList.contains('hl-on')) {
     const lines = text.split('\n');
     for (const f of mfScan(text)) {
       if (!f.src.trim()) continue;
-      const r = MM.render(f.src), i = r.error && r.line != null ? f.a + 1 + r.line : -1;
+      let el = seen.get(f.src) ?? mmErrSrc.get(f.src);
+      if (el === undefined) { const r = MM.render(f.src); el = r.error && r.line != null ? r.line : -1; }
+      seen.set(f.src, el);
+      const i = el >= 0 ? f.a + 1 + el : -1;
       if (i > f.a && (f.open ? i <= f.b : i < f.b)) next.set(i, lines[i]);
     }
   }
+  mmErrSrc = seen;
   if (next.size === mmErr.size && [...next].every(([i, t]) => mmErr.get(i) === t)) return;
   mmErr = next;
   hlFull = true;
@@ -5778,7 +5888,7 @@ let edWidth = -1;
 new ResizeObserver(es => {
   const w = es[es.length - 1].contentRect.width;
   if (w === edWidth) return;
-  edWidth = w;
+  edWidth = w; mirrorOk = false;
   if (editor.clientWidth && hl.style.width !== editor.clientWidth + 'px') hl.style.width = editor.clientWidth + 'px';
 }).observe(editor);
 preview.addEventListener('load', () => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(computeAnchors); }, true);
@@ -9636,7 +9746,14 @@ $('.sb-tabs').addEventListener('keydown', e => {
   const next = settings.sideTab === 'docs' ? 'outline' : 'docs';
   setSideTab(next); $(`.sb-tabs [data-tab="${next}"]`).focus();
 });
-search.addEventListener('input', () => { if (settings.sideTab !== 'docs') setSideTab('docs'); renderList(); setHlTerms(); });
+// The editor marks the search terms too. With a long document that redraws every line, so it waits
+// for a pause in typing; the list itself updates at once.
+let hlTermsTimer = 0;
+search.addEventListener('input', () => {
+  if (settings.sideTab !== 'docs') setSideTab('docs');
+  renderList();
+  clearTimeout(hlTermsTimer); hlTermsTimer = setTimeout(setHlTerms, active && active.content.length > 20000 ? 250 : 0);
+});
 search.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (search.value) { search.value = ''; renderList(); setHlTerms(); } else search.blur(); }
   if (e.key === 'Enter') { const first = docList.querySelector('.doc:not(.trashed)'); if (first) openDoc(first.dataset.id, { focus: true }); }
