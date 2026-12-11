@@ -544,7 +544,9 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 /* Mermaid diagrams: preview blocks, the floating editor preview and the viewer (.mm-host) */
 .md .mmd{position:relative;margin:0 0 1.05em;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
 .md .mmd-canvas{padding:18px 16px;overflow-x:auto;text-align:center;scrollbar-width:thin}
-.md .mmd-canvas svg{max-width:100%;height:auto;vertical-align:top}
+.md .mmd-canvas svg{max-width:100%;height:auto;vertical-align:top;transform-origin:0 0}
+.md .mmd-canvas.zoomed{overflow:hidden;cursor:grab;touch-action:none;user-select:none}
+.md .mmd-canvas.zoomed.dragging{cursor:grabbing}
 .md .mmd.stale .mmd-canvas{opacity:.4}
 .md .mmd-src{margin:0;padding:14px 16px;overflow-x:auto;font:13.5px/1.6 var(--font-mono);font-variant-ligatures:none;background:var(--code-bg);border:0;border-radius:10px 10px 0 0}
 .md .mmd-src code{background:none;border:0;padding:0;font:inherit}
@@ -741,6 +743,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   .pane-preview{display:block!important;overflow:visible!important}
   .md{max-width:none;padding:0;font-size:11.5pt}
   .md .codeblock,.md pre,.md table,.md img,.md .mmd{break-inside:avoid}
+  .md .mmd-canvas svg{transform:none!important}
   .md h1,.md h2,.md h3{break-after:avoid}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
@@ -1102,6 +1105,8 @@ flowchart LR
 ````
 
 Every example below shows its source next to the drawing. **Insert** puts it into the open document at the caret (one undo step); **Copy** copies the source. Hover a drawing for **SVG** (copy), **PNG** (download) and **⤢** (zoom and pan).
+
+In the document preview, **Ctrl + wheel** (**⌘ + wheel**) or a pinch zooms a diagram inside its box, and the **+ − ⟲** buttons in its hover bar zoom or return it to normal size. Once a diagram is zoomed, drag it to move it; a double-click returns it to normal size (at normal size, a double-click opens the viewer). Each diagram keeps its zoom while the document is open; printing and exports always show whole diagrams.
 
 The diagram types this editor draws are flowcharts, sequence, state, class and ER diagrams, and pie charts. They are drawn by the editor itself, offline, and follow Mermaid's syntax; the few things that are not supported are listed per type.
 
@@ -5109,6 +5114,7 @@ function renderPreview() {
   preview.innerHTML = (active.content.trim() ? html : '<p class="empty-doc">Nothing to preview yet.</p>') + backlinksHtml(active);
   resolveImages(preview);
   renderDiagrams(preview, active.id);
+  pvZoomRestore();
   lastHeadings = headings; headingsStale = false; previewStale = false;
   if (settings.sideTab === 'outline') renderOutline();
   renderStats();
@@ -8309,7 +8315,9 @@ function mmFill(el, src, key, ln, bar = true) {
   }
   el.classList.toggle('stale', !!(err && svg));
   el.classList.toggle('failed', !!(err && !svg));
-  el.innerHTML = (svg && bar ? '<div class="mmd-bar"><button type="button" data-mm="svg" title="Copy as SVG">SVG</button>' +
+  el.innerHTML = (svg && bar ? '<div class="mmd-bar">' + (key ? '<button type="button" data-mm="zin" title="Zoom in (Ctrl + wheel)" aria-label="Zoom in">+</button>' +
+    '<button type="button" data-mm="zout" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-mm="zfit" title="Normal size (double-click)" aria-label="Reset zoom">⟲</button>' : '') +
+    '<button type="button" data-mm="svg" title="Copy as SVG">SVG</button>' +
     '<button type="button" data-mm="png" title="Download as PNG">PNG</button>' +
     '<button type="button" data-mm="zoom" title="Open in the viewer (zoom and pan)" aria-label="Open in the viewer">⤢</button></div>' : '') +
     (svg ? `<div class="mmd-canvas">${mmUnique(svg)}</div>` : `<pre class="mmd-src"><code>${MD.highlight(src, 'mermaid')}</code></pre>`) +
@@ -8323,6 +8331,7 @@ function renderDiagrams(root, key) {
   blocks.forEach((el, k) => {
     const src = el.dataset.src, ln = el.dataset.ln;
     el.removeAttribute('data-src');
+    if (key) el.dataset.zk = key + ':' + k;          // zoom key in the preview pane (pvZoom)
     mmFill(el, src, key ? key + ':' + k : null, ln != null ? +ln : null);
   });
 }
@@ -8405,6 +8414,7 @@ function openViewer(svgEl) {
   if (m) { const old = m.id.slice(0, m.id.lastIndexOf('-') + 1); html = html.split(old).join(mmPrefix() + '-'); }
   mmPan.innerHTML = html;
   const svg = mmPan.querySelector('svg');
+  svg.style.transform = svg.style.maxHeight = '';     // a preview's zoom or size limit is not the viewer's
   mmV.w = +svg.getAttribute('width') || 1; mmV.h = +svg.getAttribute('height') || 1;
   $('#mmTitle').textContent = svg.getAttribute('aria-label') || 'Diagram';
   mmDlg.showModal();
@@ -8504,49 +8514,87 @@ mmFloat.addEventListener('click', e => {
   if (b.dataset.mf === 'close') { mfHidden = mfCur; mmFloat.hidden = true; editor.focus(); }
   else mmAction('zoom', mmFloatBody.querySelector('svg.mm-svg'));
 });
-// Zoom and pan inside the floating preview: Ctrl/⌘ + wheel or pinch zooms at the pointer, drag
-// moves, + / − / reset buttons, double-click resets. The view is a transform on the svg relative to
-// its fitted place; it survives redraws while the caret stays in the same diagram (mfV.id) and
-// resets when it moves to another one.
-const mfV = { s: 1, x: 0, y: 0, id: null, ptrs: new Map(), last: null };
+// Zoom and pan of a drawn diagram (.mmd-canvas), shared by the floating preview and the preview
+// pane. A view v = {s, x, y} is a CSS transform on the canvas's svg relative to its fitted place
+// (transform-origin 0 0); the canvas clips it and gets .zoomed while it is not at normal size.
+// Ctrl/⌘ + wheel or a pinch zooms at the pointer, a drag pans (zDrag), buttons zoom or reset.
+const zNormal = v => v.s === 1 && !v.x && !v.y;
+function zApply(c, v) {
+  const svg = c && c.querySelector('svg');
+  if (!svg) return;
+  svg.style.transform = zNormal(v) ? '' : `translate(${v.x}px,${v.y}px) scale(${v.s})`;
+  c.classList.toggle('zoomed', !zNormal(v));
+}
+// Zoom by f around a client point (default: the middle of the canvas).
+function zZoom(c, v, f, clientX, clientY) {
+  const svg = c && c.querySelector('svg');
+  if (!svg) return;
+  const r = svg.getBoundingClientRect(), L0 = r.left - v.x, T0 = r.top - v.y;   // the fitted (untransformed) corner
+  if (clientX == null) { const cr = c.getBoundingClientRect(); clientX = cr.left + cr.width / 2; clientY = cr.top + cr.height / 2; }
+  const cx = clientX - L0, cy = clientY - T0, s = Math.min(10, Math.max(0.25, v.s * f));
+  v.x = cx - (cx - v.x) * s / v.s; v.y = cy - (cy - v.y) * s / v.s; v.s = s;
+  zApply(c, v);
+}
+function zReset(c, v) { v.s = 1; v.x = v.y = 0; zApply(c, v); }
+// A wheel event's zoom factor. A mouse notch sends ~100 at once, a pinch many small steps: each
+// step is capped at about 1.5×.
+const zWheel = e => Math.exp(-Math.max(-50, Math.min(50, e.deltaMode === 1 ? e.deltaY * 25 : e.deltaY)) * 0.008);
+// Drag to pan (one pointer) and pinch (two) on the canvases inside `root`. pick(e) returns
+// {c, v} for a pointerdown that should start a drag, or null.
+function zDrag(root, pick) {
+  const ptrs = new Map();
+  let cur = null, last = null;
+  root.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const t = cur && ptrs.size ? cur : pick(e);
+    if (!t || (cur && t.c !== cur.c)) return;
+    cur = t;
+    t.c.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]); last = null;
+    t.c.classList.add('dragging');
+  });
+  root.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId) || !cur) return;
+    const prev = ptrs.get(e.pointerId), { c, v } = cur;
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 1) { v.x += e.clientX - prev[0]; v.y += e.clientY - prev[1]; zApply(c, v); return; }
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (last) { v.x += mid[0] - last.mid[0]; v.y += mid[1] - last.mid[1]; zZoom(c, v, d / last.d, mid[0], mid[1]); }
+    last = { d, mid };
+  });
+  const up = e => {
+    ptrs.delete(e.pointerId); last = null;
+    if (!ptrs.size && cur) { cur.c.classList.remove('dragging'); cur = null; }
+  };
+  root.addEventListener('pointerup', up);
+  root.addEventListener('pointercancel', up);
+}
+
+// The floating preview: its view survives redraws while the caret stays in the same diagram
+// (mfV.id) and resets when it moves to another one. Buttons always shown, double-click resets.
+const mfV = { s: 1, x: 0, y: 0, id: null };
 const MF_ZOOM = '<div class="mf-zoom" role="group" aria-label="Zoom"><button type="button" data-fz="in" title="Zoom in (Ctrl + wheel)" aria-label="Zoom in">+</button>' +
   '<button type="button" data-fz="out" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-fz="fit" title="Show the whole diagram (double-click)" aria-label="Reset zoom">⟲</button></div>';
 const mfCanvas = () => mmFloatBody.querySelector('.mmd-canvas');
-function mfApply() {
-  const svg = mmFloatBody.querySelector('.mmd-canvas svg');
-  if (svg) svg.style.transform = mfV.s === 1 && !mfV.x && !mfV.y ? '' : `translate(${mfV.x}px,${mfV.y}px) scale(${mfV.s})`;
-}
 // After a (re)draw: the zoom buttons and the current view.
 function mfDecorate(id) {
   if (mfV.id !== id) { mfV.id = id; mfV.s = 1; mfV.x = mfV.y = 0; }
   const c = mfCanvas();
   if (c && !c.querySelector('.mf-zoom')) c.insertAdjacentHTML('beforeend', MF_ZOOM);
-  mfApply();
+  zApply(c, mfV);
 }
-// Zoom by f around a client point (default: the middle of the canvas).
-function mfZoom(f, clientX, clientY) {
-  const c = mfCanvas(), svg = c && c.querySelector('svg');
-  if (!svg) return;
-  const r = svg.getBoundingClientRect(), L0 = r.left - mfV.x, T0 = r.top - mfV.y;   // the fitted (untransformed) corner
-  if (clientX == null) { const cr = c.getBoundingClientRect(); clientX = cr.left + cr.width / 2; clientY = cr.top + cr.height / 2; }
-  const cx = clientX - L0, cy = clientY - T0, s = Math.min(10, Math.max(0.25, mfV.s * f));
-  mfV.x = cx - (cx - mfV.x) * s / mfV.s; mfV.y = cy - (cy - mfV.y) * s / mfV.s; mfV.s = s;
-  mfApply();
-}
-function mfReset() { mfV.s = 1; mfV.x = mfV.y = 0; mfApply(); }
 mmFloatBody.addEventListener('click', e => {
   const b = e.target.closest('[data-fz]');
   if (!b) return;
-  if (b.dataset.fz === 'fit') mfReset(); else mfZoom(b.dataset.fz === 'in' ? 1.25 : 0.8);
+  if (b.dataset.fz === 'fit') zReset(mfCanvas(), mfV); else zZoom(mfCanvas(), mfV, b.dataset.fz === 'in' ? 1.25 : 0.8);
 });
-mmFloatBody.addEventListener('dblclick', e => { if (!e.target.closest('.mf-zoom') && e.target.closest('.mmd-canvas')) mfReset(); });
+mmFloatBody.addEventListener('dblclick', e => { if (!e.target.closest('.mf-zoom') && e.target.closest('.mmd-canvas')) zReset(mfCanvas(), mfV); });
 mmFloat.addEventListener('wheel', e => {
   if (e.ctrlKey || e.metaKey) {                       // Ctrl/⌘ + wheel, and trackpad pinches
     if (!e.target.closest('.mmd-canvas')) return;
     e.preventDefault();
-    // A mouse notch sends ~100 at once, a pinch many small steps: cap each step at about 1.5×.
-    const dy = Math.max(-50, Math.min(50, e.deltaMode === 1 ? e.deltaY * 25 : e.deltaY));
-    mfZoom(Math.exp(-dy * 0.008), e.clientX, e.clientY);
+    zZoom(mfCanvas(), mfV, zWheel(e), e.clientX, e.clientY);
     return;
   }
   // A plain wheel scrolls the editor underneath (the panel is not inside its scroller), unless
@@ -8556,26 +8604,45 @@ mmFloat.addEventListener('wheel', e => {
   const k = e.deltaMode === 1 ? 25 : e.deltaMode === 2 ? edScroll.clientHeight : 1;
   edScroll.scrollTop += e.deltaY * k;
 }, { passive: false });
-mmFloatBody.addEventListener('pointerdown', e => {
+zDrag(mmFloatBody, e => {
   const c = e.target.closest('.mmd-canvas');
-  if (!c || e.target.closest('.mf-zoom') || !c.querySelector('svg') || e.button > 0) return;
-  c.setPointerCapture(e.pointerId);
-  mfV.ptrs.set(e.pointerId, [e.clientX, e.clientY]); mfV.last = null;
-  c.classList.add('dragging');
+  return c && !e.target.closest('.mf-zoom') && c.querySelector('svg') ? { c, v: mfV } : null;
 });
-mmFloatBody.addEventListener('pointermove', e => {
-  if (!mfV.ptrs.has(e.pointerId)) return;
-  const prev = mfV.ptrs.get(e.pointerId);
-  mfV.ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-  if (mfV.ptrs.size === 1) { mfV.x += e.clientX - prev[0]; mfV.y += e.clientY - prev[1]; mfApply(); return; }
-  const [a, b] = [...mfV.ptrs.values()];
-  const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  if (mfV.last) { mfV.x += mid[0] - mfV.last.mid[0]; mfV.y += mid[1] - mfV.last.mid[1]; mfZoom(d / mfV.last.d, mid[0], mid[1]); }
-  mfV.last = { d, mid };
+
+// The preview pane: each diagram's view (by its block key, data-zk) lasts while the document is
+// open, across redraws; renderPreview() restores it. Dragging pans only once a diagram is zoomed,
+// so at normal size the page scrolls as usual. Buttons are in the diagram's hover bar.
+const pvZoom = { doc: null, views: new Map() };
+function pvView(mmd) {
+  const k = mmd.dataset.zk;
+  if (!pvZoom.views.has(k)) pvZoom.views.set(k, { s: 1, x: 0, y: 0 });
+  return pvZoom.views.get(k);
+}
+function pvZoomRestore() {
+  if (!active) return;
+  if (pvZoom.doc !== active.id) { pvZoom.doc = active.id; pvZoom.views.clear(); }
+  for (const mmd of preview.querySelectorAll('.mmd[data-zk]')) {
+    const v = pvZoom.views.get(mmd.dataset.zk);
+    if (v && !zNormal(v)) zApply(mmd.querySelector('.mmd-canvas'), v);
+  }
+}
+function pvZoomButton(b) {
+  const mmd = b.closest('.mmd[data-zk]'), c = mmd && mmd.querySelector('.mmd-canvas');
+  if (!c) return;
+  const v = pvView(mmd);
+  if (b.dataset.mm === 'zfit') zReset(c, v); else zZoom(c, v, b.dataset.mm === 'zin' ? 1.25 : 0.8);
+}
+preview.addEventListener('wheel', e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const mmd = e.target.closest('.mmd[data-zk]'), c = mmd && e.target.closest('.mmd-canvas');
+  if (!c || !c.querySelector('svg')) return;
+  e.preventDefault();
+  zZoom(c, pvView(mmd), zWheel(e), e.clientX, e.clientY);
+}, { passive: false });
+zDrag(preview, e => {
+  const c = e.target.closest('.mmd-canvas.zoomed'), mmd = c && c.closest('.mmd[data-zk]');
+  return mmd ? { c, v: pvView(mmd) } : null;
 });
-const mfUp = e => { mfV.ptrs.delete(e.pointerId); mfV.last = null; if (!mfV.ptrs.size) mfCanvas()?.classList.remove('dragging'); };
-mmFloatBody.addEventListener('pointerup', mfUp);
-mmFloatBody.addEventListener('pointercancel', mfUp);
 
 /* ---------- Toolbar: insert a starter diagram ---------- */
 function insertDiagram(kind) { insertMermaid(MM.TEMPLATES[kind]); }
@@ -8711,6 +8778,7 @@ preview.addEventListener('click', e => {
   const cb = e.target.closest('input[type=checkbox][data-line]');
   if (cb) { toggleTask(+cb.dataset.line, cb.checked); return; }
   const mb = e.target.closest('[data-mm]');
+  if (mb && /^z(in|out|fit)$/.test(mb.dataset.mm)) { pvZoomButton(mb); return; }
   if (mb) { mmAction(mb.dataset.mm, mb.closest('.mmd').querySelector('svg.mm-svg')); return; }
   const copy = e.target.closest('[data-copy]');
   if (copy) {
@@ -8737,7 +8805,12 @@ preview.addEventListener('click', e => {
     }
   }
 });
-preview.addEventListener('dblclick', e => { const c = e.target.closest('.mmd-canvas'); if (c) mmAction('zoom', c.querySelector('svg.mm-svg')); });
+// Double-click: a zoomed diagram goes back to normal size, one at normal size opens the viewer.
+preview.addEventListener('dblclick', e => {
+  const c = e.target.closest('.mmd-canvas'), mmd = c && c.closest('.mmd[data-zk]');
+  if (!c) return;
+  if (mmd && c.classList.contains('zoomed')) zReset(c, pvView(mmd)); else mmAction('zoom', c.querySelector('svg.mm-svg'));
+});
 function toggleTask(line, checked) {
   if (!active) return;
   const lines = active.content.split('\n');
