@@ -201,7 +201,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .wl-item mark{background:none;color:var(--accent-text);font-weight:650}
 .mc-pop{width:auto;min-width:200px;max-width:340px;max-height:min(320px,60vh);overflow-y:auto}
 .mc-item{display:flex;align-items:baseline;gap:14px;padding:4px 9px}
-.mc-t{font:500 13px/1.5 var(--font-mono);overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.mc-t{font:500 13px/1.5 var(--font-mono);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
 .mc-item small{display:inline;flex:none;font-size:11px}
 .wl-new{color:var(--muted)}
 :is(.hl,.hl-snip) .wl{color:var(--accent-text)}
@@ -1115,7 +1115,7 @@ While you type a diagram, the editor helps:
 - **Colours** follow the diagram type: keywords, node and participant names, labels, arrows and styles each get their own colour.
 - **Errors**: shortly after you stop typing, the line a diagram fails on gets a wavy red underline.
 - **Brackets**: with the caret next to a bracket, it and its partner are highlighted; a bracket without a partner turns red.
-- **Suggestions** appear as you type a word, or with **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac, where Ctrl+Space switches the input source): keywords that fit the spot (a direction after `flowchart`, a style property after `style A`, a cardinality in an ER relation) and the names already in the diagram. **Tab** accepts the selected one. **Enter** accepts only after you picked one with the arrow keys, so it still starts a new line otherwise. **Esc** closes the list.
+- **Suggestions** appear as you type a word, or with **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac, where Ctrl+Space switches the input source): keywords that fit the spot (a direction after `flowchart`, a style property after `style A`, a cardinality in an ER relation) and the names already in the diagram. **Line types** open as soon as you start one after a name (`A -`, `Alice-`, `Animal <`, `CUSTOMER }`), each with what it draws (`-.->` dotted arrow, `<|--` inheritance, `}o--||` zero or more to exactly one); the next characters narrow the list. A labelled link (`-->|text|`) selects `text` so you can type over it. **Tab** accepts the selected one. **Enter** accepts only after you picked one with the arrow keys, so it still starts a new line otherwise. **Esc** closes the list.
 
 ## Basics
 
@@ -2124,12 +2124,17 @@ const MD = (() => {
   ];
   function flowLine(s, out) {
     // ids followed by a shape: run the shape scanner right after each id.
-    const idRe = R(ID);
+    const idRe = R(ID), oxRe = R(MM_ARROW_FLOW);
     let i = 0, plain = '';
     const push = (c, t) => { if (!t) return; if (!c) { plain += t; return; } if (plain) { out.push([null, plain]); plain = ''; } out.push([c, t]); };
     let afterId = false;
     while (i < s.length) {
       if (afterId) { const n = shape(s, i, push); afterId = false; if (n) { i += n; continue; } }
+      if ((s[i] === 'o' || s[i] === 'x') && i && /\s/.test(s[i - 1])) {     // A o--o B: a link, not a node "o-"
+        oxRe.lastIndex = i;
+        const a = oxRe.exec(s);
+        if (a && a[0].length > 2) { push('tag', a[0]); i += a[0].length; continue; }
+      }
       idRe.lastIndex = i;
       const m = idRe.exec(s);
       if (m && (i === 0 || !/[\p{L}\p{N}_]/u.test(s[i - 1]))) { push('fn', m[0]); i += m[0].length; afterId = true; continue; }
@@ -7038,12 +7043,28 @@ const MC_KW = {
 };
 const MC_ARGS = new Set(['subgraph', 'direction', 'classDef', 'class', 'style', 'linkStyle', 'click', 'participant', 'actor', 'create', 'destroy', 'activate', 'deactivate',
   'Note', 'note', 'loop', 'alt', 'else', 'opt', 'par', 'and', 'critical', 'option', 'break', 'rect', 'box', 'title', 'state', 'namespace', 'cssClass', 'link', 'flowchart', 'graph']);
+// Line types per diagram: [text, description, selection to make inside it after inserting].
 const MC_ARROWS = {
-  flow: ['-->', '---', '-.->', '==>', '--o', '--x', '<-->', '-- text -->'],
-  seq: ['->>', '-->>', '->', '-->', '-x', '--x', '-)', '--)', '<<->>'],
-  state: ['-->'],
-  class: ['<|--', '*--', 'o--', '-->', '..>', '..|>', '--', '..'],
-  er: ['||--||', '||--o{', '||--|{', '}o--o{', '|o--o|', '}|..|{'],
+  flow: [['-->', 'arrow'], ['---', 'line'], ['-.->', 'dotted arrow'], ['-.-', 'dotted line'], ['==>', 'thick arrow'], ['===', 'thick line'],
+    ['~~~', 'invisible link'], ['--o', 'circle end'], ['--x', 'cross end'], ['o--o', 'circles at both ends'], ['x--x', 'crosses at both ends'],
+    ['<-->', 'arrows at both ends'], ['<-.->', 'dotted, both ends'], ['<==>', 'thick, both ends'],
+    ['-->|text|', 'arrow with a label', [4, 8]], ['-- text -->', 'arrow with a label', [3, 7]],
+    ['--->', 'longer arrow (one rank more)'], ['---->', 'longer arrow (two ranks more)'], ['-..->', 'longer dotted arrow'], ['===>', 'longer thick arrow']],
+  seq: [['->>', 'message (solid arrow)'], ['-->>', 'reply (dotted arrow)'], ['->', 'solid line, no head'], ['-->', 'dotted line, no head'],
+    ['-x', 'solid, cross end'], ['--x', 'dotted, cross end'], ['-)', 'solid, async (open arrow)'], ['--)', 'dotted, async (open arrow)'],
+    ['<<->>', 'solid, both ways'], ['<<-->>', 'dotted, both ways'], ['->>+', 'message, activates the receiver'], ['-->>-', 'reply, deactivates the sender']],
+  state: [['-->', 'transition']],
+  class: [['<|--', 'inheritance'], ['--|>', 'inheritance'], ['*--', 'composition'], ['--*', 'composition'], ['o--', 'aggregation'], ['--o', 'aggregation'],
+    ['-->', 'association'], ['<--', 'association'], ['--', 'link (solid)'], ['..>', 'dependency'], ['<..', 'dependency'], ['..|>', 'realization'], ['<|..', 'realization'],
+    ['..', 'link (dashed)'], ['<|--|>', 'inheritance, both ways'], ['<-->', 'association, both ways'], ['()--', 'lollipop interface'], ['--()', 'lollipop interface']],
+  er: [['|o--o|', 'zero or one to zero or one'], ['|o--||', 'zero or one to exactly one'], ['|o--o{', 'zero or one to zero or more'], ['|o--|{', 'zero or one to one or more'],
+    ['||--o|', 'exactly one to zero or one'], ['||--||', 'exactly one to exactly one'], ['||--o{', 'exactly one to zero or more'], ['||--|{', 'exactly one to one or more'],
+    ['}o--o|', 'zero or more to zero or one'], ['}o--||', 'zero or more to exactly one'], ['}o--o{', 'zero or more to zero or more'], ['}o--|{', 'zero or more to one or more'],
+    ['}|--o|', 'one or more to zero or one'], ['}|--||', 'one or more to exactly one'], ['}|--o{', 'one or more to zero or more'], ['}|--|{', 'one or more to one or more'],
+    ['|o..o|', 'zero or one to zero or one, dashed'], ['|o..||', 'zero or one to exactly one, dashed'], ['|o..o{', 'zero or one to zero or more, dashed'], ['|o..|{', 'zero or one to one or more, dashed'],
+    ['||..o|', 'exactly one to zero or one, dashed'], ['||..||', 'exactly one to exactly one, dashed'], ['||..o{', 'exactly one to zero or more, dashed'], ['||..|{', 'exactly one to one or more, dashed'],
+    ['}o..o|', 'zero or more to zero or one, dashed'], ['}o..||', 'zero or more to exactly one, dashed'], ['}o..o{', 'zero or more to zero or more, dashed'], ['}o..|{', 'zero or more to one or more, dashed'],
+    ['}|..o|', 'one or more to zero or one, dashed'], ['}|..||', 'one or more to exactly one, dashed'], ['}|..o{', 'one or more to zero or more, dashed'], ['}|..|{', 'one or more to one or more, dashed']],
 };
 const MC_ER_WORDS = ['zero or one', 'zero or more', 'one or more', 'only one', 'to', 'optionally to'];
 // The caret's diagram: block, the line's context, the text before the word being typed, that word.
@@ -7058,7 +7079,10 @@ function mcContext() {
   for (let i = f.a + 1; i < line; i++) ctx = MD.mmNext(ctx, lines[i]);
   const ls = text.lastIndexOf('\n', pos - 1) + 1, head = text.slice(ls, pos);
   const word = /[\p{L}\p{N}_][\p{L}\p{N}_-]*$/u.exec(head)?.[0] || '';
-  return { f, lines, line, ctx, kind: ctx.split('.')[0], before: head.slice(0, head.length - word.length), word, start: pos - word.length };
+  // A line type being typed (-, -., ==, |o, <|, x-…): starts with a symbol, or with o/x after a space.
+  const ap = /(?:(?<=\s)[ox](?=[-.=])|[-=.<~|*}(])[-=.<>~|*}{()+ox]*$/.exec(head)?.[0] || '';
+  return { f, lines, line, ctx, kind: ctx.split('.')[0], before: head.slice(0, head.length - word.length), word, start: pos - word.length,
+    ap, pre: head.slice(0, head.length - ap.length), apStart: pos - ap.length };
 }
 // Names used in the diagram (ids, participants, classes, states, entities), and its classDef names.
 function mcNames(c) {
@@ -7073,6 +7097,29 @@ function mcNames(c) {
   }
   names.delete(''); names.delete(c.word);
   return { names: [...names], classes: [...classes] };
+}
+// The line types that fit after `pre` (the line up to the line type), or null when no link can start there.
+const MC_SPOT = {
+  flow: /[\p{L}\p{N}_\])}]\s*$/u,
+  seq: /^\s*[^\s:]+\s*$/u,
+  state: /^\s*(?:\[\*\]|[\p{L}\p{N}_]\S*)\s*$/u,
+  class: /^\s*[\p{L}\p{N}_][^\s"]*(?:\s*"[^"]*")?\s*$/u,
+  er: /^\s*[\p{L}\p{N}_]\S*\s*$/u,
+};
+function mcArrows(c, pre) {
+  const k = c.kind;
+  if (k === 'state' && !pre.trim()) return [{ t: '--', hint: 'concurrent region separator', sp: false }];
+  const first = /^\s*([\w-]+)/.exec(pre)?.[1];
+  if (!MC_SPOT[k] || /^\s*%%/.test(pre) || (first && (MC_KW[k].includes(first) || MC_ARGS.has(first)))) return null;
+  const p = pre.replace(/"[^"]*"/g, k === 'class' ? '""' : 'x').replace(/:::[\w-]+/g, '');
+  if (p.includes(':') || !MC_SPOT[k].test(p)) return null;
+  if (k === 'flow') {                                // not inside a node's text or a |label|
+    let depth = 0;
+    for (const ch of p) depth += '[({'.includes(ch) ? 1 : ')]}'.includes(ch) ? -1 : 0;
+    if (depth > 0 || (p.split('|').length - 1) % 2) return null;
+  }
+  const sp = /\s$/.test(pre);
+  return MC_ARROWS[k].map(([t, hint, sel]) => ({ t, hint, sp, chain: !sel, sel, arrow: true }));
 }
 // What fits at the caret: [{t: text, hint, sp: add a space after}].
 function mcItems(c) {
@@ -7110,7 +7157,6 @@ function mcItems(c) {
     if (/^\s*(?:note\s+(?:left of|right of|over)\s+(?:[^:,]+,\s*)?|activate\s+|deactivate\s+|destroy\s+)$/i.test(b)) { add(lazy().names, 'participant'); return out; }
     if (/^\s*autonumber\s+$/.test(b)) return out;
     if (new RegExp(String.raw`^\s*[^\s:]+\s*(?:<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))[+-]?\s*$`).test(b)) { add(lazy().names, 'participant'); return out; }
-    if (/^\s*[^\s:]+$/.test(b) || /^\s*[^\s:]+\s+$/.test(b)) { add(MC_ARROWS.seq, 'arrow', false); out.forEach(x => { x.chain = true; }); return out; }
   }
   if (k === 'state') {
     if (/^\s*note\s+$/i.test(b)) { add(['left of', 'right of'], 'position', true); return out; }
@@ -7121,13 +7167,13 @@ function mcItems(c) {
   if (k === 'class' && /^\s*note\s+$/.test(b)) { add(['for'], 'keyword', true); return out; }
   if (k === 'class' && /^\s*note\s+for\s+$/.test(b)) { add(lazy().names, 'class'); return out; }
   if (k === 'er' && /(?:[|}][|o](?:--|\.\.)[|o][|{]|\bto)\s*$/.test(b)) { add(lazy().names, 'entity'); return out; }
-  if (k === 'er' && (m = /^\s*\S+\s+((?:zero|one|only|optionally)[\w ]*\s+)?$/.exec(b))) { add(m[1] ? MC_ER_WORDS : [...MC_ARROWS.er, ...MC_ER_WORDS], 'cardinality', true); return out; }
+  if (k === 'er' && (m = /^\s*\S+\s+((?:zero|one|only|optionally)[\w ]*\s+)?$/.exec(b))) { if (!m[1]) out.push(...(mcArrows(c, b) || [])); add(MC_ER_WORDS, 'cardinality', true); return out; }
   // After a link or relation: the names to link to.
-  if ((k === 'flow' && /(?:-->|---|-\.->|-\.-|==>|===|--[ox]|\||&)\s*$/.test(b)) || (k === 'class' && /(?:<\||\*|o|<)?(?:--|\.\.)(?:\|>|\*|o|>)?\s*(?:"[^"]*"\s*)?$/.test(b) && !atStart)) {
+  if ((k === 'flow' && /(?:-{2,}[>ox]|-{3,}|={2,}[>ox]|={3,}|-\.+-[>ox]?|~{3,}|\||&)\s*$/.test(b)) || (k === 'class' && /(?:<\||\*|o|<|\(\))?(?:--|\.\.)(?:\|>|\*|o|>|\(\))?\s*(?:"[^"]*"\s*)?$/.test(b) && !atStart)) {
     add(lazy().names, k === 'class' ? 'class' : 'node'); return out;
   }
   if (atStart) { add(MC_KW[k] || [], 'keyword', null); add(lazy().names, k === 'seq' ? 'participant' : k === 'er' ? 'entity' : k === 'class' ? 'class' : k === 'state' ? 'state' : 'node'); if (k === 'state') add(['[*]'], 'start/end'); return out; }
-  if ((k === 'flow' || k === 'state' || k === 'class') && new RegExp(String.raw`^\s*[\p{L}\p{N}_][^\s]*\s+$`, 'u').test(b)) add(MC_ARROWS[k], 'arrow', true);
+  if (/\s$/.test(b)) out.push(...(mcArrows(c, b) || []));    // after a name and a space: the line types
   return out;
 }
 function mcClose() { if (mc) { mc = null; mcPop.hidden = true; } }
@@ -7136,20 +7182,29 @@ function mcUpdate(force) {
   if (!active || document.activeElement !== editor || effView() === 'preview') { mcClose(); return false; }
   const c = mcContext();
   if (!c) { mcClose(); return false; }
-  if (!force && !c.word) { mcClose(); return true; }
-  const q = c.word.toLowerCase(), seen = new Set();
-  const items = mcItems(c).filter(x => {
-    const low = x.t.toLowerCase();
-    if (seen.has(x.t) || (q && !low.startsWith(q)) || (q && low === q)) return false;
-    seen.add(x.t); return true;
-  }).slice(0, 12);
+  const pick = (list, q, max) => {
+    const seen = new Set();
+    return list.filter(x => {
+      const low = x.t.toLowerCase();
+      if (seen.has(x.t) || (q && !low.startsWith(q)) || (q && low === q)) return false;
+      seen.add(x.t); return true;
+    }).slice(0, max);
+  };
+  // A line type being typed (`A -.`) takes precedence; otherwise the word (or nothing, with Ctrl+Space).
+  let q = c.ap, start = c.apStart, items = c.ap ? pick(mcArrows(c, c.pre) || [], q, 60) : [];
+  if (!items.length) {
+    if (!force && !c.word) { mcClose(); return true; }
+    q = c.word.toLowerCase(); start = c.start;
+    items = pick(mcItems(c), q, Infinity);
+    items = items.slice(0, items.some(x => x.arrow) ? 60 : 12);
+  }
   if (!items.length) { mcClose(); return true; }
-  const keep = mc && mc.start === c.start && mc.items.length === items.length && mc.items.every((x, i) => x.t === items[i].t);
-  mc = { start: c.start, caret: editor.selectionStart, items, sel: keep ? mc.sel : 0, nav: keep && mc.nav };
+  const keep = mc && mc.start === start && mc.items.length === items.length && mc.items.every((x, i) => x.t === items[i].t);
+  mc = { start, caret: editor.selectionStart, items, sel: keep ? mc.sel : 0, nav: keep && mc.nav };
   mcPop.innerHTML = items.map((x, i) => `<button type="button" class="wl-item mc-item" role="option" data-i="${i}" aria-selected="${i === mc.sel}" tabindex="-1">` +
     `<span class="mc-t">${q ? `<mark>${esc(x.t.slice(0, q.length))}</mark>${esc(x.t.slice(q.length))}` : esc(x.t)}</span><small>${esc(x.hint)}</small></button>`).join('');
   mcPop.hidden = false;
-  const { x, y } = caretXY(c.start), lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
+  const { x, y } = caretXY(start), lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
   const top = y - edScroll.scrollTop + lh + 4, h = mcPop.offsetHeight, w = mcPop.offsetWidth;
   mcPop.style.left = Math.max(8, Math.min(x, editorPane.clientWidth - w - 8)) + 'px';
   mcPop.style.top = (top + h > editorPane.clientHeight - 8 ? Math.max(8, top - h - lh - 8) : top) + 'px';
@@ -7160,13 +7215,14 @@ function mcAccept(i) {
   const it = mc && mc.items[i];
   if (!it) return;
   const v = editor.value, s = editor.selectionStart;
-  const tail = /^[\p{L}\p{N}_-]*/u.exec(v.slice(s))[0];          // the rest of a word the caret is inside
+  const tail = it.arrow ? '' : /^[\p{L}\p{N}_-]*/u.exec(v.slice(s))[0];   // the rest of a word the caret is inside
   const end = s + tail.length;
   const sp = (it.sp ?? MC_ARGS.has(it.t)) && v[end] !== ' ' ? ' ' : '';
   const start = mc.start;
   mcClose();
   mcBusy = true;
-  try { edit(start, end, it.t + sp); } finally { mcBusy = false; }
+  try { it.sel ? edit(start, end, it.t + sp, start + it.sel[0], start + it.sel[1]) : edit(start, end, it.t + sp); } finally { mcBusy = false; }
+  if (it.sel) return;                           // a label placeholder is selected, to type over
   if (sp || it.chain) mcUpdate(true);           // the next part (e.g. Note → left of → a participant)
   if (mc && !mc.items.length) mcClose();
 }
@@ -7190,7 +7246,7 @@ function mcKey(e) {
 // While typing: open on a word character, follow Backspace while open; anything else closes it.
 function mcOnInput(e) {
   if (mcBusy) return;
-  const typed = e && e.inputType === 'insertText' && e.data && e.data.length <= 2 && /[\p{L}\p{N}_]$/u.test(e.data);
+  const typed = e && e.inputType === 'insertText' && e.data && e.data.length <= 2 && /[\p{L}\p{N}_\-=.<>~|*}{()+]$/u.test(e.data);
   if (typed || (mc && e && e.inputType === 'deleteContentBackward')) mcUpdate(false);
   else mcClose();
 }
