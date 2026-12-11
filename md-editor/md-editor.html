@@ -1125,6 +1125,7 @@ While you type a diagram, the editor helps:
 - **Errors**: shortly after you stop typing, the line a diagram fails on gets a wavy red underline.
 - **Brackets**: with the caret next to a bracket, it and its partner are highlighted; a bracket without a partner turns red.
 - **Suggestions** appear as you type a word, or with **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac, where Ctrl+Space switches the input source): keywords that fit the spot (a direction after `flowchart`, a style property after `style A`, a cardinality in an ER relation) and the names already in the diagram. **Line types** open as soon as you start one after a name (`A -`, `Alice-`, `Animal <`, `CUSTOMER }`), each with what it draws (`-.->` dotted arrow, `<|--` inheritance, `}o--||` zero or more to exactly one); the next characters narrow the list. A labelled link (`-->|text|`) selects `text` so you can type over it. **Tab** accepts the selected one. **Enter** accepts only after you picked one with the arrow keys, so it still starts a new line otherwise. **Esc** closes the list.
+- **Format document** (**Shift+Alt+F**, ⇧⌥F on a Mac, or the toolbar's wand) also tidies diagrams: 4 spaces of indentation per level (inside `subgraph`, `loop`, `alt`, `{ … }` and the like; `else` lines up with its `alt`), one space around arrows, `A ->> B: text` in sequence and state transitions, `A ||--o{ B : text` in class and ER diagrams and pie slices, and at most one blank line in a row. Names, labels and quoted text stay as you wrote them. A diagram is only changed if it draws exactly the same afterwards; a diagram with an error, or of a type the editor does not draw, is left alone.
 
 ## Basics
 
@@ -1269,8 +1270,8 @@ flowchart LR
 sequenceDiagram
     participant A as Alice
     actor B as Bob
-    A->>+B: Hello Bob, how are you?
-    B-->>-A: Great, thanks!
+    A ->>+ B: Hello Bob, how are you?
+    B -->>- A: Great, thanks!
 ```
 
 - `participant A` or `actor A` declares a participant in the order you want them; `as` gives a display name. Undeclared ones appear as they are first used.
@@ -1303,10 +1304,10 @@ sequenceDiagram
     autonumber
     participant C as Client
     participant S as Server
-    C->>+S: GET /items
+    C ->>+ S: GET /items
     Note right of S: checks the cache
-    S->>S: load
-    S-->>-C: 200 OK
+    S ->> S: load
+    S -->>- C: 200 OK
     Note over C,S: done
 ```
 
@@ -1324,19 +1325,19 @@ sequenceDiagram
         participant W as Web
     end
     participant D as Database
-    U->>W: Log in
+    U ->> W: Log in
     alt valid password
-        W->>D: load profile
-        D-->>W: profile
-        W-->>U: Welcome
+        W ->> D: load profile
+        D -->> W: profile
+        W -->> U: Welcome
     else wrong password
-        W-->>U: Try again
+        W -->> U: Try again
     end
     loop every minute
-        W->>D: heartbeat
+        W ->> D: heartbeat
     end
     rect rgb(255, 240, 220)
-        U-)W: Log out
+        U -) W: Log out
     end
 ```
 
@@ -1347,12 +1348,12 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant A as App
-    A->>A: start
+    A ->> A: start
     create participant W as Worker
-    A->>W: spawn
-    W-->>A: result
+    A ->> W: spawn
+    W -->> A: result
     destroy W
-    A-xW: stop
+    A -x W: stop
 ```
 
 **Not supported:** `links`/`link` menus and `properties`/`details` (accepted and ignored).
@@ -1362,9 +1363,9 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
-    Idle --> Running : start
-    Running --> Idle : stop
-    Running --> Failed : error
+    Idle --> Running: start
+    Running --> Idle: stop
+    Running --> Failed: error
     Failed --> [*]
 ```
 
@@ -1380,10 +1381,10 @@ stateDiagram-v2
     state Active {
         direction LR
         [*] --> Typing
-        Typing --> Saving : pause
+        Typing --> Saving: pause
         Saving --> Typing
     }
-    Active --> Closed : close
+    Active --> Closed: close
     Closed --> [*]
 ```
 
@@ -1397,8 +1398,8 @@ stateDiagram-v2
 stateDiagram-v2
     state check <<choice>>
     [*] --> check
-    check --> Small : n < 10
-    check --> Large : n >= 10
+    check --> Small: n < 10
+    check --> Large: n >= 10
     state fork_state <<fork>>
     Large --> fork_state
     fork_state --> Left
@@ -1415,12 +1416,12 @@ stateDiagram-v2
     [*] --> Keyboard
     state Keyboard {
         [*] --> CapsOff
-        CapsOff --> CapsOn : Caps Lock
-        CapsOn --> CapsOff : Caps Lock
+        CapsOff --> CapsOn: Caps Lock
+        CapsOn --> CapsOff: Caps Lock
         --
         [*] --> NumOff
-        NumOff --> NumOn : Num Lock
-        NumOn --> NumOff : Num Lock
+        NumOff --> NumOn: Num Lock
+        NumOn --> NumOff: Num Lock
     }
 ```
 
@@ -4582,9 +4583,9 @@ const MM = (() => {
   }
   const TEMPLATES = {
     flowchart: 'flowchart TD\n    A[Start] --> B{Is it working?}\n    B -->|Yes| C[Ship it]\n    B -->|No| D[Debug]\n    D --> B',
-    sequence: 'sequenceDiagram\n    participant A as Alice\n    participant B as Bob\n    A->>+B: Hello Bob, how are you?\n    B-->>-A: Great, thanks!',
+    sequence: 'sequenceDiagram\n    participant A as Alice\n    participant B as Bob\n    A ->>+ B: Hello Bob, how are you?\n    B -->>- A: Great, thanks!',
     pie: 'pie title Pets adopted\n    "Dogs" : 386\n    "Cats" : 85\n    "Rabbits" : 15',
-    state: 'stateDiagram-v2\n    [*] --> Idle\n    Idle --> Running : start\n    Running --> Idle : stop\n    Running --> Failed : error\n    Failed --> [*]',
+    state: 'stateDiagram-v2\n    [*] --> Idle\n    Idle --> Running: start\n    Running --> Idle: stop\n    Running --> Failed: error\n    Failed --> [*]',
     class: 'classDiagram\n    Animal <|-- Duck\n    Animal <|-- Fish\n    Animal : +int age\n    Animal : +isMammal() bool\n    class Duck {\n        +String beakColor\n        +swim()\n    }\n    class Fish {\n        -int sizeInFeet\n        -canEat()\n    }',
     er: 'erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER {\n        string name\n        string email PK\n    }\n    ORDER {\n        int number PK\n        date placed\n    }',
   };
@@ -6673,10 +6674,20 @@ function formatMarkdown(src) {
     const f = line.match(RE_FENCE);
     if (f && !(f[2][0] === '`' && line.slice(f[0].length).includes('`'))) {
       out.push(line.replace(/[ \t]+$/, '')); i++;
+      const from = out.length;
+      let closed = false;
       while (i < lines.length) {
         const c = lines[i].match(/^[ \t]*(`{3,}|~{3,})[ \t]*$/);
         out.push(lines[i]); i++;
-        if (c && c[1][0] === f[2][0] && c[1].length >= f[2].length) { out[out.length - 1] = lines[i - 1].replace(/[ \t]+$/, ''); break; }
+        if (c && c[1][0] === f[2][0] && c[1].length >= f[2].length) { out[out.length - 1] = lines[i - 1].replace(/[ \t]+$/, ''); closed = true; break; }
+      }
+      // A closed mermaid fence: its body is tidied by formatMermaid() (indented under the fence).
+      if (closed && MD.fenceLang(line.slice(f[0].length)) === 'mermaid') {
+        const body = out.slice(from, -1), ind = f[1];
+        if (body.every(l => !l.trim() || l.startsWith(ind))) {
+          const nb = formatMermaid(body.map(l => l.slice(ind.length)));
+          if (nb) out.splice(from, body.length, ...nb.map(l => (l ? ind + l : '')));
+        }
       }
       continue;
     }
@@ -6708,6 +6719,100 @@ function formatMarkdown(src) {
   }
   while (out.length && !out[out.length - 1].trim()) out.pop();
   return out.join('\n') + (/\n\s*$/.test(src) && out.length ? '\n' : '');
+}
+/* Mermaid source tidied line by line in the overlay's line contexts (MD.mmNext / MD.mmTokens):
+   4-space indentation per block level, one space around links, a fixed style around label
+   colons, single spaces between tokens, at most one blank line in a row. Text inside tokens
+   (names, labels, quoted text, shape and |link| labels, comments) is never changed: only the
+   whitespace between tokens is. The front matter and %%{init}%% directives are copied as they
+   are. Returns the new lines, or null to keep the diagram as it is: a type the editor does not
+   draw, a diagram with an error, or one whose tidied text would draw differently (then the
+   indentation alone is tried). */
+const MM_CFG = /^(style|classDef|linkStyle|cssClass|click|link|callback|direction)$/;
+const MM_OPEN = { flow: /^subgraph(?![\w-])/, seq: /^(loop|alt|opt|par|critical|break|rect|box)(?![\w-])/ };
+const MM_MID = /^(else|and|option)(?![\w-])/;
+function mmTidyLine(line, base, ctx) {
+  const toks = MD.mmTokens(line.trim(), ctx);
+  const kind0 = toks.find(t => t[1].trim());
+  if (kind0 && kind0[0] === 'com') return line.trim();
+  const cfg = kind0 && kind0[0] === 'kw' && (MM_CFG.test(kind0[1]) || (base !== 'class' && kind0[1] === 'class'));
+  // Split leading and trailing blanks off the tokens into separators, except where they are part
+  // of a label: text right after an opening bracket or pipe (flowchart shape and link labels).
+  const items = [];             // { c, t, ws } — ws: blank text came before this token
+  let ws = false, prev = null;
+  for (const [c, t] of toks) {
+    if (!t.trim()) { ws = true; continue; }
+    const keep = c === 'str' && prev && prev[0] === 'pun' && /[\[({|>\/\\]$/.test(prev[1]) && t[0] !== '"';
+    const lead = keep ? '' : /^\s*/.exec(t)[0], body = keep ? t : t.trim() || t;
+    if (lead) ws = true;
+    items.push({ c, t: keep ? t : body, ws });
+    ws = !keep && /\s$/.test(t);
+    prev = [c, t];
+  }
+  const arrows = !cfg && base !== 'pie';
+  const isTag = it => arrows && it.c === 'tag';
+  const colon = it => it.c === 'pun' && it.t === ':' && !cfg && base !== 'flow';
+  const before = base === 'seq' || (base === 'state' && items.some(isTag)) ? '' : ' ';   // "A ->> B: hi", "A ||--o{ B : places"
+  let s = '', pipe = 0;
+  items.forEach((it, k) => {
+    if (k) {
+      const p = items[k - 1];
+      let sep = it.ws ? ' ' : '';
+      if (isTag(p) && isTag(it)) sep = '';                                        // ->>+  (activation)
+      else if (isTag(it)) sep = ' ';
+      else if (isTag(p)) sep = it.c === 'pun' && it.t === '|' ? '' : ' ';         // -->|label|
+      if (base === 'flow' && p.c === 'pun' && p.t === '|' && pipe === 2) sep = ' ';
+      if (base === 'flow' && ((it.c === 'pun' && it.t === '&') || (p.c === 'pun' && p.t === '&'))) sep = ' ';
+      if (colon(it)) sep = before;
+      if (colon(p)) sep = ' ';
+      if (it.c === 'pun' && it.t === ';') sep = '';
+      if (it.c === 'pun' && it.t === '{' && k === items.length - 1 && /^(class|er|state)$/.test(base)) sep = ' ';
+      s += sep;
+    }
+    if (base === 'flow' && it.c === 'pun' && it.t === '|') pipe = pipe === 1 ? 2 : 1; else if (pipe === 2) pipe = 0;
+    s += it.t;
+  });
+  return s;
+}
+// The tidied lines; with full false only the indentation and blank lines change.
+function mmTidy(body, full) {
+  const out = [];
+  let ctx = 'pre', depth = 0;
+  for (const raw of body) {
+    const line = raw.replace(/\t/g, '    '), t = line.trim(), base = ctx.split('.')[0];
+    const next = MD.mmNext(ctx, raw);
+    if (!t) { if (out.length && out[out.length - 1] !== '') out.push(''); ctx = next; continue; }
+    if (ctx === 'yaml' || (ctx === 'pre' && (t === '---' || t.startsWith('%%{')))) { out.push(raw.replace(/\s+$/, '')); ctx = next; continue; }
+    let d = depth, text = full ? (ctx === 'state.note' ? t : mmTidyLine(line, base, ctx)) : t;
+    if (ctx === 'pre') {
+      if (!t.startsWith('%%')) depth = 1;
+      d = 0;
+    } else if (ctx === 'state.note') {
+      if (/^end\s+note\b/i.test(t)) depth = Math.max(1, depth - 1);
+      d = depth;
+    } else if (!t.startsWith('%%')) {
+      const closes = (base === 'flow' || base === 'seq') ? /^end\s*;?$/.test(t) : t.startsWith('}');
+      if (closes) { depth = Math.max(1, depth - 1); d = depth; }
+      else if (base === 'seq' && MM_MID.test(t)) d = Math.max(1, depth - 1);
+      else if ((MM_OPEN[base] && MM_OPEN[base].test(t)) || (/^(class|er|state)$/.test(base) && /\{$/.test(t))) depth++;
+      else if (base === 'state' && /^note\s+(?:left|right)\s+of\s+[^:]+$/i.test(t)) depth++;
+    }
+    out.push(' '.repeat(4 * d) + text);
+    ctx = next;
+  }
+  while (out.length && out[out.length - 1] === '') out.pop();
+  return out;
+}
+function formatMermaid(body) {
+  const src = body.join('\n'), r = MM.render(src);
+  if (r.error) return null;
+  for (const full of [true, false]) {
+    const nb = mmTidy(body, full), ns = nb.join('\n');
+    if (ns === src) return null;
+    const r2 = MM.render(ns);
+    if (!r2.error && r2.svg === r.svg) return nb;
+  }
+  return null;
 }
 function formatDocument() {
   const v = editor.value, nv = formatMarkdown(v);
@@ -9611,7 +9716,7 @@ const TB_TITLES = {
   ul: `Bulleted list (${combo('mod', 'shift', '8')})`, ol: `Numbered list (${combo('mod', 'shift', '7')})`,
   task: `Task list (${combo('mod', 'shift', '9')})`, code: `Inline code (${combo('mod', 'E')})`,
   codeblock: `Code block (${combo('mod', 'alt', 'C')})`, link: `Link (${combo('mod', 'K')})`, image: 'Image (upload, paste or drop one too)', table: 'Table', diagram: 'Diagram (Mermaid flowchart, sequence, state, class, ER or pie)', hr: 'Divider',
-  formatDoc: `Format document: align tables, tidy spacing (${combo('shift', 'alt', 'F')})`,
+  formatDoc: `Format document: align tables, tidy spacing and diagrams (${combo('shift', 'alt', 'F')})`,
 };
 $$('#toolbar [data-cmd]').forEach(b => { b.title = TB_TITLES[b.dataset.cmd] || ''; });
 $('#focusBtn').title = `Focus mode (${combo('mod', 'shift', 'F')})`;
