@@ -5150,7 +5150,7 @@ const srcLines = text => (text === hlFor ? hlSrc : text.split('\n'));
 // The overlay can answer position questions when it shows exactly this text: its line divs have
 // the textarea's metrics, so a line's offsetTop is where that source line starts. Only the
 // caret's own line then goes into the mirror, instead of laying out the whole document.
-function hlReady(text) { return !hlRaw && text === hlFor && editorPane.classList.contains('hl-on') && hlIn.children.length === hlLines.length; }
+function hlReady(text) { return !hlRaw && text === hlFor && editorPane.classList.contains('hl-on') && hlEls.length === hlLines.length; }
 // Position of character `pos` in the textarea's content coordinates (y: top of its visual line).
 // `mark` puts a zero-width character there, so x is right even at the end of a wrapped row.
 function posXY(text, pos, mark) {
@@ -5158,7 +5158,7 @@ function posXY(text, pos, mark) {
   const sp = document.createElement('span');
   if (mark) sp.textContent = '\u200b';
   let a = 0, b = text.length, y0 = 0;
-  const el = hlReady(text) ? hlIn.children[lineOf(text, pos)] : null;
+  const el = hlReady(text) ? hlEls[lineOf(text, pos)] : null;
   if (el) {
     a = text.lastIndexOf('\n', pos - 1) + 1; b = text.indexOf('\n', pos); if (b < 0) b = text.length;
     y0 = el.offsetTop - (parseFloat(mirror.style.paddingTop) || 0);
@@ -5170,7 +5170,7 @@ function posXY(text, pos, mark) {
 }
 function offsetY(text, pos) { return posXY(text, pos, false).y; }
 function measureLines(text, wanted) {
-  if (hlReady(text)) { const kids = hlIn.children; return wanted.map(l => (kids[l] ? kids[l].offsetTop : 0)); }
+  if (hlReady(text)) return wanted.map(l => (hlEls[l] ? hlEls[l].offsetTop : 0));
   prepMirror();
   const want = new Set(wanted), spans = new Map(), src = text.split('\n'), frag = document.createDocumentFragment();
   let acc = '';
@@ -5365,6 +5365,42 @@ function hlRangesFor(line) {
   for (const x of r) { const last = merged[merged.length - 1]; if (last && x[0] <= last[1]) last[1] = Math.max(last[1], x[1]); else merged.push(x); }
   return merged;
 }
+// The overlay's lines (.hl-ln) sit in blocks (.hl-blk) of about HL_BLK lines, so an edit makes
+// the browser lay out one block rather than every line of the document. Blocks hold a varying
+// number of lines: inserted lines join the block of their neighbour, a block past 2 × HL_BLK is
+// split and an emptied one removed, so nothing shifts lines between blocks. Address a line only
+// through hlEls (line index -> element), never by position among hlIn's children.
+const HL_BLK = 64;
+let hlEls = [];
+// Replace `del` lines at line index `at` with new lines built from the HTML strings `htmls`.
+function hlSplice(at, del, htmls) {
+  const after = hlEls[at + del] || null, before = at > 0 ? hlEls[at - 1] : null;
+  for (let k = at; k < at + del; k++) {
+    const el = hlEls[k], blk = el.parentNode;
+    el.remove();
+    if (blk && !blk.firstChild) blk.remove();
+  }
+  let els = [];
+  if (htmls.length) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = htmls.map(h => `<div class="hl-ln">${h}</div>`).join('');
+    els = Array.from(tpl.content.children);
+    let blk;
+    if (after) { blk = after.parentNode; blk.insertBefore(tpl.content, after); }
+    else if (before) { blk = before.parentNode; blk.append(tpl.content); }
+    else { blk = document.createElement('div'); blk.className = 'hl-blk'; hlIn.append(blk); blk.append(tpl.content); }
+    if (blk.childElementCount > 2 * HL_BLK) {
+      const lines = Array.from(blk.children);
+      let ref = blk;
+      for (let i = HL_BLK; i < lines.length; i += HL_BLK) {
+        const nb = document.createElement('div'); nb.className = 'hl-blk';
+        nb.append(...lines.slice(i, i + HL_BLK));
+        ref.after(nb); ref = nb;
+      }
+    }
+  }
+  hlEls = hlEls.slice(0, at).concat(els, hlEls.slice(at + del));
+}
 function renderEditorHL() {
   // An insert that outgrew the textarea (it is only as tall as the overlay was) made the
   // browser scroll the textarea itself to reveal the caret. Undo that once the overlay has
@@ -5380,10 +5416,10 @@ function renderEditorLines() {
   editorPane.classList.toggle('hl-on', on);
   if (!on) {
     const ln = document.createElement('div'); ln.className = 'hl-ln'; ln.textContent = text + '​';
-    hlIn.replaceChildren(ln); hlLines = []; hlCur = -1; hlRaw = true; hlFor = null; hlSrc = []; hlSt = []; hlFull = true;
+    hlIn.replaceChildren(ln); hlEls = []; hlLines = []; hlCur = -1; hlRaw = true; hlFor = null; hlSrc = []; hlSt = []; hlFull = true;
     return;
   }
-  if (hlRaw) { hlIn.replaceChildren(); hlRaw = false; }
+  if (hlRaw) { hlIn.replaceChildren(); hlEls = []; hlRaw = false; }
   const lines = text.split('\n'), N = lines.length, fmEnd = MD.frontMatter(lines);
   // Find-bar matches (global offsets) replace the sidebar-search marks while the bar has a query.
   const fm = find.open && find.re ? find.matches : null;
@@ -5459,18 +5495,11 @@ function renderEditorLines() {
   let a = 0, b = 0;
   while (a < prev.length && a < N && prev[a] === next[a]) a++;
   while (b < prev.length - a && b < N - a && prev[prev.length - 1 - b] === next[N - 1 - b]) b++;
-  const kids = hlIn.children;
+  const kids = hlEls;
   if (hlCur >= 0 && kids[hlCur]) kids[hlCur].classList.remove('cur');
   if (prev.length === N) {
     for (let k = a; k < N - b; k++) if (prev[k] !== next[k]) kids[k].innerHTML = next[k];
-  } else {
-    for (let k = prev.length - b - 1; k >= a; k--) kids[k].remove();
-    if (N - b > a) {
-      const tpl = document.createElement('template');
-      tpl.innerHTML = next.slice(a, N - b).map(h => `<div class="hl-ln">${h}</div>`).join('');
-      hlIn.insertBefore(tpl.content, kids[a] || null);
-    }
-  }
+  } else hlSplice(a, prev.length - a - b, next.slice(a, N - b));
   hlLines = next; hlSrc = lines; hlSt = st; hlFor = text;
   hlCur = -1;
   mmBrackets.key = null; curKey = null;
@@ -5550,7 +5579,7 @@ function mmBrackets() {
   if (key === mmBrackets.key && CSS.highlights.has('mm-br') === !!good.length) return;
   mmBrackets.key = key;
   const range = ([i, c]) => {
-    const el = hlIn.children[i];
+    const el = hlEls[i];
     if (!el) return null;
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n, k = 0; (n = w.nextNode()); k += n.length) if (c < k + n.length) { const r = document.createRange(); r.setStart(n, c - k); r.setEnd(n, c - k + 1); return r; }
@@ -5574,7 +5603,7 @@ function updateCurLine() {
   }
   updatePara();
   if (idx === hlCur) { mfUpdate(); return; }
-  const kids = hlIn.children;
+  const kids = hlEls;
   if (hlCur >= 0 && kids[hlCur]) kids[hlCur].classList.remove('cur');
   if (idx >= 0 && kids[idx]) kids[idx].classList.add('cur');
   hlCur = idx;
@@ -5583,7 +5612,7 @@ function updateCurLine() {
 // Focus mode: mark the lines of the paragraph (run of non-blank lines) around the caret.
 let paraRange = [-1, -1], paraEls = [];
 function updatePara() {
-  const kids = hlIn.children;
+  const kids = hlEls;
   let a = -1, b = -1;
   if (focusOn && editorPane.classList.contains('hl-on')) {
     const v = editor.value, s = editor.selectionStart, src = srcLines(v);
