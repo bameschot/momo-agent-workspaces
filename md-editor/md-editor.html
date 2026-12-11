@@ -618,8 +618,13 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .mm-float-head button:hover{background:var(--hover);color:var(--text)}
 .mm-float-head .ic{width:15px;height:15px}
 .mm-float-body{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
-.mm-float-body .mmd-canvas{padding:12px;text-align:center}
-.mm-float-body .mmd-canvas svg{max-width:100%;width:auto;height:auto;vertical-align:top}
+.mm-float-body .mmd-canvas{position:relative;padding:12px;text-align:center;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
+.mm-float-body .mmd-canvas.dragging{cursor:grabbing}
+.mm-float-body .mmd-canvas svg{max-width:100%;width:auto;height:auto;vertical-align:top;transform-origin:0 0}
+/* Zoom buttons of the floating preview, always shown in its bottom-right corner. */
+.mf-zoom{position:absolute;right:6px;bottom:6px;display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--panel);border:1px solid var(--border)}
+.mf-zoom button{width:24px;height:24px;border-radius:6px;font-size:14px;line-height:1;color:var(--muted);display:grid;place-items:center}
+.mf-zoom button:hover{background:var(--hover);color:var(--text)}
 .mm-float-body.stale .mmd-canvas{opacity:.4}
 .mm-float-body .mmd-err{padding:8px 12px;border-top:1px solid var(--border);color:var(--danger);font-size:12.5px;line-height:1.45}
 .mm-float-body .mmd-src{margin:0;padding:10px 12px;font:12.5px/1.55 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1087,7 +1092,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 <script type="text/markdown" id="mmRefSrc">
 # Mermaid reference
 
-Diagrams are written as text in a fenced code block whose language is `mermaid`. The preview draws them, and in the Edit view a floating preview follows the caret while it is inside a diagram.
+Diagrams are written as text in a fenced code block whose language is `mermaid`. The preview draws them, and in the Edit view a floating preview follows the caret while it is inside a diagram. In that floating preview, **Ctrl + wheel** (**⌘ + wheel**) or a pinch zooms, dragging moves the diagram, and the **+ − ⟲** buttons in its bottom-right corner zoom or show the whole diagram again (so does a double-click). The view stays put while you edit that diagram.
 
 ````text
 ```mermaid
@@ -8474,7 +8479,7 @@ function mfUpdate() {
   if (sig !== mfShown) {
     // Typing in the same block re-renders after a short pause; moving into a block renders at once.
     if (!mmFloat.hidden && mfShown.startsWith(id + '\u0001')) { mfTimer = setTimeout(() => { mfShown = ''; mfUpdate(); }, 160); }
-    else { mfShown = sig; mmFill(mmFloatBody, f.src, 'f:' + id, f.a + 1, false); }
+    else { mfShown = sig; mmFill(mmFloatBody, f.src, 'f:' + id, f.a + 1, false); mfDecorate(id); }
   }
   mmFloat.hidden = false;
   mfDock();
@@ -8492,14 +8497,85 @@ function mfDock() {
   });
 }
 edScroll.addEventListener('scroll', () => { if (!mmFloat.hidden) mfDock(); }, { passive: true });
-mmFloat.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+mmFloat.addEventListener('mousedown', e => e.preventDefault());   // keep the caret (and focus) in the editor
 mmFloat.addEventListener('click', e => {
   const b = e.target.closest('[data-mf]');
   if (!b) return;
   if (b.dataset.mf === 'close') { mfHidden = mfCur; mmFloat.hidden = true; editor.focus(); }
   else mmAction('zoom', mmFloatBody.querySelector('svg.mm-svg'));
 });
-mmFloatBody.addEventListener('dblclick', () => mmAction('zoom', mmFloatBody.querySelector('svg.mm-svg')));
+// Zoom and pan inside the floating preview: Ctrl/⌘ + wheel or pinch zooms at the pointer, drag
+// moves, + / − / reset buttons, double-click resets. The view is a transform on the svg relative to
+// its fitted place; it survives redraws while the caret stays in the same diagram (mfV.id) and
+// resets when it moves to another one.
+const mfV = { s: 1, x: 0, y: 0, id: null, ptrs: new Map(), last: null };
+const MF_ZOOM = '<div class="mf-zoom" role="group" aria-label="Zoom"><button type="button" data-fz="in" title="Zoom in (Ctrl + wheel)" aria-label="Zoom in">+</button>' +
+  '<button type="button" data-fz="out" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-fz="fit" title="Show the whole diagram (double-click)" aria-label="Reset zoom">⟲</button></div>';
+const mfCanvas = () => mmFloatBody.querySelector('.mmd-canvas');
+function mfApply() {
+  const svg = mmFloatBody.querySelector('.mmd-canvas svg');
+  if (svg) svg.style.transform = mfV.s === 1 && !mfV.x && !mfV.y ? '' : `translate(${mfV.x}px,${mfV.y}px) scale(${mfV.s})`;
+}
+// After a (re)draw: the zoom buttons and the current view.
+function mfDecorate(id) {
+  if (mfV.id !== id) { mfV.id = id; mfV.s = 1; mfV.x = mfV.y = 0; }
+  const c = mfCanvas();
+  if (c && !c.querySelector('.mf-zoom')) c.insertAdjacentHTML('beforeend', MF_ZOOM);
+  mfApply();
+}
+// Zoom by f around a client point (default: the middle of the canvas).
+function mfZoom(f, clientX, clientY) {
+  const c = mfCanvas(), svg = c && c.querySelector('svg');
+  if (!svg) return;
+  const r = svg.getBoundingClientRect(), L0 = r.left - mfV.x, T0 = r.top - mfV.y;   // the fitted (untransformed) corner
+  if (clientX == null) { const cr = c.getBoundingClientRect(); clientX = cr.left + cr.width / 2; clientY = cr.top + cr.height / 2; }
+  const cx = clientX - L0, cy = clientY - T0, s = Math.min(10, Math.max(0.25, mfV.s * f));
+  mfV.x = cx - (cx - mfV.x) * s / mfV.s; mfV.y = cy - (cy - mfV.y) * s / mfV.s; mfV.s = s;
+  mfApply();
+}
+function mfReset() { mfV.s = 1; mfV.x = mfV.y = 0; mfApply(); }
+mmFloatBody.addEventListener('click', e => {
+  const b = e.target.closest('[data-fz]');
+  if (!b) return;
+  if (b.dataset.fz === 'fit') mfReset(); else mfZoom(b.dataset.fz === 'in' ? 1.25 : 0.8);
+});
+mmFloatBody.addEventListener('dblclick', e => { if (!e.target.closest('.mf-zoom') && e.target.closest('.mmd-canvas')) mfReset(); });
+mmFloat.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey) {                       // Ctrl/⌘ + wheel, and trackpad pinches
+    if (!e.target.closest('.mmd-canvas')) return;
+    e.preventDefault();
+    // A mouse notch sends ~100 at once, a pinch many small steps: cap each step at about 1.5×.
+    const dy = Math.max(-50, Math.min(50, e.deltaMode === 1 ? e.deltaY * 25 : e.deltaY));
+    mfZoom(Math.exp(-dy * 0.008), e.clientX, e.clientY);
+    return;
+  }
+  // A plain wheel scrolls the editor underneath (the panel is not inside its scroller), unless
+  // the panel's own content needs scrolling.
+  if (mmFloatBody.scrollHeight > mmFloatBody.clientHeight + 1 && e.target.closest('.mm-float-body')) return;
+  e.preventDefault();
+  const k = e.deltaMode === 1 ? 25 : e.deltaMode === 2 ? edScroll.clientHeight : 1;
+  edScroll.scrollTop += e.deltaY * k;
+}, { passive: false });
+mmFloatBody.addEventListener('pointerdown', e => {
+  const c = e.target.closest('.mmd-canvas');
+  if (!c || e.target.closest('.mf-zoom') || !c.querySelector('svg') || e.button > 0) return;
+  c.setPointerCapture(e.pointerId);
+  mfV.ptrs.set(e.pointerId, [e.clientX, e.clientY]); mfV.last = null;
+  c.classList.add('dragging');
+});
+mmFloatBody.addEventListener('pointermove', e => {
+  if (!mfV.ptrs.has(e.pointerId)) return;
+  const prev = mfV.ptrs.get(e.pointerId);
+  mfV.ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (mfV.ptrs.size === 1) { mfV.x += e.clientX - prev[0]; mfV.y += e.clientY - prev[1]; mfApply(); return; }
+  const [a, b] = [...mfV.ptrs.values()];
+  const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  if (mfV.last) { mfV.x += mid[0] - mfV.last.mid[0]; mfV.y += mid[1] - mfV.last.mid[1]; mfZoom(d / mfV.last.d, mid[0], mid[1]); }
+  mfV.last = { d, mid };
+});
+const mfUp = e => { mfV.ptrs.delete(e.pointerId); mfV.last = null; if (!mfV.ptrs.size) mfCanvas()?.classList.remove('dragging'); };
+mmFloatBody.addEventListener('pointerup', mfUp);
+mmFloatBody.addEventListener('pointercancel', mfUp);
 
 /* ---------- Toolbar: insert a starter diagram ---------- */
 function insertDiagram(kind) { insertMermaid(MM.TEMPLATES[kind]); }
