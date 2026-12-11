@@ -621,10 +621,8 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .mm-float-body .mmd-canvas{position:relative;padding:12px;text-align:center;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
 .mm-float-body .mmd-canvas.dragging{cursor:grabbing}
 .mm-float-body .mmd-canvas svg{max-width:100%;width:auto;height:auto;vertical-align:top;transform-origin:0 0}
-/* Zoom buttons of the floating preview: shown while the pointer is over it (always on touch screens). */
-.mf-zoom{position:absolute;right:6px;bottom:6px;display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--panel);border:1px solid var(--border);opacity:0;transition:opacity .15s}
-.mm-float:hover .mf-zoom,.mf-zoom:focus-within{opacity:1}
-@media (hover:none){.mf-zoom{opacity:1}}
+/* Zoom buttons of the floating preview, always shown in its bottom-right corner. */
+.mf-zoom{position:absolute;right:6px;bottom:6px;display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--panel);border:1px solid var(--border)}
 .mf-zoom button{width:24px;height:24px;border-radius:6px;font-size:14px;line-height:1;color:var(--muted);display:grid;place-items:center}
 .mf-zoom button:hover{background:var(--hover);color:var(--text)}
 .mm-float-body.stale .mmd-canvas{opacity:.4}
@@ -1094,7 +1092,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 <script type="text/markdown" id="mmRefSrc">
 # Mermaid reference
 
-Diagrams are written as text in a fenced code block whose language is `mermaid`. The preview draws them, and in the Edit view a floating preview follows the caret while it is inside a diagram. In that floating preview, **Ctrl + wheel** (**⌘ + wheel**) or a pinch zooms, dragging moves the diagram, and the **+ − ⟲** buttons in its corner zoom or show the whole diagram again (so does a double-click). The view stays put while you edit that diagram.
+Diagrams are written as text in a fenced code block whose language is `mermaid`. The preview draws them, and in the Edit view a floating preview follows the caret while it is inside a diagram. In that floating preview, **Ctrl + wheel** (**⌘ + wheel**) or a pinch zooms, dragging moves the diagram, and the **+ − ⟲** buttons in its bottom-right corner zoom or show the whole diagram again (so does a double-click). The view stays put while you edit that diagram.
 
 ````text
 ```mermaid
