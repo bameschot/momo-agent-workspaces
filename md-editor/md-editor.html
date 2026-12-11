@@ -687,6 +687,19 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .mm-stage.dragging{cursor:grabbing}
 .mm-pan{position:absolute;left:0;top:0;transform-origin:0 0}
 .mm-pan svg{display:block}
+.mm-pan .mm-img{display:block;max-width:none;user-select:none;-webkit-user-drag:none}
+.mm-pan.px .mm-img{image-rendering:pixelated}
+.mm-info{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mm-dlg:not(.img-mode) .mm-img-only,.mm-dlg.img-mode .mm-svg-only{display:none}
+.mm-nav{position:absolute;top:50%;z-index:2;display:none;place-items:center;width:40px;height:40px;margin-top:-20px;border-radius:50%;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;opacity:.85}
+.mm-nav:hover{opacity:1}
+.mm-nav .ic{width:20px;height:20px}
+.mm-nav.prev{left:12px}
+.mm-nav.prev .ic{transform:scaleX(-1)}
+.mm-nav.next{right:12px}
+.mm-dlg.img-multi .mm-nav{display:grid}
+#preview img:not(.missing-img){cursor:zoom-in}
+#preview a[href] img{cursor:pointer}
 .md .table-wrap{overflow-x:auto;scrollbar-width:thin}
 .md table{border-collapse:collapse;font-size:.93em;min-width:50%}
 .md th,.md td{padding:.5em .9em;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
@@ -1042,13 +1055,18 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 <dialog id="mmDialog" class="hist-dlg mm-dlg" aria-labelledby="mmTitle">
   <div class="dlg-head">
     <h2 id="mmTitle">Diagram</h2>
+    <span class="mm-info" id="mmInfo"></span>
     <span class="spacer" style="flex:1"></span>
-    <button class="btn" type="button" data-mmv="svg">Copy SVG</button>
-    <button class="btn" type="button" data-mmv="png">Download PNG</button>
+    <button class="btn mm-svg-only" type="button" data-mmv="svg">Copy SVG</button>
+    <button class="btn mm-svg-only" type="button" data-mmv="png">Download PNG</button>
+    <button class="btn mm-img-only" type="button" data-mmv="icopy">Copy</button>
+    <button class="btn mm-img-only" type="button" data-mmv="idl">Download</button>
     <button class="icon-btn" type="button" id="mmClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
   </div>
   <div class="mm-stage mm-host" id="mmStage" title="Drag to pan · scroll or pinch to zoom · double-click to fit">
     <div class="mm-pan" id="mmPan"></div>
+    <button class="mm-nav prev" type="button" data-nav="-1" aria-label="Previous image" title="Previous image (←)"><svg class="ic"><use href="#i-chev"/></svg></button>
+    <button class="mm-nav next" type="button" data-nav="1" aria-label="Next image" title="Next image (→)"><svg class="ic"><use href="#i-chev"/></svg></button>
     <div class="graph-zoom"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Fit to view">⤢</button></div>
   </div>
 </dialog>
@@ -1789,7 +1807,9 @@ Filed under #project and #ideas/later.
 [logo]: https://example.com/logo.png
 ```
 
-Paste, drop or upload an image (the toolbar's image button) to keep it inside the app: it is shrunk to at most 1600 px, stored locally, and written as `![name](img:…)`. Those images work offline and are included in JSON backups and HTML exports.
+Paste, drop or upload an image (the toolbar's image button) to keep it inside the app: it is stored locally at full size and quality, exactly as pasted, and written as `![name](img:…)`. Those images work offline and are included in JSON backups and HTML exports.
+
+Click an image in the preview to open it full screen. Zoom with the wheel, a pinch or + / −, drag to move around, and double-click or press 0 to fit it to the window. ← / → step through the document's images. Copy and Download take the image at full size. An image that is a link opens the link instead.
 
 When you work in a folder on disk (Chrome or Edge on a computer: the switcher at the top of the sidebar), a pasted image is saved as a file in the folder's `assets/` subfolder instead, and linked with a relative path such as `![name](../assets/name.png)`. Relative paths to other images in the folder work too.
 
@@ -8438,10 +8458,10 @@ function mdAccept(it) {
 
 
 /* =====================================================================
-   Images: pasted / dropped / picked images are downscaled (≤ 1600 px, WebP
-   or JPEG) and stored in IndexedDB; the Markdown refers to them as img:<id>.
+   Images: pasted / dropped / picked images are stored as they come (full size,
+   not re-encoded) in IndexedDB; the Markdown refers to them as img:<id>.
    ===================================================================== */
-const IMG_MAX = 1600, RE_IMG_REF = /\(img:([\w-]+)\)/g;
+const RE_IMG_REF = /\(img:([\w-]+)\)/g;
 const imgUrls = new Map();    // id -> object URL (or null when missing), for this session
 async function imgUrl(id) {
   if (imgUrls.has(id)) return imgUrls.get(id);
@@ -8459,25 +8479,23 @@ function resolveImages(root, doc = active) {
   for (const im of root.querySelectorAll('img[data-rel]')) fsImgUrl(im.dataset.rel, doc).then(fill(im), () => fill(im)(null));   // files in a folder workspace
 }
 const canvasBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
-async function compressImage(file) {
-  if (/svg|gif/i.test(file.type)) return { blob: file, w: 0, h: 0 };          // keep vectors and animations as they are
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, IMG_MAX / Math.max(bmp.width, bmp.height));
-  const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  g.drawImage(bmp, 0, 0, w, h);
-  if (bmp.close) bmp.close();
-  let blob = await canvasBlob(c, 'image/webp', 0.86);
-  if (!blob || blob.type !== 'image/webp') {                                    // no WebP encoder: JPEG on white
-    g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
-    blob = await canvasBlob(c, 'image/jpeg', 0.86);
+// Formats every browser shows are kept byte for byte; anything else the browser can decode (BMP, …) becomes a lossless PNG.
+const IMG_KEEP = /^image\/(png|jpeg|webp|gif|svg\+xml|avif)$/i;
+async function prepareImage(file) {
+  let bmp = null;
+  try { if (!/svg/i.test(file.type)) bmp = await createImageBitmap(file); } catch {}
+  const w = bmp ? bmp.width : 0, h = bmp ? bmp.height : 0;
+  let blob = file;
+  if (bmp && !IMG_KEEP.test(file.type)) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    blob = (await canvasBlob(c, 'image/png')) || file;
   }
-  if (!blob || (scale === 1 && file.size <= blob.size)) blob = file;              // re-encoding did not help
+  if (bmp && bmp.close) bmp.close();
   return { blob, w, h };
 }
 async function storeImage(file) {
-  const { blob, w, h } = await compressImage(file);
+  const { blob, w, h } = await prepareImage(file);
   const id = 'i' + uid();
   await IDB.put('images', { id, blob, type: blob.type, w, h, size: blob.size, created: Date.now() });
   imgUrls.set(id, URL.createObjectURL(blob));
@@ -9630,17 +9648,21 @@ function mmAction(kind, svgEl) {
 /* ---------- Viewer: zoom (wheel, pinch, buttons, + − 0) and pan (drag) ---------- */
 const mmDlg = $('#mmDialog'), mmStage = $('#mmStage'), mmPan = $('#mmPan');
 const mmV = { s: 1, x: 0, y: 0, w: 1, h: 1, ptrs: new Map(), last: null };
-const mmApply = () => { mmPan.style.transform = `translate(${mmV.x}px,${mmV.y}px) scale(${mmV.s})`; };
+const mmApply = () => {
+  mmPan.style.transform = `translate(${mmV.x}px,${mmV.y}px) scale(${mmV.s})`;
+  mmPan.classList.toggle('px', mmV.s >= 3);           // an image this close shows its pixels instead of a blur
+};
 function mmFit() {
   const r = mmStage.getBoundingClientRect();
-  mmV.s = Math.max(0.05, Math.min((r.width - 48) / mmV.w, (r.height - 48) / mmV.h, 2));
+  // An image fits at no more than its own size; a diagram may grow to 2×.
+  mmV.s = Math.max(0.05, Math.min((r.width - 48) / mmV.w, (r.height - 48) / mmV.h, mmImg.list.length ? 1 : 2));
   mmV.x = (r.width - mmV.w * mmV.s) / 2; mmV.y = (r.height - mmV.h * mmV.s) / 2;
   mmApply();
 }
 function mmZoom(f, cx, cy) {
   const r = mmStage.getBoundingClientRect();
   if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
-  const s = Math.min(10, Math.max(0.05, mmV.s * f));
+  const s = Math.min(mmImg.list.length ? 40 : 10, Math.max(0.05, mmV.s * f));
   mmV.x = cx - (cx - mmV.x) * s / mmV.s; mmV.y = cy - (cy - mmV.y) * s / mmV.s; mmV.s = s;
   mmApply();
 }
@@ -9654,14 +9676,100 @@ function openViewer(svgEl) {
   svg.style.transform = svg.style.maxHeight = '';     // a preview's zoom or size limit is not the viewer's
   mmV.w = +svg.getAttribute('width') || 1; mmV.h = +svg.getAttribute('height') || 1;
   $('#mmTitle').textContent = svg.getAttribute('aria-label') || 'Diagram';
+  mmImgMode(null);
   mmDlg.showModal();
   requestAnimationFrame(mmFit);
 }
+
+/* The same viewer shows the preview's images at full size: ← / → step through the document's images. */
+const mmImg = { list: [], i: 0, el: null, blob: null };
+function mmImgMode(list) {
+  mmImg.list = list || []; mmImg.blob = mmImg.el = null;
+  mmDlg.classList.toggle('img-mode', !!list);
+  mmDlg.classList.toggle('img-multi', !!list && list.length > 1);
+  $('#mmInfo').textContent = '';
+}
+const viewableImg = im => !im.closest('a[href]') && !im.classList.contains('missing-img') && !!im.getAttribute('src');
+function openImageViewer(img) {
+  const list = [...preview.querySelectorAll('img')].filter(viewableImg);
+  if (!list.includes(img)) return;
+  mmImgMode(list);
+  mmImg.i = list.indexOf(img);
+  mmShowImage();
+  if (!mmDlg.open) mmDlg.showModal();
+}
+const fmtBytes = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+function mmShowImage() {
+  const { list, i } = mmImg, src = list[i].currentSrc || list[i].src, alt = (list[i].getAttribute('alt') || '').trim();
+  const el = new Image();
+  el.className = 'mm-img'; el.alt = alt; el.draggable = false;
+  mmImg.el = el; mmImg.blob = null;
+  mmPan.replaceChildren(el);
+  mmPan.style.transform = 'scale(0)';                  // nothing shows until it is sized
+  $('#mmTitle').textContent = alt || 'Image';
+  const count = list.length > 1 ? `${i + 1} of ${list.length}` : '';
+  const info = (...p) => { if (mmImg.el === el) $('#mmInfo').textContent = [count, ...p].filter(Boolean).join(' · '); };
+  info();
+  el.onload = () => {
+    if (mmImg.el !== el) return;
+    const w = el.naturalWidth || 300, h = el.naturalHeight || 150;
+    el.width = mmV.w = w; el.height = mmV.h = h;
+    mmFit();
+    const dims = el.naturalWidth ? `${w} × ${h} px` : '';
+    info(dims);
+    if (/^(blob|data):/.test(src)) mmImgBlob().then(b => { if (mmImg.el === el) info(dims, fmtBytes(b.size)); }, () => {});
+  };
+  el.onerror = () => info('Could not load this image');
+  el.src = src;
+}
+function mmStep(d) {
+  const n = mmImg.list.length;
+  if (n < 2) return;
+  mmImg.i = (mmImg.i + d + n) % n;
+  mmShowImage();
+}
+async function mmImgBlob() {
+  if (!mmImg.blob) {
+    const r = await fetch(mmImg.el.src);
+    if (!r.ok) throw new Error('fetch failed');
+    mmImg.blob = await r.blob();
+  }
+  return mmImg.blob;
+}
+function mmImgPng() {                                    // what the clipboard takes: PNG
+  return mmImgBlob().then(b => b.type === 'image/png' ? b : null, () => null).then(b => b || new Promise((res, rej) => {
+    const el = mmImg.el, c = document.createElement('canvas');
+    c.width = el.naturalWidth; c.height = el.naturalHeight;
+    try { c.getContext('2d').drawImage(el, 0, 0); c.toBlob(x => x ? res(x) : rej(new Error('no png')), 'image/png'); } catch (err) { rej(err); }   // another site's image taints the canvas
+  }));
+}
+function mmImgCopy() {
+  if (!mmImg.el || !navigator.clipboard || !window.ClipboardItem) { toast('Copying images needs clipboard access.'); return; }
+  // The item gets a promise, so the write starts inside the click (Safari needs that).
+  navigator.clipboard.write([new ClipboardItem({ 'image/png': mmImgPng() })])
+    .then(() => toast('Image copied'), () => toast('Could not copy this image.'));
+}
+async function mmImgDownload() {
+  const el = mmImg.el;
+  if (!el) return;
+  let b;
+  try { b = await mmImgBlob(); } catch { window.open(el.src, '_blank', 'noopener'); return; }    // another site's image: open it there
+  const base = (el.alt || '').replace(/[\\/:*?"<>|#]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || (active ? fileNameOf(active, ' image') : 'image');
+  const ext = IMG_EXT[b.type] || (/\.(\w{1,5})(?:[?#]|$)/.exec(el.src) || [])[1] || 'png';
+  const a = document.createElement('a'), u = URL.createObjectURL(b);
+  a.href = u; a.download = `${base}.${ext}`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
 $('#mmClose').addEventListener('click', () => mmDlg.close());
-mmDlg.addEventListener('close', () => { mmPan.replaceChildren(); mmV.ptrs.clear(); });
+mmDlg.addEventListener('close', () => { mmPan.replaceChildren(); mmV.ptrs.clear(); mmImgMode(null); });
 mmDlg.addEventListener('click', e => {
   const b = e.target.closest('[data-mmv]');
+  if (b && b.dataset.mmv === 'icopy') { mmImgCopy(); return; }
+  if (b && b.dataset.mmv === 'idl') { mmImgDownload(); return; }
   if (b) { mmAction(b.dataset.mmv, mmPan.querySelector('svg')); return; }
+  const nav = e.target.closest('[data-nav]');
+  if (nav) { mmStep(+nav.dataset.nav); return; }
   const z = e.target.closest('[data-z]');
   if (z) { if (z.dataset.z === 'fit') mmFit(); else mmZoom(z.dataset.z === 'in' ? 1.25 : 0.8); }
 });
@@ -9670,6 +9778,7 @@ mmDlg.addEventListener('keydown', e => {
   if (e.key === '+' || e.key === '=') { e.preventDefault(); mmZoom(1.25); }
   else if (e.key === '-' || e.key === '_') { e.preventDefault(); mmZoom(0.8); }
   else if (e.key === '0') { e.preventDefault(); mmFit(); }
+  else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && mmImg.list.length > 1 && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); mmStep(e.key === 'ArrowLeft' ? -1 : 1); }
 });
 mmStage.addEventListener('wheel', e => {
   e.preventDefault();
@@ -9677,7 +9786,7 @@ mmStage.addEventListener('wheel', e => {
   mmZoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX - r.left, e.clientY - r.top);
 }, { passive: false });
 mmStage.addEventListener('pointerdown', e => {
-  if (e.target.closest('.graph-zoom')) return;
+  if (e.target.closest('.graph-zoom, .mm-nav')) return;
   mmStage.setPointerCapture(e.pointerId);
   mmV.ptrs.set(e.pointerId, [e.clientX, e.clientY]); mmV.last = null;
   mmStage.classList.add('dragging');
@@ -10017,6 +10126,8 @@ preview.addEventListener('click', e => {
   const mb = e.target.closest('[data-mm]');
   if (mb && /^z(in|out|fit)$/.test(mb.dataset.mm)) { pvZoomButton(mb); return; }
   if (mb) { mmAction(mb.dataset.mm, mb.closest('.mmd').querySelector('svg.mm-svg')); return; }
+  const img = e.target.closest('img');
+  if (img && viewableImg(img)) { openImageViewer(img); return; }
   const copy = e.target.closest('[data-copy]');
   if (copy) {
     const code = copy.closest('.codeblock').querySelector('code').textContent;
@@ -10285,6 +10396,7 @@ const SHORTCUTS = [
   ['Toggle task done', combo('mod', 'Enter')], ['Move line up / down', combo('alt', '↑') + ' / ' + combo('alt', '↓')],
   ['Duplicate line', combo('shift', 'alt', '↓')], ['Wrap a selection in * _ ` ~ " [ (', 'type the character'],
   ['Leave the editor with Tab', 'Esc, then Tab'],
+  ['Image viewer (click an image in the preview): zoom, fit, previous / next', '+ / − / 0, ← / →'],
   ['Find', combo('mod', 'F')], ['Replace', isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H')], ['Next / previous match', 'Enter / ' + combo('shift', 'Enter')],
   ['Replace all (in replace field)', combo('mod', 'alt', 'Enter')],
   ['Link to a document (then type a title)', '[['],
@@ -11069,8 +11181,8 @@ async function fsImgUrl(rel, doc) {
 }
 async function fsStoreImage(file, doc) {
   if (!FS || !FS.ready) throw new Error('The folder is not open');
-  const { blob } = await compressImage(file);
-  const ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/svg+xml': 'svg' }[blob.type] || (/\.(\w{1,5})$/.exec(file.name || '') || [])[1] || 'png';
+  const { blob } = await prepareImage(file);
+  const ext = IMG_EXT[blob.type] || (/\.(\w{1,5})$/.exec(file.name || '') || [])[1] || 'png';
   let stem = fsSafe((file.name || '').replace(/\.[^.]+$/, ''), '').replace(/\s+/g, '-');
   if (!stem || /^image$/i.test(stem)) stem = 'image-' + new Date().toISOString().slice(0, 19).replace(/\D/g, '').replace(/^(\d{8})/, '$1-');
   const path = await fsFree(FS_ASSETS, `${stem}.${ext}`, null, false);
