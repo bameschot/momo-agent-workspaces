@@ -171,6 +171,9 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .folder-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .folder-count{color:var(--faint);font-size:11.5px;font-weight:500;font-variant-numeric:tabular-nums}
 .folder .doc-more{top:2px}
+.folder-main .pic{width:12px;height:12px;color:var(--accent);flex:none}
+.pin-before{box-shadow:0 -2px 0 var(--accent)}
+.pin-after{box-shadow:0 2px 0 var(--accent)}
 .folder:hover .doc-more{opacity:1}
 .folder-rename{flex:1;min-width:0;height:24px;border:1px solid var(--accent);border-radius:6px;padding:0 6px;background:var(--panel);outline:none;font-size:13px;font-weight:500}
 .folder-empty{padding:4px 10px 6px calc(30px + var(--depth,0) * 14px);color:var(--faint);font-size:12px;font-style:italic}
@@ -4598,7 +4601,8 @@ function normDoc(d) {
     created: toTime(d.created) ?? toTime(d.createdAt) ?? updated,
     updated,
     pinned: !!d.pinned,
-    pinnedAt: toTime(d.pinnedAt) ?? 0,   // last pin/unpin; 0 = never (older data)
+    pinnedAt: toTime(d.pinnedAt) ?? 0,   // last pin/unpin/reorder; 0 = never (older data)
+    pinRank: Number.isFinite(+d.pinRank) ? +d.pinRank : 0,   // place among the pinned items (low first; 0 = older data)
     deleted: !!d.deleted,                // in the trash
     deletedAt: toTime(d.deletedAt) ?? 0, // last move to / from the trash; 0 = never
     folder: typeof d.folder === 'string' && d.folder ? d.folder : null,
@@ -4617,6 +4621,7 @@ function normFolder(f) {
     created: toTime(f.created) ?? updated, updated,
     deleted: !!f.deleted, deletedAt: toTime(f.deletedAt) ?? 0,
     trashedWith: typeof f.trashedWith === 'string' && f.trashedWith ? f.trashedWith : null,
+    pinned: !!f.pinned, pinnedAt: toTime(f.pinnedAt) ?? 0, pinRank: Number.isFinite(+f.pinRank) ? +f.pinRank : 0,
   };
 }
 // Pin state is merged separately from content: it changes without touching `updated`.
@@ -4655,7 +4660,8 @@ A quiet place to write Markdown. Everything you type is **saved automatically** 
 
 - Create a document with the **+** button in the sidebar.
 - The first line of a document becomes its title.
-- Pin the documents you use most, and search across all of them.
+- Pin the documents and folders you use most (right-click → *Pin to top*; drag them into order), and search across all of them.
+- Rename a document with **F2**: its title changes, and links to it follow.
 - Switch between *Edit*, *Split* and *Preview* at the top right.
 
 ## Formatting
@@ -4820,7 +4826,7 @@ function subtreeFolders(id) {
 }
 const makeFolder = (name, parent = null) => { const now = Date.now(); return { id: uid(), name, parent, created: now, updated: now, deleted: false, deletedAt: 0, trashedWith: null }; };
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-const folderStamp = f => Math.max(f.updated, f.deletedAt || 0);
+const folderStamp = f => Math.max(f.updated, f.deletedAt || 0, f.pinnedAt || 0);
 function saveFolders() {
   if (FS) { fsSchedule(); return true; }
   const err = writeJSON(K_FOLDERS, folders);
@@ -4855,6 +4861,39 @@ function compareDocs(a, b) {
   return b.updated - a.updated;
 }
 const sortedDocs = () => liveDocs().sort((a, b) => (b.pinned - a.pinned) || compareDocs(a, b));
+// Pinned documents and folders ({type, x}) in their own order: pinRank, then (equal ranks, older data)
+// folders A–Z before documents in the sidebar order. pinRank and pinned merge together on pinnedAt.
+const pinOrder = items => items.map((it, i) => [it, i]).sort((a, b) => (a[0].x.pinRank || 0) - (b[0].x.pinRank || 0) || a[1] - b[1]).map(a => a[0]);
+const pinnedItems = () => pinOrder([...liveFolders().filter(f => f.pinned).sort(byName).map(x => ({ type: 'folder', x })),
+  ...sortedDocs().filter(d => d.pinned).map(x => ({ type: 'doc', x }))]);
+// Pin or unpin a document or folder (`x`); a new pin goes to the end of the Pinned section.
+function setPinned(x, on, now = Date.now()) {
+  if (!!x.pinned === on) return false;
+  if (on) x.pinRank = Math.max(0, ...[...docs, ...folders].filter(y => y.pinned).map(y => y.pinRank || 0)) + 1;
+  x.pinned = on; x.pinnedAt = now;
+  return true;
+}
+// Give the pinned items the order of `items` (all of them, from pinnedItems()).
+function reorderPins(items) {
+  const now = Date.now();
+  let fch = false;
+  items.forEach((it, i) => { if (it.x.pinRank !== i + 1) { it.x.pinRank = i + 1; it.x.pinnedAt = now; if (it.type === 'folder') fch = true; } });
+  saveDocsNow(); if (fch) saveFolders();
+  renderList();
+}
+function movePin(type, id, delta) {
+  const items = pinnedItems(), i = items.findIndex(it => it.type === type && it.x.id === id), j = i + delta;
+  if (i < 0 || j < 0 || j >= items.length) return;
+  [items[i], items[j]] = [items[j], items[i]];
+  reorderPins(items);
+}
+// Menu entries to move a pinned item within the Pinned section.
+function pinMoveItems(type, id) {
+  const items = pinnedItems(), i = items.findIndex(it => it.type === type && it.x.id === id);
+  if (i < 0) return [];
+  return [i > 0 && { label: 'Move up', icon: 'up', action: () => movePin(type, id, -1) },
+    i < items.length - 1 && { label: 'Move down', icon: 'down', action: () => movePin(type, id, 1) }];
+}
 // Recently opened documents (ids, newest first), kept in settings.
 function noteRecent(id) {
   const r = (Array.isArray(settings.recent) ? settings.recent : []).filter(x => x !== id);
@@ -4866,7 +4905,7 @@ const trashDocs = () => docs.filter(d => d.deleted).sort((a, b) => b.deletedAt -
 // What the trash view lists: folders and documents trashed on their own (not along with a folder).
 const trashTop = () => [...folders.filter(f => f.deleted && !f.trashedWith).map(f => ({ f, at: f.deletedAt })),
   ...docs.filter(d => d.deleted && !d.trashedWith).map(d => ({ d, at: d.deletedAt }))].sort((a, b) => b.at - a.at);
-const makeDoc = (content = '', folder = null) => { const now = Date.now(); return { id: uid(), content, created: now, updated: now, pinned: false, pinnedAt: 0, deleted: false, deletedAt: 0, folder, movedAt: 0, trashedWith: null, goal: 0, goalAt: 0 }; };
+const makeDoc = (content = '', folder = null) => { const now = Date.now(); return { id: uid(), content, created: now, updated: now, pinned: false, pinnedAt: 0, pinRank: 0, deleted: false, deletedAt: 0, folder, movedAt: 0, trashedWith: null, goal: 0, goalAt: 0 }; };
 const fileNameOf = (doc, ext) => (titleOf(doc).replace(/…$/, '').replace(/[\\/:*?"<>|#]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Untitled') + ext;
 
 /* =====================================================================
@@ -4925,15 +4964,20 @@ function renderList() {
       : [`<li class="sb-note">${tagFilter && !terms.length ? `No documents tagged #${esc(tagFilter)}.` : 'No documents match your search.'}</li>`]);
     return;
   }
-  // Tree: pinned documents on top, then folders (A–Z) and documents (pinned, then newest first) per level.
+  // Pinned section (documents and expandable folders, in pin order), then the tree: per level the
+  // pinned items first, then folders (A–Z) and documents.
   const counts = new Map(), live = sortedDocs(), byFolder = new Map();
   for (const d of live) {
     for (const f of folderChain(d.folder)) counts.set(f, (counts.get(f) || 0) + 1);
     const k = folderOf(d); if (!byFolder.has(k)) byFolder.set(k, []); byFolder.get(k).push(d);
   }
-  const pinned = live.filter(d => d.pinned), tree = [], rows = [];
+  const pins = pinnedItems(), tree = [], rows = [];
   treeRows(null, 0, counts, byFolder, tree);
-  if (pinned.length) rows.push('<li class="sb-section">Pinned</li>', ...pinned.map(d => docRow(d, [], 0, true)), ...(tree.length ? ['<li class="sb-section">Documents</li>'] : []));
+  if (pins.length) {
+    rows.push('<li class="sb-section">Pinned</li>');
+    for (const it of pins) if (it.type === 'doc') rows.push(docRow(it.x, [], 0, true, true)); else folderRows(it.x, 0, counts, byFolder, rows, true);
+    if (tree.length) rows.push('<li class="sb-section">Documents</li>');
+  }
   rows.push(...tree);
   drawRows(rows.length ? rows : ['<li class="sb-note">No documents yet.</li>']);
 }
@@ -4954,23 +4998,32 @@ function drawRows(rows) {
   }
   docList.innerHTML = rows.join('');
 }
-function treeRows(parent, depth, counts, byFolder, out) {
-  for (const f of liveFolders().filter(x => parentOf(x) === parent).sort(byName)) {
-    const open = !collapsed.has(f.id), n = counts.get(f.id) || 0;
-    out.push(`<li class="folder" data-fid="${esc(f.id)}" style="--depth:${depth}" draggable="true">
-      <button type="button" class="folder-main" data-act="toggle" aria-expanded="${open}">${svgIc('chev', 'chev')}${svgIc('folder', 'fic')}<span class="folder-name">${esc(f.name)}</span><span class="folder-count">${n || ''}</span></button>
+// A folder row and, when open, its contents. `pinRow`: the copy at the top of the Pinned section,
+// which opens and closes on its own (collapsed key 'p:' + id, in data-ck) and can be dragged to reorder.
+function folderRows(f, depth, counts, byFolder, out, pinRow) {
+  const ck = pinRow ? 'p:' + f.id : f.id, open = !collapsed.has(ck), n = counts.get(f.id) || 0;
+  out.push(`<li class="folder" data-fid="${esc(f.id)}"${pinRow ? ` data-ck="${esc(ck)}" data-pinrow="1"` : ''} style="--depth:${depth}" draggable="true">
+      <button type="button" class="folder-main" data-act="toggle" aria-expanded="${open}">${svgIc('chev', 'chev')}${svgIc('folder', 'fic')}<span class="folder-name">${esc(f.name)}</span>${f.pinned ? svgIc('pin-fill', 'pic') : ''}<span class="folder-count">${n || ''}</span></button>
       <button type="button" class="icon-btn doc-more" data-act="fmenu" aria-label="Actions for folder ${esc(f.name)}" aria-haspopup="menu">${icon('more')}</button>
     </li>`);
-    if (open) {
-      const n0 = out.length;
-      treeRows(f.id, depth + 1, counts, byFolder, out);
-      if (out.length === n0) out.push(`<li class="folder-empty" style="--depth:${depth}">Empty folder</li>`);
-    }
+  if (open) {
+    const n0 = out.length;
+    treeRows(f.id, depth + 1, counts, byFolder, out);
+    if (out.length === n0) out.push(`<li class="folder-empty" style="--depth:${depth}">Empty folder</li>`);
   }
-  // Pinned documents also stay in their folder; the Pinned section is a shortcut to them.
-  for (const d of byFolder.get(parent) || []) out.push(docRow(d, [], depth, false));
 }
-function docRow(d, terms, depth, showPath) {
+function treeRows(parent, depth, counts, byFolder, out) {
+  // Pinned items also stay in their folder, on top (in pin order); the Pinned section is a shortcut to them.
+  const subs = liveFolders().filter(x => parentOf(x) === parent), ds = byFolder.get(parent) || [];
+  const pins = pinOrder([...subs.filter(f => f.pinned).sort(byName).map(x => ({ type: 'folder', x })), ...ds.filter(d => d.pinned).map(x => ({ type: 'doc', x }))]);
+  for (const it of pins) if (it.type === 'folder') folderRows(it.x, depth, counts, byFolder, out, false); else out.push(docRow(it.x, [], depth, false));
+  for (const f of subs.filter(x => !x.pinned).sort(byName)) folderRows(f, depth, counts, byFolder, out, false);
+  for (const d of ds) if (!d.pinned) out.push(docRow(d, [], depth, false));
+}
+// The sidebar row of a folder or document: the one in the tree, else its copy in the Pinned section.
+const folderLi = fid => docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"]:not([data-pinrow])`) || docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"]`);
+const docLi = id => docList.querySelector(`.doc[data-id="${CSS.escape(id)}"]:not([data-pinrow])`) || docList.querySelector(`.doc[data-id="${CSS.escape(id)}"]`);
+function docRow(d, terms, depth, showPath, pinRow) {
   {
     const title = titleOf(d);
     let snip;
@@ -4982,7 +5035,7 @@ function docRow(d, terms, depth, showPath) {
     } else snip = esc(snippetOf(d));
     const path = showPath && folderOf(d) ? ' · ' + folderPath(d.folder) : '';
     const sel = selecting && selected.has(d.id);
-    return `<li class="doc${active && d.id === active.id ? ' active' : ''}${sel ? ' selected' : ''}" data-id="${esc(d.id)}"${depth ? ` style="--depth:${depth}"` : ''} draggable="${!selecting}">
+    return `<li class="doc${active && d.id === active.id ? ' active' : ''}${sel ? ' selected' : ''}" data-id="${esc(d.id)}"${pinRow ? ' data-pinrow="1"' : ''}${depth ? ` style="--depth:${depth}"` : ''} draggable="${!selecting}">
       ${selecting ? '<span class="sel-box" aria-hidden="true"></span>' : ''}<button type="button" class="doc-main" data-act="open"${selecting ? ` aria-pressed="${sel}"` : active && d.id === active.id ? ' aria-current="true"' : ''}>
         <span class="doc-title">${d.pinned ? icon('pin-fill') : ''}<span>${terms.length ? markTerms(title, terms) : esc(title)}</span></span>
         <span class="doc-snippet">${snip}</span>
@@ -5877,7 +5930,7 @@ function newFolder(parent = null) {
   renameFolder(f.id);
 }
 function renameFolder(fid) {
-  const li = docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"]`), f = folderById(fid);
+  const li = folderLi(fid), f = folderById(fid);
   if (!li || !f) return;
   listRows = null;
   li.draggable = false;
@@ -6022,9 +6075,14 @@ function duplicateDoc(id) {
 function togglePin(id) {
   const d = docs.find(x => x.id === id);
   if (!d) return;
-  d.pinned = !d.pinned;
-  d.pinnedAt = Date.now();
+  setPinned(d, !d.pinned);
   saveDocsNow(); renderList();
+}
+function toggleFolderPin(fid) {
+  const f = folderById(fid);
+  if (!f) return;
+  setPinned(f, !f.pinned);
+  saveFolders(); renderList();
 }
 function onContentChanged(e) {
   if (!active) return;
@@ -6064,7 +6122,7 @@ async function exportBackup() {
     app: 'md-editor', version: 2, exportedAt: new Date().toISOString(),
     folders: folders.map(f => ({ ...f })),
     documents: [...sortedDocs(), ...trashDocs()].map(d => ({ id: d.id, title: titleOf(d), content: d.content, created: d.created, updated: d.updated,
-      pinned: d.pinned, pinnedAt: d.pinnedAt, ...(d.deleted || d.deletedAt ? { deleted: d.deleted, deletedAt: d.deletedAt } : {}),
+      pinned: d.pinned, pinnedAt: d.pinnedAt, ...(d.pinRank ? { pinRank: d.pinRank } : {}), ...(d.deleted || d.deletedAt ? { deleted: d.deleted, deletedAt: d.deletedAt } : {}),
       ...(d.folder || d.movedAt ? { folder: d.folder, movedAt: d.movedAt } : {}), ...(d.trashedWith ? { trashedWith: d.trashedWith } : {}),
       ...(d.goal || d.goalAt ? { goal: d.goal, goalAt: d.goalAt } : {}) })),
   };
@@ -6086,6 +6144,7 @@ function mergeBackup(data) {
       if (!ex) { folders.push(f); continue; }
       if (f.updated > ex.updated) { ex.name = f.name; ex.parent = f.parent; ex.updated = f.updated; }
       if (f.deletedAt > (ex.deletedAt || 0) && f.deleted !== ex.deleted) { ex.deleted = f.deleted; ex.deletedAt = f.deletedAt; ex.trashedWith = f.trashedWith; }
+      if (f.pinnedAt > (ex.pinnedAt || 0) && (f.pinned !== !!ex.pinned || f.pinRank !== (ex.pinRank || 0))) { ex.pinned = f.pinned; ex.pinnedAt = f.pinnedAt; ex.pinRank = f.pinRank; }
     }
     saveFolders();
   }
@@ -6096,7 +6155,7 @@ function mergeBackup(data) {
     if (!ex) { docs.push(d); r.added++; }
     else {
       let changed = false;
-      const newerPin = pinStamp(d) > pinStamp(ex) && d.pinned !== ex.pinned;   // decide before ex.updated changes
+      const newerPin = pinStamp(d) > pinStamp(ex) && (d.pinned !== ex.pinned || (d.pinned && d.pinRank !== (ex.pinRank || 0)));   // decide before ex.updated changes
       const newerDel = d.deletedAt > (ex.deletedAt || 0) && d.deleted !== ex.deleted;
       const newerMove = (d.movedAt || 0) > (ex.movedAt || 0) && d.folder !== ex.folder;
       const newerGoal = (d.goalAt || 0) > (ex.goalAt || 0) && d.goal !== ex.goal;
@@ -6104,7 +6163,7 @@ function mergeBackup(data) {
         ex.content = d.content; ex.updated = d.updated; changed = true;
         if (active && ex.id === active.id) r.activeChanged = true;
       }
-      if (newerPin) { ex.pinned = d.pinned; ex.pinnedAt = d.pinnedAt || d.updated; changed = true; }
+      if (newerPin) { ex.pinned = d.pinned; ex.pinnedAt = d.pinnedAt || d.updated; ex.pinRank = d.pinRank; changed = true; }
       if (newerDel) { ex.deleted = d.deleted; ex.deletedAt = d.deletedAt; ex.trashedWith = d.trashedWith; changed = true; if (active && ex.id === active.id) r.activeChanged = true; }
       if (newerMove) { ex.folder = d.folder; ex.movedAt = d.movedAt; changed = true; }
       if (newerGoal) { ex.goal = d.goal; ex.goalAt = d.goalAt; changed = true; }
@@ -6936,6 +6995,120 @@ async function followWiki(t) {
 
 /* ---------- Title changes rewrite [[links]] in other documents ---------- */
 let titleBase = null, titleTimer = 0;
+// Point [[old]] links (any case, keeping a |label) in every document but `self` at `now`, unless another
+// document still has the old title. Returns [{d, before, after}] for Undo; the caller saves.
+function relinkTitle(old, now, self) {
+  if (!old || old === 'Untitled' || /[\[\]|]/.test(now) || now === 'Untitled' || docByTitle(old)) return [];
+  const re = new RegExp(String.raw`\[\[\s*` + reEscape(old) + String.raw`\s*(\|[^\[\]\n]*)?\]\]`, 'gi');
+  const changed = [], ts = Date.now();
+  for (const d of docs) {
+    if (d === self || d.deleted || !d.content.includes('[[')) continue;
+    const next = d.content.replace(re, (_, alias) => `[[${now}${alias || ''}]]`);
+    if (next !== d.content) { changed.push({ d, before: d.content, after: next }); d.content = next; d.updated = ts; }
+  }
+  return changed;
+}
+// `content` with its title set to `name`: the front matter `title:` when there is one, else the text
+// of the line computeTitle() takes the title from (a heading keeps its #s, a list item or quote its
+// marker), else a new `# name` heading.
+function retitle(content, name) {
+  const lines = content.split('\n'), fm = MD.frontMatter(lines);
+  for (let i = 1; i < fm; i++) {
+    const m = /^title[ \t]*:(?:[ \t]+(.*))?$/.exec(lines[i]);
+    if (!m) continue;
+    let n = 1;
+    if (/^[|>][+-]?\d*(\s+#.*)?$/.test((m[1] || '').trim())) while (i + n < fm && (/^\s/.test(lines[i + n]) || !lines[i + n].trim())) n++;   // a block scalar's lines
+    const plain = /^[\p{L}\p{N}(][^:#]*$/u.test(name) && !/^(true|false|yes|no|null|on|off|~)$/i.test(name) && !/\s$/.test(name);
+    lines.splice(i, n, 'title: ' + (plain ? name : JSON.stringify(name)));
+    return lines.join('\n');
+  }
+  const code = MD.codeLines(lines);
+  for (let i = fm + 1; i < lines.length; i++) {
+    const raw = lines[i];
+    if (code[i] || !raw.trim() || /^\s*([-*_=])(\s*\1){2,}\s*$/.test(raw) || /^\s*\[toc\]\s*$/i.test(raw) || /^\s*>\s*\[![a-z]+\]\s*$/i.test(raw)) continue;
+    const pre = /^\s*(#{1,6}\s+|(?:>\s*)+|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)?/.exec(raw)[0];
+    const rest = raw.slice(pre.length);
+    if (!stripInline(rest).trim()) continue;                // e.g. an empty list item: computeTitle() skips it too
+    lines[i] = pre + name;
+    return lines.join('\n');
+  }
+  lines.splice(fm + 1, 0, '# ' + name, ...(lines.slice(fm + 1).some(l => l.trim()) ? [''] : []));
+  return lines.join('\n').replace(/\n+$/, '\n');
+}
+// Rename a document: inline in its sidebar row when that is on screen, else in a dialog.
+function renameDoc(id) {
+  const d = docs.find(x => x.id === id && !x.deleted);
+  if (!d) return;
+  if (!trashView && settings.sideTab === 'docs' && (narrowMQ.matches ? app.classList.contains('sb-open') : settings.sidebar)) {
+    const li = docLi(id);
+    if (li) { renameDocInline(d, li); return; }
+  }
+  promptDialog('Rename document', 'Title', 'Rename', [], titleFull(d)).then(v => { if (v != null) applyRename(d, v); });
+}
+function renameDocInline(d, li) {
+  listRows = null;
+  li.draggable = false;
+  li.scrollIntoView({ block: 'nearest' });
+  const row = document.createElement('div');
+  row.className = 'folder-main doc-renaming';
+  row.style.paddingRight = '8px';
+  row.innerHTML = svgIc('file', 'fic');
+  const inp = document.createElement('input');
+  inp.className = 'folder-rename'; inp.value = titleFull(d); inp.setAttribute('aria-label', 'Document title'); inp.maxLength = 200;
+  row.append(inp);
+  li.replaceChildren(row);
+  inp.focus(); inp.select();
+  let done = false;
+  const finish = ok => {
+    if (done) return; done = true;
+    row.remove();
+    if (ok) applyRename(d, inp.value);
+    renderList();
+    if (ok === false && d === active) editor.focus({ preventScroll: true });
+  };
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('blur', () => finish(true));
+}
+// Set a document's title (retitle()), point [[links]] at the new title and, in a folder workspace,
+// rename its file to match. The open document changes through edit() (one undo step); the toast's
+// Undo reverts all of it while nothing was edited since.
+function applyRename(d, raw) {
+  const name = String(raw).replace(/\s+/g, ' ').trim();
+  if (!name || d.deleted) return;
+  const old = titleFull(d), file0 = d.file, before = d.content;
+  const fileFor = () => FS ? fsSafe(titleFull(d), 'Untitled') + '.md' : undefined;
+  if (name === old) { if (FS && d.file !== fileFor()) { d.file = fileFor(); saveDocsNow(); renderHeader(); } return; }
+  setContent(d, retitle(d.content, name));
+  const after = d.content;
+  if (d === active) { clearTimeout(titleTimer); titleTimer = 0; titleBase = titleFull(d); }
+  const changed = relinkTitle(old, titleFull(d), d);
+  if (FS) d.file = fileFor();
+  saveDocsNow(); renderList(); renderHeader();
+  if (changed.length && active && active !== d) renderPreview();
+  toast(`Renamed to “${titleOf(d)}”` + (changed.length ? ` · updated links in ${changed.length} ${changed.length === 1 ? 'document' : 'documents'}` : ''), {
+    label: 'Undo', fn: () => {
+      for (const c of changed) if (c.d.content === c.after) { c.d.content = c.before; c.d.updated = Date.now(); if (c.d === active) setContent(c.d, c.before); }
+      if (d.content === after) { setContent(d, before); if (d === active) titleBase = titleFull(d); if (FS) d.file = file0; }
+      saveDocsNow(); renderList(); renderHeader(); if (active) renderPreview();
+    },
+  });
+}
+// Replace a document's text: the open one through edit() over the changed span (one undo step, caret
+// kept), another one directly.
+function setContent(d, text) {
+  if (d !== active) { d.content = text; d.updated = Date.now(); return; }
+  const v = editor.value;
+  if (v === text) return;
+  let a = 0; while (a < v.length && a < text.length && v[a] === text[a]) a++;
+  let b = 0; while (b < v.length - a && b < text.length - a && v[v.length - 1 - b] === text[text.length - 1 - b]) b++;
+  const s0 = editor.selectionStart, s1 = editor.selectionEnd, delta = text.length - v.length;
+  const map = x => x <= a ? x : x >= v.length - b ? x + delta : a + (text.length - a - b);
+  edit(a, v.length - b, text.slice(a, text.length - b), map(s0), map(s1));
+}
 function checkRename() {
   clearTimeout(titleTimer); titleTimer = 0;
   if (!active || titleBase === null) return;
@@ -6943,14 +7116,7 @@ function checkRename() {
   if (now === old) return;
   titleBase = now;
   if (!old || old === 'Untitled' || /[\[\]|]/.test(now) || now === 'Untitled') return;
-  if (docByTitle(old)) return;                     // another document still answers to the old title
-  const re = new RegExp(String.raw`\[\[\s*` + reEscape(old) + String.raw`\s*(\|[^\[\]\n]*)?\]\]`, 'gi');
-  const changed = [], ts = Date.now();
-  for (const d of docs) {
-    if (d === active || !d.content.includes('[[')) continue;
-    const next = d.content.replace(re, (_, alias) => `[[${now}${alias || ''}]]`);
-    if (next !== d.content) { changed.push({ d, before: d.content, after: next }); d.content = next; d.updated = ts; }
-  }
+  const changed = relinkTitle(old, now, active);
   if (!changed.length) return;
   saveDocsNow(); renderList(); renderPreview();
   toast(`Updated links in ${changed.length} ${changed.length === 1 ? 'document' : 'documents'}`, {
@@ -7551,6 +7717,7 @@ const COMMANDS = () => [
   active && !narrowMQ.matches && { label: 'View: Edit', icon: 'file', run: () => setView('edit') },
   active && !narrowMQ.matches && { label: 'View: Split', icon: 'file', run: () => setView('split') },
   active && { label: 'View: Preview', icon: 'file', hint: combo('mod', 'alt', 'P'), run: () => setView('preview') },
+  active && { label: 'Rename document…', icon: 'file', hint: 'F2', run: () => renameDoc(active.id) },
   active && { label: active.pinned ? 'Unpin document' : 'Pin document', icon: 'pin', run: () => togglePin(active.id) },
   active && { label: 'Move document to…', icon: 'folder', run: () => openMoveDialog({ type: 'doc', id: active.id }) },
   active && { label: 'Duplicate document', icon: 'copy', run: () => duplicateDoc(active.id) },
@@ -7561,7 +7728,6 @@ const COMMANDS = () => [
   FS_OK && { label: 'Open folder…', icon: 'folder-plus', run: openFolder },
   FS && { label: 'Switch to browser storage', icon: 'file', run: () => switchWorkspace(null) },
   ...(FS_OK ? wsSaved().filter(w => !FS || w.id !== FS.id).map(w => ({ label: 'Switch to folder: ' + w.name, icon: 'folder', run: () => switchWorkspace(w.id) })) : []),
-  FS && active && { label: 'Rename file…', icon: 'file', run: renameFile },
   { label: 'Export backup (JSON)', icon: 'download', run: exportBackup },
   { label: 'Export Markdown files (.zip)', icon: 'download', run: exportAllZip },
   { label: 'Import…', icon: 'upload', run: () => pickFiles() },
@@ -7678,7 +7844,7 @@ function revealFolder(fid) {
   if (settings.sideTab !== 'docs') setSideTab('docs');
   if (narrowMQ.matches) openDrawer(); else if (!settings.sidebar) { settings.sidebar = true; saveSettings(); applySidebar(); }
   renderList();
-  const li = docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"]`);
+  const li = folderLi(fid);
   if (li) { li.scrollIntoView({ block: 'center' }); li.querySelector('.folder-main').focus({ preventScroll: true }); li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1300); }
 }
 function setSort(k) {
@@ -7757,7 +7923,7 @@ function trashMany(list) {
 }
 function pinMany(list) {
   const pin = !list.every(d => d.pinned), now = Date.now();
-  for (const d of list) if (d.pinned !== pin) { d.pinned = pin; d.pinnedAt = now; }
+  for (const d of list) setPinned(d, pin, now);
   saveDocsNow(); renderList();
   toast(`${pin ? 'Pinned' : 'Unpinned'} ${list.length} ${list.length === 1 ? 'document' : 'documents'}`);
 }
@@ -9109,6 +9275,7 @@ const SHORTCUTS = [
   ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')], ['Link graph', combo('mod', 'alt', 'G')],
   ['Select documents (in the sidebar)', combo('mod') + '-click / ' + combo('shift') + '-click'],
   ['Go to a document or folder', combo('mod', 'P')], ['Commands', combo('mod', 'shift', 'P')],
+  ['Rename document (or the folder selected in the sidebar)', 'F2'],
   ['New document', combo('mod', 'alt', 'N')], ["Today's note", combo('mod', 'alt', 'D')], ['Toggle preview', combo('mod', 'alt', 'P')], ['Search documents', '/'], ['Save now', combo('mod', 'S')],
 ];
 function showShortcuts() {
@@ -9172,10 +9339,24 @@ const sbBodyEl = $('#sbBody');   // the whole sidebar body is a drop zone (empty
 function setDropHighlight(target) {
   docList.classList.toggle('drop-root', target === null);
   for (const el of docList.querySelectorAll('.drop-target')) el.classList.remove('drop-target');
-  if (target) docList.querySelector(`.folder[data-fid="${CSS.escape(target)}"]`)?.classList.add('drop-target');
+  if (target) for (const el of docList.querySelectorAll(`.folder[data-fid="${CSS.escape(target)}"]`)) el.classList.add('drop-target');
+}
+// Reordering in the Pinned section: a pinned row dragged over another one goes before or after it.
+function pinDropOf(e) {
+  if (!dragItem || !dragItem.pin) return null;
+  const li = e.target.closest('li[data-pinrow]');
+  if (!li) return null;
+  const type = li.dataset.fid ? 'folder' : 'doc', id = li.dataset.fid || li.dataset.id;
+  if (type === dragItem.type && id === dragItem.id) return null;
+  const r = li.getBoundingClientRect();
+  return { li, type, id, after: e.clientY > r.top + r.height / 2 };
+}
+function setPinMark(t) {
+  for (const el of docList.querySelectorAll('.pin-before,.pin-after')) el.classList.remove('pin-before', 'pin-after');
+  if (t) t.li.classList.add(t.after ? 'pin-after' : 'pin-before');
 }
 function clearDrag() {
-  dragItem = null; setDropHighlight(undefined);
+  dragItem = null; setDropHighlight(undefined); setPinMark(null);
   for (const el of docList.querySelectorAll('.dragging')) el.classList.remove('dragging');
 }
 const dropTargetOf = e => { const li = e.target.closest('.folder'); return li ? li.dataset.fid : null; };   // null = the root
@@ -9189,6 +9370,7 @@ docList.addEventListener('dragstart', e => {
   const li = e.target.closest('li[draggable="true"]');
   if (!li || trashView) { e.preventDefault(); return; }
   dragItem = li.dataset.fid ? { type: 'folder', id: li.dataset.fid } : { type: 'doc', id: li.dataset.id };
+  dragItem.pin = !!li.dataset.pinrow;
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', li.dataset.fid ? folderById(li.dataset.fid).name : titleOf(docs.find(d => d.id === li.dataset.id)));
   closeMenu();
@@ -9196,6 +9378,9 @@ docList.addEventListener('dragstart', e => {
 });
 sbBodyEl.addEventListener('dragover', e => {
   if (!dragItem) return;
+  const pt = pinDropOf(e);
+  setPinMark(pt);
+  if (pt) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDropHighlight(undefined); return; }
   const t = dropTargetOf(e);
   if (!canDrop(t)) { setDropHighlight(undefined); return; }
   e.preventDefault(); e.dataTransfer.dropEffect = 'move';
@@ -9205,6 +9390,19 @@ sbBodyEl.addEventListener('dragleave', e => { if (dragItem && !sbBodyEl.contains
 sbBodyEl.addEventListener('drop', e => {
   if (!dragItem) return;
   e.preventDefault();
+  const pt = pinDropOf(e);
+  if (pt) {
+    const item = dragItem, items = pinnedItems();
+    clearDrag();
+    const from = items.findIndex(it => it.type === item.type && it.x.id === item.id);
+    if (from < 0) return;
+    const [moved] = items.splice(from, 1);
+    const to = items.findIndex(it => it.type === pt.type && it.x.id === pt.id);
+    if (to < 0) return;
+    items.splice(to + (pt.after ? 1 : 0), 0, moved);
+    reorderPins(items);
+    return;
+  }
   const t = dropTargetOf(e), item = dragItem;
   clearDrag();
   if (canDropFor(item, t)) moveItem(item, t);
@@ -9246,12 +9444,19 @@ docList.addEventListener('click', e => {
   if (fli && act0) {
     const fid = fli.dataset.fid, f = folderById(fid);
     if (!f) return;
-    if (act0.dataset.act === 'toggle') { if (collapsed.has(fid)) collapsed.delete(fid); else collapsed.add(fid); saveCollapsed(); renderList(); docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"] .folder-main`)?.focus(); }
+    if (act0.dataset.act === 'toggle') {
+      const ck = fli.dataset.ck || fid;
+      if (collapsed.has(ck)) collapsed.delete(ck); else collapsed.add(ck);
+      saveCollapsed(); renderList();
+      docList.querySelector(fli.dataset.ck ? `.folder[data-ck="${CSS.escape(ck)}"] .folder-main` : `.folder[data-fid="${CSS.escape(fid)}"]:not([data-ck]) .folder-main`)?.focus();
+    }
     else if (act0.dataset.act === 'fmenu') openMenu(act0, [
       { label: 'New document here', icon: 'plus', action: () => newDoc('', fid) },
       { label: 'New from template here…', icon: 'copy', action: () => pickTemplate(fid) },
       { label: 'New folder inside', icon: 'folder-plus', action: () => newFolder(fid) },
       { label: 'Rename', icon: 'file', action: () => renameFolder(fid) },
+      { label: f.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => toggleFolderPin(fid) },
+      ...(f.pinned ? pinMoveItems('folder', fid) : []),
       { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'folder', id: fid }) },
       { label: 'Export folder (.zip)', icon: 'download', action: () => exportFolderZip(fid) },
       '-',
@@ -9297,7 +9502,9 @@ docList.addEventListener('click', e => {
   const d = docs.find(x => x.id === id);
   if (!d) { renderList(); return; }
   openMenu(act, [
+    { label: 'Rename…', icon: 'file', hint: 'F2', action: () => renameDoc(id) },
     { label: d.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
+    ...(d.pinned ? pinMoveItems('doc', id) : []),
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
     !isTemplate(d) && { label: 'Save as template', icon: 'copy', action: () => saveAsTemplate(d) },
     { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'doc', id }) },
@@ -9306,6 +9513,15 @@ docList.addEventListener('click', e => {
     '-',
     { label: 'Move to trash', icon: 'trash', danger: true, action: () => deleteDoc(id) },
   ]);
+});
+// Right-click (or long-press menu) on a row opens the same menu as its ⋯ button.
+docList.addEventListener('contextmenu', e => {
+  if (selecting) return;
+  const li = e.target.closest('.doc, .folder');
+  const b = li && li.querySelector(':scope > [data-act="menu"], :scope > [data-act="fmenu"], :scope > [data-act="trashmenu"]');
+  if (!b || e.target.closest('input')) return;
+  e.preventDefault();
+  b.click();
 });
 outlineEl.addEventListener('click', e => { const b = e.target.closest('.ol-item'); if (b) goToHeading(b.dataset.id, +b.dataset.line); });
 
@@ -9376,13 +9592,13 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), action: openGraph },
     { label: active.goal ? 'Change word goal…' : 'Set word goal…', icon: 'target', action: setGoal },
     effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
+    { label: 'Rename…', icon: 'file', hint: 'F2', action: () => renameDoc(id) },
     { label: active.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     { label: 'Duplicate', icon: 'copy', action: () => duplicateDoc(id) },
     !isTemplate(active) && { label: 'Save as template', icon: 'copy', action: () => saveAsTemplate(active) },
     { label: 'New from template…', icon: 'copy', action: () => pickTemplate(newDocFolder()) },
     { label: "Today's note", icon: 'file', hint: combo('mod', 'alt', 'D'), action: openToday },
     { label: 'Move to…', icon: 'folder', action: () => openMoveDialog({ type: 'doc', id }) },
-    FS && { label: 'Rename file…', icon: 'file', action: renameFile },
     '-',
     { label: 'Go to… / commands', icon: 'search', hint: combo('mod', 'P'), action: () => openSwitcher('') },
     { label: 'Keyboard shortcuts', icon: 'keyboard', action: showShortcuts },
@@ -9397,6 +9613,12 @@ $('#moreBtn').addEventListener('click', e => {
 
 const isTyping = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable);
 document.addEventListener('keydown', e => {
+  if (e.key === 'F2' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !document.querySelector('dialog[open]') && !(isTyping(e.target) && e.target !== editor)) {
+    const row = document.activeElement && docList.contains(document.activeElement) && document.activeElement.closest('.doc:not(.trashed), .folder');
+    if (row && row.dataset.fid) { e.preventDefault(); renameFolder(row.dataset.fid); return; }
+    const id = row ? row.dataset.id : active && active.id;
+    if (id) { e.preventDefault(); closeMenu(); renameDoc(id); return; }
+  }
   const mod = e.metaKey || e.ctrlKey;
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (active) { saveDocsNow(); toast('Saved'); } return; }
   // Quick switcher replaces the browser's Print (still in the ⋯ menu); with Shift it opens on commands.
@@ -9497,7 +9719,8 @@ setInterval(() => { if (document.visibilityState === 'visible') { purgeExpired()
    model in line with the disk (on open, on focus and every FS_POLL ms), so changes made by
    other programs show up. Items carry _path (their place relative to the folder), _disk
    (the text last read or written) and _mtime. A document's file is named from its title
-   when it is first written and keeps that name (d.file) until "Rename file…".
+   when it is first written and keeps that name (d.file) until the document is renamed
+   (applyRename(), which names it after the new title).
    Trash: .trash/ inside the folder. Pasted images: assets/ (relative links). Ids, pins,
    goals and trash dates are kept per workspace in localStorage (md-editor:ws:<id>), by path.
    ===================================================================== */
@@ -9663,8 +9886,9 @@ async function fsSync() {
 function fsSaveMeta() {
   if (!FS) return;
   const items = {};
-  for (const f of folders) if (f._path) items[f._path] = { id: f.id, created: f.created, deletedAt: f.deleted ? f.deletedAt : undefined, parent: f.deleted && !f.trashedWith ? f.parent : undefined };
-  for (const d of docs) if (d._path) items[d._path] = { id: d.id, created: d.created, pinned: d.pinned || undefined, pinnedAt: d.pinnedAt || undefined,
+  for (const f of folders) if (f._path) items[f._path] = { id: f.id, created: f.created, deletedAt: f.deleted ? f.deletedAt : undefined, parent: f.deleted && !f.trashedWith ? f.parent : undefined,
+    pinned: f.pinned || undefined, pinnedAt: f.pinnedAt || undefined, pinRank: f.pinRank || undefined };
+  for (const d of docs) if (d._path) items[d._path] = { id: d.id, created: d.created, pinned: d.pinned || undefined, pinnedAt: d.pinnedAt || undefined, pinRank: d.pinRank || undefined,
     goal: d.goal || undefined, goalAt: d.goalAt || undefined, deletedAt: d.deleted ? d.deletedAt : undefined, folder: d.deleted && !d.trashedWith ? d.folder : undefined };
   // Images in browser storage that these files use, so imageGC() keeps them.
   const imgs = [...new Set(docs.flatMap(d => imageIdsIn(d.content)))];
@@ -9718,7 +9942,7 @@ async function fsScan(initial) {
     const parent = inTrash && !top ? (typeof m.parent === 'string' ? m.parent : null) : (byPath.get(pDir(p)) || {}).id || null;
     const created = m.created || now;
     const f = { id: idFree(m.id) ? m.id : uid(), name: pBase(p), parent, created, updated: created, deleted: inTrash,
-      deletedAt: inTrash ? m.deletedAt || now : 0, trashedWith: top ? top.id : null, _path: p };
+      deletedAt: inTrash ? m.deletedAt || now : 0, trashedWith: top ? top.id : null, pinned: !!m.pinned, pinnedAt: m.pinnedAt || 0, pinRank: m.pinRank || 0, _path: p };
     folders.push(f); byPath.set(p, f); changed = true;
   }
   for (const p of fresh) {
@@ -9733,7 +9957,7 @@ async function fsScan(initial) {
       d = makeDoc(text, null);
       if (idFree(m.id)) d.id = m.id;
       d.created = m.created || e.mtime; d.updated = e.mtime;
-      d.pinned = !!m.pinned; d.pinnedAt = m.pinnedAt || 0; d.goal = m.goal || 0; d.goalAt = m.goalAt || 0;
+      d.pinned = !!m.pinned; d.pinnedAt = m.pinnedAt || 0; d.pinRank = m.pinRank || 0; d.goal = m.goal || 0; d.goalAt = m.goalAt || 0;
       docs.push(d);
     }
     d.deleted = inTrash; d.deletedAt = inTrash ? m.deletedAt || now : 0; d.trashedWith = top ? top.id : null;
@@ -9967,16 +10191,6 @@ $('#wsBtn').addEventListener('click', e => {
 });
 $('#emptyAllow').addEventListener('click', fsReconnect);
 $('#emptyLocal').addEventListener('click', () => { wsEnter(null, true); });
-async function renameFile() {
-  if (!FS || !active) return;
-  const d = active, cur = (d.file || fsSafe(titleFull(d), 'Untitled') + '.md').replace(/\.md$/i, '');
-  const v = await promptDialog('File name', cur, 'Rename', [], cur);
-  if (v == null) return;
-  const name = fsSafe(v.trim().replace(/\.md$/i, ''), '');
-  if (!name || name + '.md' === d.file) return;
-  d.file = name + '.md';
-  saveDocsNow();
-}
 
 /* =====================================================================
    Installability: runtime favicon + service worker
