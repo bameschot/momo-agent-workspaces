@@ -164,6 +164,8 @@ document.addEventListener('click', e => {
     case 'fd-del': { const i = state.dishes.findIndex(y => y.id === t.dataset.id); if (i >= 0) { const [g] = state.dishes.splice(i, 1); save(); render(); toast('Removed', { label: 'Undo', fn: () => { state.dishes.splice(i, 0, g); save(); render(); } }); } break; }
     case 'fd-kcal-toggle': S.showCalories = !S.showCalories; save(); render(); break;
     case 'edit-toggle': ui.editOpen = !t.closest('details').open; break;
+    case 'edit-close': ui.editOpen = false; ui.fold = {}; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+    case 'yarn-toggle': ui.yarnOpen = !ui.yarnOpen; render(); break;
     case 'part': { const P = S.parts = S.parts || {}, p = t.dataset.p, on = P[p] === false; P[p] = on; if (p === 'challenges') { if (!on) { P.chSaved = S.challenges.slice(); S.challenges = []; } else if (!S.challenges.length && P.chSaved) S.challenges = P.chSaved.slice(); } save(); render(); break; }
     case 'fold-open': ui.editOpen = true; ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
     case 'love-seen': (state.love || []).forEach(l => { l.seen = true; }); save(); render(); break;
@@ -174,7 +176,7 @@ document.addEventListener('click', e => {
     case 'pom-seen': { const st = state.companion.stories.find(x => !x.seen && x.k === t.dataset.k); if (st) st.seen = true; save(); if (state.companion.stories.some(x => !x.seen)) renderSheet(); else { closeSheet(); render(); } break; }
     case 'oni-rice': case 'oni-nori': { const S = state.settings, f = act === 'oni-rice' ? 'rice' : 'nori', v = t.dataset.v;
       if ((f === 'rice' ? ONI_RICE : ONI_NORI)[v]) { S.oni = { ...oniLook(), [f]: v }; pomImgCache = null; save(); render(); } break; }
-    case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
+    case 'pom-place': { const C = state.companion, id = t.dataset.v; if (POM_ITEM[id]) ui.pomGrp = POM_ITEM[id][3]; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
     case 'morn': { const k = keyOf(today()), d = dayOf(k, true), i = S.routine.morn[Number(t.dataset.i)]; if (!i) break; d.morn = d.morn || []; d.morn = d.morn.includes(i) ? d.morn.filter(x => x !== i) : [...d.morn, i]; cleanDay(k); save(); if (sheet && sheet.kind === 'morning') { sheet.keepScroll = true; renderSheet(); } else render(); break; }

@@ -187,13 +187,12 @@ function wrappedSheet() {
   const r = monthStats(sheet.mk), name = dfmt(parseKey(sheet.mk + '-01'), { month: 'long', year: 'numeric' });
   const topWords = Object.entries(r.words).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const qTot = Object.values(r.quads).reduce((a, b) => a + b, 0);
-  const tile = (big, small) => `<div class="tile"><b class="num">${big}</b><small>${small}</small></div>`;
-  let b = `<p class="lead">Here's what ${esc(dfmt(parseKey(sheet.mk + '-01'), { month: 'long' }))} looked like. Every bit of it counts.</p>
-    <div class="tiles">${tile(r.planned ? Math.round(r.eaten / r.planned * 100) + '%' : '–', 'regular meals and snacks')}${tile(r.sleeps.length ? fmtH(Math.round(avg(r.sleeps) * 2) / 2) : '–', 'average sleep')}
-    ${tile(r.crafted, r.crafted === 1 ? 'day crafting' : 'days crafting')}${tile(r.finished.length, r.finished.length === 1 ? 'project finished' : 'projects finished')}
-    ${tile(r.sport, 'sport sessions')}${tile(r.walks, r.walks === 1 ? 'walk' : 'walks')}
-    ${tile(r.steps, 'small steps ticked')}${tile(r.bingoN ? `${r.bingoN}/9` : '–', `bingo${r.bingo ? ` · ${r.bingo === 8 ? 'full card' : plural(r.bingo, 'line')}` : ''}`)}
-    ${tile(r.pauses, `${r.pauses === 1 ? 'pause' : 'pauses'}${r.drops.length ? `, urge −${avg(r.drops).toFixed(0)}` : ''}`)}${tile(r.resets, r.resets === 1 ? 'kind reset' : 'kind resets')}</div>`;
+  let b = `<p class="lead">Here's what ${esc(dfmt(parseKey(sheet.mk + '-01'), { month: 'long' }))} looked like. Every bit of it counts.</p>` + (statGrid([
+    [r.planned ? Math.round(r.eaten / r.planned * 100) + '%' : '', 'regular meals and snacks', r.planned], [r.sleeps.length ? fmtH(Math.round(avg(r.sleeps) * 2) / 2) : '', 'average sleep', r.sleeps.length],
+    [r.crafted, r.crafted === 1 ? 'day crafting' : 'days crafting', r.crafted], [r.finished.length, r.finished.length === 1 ? 'project finished' : 'projects finished', r.finished.length],
+    [r.sport, 'sport sessions', r.sport], [r.walks, r.walks === 1 ? 'walk' : 'walks', r.walks],
+    [r.steps, 'small steps ticked', r.steps], [`${r.bingoN}/9`, `bingo${r.bingo ? ` · ${r.bingo === 8 ? 'full card' : plural(r.bingo, 'line')}` : ''}`, r.bingoN],
+    [r.pauses, `${r.pauses === 1 ? 'pause' : 'pauses'}${r.drops.length ? `, urge −${avg(r.drops).toFixed(0)}` : ''}`, r.pauses], [r.resets, r.resets === 1 ? 'kind reset' : 'kind resets', r.resets]]) || '<p class="muted">Nothing logged this month yet.</p>');
   if (qTot) b += `<section class="card"><h2>Your moods <small>${plural(r.checkins, 'check-in')}</small></h2><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin-bottom:8px">${QUADS.map(q => r.quads[q[0]] ? `<i style="width:${r.quads[q[0]] / qTot * 100}%;background:${q[2]}"></i>` : '').join('')}</div>
     ${topWords.length ? `<p style="font-size:14px">Most often: ${topWords.map(([w, n]) => `<b>${esc(emoLabel(w))}</b> (${n})`).join(', ')}</p>` : ''}</section>`;
   if (r.finished.length) b += `<section class="card"><h2>🏆 Finished</h2><div class="craft-row">${r.finished.map(x => `<span>${esc(x.title || 'Untitled')}</span>`).join('')}</div></section>`;
@@ -350,7 +349,7 @@ function todayBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length, isT = k === keyOf(today());
   const mode = modeOf(), gentle = mode === 'gentle', full = mode === 'all';
-  let h = loveCard() + letterCard() + routinesCard(k, d) + sceneCard(k, d) + yarnCard(k, d) + (isT && !gentle ? `<div class="trio-top">${trioRow(k)}</div>` : '') + daySoFar(k, d) + wrappedCard() + finishedCard();
+  let h = loveCard() + sceneCard(k, d) + (isT && !gentle ? `<div class="trio-top">${trioRow(k)}</div>` : '') + daySoFar(k, d) + wrappedCard() + finishedCard();
   // Everything to edit sits in one fold-out, so Today stays calm.
   let ed = fold('sleep', '😴 Sleep & body', sleepSummary(d.sleep), sleepCard(k, d, isT) + gpLine(k, d), false);
   const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;
@@ -361,8 +360,16 @@ function todayBody(k, d) {
     ed += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), false); }
   if (full) { const ps = (d.pauses || []).length + (d.resets || []).length;
     ed += fold('more', '✨ More for today', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + (S.share.on ? shareCard(d, true) : '') + windCard(d) + ideaCard()); }
-  h += `<details class="edit-today" ${ui.editOpen ? 'open' : ''}><summary data-act="edit-toggle">✏️ Edit ${isT ? 'today' : 'this day'} <small>meals, feelings, movement${partOn('craft') ? ', crafting' : ''}</small></summary>${ed}</details>`;
+  // The edit panel only shows once a row in "Today so far" opens it.
+  if (ui.editOpen) h += `<div class="edit-today" id="edit-today"><div class="et-head"><b>✏️ ${isT ? 'Today' : 'This day'} in detail</b><button class="btn sm" data-act="edit-close">Done</button></div>${ed}</div>`;
   return h;
+}
+// Morning and evening routines in one row; the one that is due now is highlighted.
+function routinesRow(d) {
+  const S = state.settings, hr = new Date().getHours(), eve = hr >= 12 || hr < 4;
+  const m = (d.morn || []).filter(x => S.routine.morn.includes(x)).length, w = (d.wind || []).filter(x => S.routine.wind.includes(x)).length;
+  const b = (act, ico, l, n, tot, hot) => `<button class="rr-b ${hot ? 'hot' : ''} ${tot && n >= tot ? 'done' : ''}" data-act="${act}">${ico} ${l} <em>${n}/${tot}</em></button>`;
+  return `<div class="dsf-r rr"><span class="dsf-i">${eve ? '🌙' : '🌅'}</span><span class="dsf-t"><b>Routines</b></span>${b('morning', '🌅', 'Morning', m, S.routine.morn.length, !eve)}${b('evening', '🌙', 'Evening', w, S.routine.wind.length, eve)}</div>`;
 }
 // One calm list of the day. Each row opens the place to change it.
 function partOn(p) { const P = state.settings.parts || {}; if (p === 'craft') return P.craft !== false && !!cb; return P[p] !== false; }
@@ -373,12 +380,19 @@ function daySoFar(k, d) {
   const body = [g.dizzy != null ? GP_DIZZY[g.dizzy].toLowerCase() : '', g.fogAM || g.fogPM ? `fog ${Math.max(g.fogAM || 0, g.fogPM || 0)}/5` : ''].filter(Boolean).join(', ');
   const row = (ico, l, st, attrs, on) => `<button class="dsf-r ${on ? 'on' : ''}" ${attrs}><span class="dsf-i">${ico}</span><span class="dsf-t"><b>${l}</b><small>${st}</small></span><span class="dsf-a">›</span></button>`;
   let h = '';
+  if (isT) h += routinesRow(d);
   h += row('😴', 'Sleep & body', esc([d.sleep ? sleepSummary(d.sleep) : 'not logged yet', body].filter(Boolean).join(' · ')), isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep);
   if (isT && cycleActive()) { const ci = cyInfo(k); h += row('🩸', 'Cycle', ci.n ? `Day ${ci.n} · ${PH[ci.phase].name}${ci.late ? ` · ${ci.late} days later than usual` : ''}${d.period >= 1 ? ' · bleeding' : ''}` : 'tap on bleeding days', 'data-act="cy-open"', !!ci.n); }
   h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, 'data-act="nav" data-view="food"', meals.length && eaten >= meals.length);
   h += row('💭', 'Feelings', cis.length ? esc([...new Set(cis.flatMap(c => c.emotions))].slice(0, 3).map(emoLabel).join(', ')) : 'no check-in yet', 'data-act="fold-open" data-fold="feel"', cis.length);
-  h += row('🏃', 'Movement', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet', 'data-act="fold-open" data-fold="move"', mv.length);
+  h += row('🏃', 'Movement', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet', 'data-act="nav" data-view="move"', mv.length);
   if (partOn('craft')) { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0; h += row('🎨', 'Crafting', n ? 'crafted ✓' : 'not yet', 'data-act="fold-open" data-fold="craft"', n); }
+  if (modeOf() === 'all') { const ps = (d.pauses || []).length + (d.resets || []).length; h += row('✨', 'Moments', ps ? plural(ps, 'pause') + (d.shared ? ` · shared at ${d.shared}` : '') : d.shared ? `shared at ${d.shared}` : 'pauses, kind resets, sharing', 'data-act="fold-open" data-fold="more"', ps || d.shared); }
+  const ev = window.d3 ? yarnEvents(k, d) : null;
+  if (ev && ev.cis.length + ev.marks.length >= 1) {
+    h += row('🧶', pomOn() ? `${esc(pomName())}'s yarn of your day` : 'Your day as a yarn', ui.yarnOpen ? 'tap to fold away' : 'see your day as one thread', 'data-act="yarn-toggle"', true);
+    if (ui.yarnOpen) { viz.yarn = { k }; h += '<div class="yarn dsf-yarn" id="yarn"></div>'; }
+  }
   if (isT && backupDue()) h += row('💾', 'Weekly backup', 'one tap: save a copy to Files or Drive', 'data-act="backup-share"', false);
   return `<section class="card dsf"><h2>${isT ? 'Today so far' : 'This day'}</h2>${h}${isT ? `<div class="dsf-enough">${enoughCard(d)}</div>` : ''}</section>`;
 }
@@ -445,7 +459,7 @@ function gameNookHtml() {
   const L = pomLevel(), st = stickers(), golden = Object.keys(state.days).filter(goldenDay).length;
   const pct = L.next ? Math.round((L.g - POM_LEVELS[L.i][0]) / (L.next[0] - POM_LEVELS[L.i][0]) * 100) : 100;
   return `<div class="lvl"><b>Level ${L.i + 1} · ${esc(L.name)}</b><small>${L.next ? `${L.next[0] - L.g} glow to ${esc(L.next[1].toLowerCase())}` : 'Fully dressed for every adventure'} · ${plural(golden, 'golden thread')}</small><div class="pp-bar"><i style="width:${pct}%"></i></div></div>
-    <h3 class="pom-h">🏅 Sticker book <small>${st.length}</small></h3>${st.length ? `<div class="stk">${st.slice(0, 40).map(x => `<div class="stk-i" title="${esc(CH[x.id].title)}"><span>${CH[x.id].ico}</span><small>${esc(dfmt(parseKey(x.w), { day: 'numeric', month: 'short' }))}</small></div>`).join('')}</div>` : '<p class="hint" style="margin:0">Reach a small step\'s weekly target and its sticker lands here.</p>'}`;
+    <details class="pom-grp"><summary>🏅 Sticker book <small>${st.length}</small></summary>${st.length ? `<div class="stk">${st.slice(0, 40).map(x => `<div class="stk-i" title="${esc(CH[x.id].title)}"><span>${CH[x.id].ico}</span><small>${esc(dfmt(parseKey(x.w), { day: 'numeric', month: 'short' }))}</small></div>`).join('')}</div>` : '<p class="hint" style="margin:0">Reach a small step\'s weekly target and its sticker lands here.</p>'}</details>`;
 }
 
 /* ---------- Oni-chan reacts the moment you log something ---------- */

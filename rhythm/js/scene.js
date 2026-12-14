@@ -29,8 +29,8 @@ function sceneCard(k, d) {
   const seasonFx = wk === 'snow' || wk === 'rain' || wk === 'storm' ? '' : `<div class="season ${season}" aria-hidden="true">${Array.from({ length: sdeco[1] }, (_, i) => `<i style="left:${(i * 61) % 97}%;animation-delay:${(i * 0.9) % 7}s;animation-duration:${7 + (i % 4)}s">${sdeco[0]}</i>`).join('')}</div>`;
   return `<section class="scene ${ph} ${wk || ''} ${mq ? 'mood-' + mq : ''} s-${season}">${seasonFx}
     ${mq ? `<div class="mood-tint" style="--mt:${QUAD[mq][2]}" title="${MOOD_SKY[mq]}"></div>` : ''}${stars}${rainbowFor(wk, season, ph)}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
-    <div class="sc-top"><span>${esc(dfmt(today(), { weekday: 'short', day: 'numeric', month: 'short' }))}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : state.settings.weather ? '' : ' · <button class="sc-wx" data-act="wx-geo">📍 weather</button>'}</span><button class="sc-glow" data-act="how-pom">${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} ❓</button></div>
-    <div class="sc-bubble"><span>${esc(n.t)}</span>${btn}</div>
+    <div class="sc-top"><span class="sc-when"><button class="sc-prev" data-act="day-prev" aria-label="Earlier days">‹</button>${esc(dfmt(today(), { weekday: 'short', day: 'numeric', month: 'short' }))}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : state.settings.weather ? '' : ' <button class="sc-wx" data-act="wx-geo" aria-label="Link the weather">📍</button>'}</span><span class="sc-right">${letterChip()}<button class="sc-glow" data-act="how-pom">${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</button></span></div>
+    <div class="sc-bubble"><span><small class="sc-hi">${esc(greeting())}</small>${esc(n.t)}</span>${btn}</div>
     <div class="hill h1"></div><div class="hill h2"></div>
     ${pomOn() ? `<button class="sc-pom ${visitorToday() ? 'with-guest' : ''}" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}<span class="pom-outfit" aria-hidden="true">${sdeco[2]}</span></button>` : ''}${pomOn() && visitorToday() ? `<div class="sc-guest" title="${esc(state.visitor.n)} is visiting">${pomSvg(70, 'joy', { guest: true, cols: VISITOR_PALS[state.visitor.p] })}${hasData(d) ? '<span class="sc-five">🙌</span>' : '<span class="sc-heart">💞</span>'}<small>${esc(state.visitor.n)}</small></div>` : ''}
 
@@ -41,7 +41,7 @@ function sceneCard(k, d) {
 // everything you logged sits on it as a bead. No numbers.
 function enoughCard(d) {
   if (d.enough) return `<div class="enough on"><span>💛</span><div><b>Getting through today counts.</b><small>Nothing else needed. Rest when you can.</small></div><button class="btn sm" data-act="enough">Undo</button></div>`;
-  return `<button class="enough" data-act="enough"><span>😮‍💨</span><div><b>Hard day?</b><small>Tap to say "I'm getting through today". It counts as a full day for ${esc(pomName())}.</small></div></button>`;
+  return `<button class="enough-link" data-act="enough">😮‍💨 Hard day? <span>Tap to count today as a full day for ${esc(pomName())}.</span></button>`;
 }
 // What you usually log within 90 minutes of this time, over the last 30 days.
 function plusScores() {
@@ -63,7 +63,7 @@ function plusRing() {
 }
 function openPlus() { closePlus(); document.body.insertAdjacentHTML('beforeend', plusRing()); requestAnimationFrame(() => { const r = $('#plus-root'); if (r) r.classList.add('open'); }); }
 function closePlus() { const r = $('#plus-root'); if (r) r.remove(); }
-// Journey is one scroll: this week, this month, and (once there are 3 months of data) the year.
+// Journey shows one part at a time: this week, this month, the cycle, and (once there are 3 months of data) the year.
 function kindCounts() {
   const mk = keyOf(today()).slice(0, 7), days = Object.entries(state.days).filter(([k]) => k.startsWith(mk)).map(([, d]) => d);
   const c = { pauses: days.reduce((a, d) => a + (d.pauses || []).length, 0), checkins: days.reduce((a, d) => a + (d.checkins || []).length, 0), moved: days.filter(d => (d.moves || []).length).length, slept: days.filter(d => d.sleep && d.sleep.h >= 7).length, meals: days.reduce((a, d) => a + eatsOf(d).length, 0), enough: days.filter(d => d.enough).length };
@@ -71,11 +71,13 @@ function kindCounts() {
   return `<section class="card kind-counts"><h2>🌷 This month, gently counted</h2>${line.length ? line.map(([n, e, l]) => `<div class="kc"><span>${e}</span><b>${n}</b><small>${l}</small></div>`).join('') + '<p class="hint">Only what you did. Nothing here can go down or break.</p>' : '<p class="muted">Your first kind counts appear as soon as you log something this month.</p>'}</section>`;
 }
 function renderJourney() {
-  const yr = monthsWithData() >= 3, parts = [['week', 'This week', renderWeek()], ['month', 'This month', renderMonth()], ...(cycleActive() ? [['cycle', 'Cycle', renderCycle()]] : []), ...(yr ? [['year', 'The year', renderYear() + cycleYearCard()]] : [])];
-  return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="chips jr-jump">${parts.map(([id, l]) => `<button class="chip" data-act="jr-jump" data-to="${id}">${l}</button>`).join('')}</div></div>` + kindCounts() + (gpActive() ? '<section class="card gp-jr"><h2>🩺 For my GP</h2><p class="hint" style="margin:0 0 8px">Your body notes, sleep, eating, feelings, movement and crafting, ready to show or print.</p><div class="act-row"><button class="btn sm primary" data-act="gp-sum">Ready for my appointment' + ((state.gpQs || []).length ? ' · ' + state.gpQs.length + ' ❓' : '') + '</button><button class="btn sm" data-act="gp-open">Note today</button>' + (cycleActive() ? '<button class="btn sm" data-act="cy-open">🩸 Cycle</button>' : '') + '</div></section>' : '') +
-    parts.map(([id, l, html]) => `<div class="jr-part" id="jr-${id}"><h3 class="jr-sub">${l}</h3>${html}</div>`).join('');
+  const yr = monthsWithData() >= 3, parts = [['week', 'This week', () => renderWeek()], ['month', 'This month', () => kindCounts() + renderMonth()], ...(cycleActive() ? [['cycle', 'Cycle', () => renderCycle()]] : []), ...(yr ? [['year', 'The year', () => renderYear() + cycleYearCard()]] : [])];
+  const cur = parts.some(p => p[0] === ui.jrTab) ? ui.jrTab : 'week', part = parts.find(p => p[0] === cur);
+  return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="chips jr-jump set-tabs" role="tablist">${parts.map(([id, l]) => `<button class="chip ${id === cur ? 'on' : ''}" role="tab" aria-selected="${id === cur}" data-act="jr-jump" data-to="${id}">${l}</button>`).join('')}</div></div>` +
+    `<div class="jr-part" id="jr-${cur}">${part[2]()}</div>` + (gpActive() ? '<details class="card fold-card gp-jr"><summary><b>🩺 For my GP</b><small>notes ready for an appointment</small></summary><p class="hint" style="margin:8px 0 8px">Your body notes, sleep, eating, feelings, movement and crafting, ready to show or print.</p><div class="act-row"><button class="btn sm primary" data-act="gp-sum">Ready for my appointment' + ((state.gpQs || []).length ? ' · ' + state.gpQs.length + ' ❓' : '') + '</button><button class="btn sm" data-act="gp-open">Note today</button>' + (cycleActive() ? '<button class="btn sm" data-act="cy-open">🩸 Cycle</button>' : '') + '</div></details>' : '');
 }
-const jrScroll = id => setTimeout(() => { const el = document.getElementById('jr-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+// Opens one Journey part (used by the tabs and by links such as "Cycle").
+const jrScroll = id => { ui.jrTab = id; if (ui.view === 'journey') { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
 function renderMonth() {
   ui.mk = ui.mk || keyOf(today()).slice(0, 7);
   const [y, m] = ui.mk.split('-').map(Number), cur = keyOf(today()).slice(0, 7);

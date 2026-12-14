@@ -346,7 +346,7 @@ textarea.input{min-height:72px;resize:vertical}
 [data-look=pride] body{background:radial-gradient(90% 260px at 0% 0%,rgba(255,140,0,.10),transparent 70%),radial-gradient(90% 260px at 100% 0%,rgba(115,41,130,.12),transparent 70%),var(--bg);background-attachment:fixed}
 [data-look=pride] .topbar{border-bottom:none;background:var(--bg) var(--rainbow) no-repeat bottom/100% 4px}
 [data-look=pride] .topbar h1{background-image:var(--rainbow-text);background-size:112px 100%;background-position:34px 0;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
-[data-look=pride] .card{background:var(--surface) var(--rainbow) no-repeat top/100% 3px}
+/* Cards stay plain and calm; the rainbow lives in the header, tab bar, ＋ button, scene and page titles. */
 [data-look=pride] .hero{background:var(--rainbow-soft)}
 [data-look=pride] .hero .ph{background-image:linear-gradient(135deg,rgba(228,3,3,.85),rgba(255,140,0,.85),rgba(0,128,38,.8),rgba(36,64,142,.85),rgba(115,41,130,.9))}
 [data-look=pride] .hero .pbar i,[data-look=pride] .pbar i{background:var(--rainbow)}
@@ -922,3 +922,48 @@ details.flat>summary{display:none}
 .oni-sw span{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .oni-sw small{font-size:10px;line-height:1.15;text-align:center}
 .oni-sw.on{border-color:var(--accent,#845ef7)}
+
+/* ---------- Calmer Today ---------- */
+.sc-when{display:flex;align-items:center;gap:6px}
+.sc-prev{border:none;background:rgba(255,255,255,.35);color:inherit;font:inherit;font-weight:800;width:24px;height:24px;border-radius:50%;line-height:1;cursor:pointer;padding:0}
+.sc-right{display:flex;align-items:center;gap:6px}
+.sc-letter{border:none;background:rgba(255,255,255,.55);border-radius:999px;padding:1px 8px;font-size:15px;cursor:pointer;animation:letterwig 3s ease-in-out infinite}
+@keyframes letterwig{0%,85%,100%{transform:rotate(0)}90%{transform:rotate(-10deg)}95%{transform:rotate(8deg)}}
+.rr .dsf-t{flex:1}
+.rr-b{border:1px solid var(--border);background:var(--surface);color:inherit;font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+.rr-b em{font-style:normal;font-weight:500;opacity:.7}
+.rr-b.hot{border-color:var(--calm,#845ef7);background:var(--rainbow-soft,var(--accent-soft))}
+.rr-b.done{opacity:.6}
+.dsf-yarn{margin:2px 0 6px}
+.enough-link{display:block;width:100%;margin-top:6px;padding:8px 2px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.enough-link span{opacity:.8}
+.edit-today .et-head{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 10px}
+.pg-head{display:flex;align-items:center;gap:8px}.pg-back{border:1px solid var(--border);background:var(--surface);color:inherit;font:inherit;font-size:20px;line-height:1;width:34px;height:34px;border-radius:50%;cursor:pointer}
+
+/* ---------- Compact numbers and folded cards ---------- */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:0 0 12px}
+.stat-grid .tile{box-shadow:none;padding:9px 10px}
+.stat-grid .tile b{font-size:19px}
+.stat-grid .tile small{font-size:11.5px;line-height:1.25}
+.fold-card>summary{display:flex;align-items:baseline;justify-content:space-between;gap:8px;cursor:pointer;list-style:none}
+.fold-card>summary::-webkit-details-marker{display:none}
+.fold-card>summary small{color:var(--muted);font-size:12.5px;margin-left:auto}
+.fold-card>summary::after{content:'›';color:var(--muted);transition:transform .2s;margin-left:4px}
+.fold-card[open]>summary::after{transform:rotate(90deg)}
+.fold-card[open]>summary{margin-bottom:10px}
+.jr-part{margin-top:4px}
+
+/* ---------- Oni: folded groups ---------- */
+.pom-grp{border-top:1px solid var(--border);padding:8px 2px}
+.pom-grp>summary{cursor:pointer;font-weight:700;font-size:14px;display:flex;align-items:baseline;gap:8px;list-style:none}
+.pom-grp>summary::-webkit-details-marker{display:none}
+.pom-grp>summary small{color:var(--muted);font-weight:500;margin-left:auto}
+.pom-grp>summary::after{content:'›';color:var(--muted);transition:transform .2s}
+.pom-grp[open]>summary::after{transform:rotate(90deg)}
+.pom-grp[open]>summary{margin-bottom:8px}
+.pom-left{margin:6px 0 0}
+
+.sc-top{align-items:center;white-space:nowrap}.sc-when{min-width:0}
+.sc-hi{display:block;font-size:11.5px;font-weight:700;opacity:.65;margin-bottom:1px}
+.sc-bubble{top:44px}
+.pg-head{justify-content:flex-start}

@@ -222,6 +222,11 @@ function helpedBox() {
 // ---- Oni-chan's Sunday letter ----
 const sundayOf = dt => addDays(dt, (7 - dt.getDay()) % 7);
 function letterWeek() { const t = today(), dow = t.getDay(); if (dow === 0 && new Date().getHours() >= 12) return keyOf(t); if (dow === 1) return keyOf(addDays(t, -1)); return null; }
+// The Sunday letter as a small envelope in the Today scene.
+function letterChip() {
+  const wk = letterWeek(); if (!wk || state.letterSeen === wk) return '';
+  return `<button class="sc-letter" data-act="letter" data-k="${wk}" aria-label="${pomOn() ? `A letter from ${esc(pomName())}` : 'Your week in a letter'}">💌</button>`;
+}
 function letterCard() {
   const wk = letterWeek(); if (!wk || state.letterSeen === wk) return '';
   return `<section class="card letter-card"><span class="letter-env" aria-hidden="true">💌</span><div><small>${pomOn() ? `A letter from ${esc(pomName())}` : 'Your week'}</small><b>${pomOn() ? `${esc(pomName())} noticed three things about your week` : 'Three things I noticed about your week'}</b></div><button class="btn primary sm" data-act="letter" data-k="${wk}">Open</button></section>`;
@@ -517,7 +522,7 @@ function renderMove() {
   const S = state.settings, mon = mondayOf(today()), mw = moveWeek(mon), tk = keyOf(today());
   const strip = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), k = keyOf(dt), ms = (state.days[k] || {}).moves || [], fut = k > tk;
     return `<div class="mv-day ${ms.length ? 'on' : ''} ${k === tk ? 'today' : ''} ${fut ? 'fut' : ''}"><small>${esc(dfmt(dt, { weekday: 'narrow' }))}</small><span>${ms.length ? (ms.some(m => m.type !== 'walk') ? '🏃' : '🚶') : ''}</span></div>`; }).join('');
-  let h = `<button class="mv-big" data-act="move-log"><span>🏃</span><b>I moved</b><small>a walk, sport, stairs: it all counts</small></button>
+  let h = `<div class="jr-head pg-head"><button class="pg-back" data-act="nav" data-view="day" aria-label="Back to Today">‹</button><h2 class="jr-t">Move</h2></div><button class="mv-big" data-act="move-log"><span>🏃</span><b>I moved</b><small>a walk, sport, stairs: it all counts</small></button>
     <section class="card"><h2>This week <small>${mw.mins} min</small></h2><div class="mv-strip">${strip}</div>
     <p class="hint" style="margin:8px 0 0">Sport ${mw.sport}× (aim ${S.move.sportMin} to ${S.move.sportGoal}) · weekend walk ${mw.walk ? '✓' : 'not yet'}</p>`;
   const rows = [];

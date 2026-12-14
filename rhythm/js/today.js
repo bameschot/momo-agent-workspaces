@@ -3,7 +3,7 @@
 function render() {
   applyTheme();
   { const ct = document.querySelector('a.tab[href="craft.html"]'); if (ct) ct.hidden = (state.settings.parts || {}).craft === false; }
-  document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ui.view === 'journey' : b.dataset.view === ui.view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ui.view === 'journey' : b.dataset.view === ui.view || (b.dataset.view === 'day' && ui.view === 'move'); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   setTimeout(hydrateCbPhotos, 0);
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
   $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
@@ -21,7 +21,7 @@ function applyTheme() { document.documentElement.dataset.look = state.settings.l
 function renderDay() {
   const k = keyOf(ui.date), tk = keyOf(today()), isToday = k === tk, S = state.settings;
   const d = state.days[k] || {};
-  let h = `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button>
+  let h = isToday ? '' : `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button>
     <div class="period-label"><strong>${isToday ? greeting() : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${esc(dfmt(ui.date, { day: 'numeric', month: 'long', year: ui.date.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}${state.wx && state.wx[k] ? ` · ${WX_ICON(state.wx[k].c)} ${state.wx[k].t}°` : ''}</small></div>
     <button class="navbtn" data-act="day-next" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button></div>`;
   if (!isToday) h += `<button class="jump" data-act="day-today">Back to today</button>`;
@@ -182,15 +182,15 @@ function renderWeek() {
     <div class="rl">Moments</div>${keys.map(k => { const d = state.days[k] || {}; const p = (d.pauses || []).length, r = (d.resets || []).length; return `<div class="c">${p ? `<span title="Pauses">🌊${p > 1 ? p : ''}</span>` : ''}${r ? `<span title="Kind resets">💚${r > 1 ? r : ''}</span>` : ''}</div>`; }).join('')}
   </div></section>`;
 
-  const drops = pauses.filter(p => p.u1 && p.u2);
-  h += `<div class="tiles">
-    <div class="tile"><b class="num">${eaten}<span class="muted" style="font-size:14px"> / ${planned}</span></b><small>regular meals and snacks</small></div>
-    <div class="tile"><b class="num">${sleeps.length ? fmtH(Math.round(avg(sleeps) * 2) / 2) : '–'}</b><small>average sleep${sleeps.length ? ` (${plural(sleeps.length, 'night')})` : ''}</small></div>
-    <div class="tile"><b class="num">${pauses.length}</b><small>${pauses.length === 1 ? 'pause' : 'pauses'}${drops.length ? `, urge ${avg(drops.map(p => p.u1)).toFixed(0)} → ${avg(drops.map(p => p.u2)).toFixed(0)}` : ''}</small></div>
-    <div class="tile"><b class="num">${resets.length}</b><small>${resets.length === 1 ? 'kind reset' : 'kind resets'}</small></div>
-    ${(() => { const mw = moveWeek(mon); return `<div class="tile"><b class="num">${mw.sport}<span class="muted" style="font-size:14px"> / ${S.move.sportMin}+</span></b><small>sport sessions</small></div>
-    <div class="tile"><b>${mw.walk ? '✓' : '–'}</b><small>weekend walk</small></div>`; })()}
-  </div>`;
+  const drops = pauses.filter(p => p.u1 && p.u2), mw0 = moveWeek(mon);
+  // Only numbers that have something in them; an empty week shows a single calm line.
+  h += statGrid([
+    [`${eaten}<span class="muted" style="font-size:14px"> / ${planned}</span>`, 'regular meals and snacks', planned],
+    [sleeps.length ? fmtH(Math.round(avg(sleeps) * 2) / 2) : '', `average sleep (${plural(sleeps.length, 'night')})`, sleeps.length],
+    [pauses.length, `${pauses.length === 1 ? 'pause' : 'pauses'}${drops.length ? `, urge ${avg(drops.map(p => p.u1)).toFixed(0)} → ${avg(drops.map(p => p.u2)).toFixed(0)}` : ''}`, pauses.length],
+    [resets.length, resets.length === 1 ? 'kind reset' : 'kind resets', resets.length],
+    [`${mw0.sport}<span class="muted" style="font-size:14px"> / ${S.move.sportMin}+</span>`, 'sport sessions', mw0.sport],
+    ['✓', 'weekend walk', mw0.walk]]);
 
   // Kind wins
   const wins = [];
@@ -223,10 +223,15 @@ function renderWeek() {
   }
 
   const wk = state.weeks[keyOf(mon)] || {};
-  h += `<section class="card"><h2>Reflection</h2>
+  h += `<details class="card fold-card" ${wk.helped || wk.tryNext ? 'open' : ''}><summary><b>📝 Reflection</b><small>${wk.helped || wk.tryNext ? 'your notes' : 'what helped, what to try'}</small></summary>
     <div class="field"><label for="wk-helped">What helped this week?</label><textarea class="input" id="wk-helped" data-week="helped" placeholder="Even small things count">${esc(wk.helped || '')}</textarea></div>
-    <div class="field" style="margin-bottom:0"><label for="wk-try">What would you like to try next week?</label><textarea class="input" id="wk-try" data-week="tryNext" placeholder="One small, kind experiment">${esc(wk.tryNext || '')}</textarea></div></section>`;
+    <div class="field" style="margin-bottom:0"><label for="wk-try">What would you like to try next week?</label><textarea class="input" id="wk-try" data-week="tryNext" placeholder="One small, kind experiment">${esc(wk.tryNext || '')}</textarea></div></details>`;
   return h;
+}
+// A compact grid of numbers; rows whose condition is empty are left out.
+function statGrid(rows) {
+  const r = rows.filter(x => x[2]);
+  return r.length ? `<div class="stat-grid">${r.map(([big, small]) => `<div class="tile"><b class="num">${big}</b><small>${small}</small></div>`).join('')}</div>` : '';
 }
 // Shows how much detail actually gets logged, so a too-high barrier is visible.
 function loggingLoadCard(past, tk) {
@@ -312,8 +317,10 @@ function insights(endKey) {
 }
 
 /* ---------- Rendering: Settings ---------- */
-const SET_TABS = [['me', '🙂 Me'], ['remind', '⏰ Reminders'], ['look', '🎨 Look']];
-const SET_GROUP = t => /routine|Sharing|Couple|home screen|Weather|Backup|Wind/i.test(t) ? 'remind' : /Companion|Appearance/i.test(t) ? 'look' : 'me';
+const SET_TABS = [['me', '🙂 Me'], ['crave', '🌊 Cravings'], ['body', '🩺 Body'], ['look', '🎨 Look'], ['remind', '⏰ Reminders'], ['data', '💾 Data']];
+// Which tab a settings card belongs to, by its heading.
+const SET_GROUP = t => /alternatives|Pause on your home screen/i.test(t) ? 'crave' : /Body notes|Getting support/i.test(t) ? 'body' : /Import|Backup|Delete all data/i.test(t) ? 'data'
+  : /routine|Sharing|Couple|Wind/i.test(t) ? 'remind' : /Companion|Appearance|Weather/i.test(t) ? 'look' : 'me';
 // Rice and nori colour pickers, each with a live preview.
 function oniColours() {
   const L = oniLook(), sw = (kind, id, col, label, on) => `<button type="button" class="oni-sw ${on ? 'on' : ''}" data-act="oni-${kind}" data-v="${id}" aria-pressed="${on}" title="${esc(label)}"><span style="background:${col}"></span><small>${esc(label)}</small></button>`;

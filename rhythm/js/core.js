@@ -287,8 +287,11 @@ function pomNookSheet() {
   const C = state.companion, n = esc(pomName()), have = new Map(C.found.map(f => [f.id, f.k]));
   const placed = C.placed.filter(id => have.has(id));
   const groups = [['nook', 'Cozy things'], ['yarn', 'Lucky charms'], ['seed', 'Seeds (bloom in your garden)'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
+  // Only what has been found is shown; each group says how many are still out there.
+  const nFound = POM_ITEMS.filter(i => have.has(i[0])).length;
   const body = `<div class="pom-map" id="pom-map"></div>${gameNookHtml()}<div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
-    ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g); return `<h3 class="pom-h">${l} <small>${its.filter(i => have.has(i[0])).length}/${its.length}</small></h3><div class="pom-grid">${its.map(i => have.has(i[0]) ? `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>` : `<div class="pom-item locked"><span>?</span><small>Still out there</small></div>`).join('')}</div>`; }).join('')}
+    <h3 class="pom-h">🎁 Finds <small>${nFound} of ${POM_ITEMS.length} found</small></h3>
+    ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g), got = its.filter(i => have.has(i[0])); return `<details class="pom-grp" ${ui.pomGrp === g || (got.length && !ui.pomGrp && g === groups.find(([x]) => POM_ITEMS.some(i => i[3] === x && have.has(i[0])))?.[0]) ? 'open' : ''}><summary>${l} <small>${got.length}/${its.length}</small></summary>${got.length ? `<div class="pom-grid">${got.map(i => `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>`).join('')}</div>` : ''}${got.length < its.length ? `<p class="hint pom-left">${its.length - got.length} more still out there</p>` : ''}</details>`; }).join('')}
     <p class="hint">${n} finds things on nights after a day with a little glow. There's no streak to keep: a quiet day is just a rest day.</p>`;
   return [`🏡 ${n}'s nook`, body, ''];
 }
