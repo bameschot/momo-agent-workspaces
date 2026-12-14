@@ -968,3 +968,13 @@ details.flat>summary{display:none}
 .auto-h{font-size:15px;margin:14px 0 4px}
 .auto-list{display:flex;flex-direction:column;gap:6px}
 .auto-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--border)}
+
+/* Calendar reminders in Settings → Reminders */
+.rem-box{margin:12px 0 4px;padding:10px 12px;border:1px solid var(--border);border-radius:14px}
+/* Monthly letter */
+.ml-h{font-weight:700;margin:14px 0 6px}
+.ml-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ml-counts div{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 4px;border-radius:12px;background:var(--bg)}
+.ml-counts span{font-size:18px}.ml-counts b{font-size:17px}.ml-counts small{font-size:11px;color:var(--muted);line-height:1.2}
+.ml-pal{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.ml-pal span{display:flex;flex-direction:column;align-items:center;gap:2px}.ml-pal small{font-size:11px;color:var(--muted)}
+.ml-finds{font-size:24px;letter-spacing:4px;margin:0}

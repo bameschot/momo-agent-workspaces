@@ -386,6 +386,7 @@ function normalize(raw) {
   if (isKey(raw.ritual)) out.ritual = raw.ritual;
   if (isKey(raw.eveRitual)) out.eveRitual = raw.eveRitual;
   if (isKey(raw.letterSeen)) out.letterSeen = raw.letterSeen;
+  if (/^\d{4}-\d{2}$/.test(raw.monthLetterSeen)) out.monthLetterSeen = raw.monthLetterSeen;
   if (Array.isArray(raw.gpQs)) out.gpQs = raw.gpQs.filter(q => q && typeof q.t === 'string').map(q => ({ id: str(q.id, 40) || uid(), t: str(q.t, 300), at: isKey(q.at) ? q.at : null })).filter(q => q.t).slice(0, 30);
   if (raw.nudge && isKey(raw.nudge.k)) out.nudge = { k: raw.nudge.k, id: str(raw.nudge.id, 40) };
   if (raw.visitor && VISITOR_PALS[raw.visitor.p] && isKey(raw.visitor.k)) out.visitor = { n: str(raw.visitor.n, 20) || 'Friend', p: raw.visitor.p, k: raw.visitor.k, told: !!raw.visitor.told, count: clampInt(raw.visitor.count, 0, 9999) || 1 };

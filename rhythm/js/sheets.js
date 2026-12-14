@@ -21,6 +21,7 @@ function renderSheet() {
   else if (sheet.kind === 'share') [title, body, foot] = shareSheet();
   else if (sheet.kind === 'pom-story') [title, body, foot] = pomStorySheet();
   else if (sheet.kind === 'letter') [title, body, foot] = letterSheet();
+  else if (sheet.kind === 'mletter') [title, body, foot] = monthLetterSheet();
   else if (sheet.kind === 'morning') [title, body, foot] = morningSheet();
   else if (sheet.kind === 'evening') [title, body, foot] = eveningSheet();
   else if (sheet.kind === 'pom-nook') [title, body, foot] = pomNookSheet();
@@ -228,8 +229,8 @@ function letterChip() {
   return `<button class="sc-letter" data-act="letter" data-k="${wk}" aria-label="${pomOn() ? `A letter from ${esc(pomName())}` : 'Your week in a letter'}">💌</button>`;
 }
 // Links between things in your week. Only says something when the difference is clear.
-function letterLinks(endK) {
-  const end = parseKey(endK), keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(end, -6 + i))), D = k => state.days[k] || {}, out = [];
+function letterLinks(endK, n = 7) {
+  const end = parseKey(endK), keys = Array.from({ length: n }, (_, i) => keyOf(addDays(end, -(n - 1) + i))), D = k => state.days[k] || {}, out = [];
   const crave = d => (d.pauses || []).length + (d.resets || []).length, fog = d => { const g = d.gp || {}; return Math.max(g.fogAM || 0, g.fogPM || 0) || null; }, mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   // Short nights and the day after
   const pairs = keys.map(k => [D(keyOf(addDays(parseKey(k), 0))).sleep, D(k)]).filter(([s]) => s);
@@ -251,10 +252,10 @@ function letterLinks(endK) {
   if (mv.length >= 2 && nm.length >= 2) { const a = mean(mv.map(good)), b = mean(nm.map(good)); if (a - b >= 0.3) out.push(['🏃', `Days you moved had a good feeling more often (${Math.round(a * 100)}% against ${Math.round(b * 100)}%).`]); }
   return out;
 }
-function letterNotes(endK) {
-  const end = parseKey(endK), keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(end, -6 + i))), D = k => state.days[k] || {}, S = state.settings, out = [];
+function letterNotes(endK, n = 7) {
+  const end = parseKey(endK), keys = Array.from({ length: n }, (_, i) => keyOf(addDays(end, -(n - 1) + i))), D = k => state.days[k] || {}, S = state.settings, out = [];
   const meals = S.meals.filter(m => m.on).map(m => [m, keys.filter(k => D(k).meals && D(k).meals[m.id]).length]).sort((a, b) => b[1] - a[1]);
-  if (meals[0] && meals[0][1] >= 2) out.push(['🍽️', `You had ${meals[0][0].name.toLowerCase()} on ${meals[0][1]} of the 7 days. That steady rhythm is what keeps cravings quieter.`]);
+  if (meals[0] && meals[0][1] >= 2) out.push(['🍽️', `You had ${meals[0][0].name.toLowerCase()} on ${meals[0][1]} of the ${n} days. That steady rhythm is what keeps cravings quieter.`]);
   const ps = keys.flatMap(k => D(k).pauses || []);
   if (ps.length) { const dr = ps.filter(p => p.u1 && p.u2 && p.u2 < p.u1); out.push(['🌊', `You paused ${plural(ps.length, 'time')} when an urge came${dr.length ? `, and the wave got smaller ${dr.length === ps.length ? 'every time' : `${plural(dr.length, 'time')}`}` : ''}. That is real bravery.`]); }
   const hc = {}; ps.forEach(p => (p.helped || []).forEach(h => { hc[h] = (hc[h] || 0) + 1; }));
@@ -265,7 +266,7 @@ function letterNotes(endK) {
     else if (cd >= 2) out.push(['🧶', `You crafted on ${cd} days. My favourite making days.`]);
   }
   const mv = keys.filter(k => (D(k).moves || []).length + (D(k).ch || []).length).length; if (mv >= 2) out.push(['🏃', `You moved on ${mv} days. Your body noticed, and so did I.`]);
-  const sl = keys.map(k => D(k).sleep).filter(Boolean); if (sl.length >= 3) { const a = avg(sl.map(s => s.h)); out.push(['😴', a >= 7 ? `You slept about ${a.toFixed(1)} hours a night. Lovely and rested.` : `You slept about ${a.toFixed(1)} hours a night. A little more rest could make next week softer.`]); }
+  const sl = keys.map(k => D(k).sleep).filter(Boolean); if (sl.length >= 3) { const a = avg(sl.map(s => s.h)); out.push(['😴', a >= 7 ? `You slept about ${a.toFixed(1)} hours a night. Lovely and rested.` : `You slept about ${a.toFixed(1)} hours a night. A little more rest could make next ${n > 7 ? 'month' : 'week'} softer.`]); }
   const fc = {}; keys.forEach(k => (D(k).checkins || []).forEach(c => c.emotions.forEach(w => { if (EMO[w] === 'green' || EMO[w] === 'yellow') fc[w] = (fc[w] || 0) + 1; })));
   const tf = Object.entries(fc).sort((a, b) => b[1] - a[1])[0]; if (tf) out.push(['💛', `The good feeling that showed up most was “${esc(emoLabel(tf[0]))}”.`]);
   const gd = keys.filter(goldenDay).length; if (gd) out.push(['🧵', `${plural(gd, 'golden thread day')}: all three small steps done.`]);
@@ -281,7 +282,33 @@ function letterSheet() {
     ${tip ? `<p class="letter-ps"><b>A thought for next week:</b> ${esc(tip[1])}</p>` : ''}
     <p>Whatever happened, you are doing better than you think.</p>
     <p class="letter-sign">With a warm rice-ball hug,<br><b>${esc(pomName())}</b> 🍙</p></div>`,
-    '<span class="spacer"></span><button class="btn primary" data-act="close">Thank you, ${esc(pomName())}</button>'];
+    `<span class="spacer"></span><button class="btn primary" data-act="close">Thank you, ${esc(pomName())}</button>`];
+}
+// ---- Oni-chan's monthly letter: on the 1st to 3rd, a look back at last month ----
+function letterMonth() {
+  const t = today(); if (t.getDate() > 3) return null;
+  const mk = keyOf(addDays(t, -t.getDate())).slice(0, 7);
+  return Object.keys(state.days).some(k => k.startsWith(mk) && hasData(state.days[k])) ? mk : null;
+}
+function monthLetterChip() {
+  const mk = letterMonth(); if (!mk || state.monthLetterSeen === mk) return '';
+  return `<button class="sc-letter" data-act="mletter" data-k="${mk}" aria-label="${pomOn() ? `A month letter from ${esc(pomName())}` : 'Your month in a letter'}">📜</button>`;
+}
+function monthLetterSheet() {
+  const mk = sheet.k, start = parseKey(mk + '-01'), end = addDays(new Date(start.getFullYear(), start.getMonth() + 1, 1), -1), n = end.getDate(), endK = keyOf(end);
+  const month = dfmt(start, { month: 'long' }), pick = [...letterLinks(endK, n), ...letterNotes(endK, n)].slice(0, 3);
+  const counts = monthCounts(mk), pal = monthPalette(mk) || [];
+  const finds = pomOn() ? state.companion.found.filter(f => f.k.startsWith(mk) && POM_ITEM[f.id]) : [];
+  return [`📜 ${esc(month)}, a letter from ${esc(pomName())}`, `<div class="letter">${pomOn() ? `<div class="letter-pom">${pomSvg(70, 'joy')}</div>` : ''}
+    <p class="letter-hi">Dear you,</p>
+    <p>A whole month! I looked back at ${esc(month)} and here's what I noticed:</p>
+    ${pick.length ? `<ul class="letter-list">${pick.map(([e, t]) => `<li><span>${e}</span><span>${t}</span></li>`).join('')}</ul>` : '<p>It was a quiet month in the app, and that is completely okay. You came back, and that counts.</p>'}
+    ${counts.length ? `<p class="ml-h">${esc(month)}, gently counted</p><div class="ml-counts">${counts.map(([v, e, l]) => `<div><span>${e}</span><b>${v}</b><small>${l}</small></div>`).join('')}</div>` : ''}
+    ${pal.length ? `<p class="ml-h">Your month in yarn colours</p><div class="ml-pal">${pal.map(c => `<span title="${esc(c.name)}">${skein(c.col, Math.round(28 + c.share * 40))}<small>${esc(c.name)}</small></span>`).join('')}</div>` : ''}
+    ${finds.length ? `<p class="ml-h">What I found on my adventures</p><p class="ml-finds">${finds.map(f => `<span title="${esc(POM_ITEM[f.id][2])}">${POM_ITEM[f.id][1]}</span>`).join('')}</p>` : ''}
+    <p>Thank you for looking after yourself this month, on the easy days and the hard ones.</p>
+    <p class="letter-sign">With a warm rice-ball hug,<br><b>${esc(pomName())}</b> 🍙</p></div>`,
+    `<span class="spacer"></span><button class="btn primary" data-act="close">Thank you, ${esc(pomName())}</button>`];
 }
 // ---- Feeling patterns ----
 const PARTS = [['Morning', t => t >= 300 && t < 720], ['Afternoon', t => t >= 720 && t < 1020], ['Evening', t => t >= 1020 && t < 1260], ['Night', t => t >= 1260 || t < 300]];
