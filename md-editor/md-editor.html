@@ -45,6 +45,7 @@ else {
   --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
   --font-mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
   --sbw:272px;
+  --img-flip:#000;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
@@ -58,6 +59,7 @@ else {
     --hl-tag:#f9a8d4; --hl-attr:#fcd34d; --hl-ins:#86efac; --hl-del:#fca5a5;
     --mm-node:#2a2a46; --mm-node-stroke:#7171d4; --mm-cluster:#1d1d21; --mm-cluster-stroke:#3a3a42; --mm-line:#a8a8b4; --mm-note:#3b3520; --mm-note-stroke:#7d6c2f; --mm-act:#33335a; --mm-frame:#71717d;
     --mm-c1:#8484f0; --mm-c2:#22b3a0; --mm-c3:#ef9a5a; --mm-c4:#e56b97; --mm-c5:#5b9cf8; --mm-c6:#b884fa; --mm-c7:#97b84a; --mm-c8:#e8763f; --mm-c9:#22a9cc; --mm-c10:#e0559c;
+    --img-flip:#fff;
     color-scheme:dark;
   }
 }
@@ -71,6 +73,7 @@ else {
   --hl-tag:#f9a8d4; --hl-attr:#fcd34d; --hl-ins:#86efac; --hl-del:#fca5a5;
   --mm-node:#2a2a46; --mm-node-stroke:#7171d4; --mm-cluster:#1d1d21; --mm-cluster-stroke:#3a3a42; --mm-line:#a8a8b4; --mm-note:#3b3520; --mm-note-stroke:#7d6c2f; --mm-act:#33335a; --mm-frame:#71717d;
   --mm-c1:#8484f0; --mm-c2:#22b3a0; --mm-c3:#ef9a5a; --mm-c4:#e56b97; --mm-c5:#5b9cf8; --mm-c6:#b884fa; --mm-c7:#97b84a; --mm-c8:#e8763f; --mm-c9:#22a9cc; --mm-c10:#e0559c;
+  --img-flip:#fff;
   color-scheme:dark;
 }
 
@@ -705,6 +708,17 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .md .img-box:hover > .img-fold,.md .img-fold:focus-visible{opacity:.92}
 @media (hover:none){.md .img-fold{opacity:.75}}
 .md .img-small > .img-fold{display:none}
+.md .img-bg{position:absolute;top:8px;right:42px;display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;opacity:0;transition:opacity .12s}
+.md .img-bg .ic{width:16px;height:16px}
+.md .img-box:hover > .img-bg,.md .img-bg:focus-visible{opacity:.92}
+@media (hover:none){.md .img-bg{opacity:.75}}
+.md .img-small > .img-bg,.md .img-collapsed > .img-bg{display:none}
+.md .img-bg[aria-pressed="true"]{color:var(--accent-text);border-color:var(--accent)}
+/* "Flip image backgrounds": transparent images get the opposite of the theme's background (screen only). */
+@media screen{
+  .img-bg-flip .md .img-box > img,.img-bg-flip .mm-pan .mm-img{background:var(--img-flip)}
+}
+#mmBg[aria-pressed="true"]{color:var(--accent-text);background:var(--accent-soft)}
 .md .img-bar{display:none;align-items:center;gap:6px;max-width:100%;padding:4px 10px 4px 6px;border:1px solid var(--border);border-radius:8px;background:var(--code-bg);color:var(--muted);font:inherit;font-size:.88em;line-height:1.5;cursor:pointer;vertical-align:middle;text-align:left}
 .md .img-bar:hover{color:var(--text);border-color:var(--border-strong)}
 .md .img-bar .ic{width:15px;height:15px}
@@ -713,7 +727,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .md .img-dims:not(:empty)::before{content:'· '}
 .md .img-collapsed > img,.md .img-collapsed > .img-fold{display:none}
 .md .img-collapsed > .img-bar{display:inline-flex}
-@media print{.md .img-fold,.md .img-bar{display:none!important}.md .img-collapsed > img{display:inline!important}}
+@media print{.md .img-fold,.md .img-bar,.md .img-bg{display:none!important}.md .img-collapsed > img{display:inline!important}}
 #preview a[href] img{cursor:pointer}
 .md .table-wrap{overflow-x:auto;scrollbar-width:thin}
 .md table{border-collapse:collapse;font-size:.93em;min-width:50%}
@@ -837,6 +851,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19V8M7.5 12.5 12 8l4.5 4.5M5 4.5h14"/></symbol>
     <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
     <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
     <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></symbol>
@@ -1080,6 +1095,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <button class="btn mm-svg-only" type="button" data-mmv="png">Download PNG</button>
     <button class="btn mm-img-only" type="button" data-mmv="icopy">Copy</button>
     <button class="btn mm-img-only" type="button" data-mmv="idl">Download</button>
+    <button class="icon-btn mm-img-only" type="button" id="mmBg" data-mmv="ibg" aria-pressed="false"><svg class="ic"><use href="#i-contrast"/></svg></button>
     <button class="icon-btn" type="button" id="mmClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
   </div>
   <div class="mm-stage mm-host" id="mmStage" title="Drag to pan · scroll or pinch to zoom · double-click to fit">
@@ -1829,6 +1845,8 @@ Filed under #project and #ideas/later.
 Paste, drop or upload an image (the toolbar's image button) to keep it inside the app: it is stored locally at full size and quality, exactly as pasted, and written as `![name](img:…)`. Those images work offline and are included in JSON backups and HTML exports.
 
 To fold an image away in the preview, hover it and click the arrow in its corner: it becomes a one-line bar with its name and size, and clicking the bar shows it again. **Collapse all images** and **Expand all images** are in the ⋯ menu and the command palette. This browser remembers which images of each document are collapsed; the Markdown does not change, and printing and HTML export show every image.
+
+Images with a transparent background can vanish into the theme (dark line art in dark mode, light art in light mode). The half-filled circle next to the arrow, also in the image viewer, the ⋯ menu and the command palette, flips the background behind every image: white in dark mode, black in light mode. Click it again to follow the theme. Only the background changes, and printing and HTML export are unaffected.
 
 Click an image in the preview to open it full screen. Zoom with the wheel, a pinch or + / −, drag to move around, and double-click or press 0 to fit it to the window. ← / → step through the document's images. Copy and Download take the image at full size. An image that is a link opens the link instead.
 
@@ -5321,7 +5339,8 @@ function imgDecorate(root) {
     box.className = 'img-box'; box.dataset.ik = key;
     im.replaceWith(box);
     box.append(im);
-    box.insertAdjacentHTML('beforeend', '<button type="button" class="img-fold" aria-label="Collapse image" title="Collapse image"><svg class="ic"><use href="#i-chev"/></svg></button>'
+    box.insertAdjacentHTML('beforeend', '<button type="button" class="img-bg"><svg class="ic"><use href="#i-contrast"/></svg></button>'
+      + '<button type="button" class="img-fold" aria-label="Collapse image" title="Collapse image"><svg class="ic"><use href="#i-chev"/></svg></button>'
       + '<button type="button" class="img-bar" aria-label="Expand image" title="Expand image"><svg class="ic img-chev"><use href="#i-chev"/></svg><svg class="ic"><use href="#i-image"/></svg><span class="img-name"></span><span class="img-dims"></span></button>');
     box.querySelector('.img-name').textContent = (im.getAttribute('alt') || '').trim() || 'Image';
     const loaded = () => {
@@ -5334,6 +5353,30 @@ function imgDecorate(root) {
     loaded();
     if (set.has(key)) imgcApply(box, true);
   }
+  imgBgButtons(root);
+}
+/* Image backgrounds: by default an image's transparent parts show the theme's background; flipping
+   (settings.imgBg) gives every image the opposite one (white in dark mode, black in light mode), so
+   dark line art stays visible in dark mode and light art in light mode. Only the background changes. */
+function imgBgLabel() {
+  const dark = themeDark(), on = !!settings.imgBg;
+  const to = on ? 'theme background' : dark ? 'white background' : 'black background';
+  return `Show images on ${to}`;
+}
+function imgBgButtons(root) {
+  const on = !!settings.imgBg, label = imgBgLabel();
+  for (const b of (root || document).querySelectorAll('.img-bg, #mmBg')) {
+    b.setAttribute('aria-pressed', on); b.title = label; b.setAttribute('aria-label', label);
+  }
+}
+function applyImgBg() {
+  document.documentElement.classList.toggle('img-bg-flip', !!settings.imgBg);
+  imgBgButtons();
+}
+function toggleImgBg() {
+  settings.imgBg = !settings.imgBg;
+  saveSettings(); applyImgBg();
+  toast(settings.imgBg ? `Images on ${themeDark() ? 'white' : 'black'} background` : 'Images on theme background');
 }
 function imgcApply(box, on) {
   box.classList.toggle('img-collapsed', on);
@@ -8907,6 +8950,7 @@ const COMMANDS = () => [
   active && hasFolds(editor.value) && { label: 'Unfold all', icon: 'chev', run: () => setTimeout(() => withEditor(unfoldAll)) },
   hasImages(active) && { label: 'Collapse all images', icon: 'image', run: () => imgcAll(true) },
   hasImages(active) && { label: 'Expand all images', icon: 'image', run: () => imgcAll(false) },
+  hasImages(active) && { label: settings.imgBg ? 'Image backgrounds: follow theme' : `Image backgrounds: ${themeDark() ? 'white' : 'black'}`, icon: 'contrast', run: toggleImgBg },
   active && { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), run: () => setFocus(true) },
   active && { label: 'Version history', icon: 'history', run: openHistory },
   { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), run: openGraph },
@@ -9932,6 +9976,7 @@ mmDlg.addEventListener('click', e => {
   const b = e.target.closest('[data-mmv]');
   if (b && b.dataset.mmv === 'icopy') { mmImgCopy(); return; }
   if (b && b.dataset.mmv === 'idl') { mmImgDownload(); return; }
+  if (b && b.dataset.mmv === 'ibg') { toggleImgBg(); return; }
   if (b) { mmAction(b.dataset.mmv, mmPan.querySelector('svg')); return; }
   const nav = e.target.closest('[data-nav]');
   if (nav) { mmStep(+nav.dataset.nav); return; }
@@ -10291,6 +10336,7 @@ preview.addEventListener('click', e => {
   const mb = e.target.closest('[data-mm]');
   if (mb && /^z(in|out|fit)$/.test(mb.dataset.mm)) { pvZoomButton(mb); return; }
   if (mb) { mmAction(mb.dataset.mm, mb.closest('.mmd').querySelector('svg.mm-svg')); return; }
+  if (e.target.closest('.img-bg')) { e.preventDefault(); toggleImgBg(); return; }
   const fb = e.target.closest('.img-fold, .img-bar');
   if (fb) { e.preventDefault(); imgToggle(fb.closest('.img-box'), fb); return; }
   const img = e.target.closest('img');
@@ -10379,6 +10425,7 @@ function applyTheme() {
   btn.innerHTML = icon(t === 'auto' ? 'auto' : t === 'dark' ? 'moon' : 'sun');
   const label = `Theme: ${t === 'auto' ? 'System' : t === 'dark' ? 'Dark' : 'Light'}`;
   btn.title = label; btn.setAttribute('aria-label', label + ' (click to change)');
+  applyImgBg();
 }
 function cycleTheme() {
   settings.theme = { auto: 'light', light: 'dark', dark: 'auto' }[settings.theme] || 'auto';
@@ -10901,6 +10948,7 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), action: openGraph },
     hasImages(active) && { label: 'Collapse all images', icon: 'image', action: () => imgcAll(true) },
     hasImages(active) && { label: 'Expand all images', icon: 'image', action: () => imgcAll(false) },
+    hasImages(active) && { label: settings.imgBg ? 'Image backgrounds: follow theme' : `Image backgrounds: ${themeDark() ? 'white' : 'black'}`, icon: 'contrast', action: toggleImgBg },
     { label: active.goal ? 'Change word goal…' : 'Set word goal…', icon: 'target', action: setGoal },
     effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
     { label: 'Rename…', icon: 'file', hint: 'F2', action: () => renameDoc(id) },
