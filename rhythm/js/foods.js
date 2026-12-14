@@ -337,28 +337,54 @@ function xdbAdd(i, g, label) {
 
 // ---- Food module: the day's meals, your foods and the database ----
 function renderFood() {
-  const k = keyOf(ui.date), d = state.days[k] || {}, S = state.settings, isT = k === keyOf(today());
-  const meals = activeMeals(d).filter(m => m.on), all = eatsOf(d), kc = kcalOf(d), nItems = all.reduce((a, e) => a + e.items.reduce((x, i) => x + (i.n || 1), 0), 0);
-  const itemsLine = e => e.items.length ? e.items.map(i => `${esc(itemLabel(i))}${S.showCalories && i.kcal ? ` <small class="muted">${fmt(itemKcal(i))}</small>` : ''}`).join(', ') : '<span class="muted">ticked off, no foods added</span>';
+  const k = keyOf(ui.date), d = state.days[k] || {}, S = state.settings, isT = k === keyOf(today()), tab = ['day', 'mine', 'find'].includes(ui.fdTab) ? ui.fdTab : 'day';
+  let h = `<div class="fd-tabs" role="tablist">${[['day', '🍽️', 'Day'], ['mine', '⭐', 'My foods'], ['find', '🔍', 'Find']].map(([id, e, l]) => `<button class="fd-tab ${tab === id ? 'on' : ''}" role="tab" aria-selected="${tab === id}" data-act="fd-tab" data-v="${id}"><span aria-hidden="true">${e}</span> ${l}</button>`).join('')}</div>`;
+  if (tab === 'day') return h + foodTimeline(k, d, isT);
+  if (tab === 'mine') return h + foodMine();
+  return h + foodFind();
+}
+// The day as a timeline: meals and in-between moments in time order, with a "now" line today.
+function foodTimeline(k, d, isT) {
+  const S = state.settings, meals = activeMeals(d).filter(m => m.on), all = eatsOf(d), kc = kcalOf(d), nItems = all.reduce((a, e) => a + e.items.reduce((x, i) => x + (i.n || 1), 0), 0);
   let h = `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button><div class="period-label"><strong>🍽️ Food</strong><small>${esc(isT ? 'today' : dfmt(ui.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</small></div><button class="navbtn" data-act="day-next" aria-label="Next day" ${isT ? 'disabled' : ''}>›</button></div>`;
-  h += `<section class="card fd-day"><div class="fd-tot"><span><b>${all.length}</b> ${all.length === 1 ? 'moment' : 'moments'} · <b>${nItems}</b> foods${S.showCalories && kc ? ` · <b>≈ ${fmt(kc)}</b> kcal` : ''}</span><button class="linkbtn" data-act="fd-kcal-toggle">${S.showCalories ? 'Hide calories' : 'Show calories'}</button></div>`;
-  for (const m of meals) { const e = d.meals && d.meals[m.id];
-    h += `<div class="fd-meal ${e ? 'on' : ''}"><div class="fd-mh"><span>${m.ico} <b>${esc(m.name)}</b> <small class="muted">${e && e.at ? e.at : 'around ' + (isT ? usualTime(m.id) : m.time)}</small></span><button class="btn sm ${e ? '' : 'primary'}" data-act="log" data-slot="${m.id}">${e ? 'Edit' : '＋ Add'}</button></div>${e ? `<p class="fd-items">${itemsLine(e)}</p>` : ''}</div>`; }
-  for (const e of d.extra || []) h += `<div class="fd-meal on"><div class="fd-mh"><span>🍪 <b>In between</b> <small class="muted">${e.at || ''}</small></span><button class="btn sm" data-act="extra-edit" data-id="${esc(e.id)}">Edit</button></div><p class="fd-items">${itemsLine(e)}</p></div>`;
-  h += `<div class="act-row" style="margin-top:10px"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div></section>`;
+  const rows = [];
+  meals.forEach((m, i) => { const e = d.meals && d.meals[m.id], plan = isT ? usualTime(m.id) : m.time; rows.push({ e, ico: m.ico, name: m.name, t: toMin(e && e.at) ?? toMin(plan) ?? 0, at: e && e.at, plan, act: `data-act="log" data-slot="${m.id}"`, ord: i }); });
+  (d.extra || []).forEach((e, i) => rows.push({ e, ico: '🍪', name: 'In between', t: toMin(e.at) ?? 24 * 60, at: e.at, act: `data-act="extra-edit" data-id="${esc(e.id)}"`, ord: 100 + i }));
+  rows.sort((a, b) => a.t - b.t || a.ord - b.ord);
+  const foods = e => e.items.length ? `<ul class="tl-foods">${e.items.map(i => `<li><span>${esc(itemLabel(i))}${i.p ? ` <small>${esc(i.p)}</small>` : ''}</span>${S.showCalories && i.kcal ? `<em>${fmt(itemKcal(i))}</em>` : ''}</li>`).join('')}</ul>` : '<p class="tl-none">ticked off, no foods added</p>';
+  const now = isT ? toMin(nowHM()) : null; let nowDone = now == null;
+  const nowLine = () => `<li class="tl-now" aria-label="Now"><span class="tl-dot"></span><b>now ${nowHM()}</b><i></i></li>`;
+  h += '<section class="card fd-day"><ol class="tl">';
+  for (const r of rows) {
+    if (!nowDone && r.t > now) { h += nowLine(); nowDone = true; }
+    h += `<li class="tl-it ${r.e ? 'on' : 'todo'}"><span class="tl-dot"></span><div class="tl-b"><div class="tl-h"><span>${r.ico} <b>${esc(r.name)}</b>${r.at ? ` · <b>${esc(r.at)}</b>` : ''}</span><button class="btn sm ${r.e ? '' : 'primary'}" ${r.act}>${r.e ? 'Edit' : '＋ Add'}</button></div>${r.e ? foods(r.e) : `<p class="tl-none">around ${esc(r.plan)}</p>`}</div></li>`;
+  }
+  if (!nowDone) h += nowLine();
+  h += '</ol>';
+  h += `<div class="fd-tot"><span><b>${all.length}</b> ${all.length === 1 ? 'moment' : 'moments'} · <b>${nItems}</b> foods${S.showCalories && kc ? ` · <b>≈ ${fmt(kc)}</b> kcal` : ''}</span><button class="linkbtn" data-act="fd-kcal-toggle">${S.showCalories ? 'Hide calories' : 'Show calories'}</button></div>`;
+  h += `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div></section>`;
+  return h;
+}
+// Your foods and meals, and what you ate most.
+function foodMine() {
+  const S = state.settings; let h = '';
   // Most eaten this month
   const cnt = {}; const t0 = today(); for (let i = 0; i < 30; i++) for (const e of eatsOf(state.days[keyOf(addDays(t0, -i))] || {})) for (const it of e.items) cnt[it.name] = (cnt[it.name] || 0) + (it.n || 1);
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (top.length) h += `<section class="card"><h2>📊 Most eaten, last 30 days</h2><div class="fd-top">${top.map(([n, c]) => `<span><b>${esc(n)}</b><small>${c}×</small></span>`).join('')}</div></section>`;
   // My foods
   h += `<section class="card"><h2>⭐ My foods & meals <small>${state.dishes.length || ''}</small></h2><div class="act-row" style="margin:0 0 8px"><button class="btn sm" data-act="rec-new">🍳 Create a meal from ingredients</button></div>${state.dishes.length ? '' : '<p class="hint">Foods you log are saved here automatically. Meals you build from ingredients show up here and in meal search.</p>'}${!state.dishes.length ? '' : `<input class="input" id="fd-q" placeholder="Filter your foods" value="${esc(ui.fdQ || '')}" autocomplete="off"><div id="fd-list">${myFoodsList()}</div>`}</section>`;
-  // Database
+  return h;
+}
+// Search and browse the food database.
+function foodFind() {
+  const S = state.settings; let h = '';
   const xc = String(ui.fdCat || '').startsWith('x:') ? XDB_CATS.findIndex(c => c[0] === ui.fdCat.slice(2)) : -1;
-  h += `<details class="card fold-card" ${ui.fdCat || ui.fdDbQ ? 'open' : ''}><summary><b>📚 Browse food database</b><small>${fmt(FOOD_DB.length + xdb().length)} foods</small></summary><p class="hint" style="margin:0 0 8px">Search it from any meal. Browse here and tap ☆ to add a food to your own list. Shop products can be found online from the meal search.</p>
+  h += `<section class="card"><h2>🔍 Food database <small>${fmt(FOOD_DB.length + xdb().length)} foods</small></h2><p class="hint" style="margin:0 0 8px">The same foods you can search from any meal. Tap ☆ to add one to My foods. Shop products can be found online from the meal search.</p>
     <input class="input" id="fd-dbq" placeholder="Search all ${fmt(FOOD_DB.length + xdb().length)} foods (English or Dutch)" value="${esc(ui.fdDbQ || '')}" autocomplete="off"><div id="fd-dbres" class="fd-db">${fdDbResults()}</div>
     <h3 class="fd-sub">Everyday foods <small>${FOOD_DB.length}</small></h3><div class="chips">${FOOD_CATS.map(([id, l]) => `<button class="chip ${ui.fdCat === id ? 'on' : ''}" data-act="fd-cat" data-v="${id}">${l}</button>`).join('')}</div>${ui.fdCat && xc < 0 ? `<div class="fd-db">${FOOD_DB.map((f, i) => [f, i]).filter(([f]) => f[2] === ui.fdCat).map(([f, i]) => fdRow(f)).join('')}</div>` : ''}
     <h3 class="fd-sub">Full database <small>${fmt(xdb().length)}</small></h3><div class="chips">${XDB_CATS.map(([id, l]) => `<button class="chip ${ui.fdCat === 'x:' + id ? 'on' : ''}" data-act="fd-cat" data-v="x:${id}">${esc(l)}</button>`).join('')}</div>${xc >= 0 ? (() => { const all = xdb().filter(x => x.c === xc).sort((a, b) => a.name.localeCompare(b.name)); return `<div class="fd-db">${all.slice(0, 250).map(xRow).join('')}</div>${all.length > 250 ? `<p class="hint">Showing 250 of ${fmt(all.length)}. Search above to find the rest.</p>` : ''}`; })() : ''}
-    <p class="hint">Everyday foods: rounded averages for a usual portion, a guide rather than exact numbers. Full database: calories per 100 g or 100 ml from <b>NEVO-online 2025/9.0</b> (Dutch foods, marked NL; "Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens") and <b>USDA FoodData Central</b> SR Legacy (public domain). Portion sizes are estimates, not part of either source. Liquids are converted to ml with a typical density.</p></details>`;
+    <p class="hint">Everyday foods: rounded averages for a usual portion, a guide rather than exact numbers. Full database: calories per 100 g or 100 ml from <b>NEVO-online 2025/9.0</b> (Dutch foods, marked NL; "Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens") and <b>USDA FoodData Central</b> SR Legacy (public domain). Portion sizes are estimates, not part of either source. Liquids are converted to ml with a typical density.</p></section>`;
   return h;
 }
 const haveFood = n => state.dishes.some(x => x.name.toLowerCase() === n.toLowerCase());
