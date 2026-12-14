@@ -129,7 +129,7 @@ function cbWritePhotos(ph) {
       const tx = db.transaction('photos', 'readwrite'); blobs.forEach(([k, b]) => tx.objectStore('photos').put(b, k)); tx.oncomplete = () => { db.close(); resolve(blobs.length); }; tx.onerror = () => { db.close(); resolve(0); }; };
   });
 }
-const backupDue = () => { const S = state.settings, last = S.lastExport ? Date.parse(S.lastExport) : 0; return Object.keys(state.days).length >= 3 && Date.now() - last > 7 * 864e5 && state.backupSnooze !== keyOf(today()); };
+const backupDue = () => { const S = state.settings, last = S.lastExport ? Date.parse(S.lastExport) : 0; return Object.keys(state.days).length >= 3 && Date.now() - last > 7 * 864e5; };
 // ---- Mode switch: Gentle / Balanced / Everything, one tap from Today and the + wheel ----
 function modeSwitch(cls) {
   const cur = presetOf(state.settings);

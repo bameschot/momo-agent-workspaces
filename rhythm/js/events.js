@@ -44,7 +44,6 @@ document.addEventListener('click', e => {
     }
     case 'reset': openReset(); break;
     case 'quad': sheet.quad = t.dataset.v || null; sheet.zoom = !!sheet.quad; sheet.keepScroll = true; renderSheet(); break;
-    case 'more-words': sheet.moreWords = true; sheet.keepScroll = true; renderSheet(); break;
     case 'checkin': openCheckin(t.dataset.id); break;
     case 'ci-tag': { const f = t.dataset.f, v = t.dataset.v, c = sheet.c; c[f] = c[f].includes(v) ? c[f].filter(x => x !== v) : [...c[f], v]; sheet.keepScroll = true; renderSheet(); break; }
     case 'ci-save': saveCheckin(); break;
@@ -203,7 +202,6 @@ document.addEventListener('click', e => {
     case 'p-hungry': sheet.p.hungry = t.dataset.v; sheet.step = t.dataset.v === 'yes' ? 'eat' : 'surf'; if (sheet.step === 'eat') { sheet.p.choice = 'eat'; savePause(); } renderSheet(); break;
     case 'p-log': { closeSheet(); ui.date = today(); ui.view = 'day'; render(); const d = state.days[keyOf(today())] || {}; const nm = activeMeals(d).find(m => m.on && !(d.meals && d.meals[m.id]) && Math.abs(toMin(m.time) - nowMin()) <= 90); openMeal(nm ? nm.id : 'extra'); break; }
     case 'p-dur': sheet.dur = Math.min(5, Number(t.dataset.v) || 3); sheet.keepScroll = true; renderSheet(); break;
-    case 'p-start': startTimer(); break;
     case 'p-way': { stopTimer(); sheet.p.way = t.dataset.v; sheet.step = 'surf'; if (sheet.p.hungry == null) sheet.p.hungry = 'no'; startTimer(); break; }
     case 'p-choice': sheet.p.choice = t.dataset.v; if (t.dataset.v !== 'other') sheet.p.alt = ''; sheet.keepScroll = true; renderSheet(); break;
     case 'p-helped': { const h = sheet.p.helped = sheet.p.helped || [], v = t.dataset.v, i = h.indexOf(v); if (i >= 0) h.splice(i, 1); else h.push(v); savePause(); sheet.keepScroll = true; renderSheet(); break; }
@@ -231,7 +229,6 @@ document.addEventListener('click', e => {
     case 'alt-add': { const v = str($('#alt-new').value, 80); if (v && !S.alts.includes(v)) { S.alts.push(v); save(); render(); } break; }
     case 'export': exportBackup(false); break;
     case 'backup-share': exportBackup(true); break;
-    case 'backup-later': state.backupSnooze = keyOf(today()); save(); render(); break;
     case 'how-pom': ui.howOpen = true; ui.view = 'pom'; render(); window.scrollTo(0, 0); break;
     case 'star': ui.star = t.dataset.id; render(); break;
     case 'preset': { const P = PRESETS[t.dataset.v]; if (P) { P.set(S); save(); const inPlus = !!t.closest('#plus-root'); if (inPlus) closePlus(); render(); toast(`${P.label} mode: ${P.hint}`); } break; }

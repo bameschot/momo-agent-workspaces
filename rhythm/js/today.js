@@ -405,7 +405,7 @@ function renderSettings() {
     <p class="hint" style="margin:0 0 8px">Everything stays on this device. The backup includes your Craft projects and photos. Rhythm reminds you once a week.${S.lastExport ? ` Last backup: ${esc(dfmt(new Date(S.lastExport), { day: 'numeric', month: 'short' }))}.` : ''}</p>
     <div class="btn-row"><button class="btn primary" data-act="backup-share">💾 Save to Drive / share</button><button class="btn" data-act="export">Download file</button><label class="btn file-btn">Restore backup<input type="file" accept="application/json,.json" data-file="backup"></label></div>
   </section>
-  <a class="card all-apps" href="../index.html"><span>🏠</span><span><b>All my apps</b><small>Back to the Esmee-o-sphere home page</small></span><span>›</span></a>
+  <a class="card all-apps" href="../index.html"><span>🏠</span><span><b>All my apps</b><small>Back to the home page</small></span><span>›</span></a>
   <section class="card support"><h2>Getting support</h2>
     <p>An app can help you notice patterns, but it can't replace a person who knows you. If the overeating-and-regret cycle happens often, feels out of control or weighs on your mood, your GP (huisarts) can refer you to a psychologist or dietitian who works with CBT-E or intuitive eating.</p>
     <p>For ongoing trouble sleeping, the standard treatment is CBT for insomnia (CBT-I), which your GP can also arrange. Asking for help is a practical step, not a sign that something is wrong with you.</p>

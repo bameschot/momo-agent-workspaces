@@ -48,7 +48,7 @@ canvas{width:100%;border-radius:18px;display:block;background:var(--surface);min
   <h2 class="step">2 · Your words for your partner</h2>
   <textarea id="note" maxlength="140" placeholder="e.g. I saw you paused twice today. That's really strong. Proud of you!"></textarea>
   <h2 class="step">3 · Your companion <small style="font-weight:500;color:var(--muted)">(optional)</small></h2>
-  <p class="sub">Your partner has a little onigiri friend called Oni-chan in their app. Make your own onigiri, and it goes along to visit Oni-chan every time you send a picture with the Rhythm link.</p>
+  <p class="sub">Your partner has a little onigiri friend in their Rhythm app. Make your own onigiri, and it goes along for a visit every time you send a picture with the Rhythm link.</p>
   <div class="comp"><div id="compPrev" class="comp-prev"></div><div class="comp-f"><input id="compName" maxlength="20" placeholder="Name, e.g. Bo"><div class="pals" id="pals"></div></div></div>
   <h2 class="step">4 · Check and send</h2>
   <canvas id="pv" aria-label="Preview of the picture"></canvas>
@@ -77,11 +77,11 @@ function renderComp() {
   const pals = document.getElementById('pals'); pals.innerHTML = '';
   for (const [id, cols] of Object.entries(PALS)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pal' + (comp.p === id ? ' on' : ''); b.style.background = `conic-gradient(${cols.join(',')},${cols[0]})`; b.setAttribute('aria-label', id); b.onclick = () => { comp.p = comp.p === id ? '' : id; if (comp.p && !comp.n) comp.n = 'Bo'; document.getElementById('compName').value = comp.n; saveComp(); renderComp(); }; pals.append(b); }
   document.getElementById('compPrev').innerHTML = comp.p ? compSvg(PALS[comp.p]) : '<div style="width:84px;height:84px;border-radius:50%;border:2px dashed var(--border);display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center">pick a<br>colour</div>';
-  document.getElementById('visitNote').textContent = comp.p ? ` (and ${comp.n || 'your companion'} visits Oni-chan)` : '';
+  document.getElementById('visitNote').textContent = comp.p ? ` (and ${comp.n || 'your companion'} visits your partner's onigiri)` : '';
   compImg = null; if (comp.p) { const im = new Image(); im.onload = () => { compImg = im; draw(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(compSvg(PALS[comp.p])); } else draw();
 }
 document.getElementById('compName').value = comp.n;
-document.getElementById('compName').oninput = e => { comp.n = cut(e.target.value, 20); saveComp(); document.getElementById('visitNote').textContent = comp.p ? ` (and ${comp.n || 'your companion'} visits Oni-chan)` : ''; draw(); };
+document.getElementById('compName').oninput = e => { comp.n = cut(e.target.value, 20); saveComp(); document.getElementById('visitNote').textContent = comp.p ? ` (and ${comp.n || 'your companion'} visits your partner's onigiri)` : ''; draw(); };
 const opts = document.getElementById('opts'), send = document.getElementById('send'), pv = document.getElementById('pv'), note = document.getElementById('note');
 const sel = el => { document.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === el)); send.disabled = false; draw(); };
 for (const [id, [ico, txt, g]] of Object.entries(LOVE)) {
@@ -106,7 +106,7 @@ function draw() {
   ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * W / 6, ph + 20, W / 6 + 1, 10); });
   ctx.fillStyle = '#fff'; ctx.font = `800 50px ${F}`; ctx.fillText((photo ? ico + ' ' : '') + txt, 60, ph + 100, W - 120);
   ctx.font = `500 30px ${F}`; lines.forEach((l, i) => ctx.fillText(l, 60, ph + 160 + i * 42));
-  ctx.font = `600 24px ${F}`; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText('💞 Sent with love' + (comp.p && comp.n ? ` · ${comp.n} says hi to Oni-chan` : ''), 60, H - 40);
+  ctx.font = `600 24px ${F}`; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText('💞 Sent with love' + (comp.p && comp.n ? ` · ${comp.n} says hi` : ''), 60, H - 40);
   if (compImg) ctx.drawImage(compImg, W - 150, H - 150, 120, 120);
   prepare();
 }
