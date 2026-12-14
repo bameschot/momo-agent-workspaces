@@ -171,6 +171,7 @@ document.addEventListener('click', e => {
     case 'xdb-grams': { const inp = $('#xdb-g'); if (xdbAdd(Number(t.dataset.i), inp ? inp.value : '')) { sheet.keepScroll = true; renderSheet(); } else if (inp) { inp.focus(); toast('Type an amount, like 150'); } break; }
     case 'xdb-back': ui.xPick = null; { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
     case 'food-online': foodOnline(sheet.input.trim()); { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
+    case 'fd-tab': ui.fdTab = t.dataset.v; render(); window.scrollTo({ top: 0 }); break;
     case 'fd-cat': ui.fdCat = ui.fdCat === t.dataset.v ? null : t.dataset.v; render(); break;
     case 'fd-keep': { const f = FOOD_DB[Number(t.dataset.i)]; if (f && !state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase())) { state.dishes.push({ id: uid(), name: f[0], kcal: f[4], slots: [], p: f[3], fav: true }); save(); toast(`⭐ ${f[0]} added to your foods`); } render(); break; }
     case 'fd-keep-x': { const x = xdb()[Number(t.dataset.i)]; if (x && !haveFood(x.name)) { const [l, g] = xPor(x); state.dishes.push({ id: uid(), name: x.name, kcal: xKcal(x, g), slots: [], p: xPorLabel(x, l, g), fav: true }); save(); toast(`⭐ ${x.name} added to your foods`); } render(); break; }
