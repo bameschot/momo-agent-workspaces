@@ -31,7 +31,6 @@ jobs:
           cp -r lumity-gallery _site/
           cp -r paint-98 _site/
           cp -r rhythm _site/
-          cp -r hi _site/
           cp -r love _site/
           cp -r rss-reader _site/
           cp -r shape-draw _site/

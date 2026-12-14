@@ -116,11 +116,22 @@ const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 /* ---------- Gift format v1 (see GIFT-FORMAT.md): self-contained gifts between companion apps ---------- */
-const GIFT_RE = /[#&]gift=([A-Za-z0-9_-]{16,4000})/, GIFT_ID = /^[A-Za-z0-9_-]{6,40}$/;
+const GIFT_RE = /[#&]gift=([A-Za-z0-9_-]{16,4500})/, GIFT_ID = /^[A-Za-z0-9_-]{6,40}$/;
 const toB64url = s => { let b = ''; for (const c of new TextEncoder().encode(s)) b += String.fromCharCode(c); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const fromB64url = s => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 const giftCut = (s, n) => [...String(s ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim()].slice(0, n).join('');
 const giftHex = c => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null);
+// Mixes two #rrggbb colours (t = share of b), and a short id for a look so each guest's SVG ids are unique.
+const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+const lookId = l => { let h = 2166136261; for (const ch of JSON.stringify(l)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+const giftHexes = (a, n) => (Array.isArray(a) ? a : []).map(giftHex).filter(Boolean).slice(0, n);
+// A visitor's look: body (rice) and trim (nori) colours, flag stripes on the trim, sprinkle dots. All optional.
+function giftLookClean(l) {
+  if (!l || typeof l !== 'object') return null;
+  const o = {}, shape = giftCut(l.shape, 16), body = giftHex(l.body), trim = giftHex(l.trim), stripes = giftHexes(l.stripes, 6), dots = giftHexes(l.dots, 6);
+  if (shape) o.shape = shape; if (body) o.body = body; if (trim) o.trim = trim; if (stripes.length) o.stripes = stripes; if (dots.length) o.dots = dots;
+  return Object.keys(o).length ? o : null;
+}
 // Checks and cleans a decoded message. Returns null when it isn't a valid v1 gift, { error } for a newer version.
 function giftClean(o) {
   if (!o || typeof o !== 'object' || o.fmt !== 'rhythm-gift') return null;
@@ -128,9 +139,10 @@ function giftClean(o) {
   if (!GIFT_ID.test(o.id) || !['gift', 'note'].includes(o.kind)) return null;
   const out = { fmt: 'rhythm-gift', v: 1, id: o.id, kind: o.kind };
   if (typeof o.sent === 'string' && !isNaN(Date.parse(o.sent))) out.sent = o.sent;
-  if (o.from && typeof o.from === 'object') out.from = { name: giftCut(o.from.name, 24), colours: (Array.isArray(o.from.colours) ? o.from.colours : []).map(giftHex).filter(Boolean).slice(0, 4) };
+  if (o.from && typeof o.from === 'object') { out.from = { name: giftCut(o.from.name, 24), colours: giftHexes(o.from.colours, 4) }; const lk = giftLookClean(o.from.look); if (lk) out.from.look = lk; }
+  if (o.visit === true) out.visit = true;
   if (o.note) { const n = [...String(o.note).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim()].slice(0, 280).join(''); if (n) out.note = n; }
-  if (o.card && typeof o.card === 'object') out.card = { emoji: giftCut(o.card.emoji, 8), title: giftCut(o.card.title, 40) };
+  if (o.card && typeof o.card === 'object') { out.card = { emoji: giftCut(o.card.emoji, 8), title: giftCut(o.card.title, 40) }; const cc = giftHexes(o.card.colours, 2); if (cc.length) out.card.colours = cc; }
   if (o.item && typeof o.item === 'object') out.item = { emoji: giftCut(o.item.emoji, 8), name: giftCut(o.item.name, 40), story: giftCut(o.item.story, 200), colour: giftHex(o.item.colour) };
   if (GIFT_ID.test(o.reply_to)) out.reply_to = o.reply_to;
   if (out.kind === 'gift' && !(out.item && out.item.emoji && out.item.name)) return null;
@@ -207,7 +219,8 @@ function normReset(r) {
 }
 /* ---------- Oni-chan, the onigiri companion ---------- */
 // Glow comes from kind things you did; it is never shown as a score and never goes down.
-const LOVE = { heart: ['❤️', 'Sends you a big heart'], walk: ['🚶', 'Walk together tonight?'], proud: ['🌟', 'So proud of you'], tea: ['🫖', 'I\'ll make you tea'], craft: ['🧶', 'Craft date this weekend?'], hug: ['🤗', 'Hug incoming'] };
+// The love cards, the same on the partner page (couple.html). They travel as gift-format notes with card colours.
+const LOVE = { heart: ['❤️', 'A big heart for you', ['#ff5c8a', '#b0207a']], walk: ['🚶', 'Walk together tonight?', ['#3fbf7f', '#2f6fd6']], proud: ['🌟', 'So proud of you', ['#ffb300', '#ff6a3d']], tea: ['🫖', 'I\'ll make you tea', ['#c98a5b', '#7a3fd1']], craft: ['🧶', 'Craft date this weekend?', ['#ff8c00', '#b0207a']], hug: ['🤗', 'Hug incoming', ['#ff7ac8', '#7a3fd1']] };
 const POM_ITEMS = [
   ['c-chime', '🎐', 'Glass wind chime', 'charm'], ['c-lantern', '🏮', 'Paper lantern', 'charm'], ['c-carp', '🎏', 'Koinobori streamer', 'charm'], ['c-card', '🎴', 'Hanafuda card', 'charm'], ['c-kite', '🪁', 'Little kite', 'charm'], ['c-dolls', '🎎', 'Hina dolls', 'charm'],
   ['s-sakura', '🌸', 'Sakura seed', 'seed'], ['s-asagao', '🌺', 'Morning-glory seed', 'seed'], ['s-kiku', '🌼', 'Chrysanthemum seed', 'seed'], ['s-lotus', '🪷', 'Lotus seed', 'seed'], ['s-bamboo', '🎋', 'Tanabata bamboo twig', 'seed'], ['s-ume', '💮', 'Plum-blossom cutting', 'seed'],
@@ -281,9 +294,12 @@ function oniLook() { const o = (state && state.settings && state.settings.oni) |
 function pomSvg(size, mood, opt = {}) {
   const gear = opt.guest ? { back: '', body: '', front: '' } : pomGear(state.settings.companion !== false ? pomLevel().i : 0);
   // A round-cornered onigiri with a nori band and a face. A guest uses its partner's colours (opt.cols).
-  const look = opt.look || oniLook(), rice = opt.guest ? ONI_RICE.white : ONI_RICE[look.rice], nori = opt.guest ? opt.cols[0] : ONI_NORI[look.nori][0], stripes = opt.guest ? null : ONI_NORI[look.nori][2];
-  const dots = opt.guest ? opt.cols : rice[3] || null;
-  const uid2 = size + (opt.guest ? 'g' : '') + look.rice + look.nori;
+  // A guest is drawn from a gift-format look (opt.gl): body, trim, stripes and dots.
+  const gl = opt.guest ? opt.gl || {} : null, look = opt.look || oniLook();
+  const rice = gl ? [gl.body || '#fffdf7', gl.body ? mixHex(gl.body, '#5a4a3a', .2) : '#e9dfcf'] : ONI_RICE[look.rice];
+  const nori = gl ? gl.trim || (gl.stripes && gl.stripes[0]) || '#2e4a3b' : ONI_NORI[look.nori][0], stripes = gl ? gl.stripes || null : ONI_NORI[look.nori][2];
+  const dots = gl ? gl.dots || null : rice[3] || null;
+  const uid2 = size + (gl ? 'g' + lookId(gl) : look.rice + look.nori);
   const spots = [[38, 34, 20], [56, 28, -30], [62, 40, 40], [44, 44, -15], [30, 52, 25], [70, 52, -35], [50, 22, 10], [26, 64, -20], [74, 66, 30]];
   const sprinkles = dots ? spots.map(([x, y, r], i) => `<rect x="${x - 2.4}" y="${y - 1}" width="4.8" height="2" rx="1" fill="${dots[i % dots.length]}" transform="rotate(${r} ${x} ${y})"/>`).join('') : '';
   const grains = '<path d="M41 30q2 -1.5 4 0M58 36q2 -1.5 4 0M33 46q2 -1.5 4 0M66 44q2 -1.5 4 0M47 40q2 -1.5 4 0" fill="none" stroke="' + rice[1] + '" stroke-width="1.3" stroke-linecap="round"/>';
@@ -418,10 +434,17 @@ function normalize(raw) {
   if (/^\d{4}-\d{2}$/.test(raw.monthLetterSeen)) out.monthLetterSeen = raw.monthLetterSeen;
   if (Array.isArray(raw.gpQs)) out.gpQs = raw.gpQs.filter(q => q && typeof q.t === 'string').map(q => ({ id: str(q.id, 40) || uid(), t: str(q.t, 300), at: isKey(q.at) ? q.at : null })).filter(q => q.t).slice(0, 30);
   if (raw.nudge && isKey(raw.nudge.k)) out.nudge = { k: raw.nudge.k, id: str(raw.nudge.id, 40) };
-  if (raw.visitor && VISITOR_PALS[raw.visitor.p] && isKey(raw.visitor.k)) out.visitor = { n: str(raw.visitor.n, 20) || 'Friend', p: raw.visitor.p, k: raw.visitor.k, told: !!raw.visitor.told, count: clampInt(raw.visitor.count, 0, 9999) || 1 };
-  out.gifts = []; for (const g of Array.isArray(raw.gifts) ? raw.gifts : []) { const c = giftClean(g); if (c && !c.error && !out.gifts.some(x => x.id === c.id)) out.gifts.push(Object.assign(c, { got: Number(g.got) || 0, seen: !!g.seen })); }
+  if (raw.visitor && isKey(raw.visitor.k)) {
+    const V = raw.visitor, look = giftLookClean(V.look) || (VISITOR_PALS[V.p] ? { trim: VISITOR_PALS[V.p][0], dots: VISITOR_PALS[V.p] } : null);
+    if (look) out.visitor = { n: giftCut(V.n, 24) || 'Friend', look, k: V.k, told: !!V.told, count: clampInt(V.count, 0, 9999) || 1 };
+  }
+  // Love notes from before the gift format become notes on the Gifts & notes shelf.
+  const oldLove = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => {
+    const [emoji, title, colours] = LOVE[l.m], at = Number(l.at) || Date.now(), g = { fmt: 'rhythm-gift', v: 1, id: ('love-' + String(l.id || at).replace(/[^A-Za-z0-9_-]/g, '')).slice(0, 40), kind: 'note', sent: new Date(at).toISOString().replace(/\.\d+Z$/, 'Z'), card: { emoji, title, colours }, got: at, seen: !!l.seen };
+    if (typeof l.t === 'string' && l.t.trim()) g.note = l.t; return g;
+  });
+  out.gifts = []; for (const g of [...oldLove, ...(Array.isArray(raw.gifts) ? raw.gifts : [])]) { const c = giftClean(g); if (c && !c.error && !out.gifts.some(x => x.id === c.id)) out.gifts.push(Object.assign(c, { got: Number(g.got) || 0, seen: !!g.seen })); }
   out.gifts = out.gifts.slice(-200);
-  out.love = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => ({ id: str(l.id, 60) || uid(), m: l.m, t: str(l.t, 140), at: Number(l.at) || 0, seen: !!l.seen })).slice(-100);
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
   if (raw.imported && typeof raw.imported === 'object') out.imported = { at: str(raw.imported.at, 40), days: clampInt(raw.imported.days, 0, 1e6) || 0, meals: clampInt(raw.imported.meals, 0, 1e7) || 0 };

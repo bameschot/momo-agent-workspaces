@@ -349,7 +349,7 @@ function todayBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length, isT = k === keyOf(today());
   const mode = modeOf(), gentle = mode === 'gentle', full = mode === 'all';
-  let h = (isT ? loveCard() + giftCard() : '') + sceneCard(k, d) + (isT && !gentle ? `<div class="trio-top">${trioRow(k)}</div>` : '') + daySoFar(k, d) + (isT ? wrappedCard() + finishedCard() : '');
+  let h = (isT ? giftCard() : '') + sceneCard(k, d) + (isT && !gentle ? `<div class="trio-top">${trioRow(k)}</div>` : '') + daySoFar(k, d) + (isT ? wrappedCard() + finishedCard() : '');
   // Everything to edit sits in one fold-out, so Today stays calm.
   let ed = fold('sleep', '😴 Sleep & body', sleepSummary(d.sleep), sleepCard(k, d, isT) + gpLine(k, d), false);
   const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;
