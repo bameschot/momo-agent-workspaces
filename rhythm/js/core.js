@@ -40,7 +40,6 @@ const PLACES = ['Home', 'Work', 'Outside', 'Going Out', 'Holiday', 'Commute'];
 const EVENTS = ['Working', 'Resting', 'Hobbies', 'Crafting', 'House Work', 'Fitness', 'Eating', 'Hanging Out', 'Selfcare', 'Children', 'Traveling'];
 const HUNGER = { 1: 'Starving', 2: 'Very hungry', 3: 'Hungry', 4: 'A little hungry', 5: 'Neutral', 6: 'Satisfied', 7: 'Comfortably full', 8: 'Full', 9: 'Very full', 10: 'Painfully full' };
 const URGE = { 1: 'Barely there', 2: 'Faint', 3: 'Mild', 4: 'Noticeable', 5: 'Medium', 6: 'Strong', 7: 'Pulling', 8: 'Very strong', 9: 'Intense', 10: 'Overwhelming' };
-const FACES = { 1: '😫', 2: '🥱', 3: '😐', 4: '🙂', 5: '😄' };
 const TRIGGERS = [
   ['skipped', 'Skipped a meal or got too hungry'], ['shortnight', 'Short night or tired'], ['stress', 'Stress'],
   ['bored', 'Boredom'], ['lonely', 'Lonely'], ['sad', 'Sad or low'], ['social', 'Social or celebrating'],

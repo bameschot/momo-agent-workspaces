@@ -18,31 +18,13 @@ function render() {
 function applyTheme() { document.documentElement.dataset.look = state.settings.look; const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
 
 function renderDay() {
-  const k = keyOf(ui.date), tk = keyOf(today()), isToday = k === tk, S = state.settings;
-  const d = state.days[k] || {};
-  let h = isToday ? '' : `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button>
-    <div class="period-label"><strong>${isToday ? greeting() : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${esc(dfmt(ui.date, { day: 'numeric', month: 'long', year: ui.date.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}${state.wx && state.wx[k] ? ` · ${WX_ICON(state.wx[k].c)} ${state.wx[k].t}°` : ''}</small></div>
-    <button class="navbtn" data-act="day-next" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button></div>`;
-  if (!isToday) h += `<button class="jump" data-act="day-today">Back to today</button>`;
+  // Every day uses the calm Today layout; past days leave out the today-only parts.
+  const k = keyOf(ui.date), isToday = k === keyOf(today()), S = state.settings, d = state.days[k] || {};
+  let h = '';
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
   if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
-  if (isToday) return h + todayBody(k, d);
-  if (isToday) h += craftHero();
-  if ((d.craftPhotos || []).length) h += `<section class="card"><h2>📷 Craft diary</h2><div class="diary">${d.craftPhotos.map(id => `<div class="dph"><img data-cbphoto="${esc(id)}" alt="Craft photo"></div>`).join('')}</div></section>`;
-  h += sleepCard(k, d, isToday);
-  if (isToday) h += nudgeCard(d);
-  h += rhythmCard(d, isToday);
-  h += moodCard(d);
-  h += yarnCard(k, d);
-  h += moveTodayCard(k, d, isToday);
-  if (!isToday) h += craftCard(k);
-  if (isToday) h += ideaCard();
-  h += `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`;
-  h += momentsCard(d);
-  h += shareCard(d, isToday);
-  if (isToday) h += windCard(d);
-  return h;
+  return h + todayBody(k, d);
 }
 function introCard() {
   return `<section class="card intro"><h2>Welcome to Rhythm</h2>

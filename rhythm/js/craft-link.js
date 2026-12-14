@@ -349,17 +349,18 @@ function todayBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length, isT = k === keyOf(today());
   const mode = modeOf(), gentle = mode === 'gentle', full = mode === 'all';
-  let h = loveCard() + sceneCard(k, d) + (isT && !gentle ? `<div class="trio-top">${trioRow(k)}</div>` : '') + daySoFar(k, d) + wrappedCard() + finishedCard();
+  let h = (isT ? loveCard() : '') + sceneCard(k, d) + (isT && !gentle ? `<div class="trio-top">${trioRow(k)}</div>` : '') + daySoFar(k, d) + (isT ? wrappedCard() + finishedCard() : '');
   // Everything to edit sits in one fold-out, so Today stays calm.
   let ed = fold('sleep', '😴 Sleep & body', sleepSummary(d.sleep), sleepCard(k, d, isT) + gpLine(k, d), false);
   const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;
-  ed += fold('meals', '🍽️ Meals', mealStatus, (gentle ? '' : nudgeCard(d)) + rhythmCard(d, true) + `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`);
+  ed += fold('meals', '🍽️ Meals', mealStatus, (gentle || !isT ? '' : nudgeCard(d)) + rhythmCard(d, isT) + `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`);
   ed += fold('feel', '💭 Feelings', cis.length ? `${plural(cis.length, 'check-in')} · ${[...new Set(cis.flatMap(c => c.emotions))].slice(0, 2).map(emoLabel).join(', ')}` : 'no check-in yet', moodCard(d));
-  ed += fold('move', '🏃 Movement', `${mv.length ? mv.map(m => m.label).join(', ') : 'nothing yet'}${S.challenges.length ? ` · ${chs} of ${S.challenges.length} steps` : ''}`, moveTodayCard(k, d, true));
+  ed += fold('move', '🏃 Movement', `${mv.length ? mv.map(m => m.label).join(', ') : 'nothing yet'}${S.challenges.length ? ` · ${chs} of ${S.challenges.length} steps` : ''}`, moveTodayCard(k, d, isT));
   if (partOn('craft')) { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0;
-    ed += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), false); }
+    const ph = d.craftPhotos || [], diary = ph.length ? `<section class="card"><h2>📷 Craft diary</h2><div class="diary">${ph.map(id => `<div class="dph"><img data-cbphoto="${esc(id)}" alt="Craft photo"></div>`).join('')}</div></section>` : '';
+    ed += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : isT ? 'not yet today' : 'nothing that day', (isT ? craftHero() : craftCard(k)) + diary, false); }
   if (full) { const ps = (d.pauses || []).length + (d.resets || []).length;
-    ed += fold('more', '✨ More for today', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + (S.share.on ? shareCard(d, true) : '') + windCard(d) + ideaCard()); }
+    ed += fold('more', isT ? '✨ More for today' : '✨ More from this day', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : isT && S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || (isT ? 'pauses, evening, sharing' : 'pauses and sharing'), momentsCard(d) + (S.share.on ? shareCard(d, isT) : '') + (isT ? windCard(d) + ideaCard() : '')); }
   // The edit panel only shows once a row in "Today so far" opens it.
   if (ui.editOpen) h += `<div class="edit-today" id="edit-today"><div class="et-head"><b>✏️ ${isT ? 'Today' : 'This day'} in detail</b><button class="btn sm" data-act="edit-close">Done</button></div>${ed}</div>`;
   return h;
@@ -383,9 +384,9 @@ function daySoFar(k, d) {
   if (isT) h += routinesRow(d);
   h += row('😴', 'Sleep & body', esc([d.sleep ? sleepSummary(d.sleep) : 'not logged yet', body].filter(Boolean).join(' · ')), isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep);
   if (isT && cycleActive()) { const ci = cyInfo(k); h += row('🩸', 'Cycle', ci.n ? `Day ${ci.n} · ${PH[ci.phase].name}${ci.late ? ` · ${ci.late} days later than usual` : ''}${d.period >= 1 ? ' · bleeding' : ''}` : 'tap on bleeding days', 'data-act="cy-open"', !!ci.n); }
-  h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, 'data-act="nav" data-view="food"', meals.length && eaten >= meals.length);
+  h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, isT ? 'data-act="nav" data-view="food"' : 'data-act="fold-open" data-fold="meals"', meals.length && eaten >= meals.length);
   h += row('💭', 'Feelings', cis.length ? esc([...new Set(cis.flatMap(c => c.emotions))].slice(0, 3).map(emoLabel).join(', ')) : 'no check-in yet', 'data-act="fold-open" data-fold="feel"', cis.length);
-  h += row('🏃', 'Movement', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet', 'data-act="nav" data-view="move"', mv.length);
+  h += row('🏃', 'Movement', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet', isT ? 'data-act="nav" data-view="move"' : 'data-act="fold-open" data-fold="move"', mv.length);
   if (partOn('craft')) { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0; h += row('🎨', 'Crafting', n ? 'crafted ✓' : 'not yet', 'data-act="fold-open" data-fold="craft"', n); }
   if (modeOf() === 'all') { const ps = (d.pauses || []).length + (d.resets || []).length; h += row('✨', 'Moments', ps ? plural(ps, 'pause') + (d.shared ? ` · shared at ${d.shared}` : '') : d.shared ? `shared at ${d.shared}` : 'pauses, kind resets, sharing', 'data-act="fold-open" data-fold="more"', ps || d.shared); }
   const ev = window.d3 ? yarnEvents(k, d) : null;
@@ -397,7 +398,6 @@ function daySoFar(k, d) {
   return `<section class="card dsf"><h2>${isT ? 'Today so far' : 'This day'}</h2>${h}${isT ? `<div class="dsf-enough">${enoughCard(d)}</div>` : ''}</section>`;
 }
 
-const hmMinus = (hm, m) => { const t = ((toMin(hm) ?? 1380) - m + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 /* ---------- Gentle game layer: daily trio, Oni-chan levels and challenge stickers ---------- */
 const TRIO_CHECKS = {
   checkin: ['💭', 'Mood check-in', d => (d.checkins || []).length > 0, 'checkin'],

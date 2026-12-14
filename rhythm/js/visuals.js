@@ -103,12 +103,6 @@ function yarnEvents(k, d) {
   const e = cbDay(k), crafted = !!(e && (e.projects || []).length);
   return { cis, marks: marks.filter(x => x.m !== null).sort((a, b) => a.m - b.m), crafted };
 }
-function yarnCard(k, d) {
-  if (!window.d3) return '';
-  const ev = yarnEvents(k, d); if (ev.cis.length + ev.marks.length < 1) return '';
-  viz.yarn = { k };
-  return `<section class="card"><h2>🧶 ${pomOn() ? esc(pomName()) + '\'s yarn of your day' : 'Your day as a yarn'}</h2><div class="yarn" id="yarn"></div></section>`;
-}
 function drawYarn({ k, noPom }) {
   const el = document.getElementById('yarn'); if (!el) return;
   const d = state.days[k] || {}, ev = yarnEvents(k, d);
