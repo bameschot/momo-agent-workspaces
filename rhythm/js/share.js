@@ -317,6 +317,19 @@ function cbWriteState(st) {
     req.onsuccess = () => { const db = req.result; try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(st, 'state'); tx.oncomplete = () => { db.close(); cb = st; resolve(true); }; tx.onerror = () => { db.close(); resolve(false); }; } catch (_) { db.close(); resolve(false); } };
   });
 }
+// Removes the Craft state or some photos again (used when undoing a restore).
+function cbDeleteKeys(store, keys) {
+  return new Promise(resolve => {
+    if (!keys.length) return resolve(true);
+    let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve(false); }
+    req.onerror = () => resolve(false);
+    req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (_) {} resolve(false); };
+    req.onsuccess = () => { const db = req.result; if (!db.objectStoreNames.contains(store)) { db.close(); return resolve(true); }
+      try { const tx = db.transaction(store, 'readwrite'); keys.forEach(k => tx.objectStore(store).delete(k)); tx.oncomplete = () => { db.close(); resolve(true); }; tx.onerror = () => { db.close(); resolve(false); }; } catch (_) { db.close(); resolve(false); } };
+  });
+}
+const cbDeleteState = () => cbDeleteKeys('kv', ['state']).then(ok => { if (ok) cb = null; return ok; });
+const cbDeletePhotos = keys => cbDeleteKeys('photos', keys);
 async function readFile(input, kind) {
   const file = input.files && input.files[0]; input.value = '';
   if (!file) return;
@@ -325,11 +338,22 @@ async function readFile(input, kind) {
   let o; try { o = JSON.parse(await file.text()); } catch (e) { return toast('That file is not valid JSON.'); }
   if (kind === 'calorie' || (o && o.app === 'calorie-tracker')) return doImportCalorie(o);
   try {
-    const prev = JSON.stringify(state); state = normalize(o); save();
-    if (o.craft && typeof o.craft === 'object' && Array.isArray(o.craft.projects)) await cbWriteState(o.craft);
-    if (o.photos && typeof o.photos === 'object') await cbWritePhotos(o.photos);
+    const prev = JSON.stringify(state);
+    const hasCraft = o.craft && typeof o.craft === 'object' && Array.isArray(o.craft.projects), hasPhotos = o.photos && typeof o.photos === 'object';
+    // Snapshot the Craft side too, so Undo can put projects and overwritten photos back.
+    const prevCb = hasCraft ? (cb ? JSON.parse(JSON.stringify(cb)) : null) : undefined;
+    let prevPhotos = {};
+    if (hasPhotos) { const all = await cbAllPhotos(); for (const k of Object.keys(o.photos)) if (k in all) prevPhotos[k] = all[k]; }
+    state = normalize(o); save();
+    if (hasCraft) await cbWriteState(o.craft);
+    if (hasPhotos) await cbWritePhotos(o.photos);
     render();
-    toast('Backup restored', { label: 'Undo', fn: () => { state = normalize(JSON.parse(prev)); save(); render(); } });
+    toast('Backup restored', { label: 'Undo', fn: async () => {
+      state = normalize(JSON.parse(prev)); save();
+      if (prevCb) await cbWriteState(prevCb); else if (prevCb === null) await cbDeleteState();
+      if (hasPhotos) { await cbDeletePhotos(Object.keys(o.photos).filter(k => !(k in prevPhotos))); await cbWritePhotos(prevPhotos); }
+      render(); toast('Restore undone');
+    } });
   } catch (e) { toast(e.message || 'Restore failed.'); }
 }
 

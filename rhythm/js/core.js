@@ -388,14 +388,14 @@ const loadIssue = { msg: null };
 function load() {
   let raw = null;
   try { raw = localStorage.getItem(STORE); }
-  catch (e) { loadIssue.msg = 'Browser storage is unavailable, so nothing you enter will be saved.'; return defaultState(); }
+  catch (e) { loadIssue.msg = 'Browser storage is unavailable, so nothing you enter will be saved.'; return normalize(defaultState()); }
   if (!raw) return normalize(defaultState());
   try { return normalize(JSON.parse(raw)); }
   catch (e) {
     const backupKey = `${STORE}.unreadable-${new Date().toISOString()}`;
     try { localStorage.setItem(backupKey, raw); loadIssue.msg = `Your saved data could not be read. It was kept under "${backupKey}" and the app started fresh.`; }
     catch (_) { loadIssue.msg = 'Your saved data could not be read.'; }
-    return defaultState();
+    return normalize(defaultState());
   }
 }
 function save() {

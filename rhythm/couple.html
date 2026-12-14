@@ -46,7 +46,7 @@ canvas{width:100%;border-radius:18px;display:block;background:var(--surface);min
   <div class="grid" id="opts"></div>
   <label class="opt own" id="ownlbl"><span>📷</span>Use my own photo<input type="file" accept="image/*" id="own" hidden></label>
   <h2 class="step">2 · Your words for your partner</h2>
-  <textarea id="note" maxlength="200" placeholder="e.g. I saw you paused twice today. That's really strong. Proud of you!"></textarea>
+  <textarea id="note" maxlength="140" placeholder="e.g. I saw you paused twice today. That's really strong. Proud of you!"></textarea>
   <h2 class="step">3 · Your companion <small style="font-weight:500;color:var(--muted)">(optional)</small></h2>
   <p class="sub">Your partner has a little yarn friend called Pom in their app. Make your own, and it goes along to visit Pom every time you send a picture with the Rhythm link.</p>
   <div class="comp"><div id="compPrev" class="comp-prev"></div><div class="comp-f"><input id="compName" maxlength="20" placeholder="Name, e.g. Bo"><div class="pals" id="pals"></div></div></div>
@@ -77,7 +77,7 @@ function renderComp() {
   compImg = null; if (comp.p) { const im = new Image(); im.onload = () => { compImg = im; draw(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(compSvg(PALS[comp.p])); } else draw();
 }
 document.getElementById('compName').value = comp.n;
-document.getElementById('compName').oninput = e => { comp.n = e.target.value.slice(0, 20); saveComp(); document.getElementById('visitNote').textContent = comp.p ? ` (and ${comp.n || 'your companion'} visits Pom)` : ''; draw(); };
+document.getElementById('compName').oninput = e => { comp.n = cut(e.target.value, 20); saveComp(); document.getElementById('visitNote').textContent = comp.p ? ` (and ${comp.n || 'your companion'} visits Pom)` : ''; draw(); };
 const opts = document.getElementById('opts'), send = document.getElementById('send'), pv = document.getElementById('pv'), note = document.getElementById('note');
 const sel = el => { document.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === el)); send.disabled = false; draw(); };
 for (const [id, [ico, txt, g]] of Object.entries(LOVE)) {
@@ -104,24 +104,36 @@ function draw() {
   ctx.font = `500 30px ${F}`; lines.forEach((l, i) => ctx.fillText(l, 60, ph + 160 + i * 42));
   ctx.font = `600 24px ${F}`; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText('💞 Sent with love' + (comp.p && comp.n ? ` · ${comp.n} says hi to Pom` : ''), 60, H - 40);
   if (compImg) ctx.drawImage(compImg, W - 150, H - 150, 120, 120);
+  prepare();
 }
+// Build the picture ahead of time: iPhone Safari only opens the share menu if
+// navigator.share is called straight from the tap, not after an async toBlob.
+let ready = null, readyTimer = null;
+function prepare() { ready = null; clearTimeout(readyTimer); if (!pick) return; readyTimer = setTimeout(() => pv.toBlob(b => { if (b) ready = b; }, 'image/png'), 150); }
+function download(blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'with-love.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); }
 send.onclick = () => {
   if (!pick) return;
-  const t = note.value.trim().slice(0, 200);
+  const t = cut(note.value.trim(), 140);
   let text = t || LOVE[pick][1];
   if (document.getElementById('addlink').checked) text += '\nSave in Rhythm: ' + packLove(pick, t, comp);
-  pv.toBlob(blob => {
-    const file = new File([blob], 'with-love.png', { type: 'image/png' }), done = () => { document.getElementById('sent').style.display = 'block'; };
-    if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text }).then(done).catch(() => {});
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'with-love.png'; a.click(); done(); }
-  }, 'image/png');
+  const done = () => { document.getElementById('sent').style.display = 'block'; };
+  const go = blob => {
+    const file = new File([blob], 'with-love.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text }).then(done).catch(e => { if (!e || e.name !== 'AbortError') { download(blob); done(); } });
+    else { download(blob); done(); }
+  };
+  if (ready) go(ready); else pv.toBlob(b => b && go(b), 'image/png');
 };
+// Cut by whole characters, so an emoji is never split in half (that makes encodeURIComponent throw).
+function cut(s, n) { return Array.from(String(s)).slice(0, n).join(''); }
+// Percent-encode punctuation that chat apps leave out of a link when it ends the message.
+const enc = x => encodeURIComponent(x).replace(/[!'()*.~]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase());
 // Short reply link, read by unpackLove in Rhythm: /hi/#<kind>.<time>.<colour>.<name>.<note>
 function packLove(m, t, c) {
-  const word = x => encodeURIComponent(x).replace(/_/g, '%5F').replace(/%20/g, '_').replace(/\./g, '%2E');
+  const word = x => enc(cut(x, 20)).replace(/_/g, '%5F').replace(/%20/g, '_');
   const mk = { heart: 'h', walk: 'w', proud: 'p', tea: 't', craft: 'c', hug: 'g' }[m], pk = c.p ? c.p[0] : '-';
   let s = `${mk}.${Math.floor(Date.now() / 1000).toString(36)}.${pk}.${c.p ? word(c.n || 'Friend') : ''}`;
-  if (t) s += '.' + encodeURIComponent(t.slice(0, 140)).replace(/_/g, '%5F').replace(/%20/g, '_');
+  if (t) s += '.' + enc(cut(t, 140)).replace(/_/g, '%5F').replace(/%20/g, '_');
   return new URL('../hi/', location.href).href + '#' + (t ? s : s.replace(/\.+$/, ''));
 }
 renderComp();
