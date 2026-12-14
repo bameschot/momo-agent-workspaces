@@ -318,7 +318,7 @@ function oniColours() {
   const L = oniLook(), sw = (kind, id, col, label, on) => `<button type="button" class="oni-sw ${on ? 'on' : ''}" data-act="oni-${kind}" data-v="${id}" aria-pressed="${on}" title="${esc(label)}"><span style="background:${col}"></span><small>${esc(label)}</small></button>`;
   return `<div class="oni-pick"><div class="oni-prev">${pomSvg(88, 'joy')}</div><div class="oni-opts">
     <span class="lab">Rice</span><div class="oni-row">${Object.entries(ONI_RICE).map(([id, c]) => sw('rice', id, c[3] ? `radial-gradient(circle,${c[0]} 45%,transparent 46%),conic-gradient(${c[3].join(',')},${c[3][0]})` : `linear-gradient(135deg,${c[0]},${c[1]})`, c[2], L.rice === id)).join('')}</div>
-    <span class="lab">Nori</span><div class="oni-row">${Object.entries(ONI_NORI).map(([id, c]) => sw('nori', id, c[0], c[1], L.nori === id)).join('')}</div></div></div>`;
+    <span class="lab">Nori</span><div class="oni-row">${Object.entries(ONI_NORI).map(([id, c]) => sw('nori', id, c[2] ? `linear-gradient(${c[2].map((x, i, a) => `${x} ${i * 100 / a.length}% ${(i + 1) * 100 / a.length}%`).join(',')})` : c[0], c[1], L.nori === id)).join('')}</div></div></div>`;
 }
 function settingsTabs() {
   const main = $('#main'); if (!main || ui.view !== 'settings') return;
