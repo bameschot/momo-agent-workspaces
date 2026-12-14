@@ -91,7 +91,7 @@ document.addEventListener('click', e => {
     case 'finished-skip': markProjectShared(t.dataset.id); render(); break;
     case 'finished-send': { const s0 = sheet; if (!s0 || !s0.file) break; const done = () => { markProjectShared(s0.id); closeSheet(); render(); };
       if (navigator.canShare && navigator.canShare({ files: [s0.file] })) navigator.share({ files: [s0.file] }).then(done).catch(err => { if (err && err.name !== 'AbortError') downloadShare(s0, done); }); else downloadShare(s0, done); break; }
-    case 'crafted': { const was = (cbDay(keyOf(today())) || { projects: [] }).projects.includes(t.dataset.id); cbToggleCrafted(t.dataset.id).then(ok => { render(); if (ok && !was && !pomOn()) toast('🎨 Crafting noted. Enjoy it!'); else if (!ok) toast('Could not save to Craft. Try the Craft tab.'); }); break; }
+    case 'crafted': { const was = (cbDay(keyOf(today())) || { projects: [] }).projects.includes(t.dataset.id); cbToggleCrafted(t.dataset.id).then(ok => { render(); if (ok && !was && !pomOn()) toast('🎨 Crafting noted. Enjoy it!'); else if (!ok) toast('Could not save to Craft. Try opening Craft.'); }); break; }
     case 'yr': ui.year += Number(t.dataset.d); render(); break;
     case 'share': openShare(); break;
     case 'install': if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); e.userChoice.finally(() => render()); } break;
