@@ -13,36 +13,19 @@ function render() {
   if (ui.view === 'settings') settingsTabs();
   if (viz.mood) drawMoodMap(viz.mood);
   if (viz.garden) drawGarden(viz.garden);
-  if (window.d3) { if (viz.yarn) drawYarn(viz.yarn); if (viz.web) drawWeb(viz.web); if (viz.spiral) drawSpiral(viz.spiral); if (viz.waves) drawWaves(viz.waves); }
+  if (viz.yarn) drawYarn(viz.yarn); if (viz.web) drawWeb(viz.web); if (viz.spiral) drawSpiral(viz.spiral); if (viz.waves) drawWaves(viz.waves);
 }
 function applyTheme() { document.documentElement.dataset.look = state.settings.look; const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
 
 function renderDay() {
-  const k = keyOf(ui.date), tk = keyOf(today()), isToday = k === tk, S = state.settings;
-  const d = state.days[k] || {};
-  let h = isToday ? '' : `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button>
-    <div class="period-label"><strong>${isToday ? greeting() : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${esc(dfmt(ui.date, { day: 'numeric', month: 'long', year: ui.date.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}${state.wx && state.wx[k] ? ` · ${WX_ICON(state.wx[k].c)} ${state.wx[k].t}°` : ''}</small></div>
-    <button class="navbtn" data-act="day-next" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button></div>`;
-  if (!isToday) h += `<button class="jump" data-act="day-today">Back to today</button>`;
+  // Every day uses the calm Today layout; past days leave out the today-only parts.
+  const k = keyOf(ui.date), isToday = k === keyOf(today()), S = state.settings, d = state.days[k] || {};
+  let h = '';
+  if (!Object.keys(state.days).length && autoCopies.length) h += autoOfferCard();
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
   if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
-  if (isToday) return h + todayBody(k, d);
-  if (isToday) h += craftHero();
-  if ((d.craftPhotos || []).length) h += `<section class="card"><h2>📷 Craft diary</h2><div class="diary">${d.craftPhotos.map(id => `<div class="dph"><img data-cbphoto="${esc(id)}" alt="Craft photo"></div>`).join('')}</div></section>`;
-  h += sleepCard(k, d, isToday);
-  if (isToday) h += nudgeCard(d);
-  h += rhythmCard(d, isToday);
-  h += moodCard(d);
-  h += yarnCard(k, d);
-  h += moveTodayCard(k, d, isToday);
-  if (!isToday) h += craftCard(k);
-  if (isToday) h += ideaCard();
-  h += `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`;
-  h += momentsCard(d);
-  h += shareCard(d, isToday);
-  if (isToday) h += windCard(d);
-  return h;
+  return h + todayBody(k, d);
 }
 function introCard() {
   return `<section class="card intro"><h2>Welcome to Rhythm</h2>
@@ -318,7 +301,7 @@ function oniColours() {
   const L = oniLook(), sw = (kind, id, col, label, on) => `<button type="button" class="oni-sw ${on ? 'on' : ''}" data-act="oni-${kind}" data-v="${id}" aria-pressed="${on}" title="${esc(label)}"><span style="background:${col}"></span><small>${esc(label)}</small></button>`;
   return `<div class="oni-pick"><div class="oni-prev">${pomSvg(88, 'joy')}</div><div class="oni-opts">
     <span class="lab">Rice</span><div class="oni-row">${Object.entries(ONI_RICE).map(([id, c]) => sw('rice', id, c[3] ? `radial-gradient(circle,${c[0]} 45%,transparent 46%),conic-gradient(${c[3].join(',')},${c[3][0]})` : `linear-gradient(135deg,${c[0]},${c[1]})`, c[2], L.rice === id)).join('')}</div>
-    <span class="lab">Nori</span><div class="oni-row">${Object.entries(ONI_NORI).map(([id, c]) => sw('nori', id, c[0], c[1], L.nori === id)).join('')}</div></div></div>`;
+    <span class="lab">Nori</span><div class="oni-row">${Object.entries(ONI_NORI).map(([id, c]) => sw('nori', id, c[2] ? `linear-gradient(${c[2].map((x, i, a) => `${x} ${i * 100 / a.length}% ${(i + 1) * 100 / a.length}%`).join(',')})` : c[0], c[1], L.nori === id)).join('')}</div></div></div>`;
 }
 function settingsTabs() {
   const main = $('#main'); if (!main || ui.view !== 'settings') return;
@@ -404,6 +387,8 @@ function renderSettings() {
   <section class="card"><h2>Backup</h2>
     <p class="hint" style="margin:0 0 8px">Everything stays on this device. The backup includes your Craft projects and photos. Rhythm reminds you once a week.${S.lastExport ? ` Last backup: ${esc(dfmt(new Date(S.lastExport), { day: 'numeric', month: 'short' }))}.` : ''}</p>
     <div class="btn-row"><button class="btn primary" data-act="backup-share">💾 Save to Drive / share</button><button class="btn" data-act="export">Download file</button><label class="btn file-btn">Restore backup<input type="file" accept="application/json,.json" data-file="backup"></label></div>
+    <h3 class="auto-h">Automatic copies</h3><p class="hint" style="margin:0 0 6px">Once a day Rhythm keeps a copy on this device, including Craft and photos. The last ${AUTO_KEEP} are kept. They help after a mistake, but they live in this browser, so keep saving the weekly backup too.</p>
+    ${autoCopies.length ? `<div class="auto-list">${autoCopies.map(m => `<div class="auto-row"><span>${esc(autoLabel(m))}</span><button class="btn sm" data-act="auto-restore" data-k="${m.k}">Restore</button></div>`).join('')}</div>` : '<p class="hint" style="margin:0">The first copy is made the next time you open Rhythm with something logged.</p>'}
   </section>
   <a class="card all-apps" href="../index.html"><span>🏠</span><span><b>All my apps</b><small>Back to the home page</small></span><span>›</span></a>
   <section class="card support"><h2>Getting support</h2>

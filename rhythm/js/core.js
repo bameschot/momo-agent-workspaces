@@ -40,7 +40,6 @@ const PLACES = ['Home', 'Work', 'Outside', 'Going Out', 'Holiday', 'Commute'];
 const EVENTS = ['Working', 'Resting', 'Hobbies', 'Crafting', 'House Work', 'Fitness', 'Eating', 'Hanging Out', 'Selfcare', 'Children', 'Traveling'];
 const HUNGER = { 1: 'Starving', 2: 'Very hungry', 3: 'Hungry', 4: 'A little hungry', 5: 'Neutral', 6: 'Satisfied', 7: 'Comfortably full', 8: 'Full', 9: 'Very full', 10: 'Painfully full' };
 const URGE = { 1: 'Barely there', 2: 'Faint', 3: 'Mild', 4: 'Noticeable', 5: 'Medium', 6: 'Strong', 7: 'Pulling', 8: 'Very strong', 9: 'Intense', 10: 'Overwhelming' };
-const FACES = { 1: '😫', 2: '🥱', 3: '😐', 4: '🙂', 5: '😄' };
 const TRIGGERS = [
   ['skipped', 'Skipped a meal or got too hungry'], ['shortnight', 'Short night or tired'], ['stress', 'Stress'],
   ['bored', 'Boredom'], ['lonely', 'Lonely'], ['sad', 'Sad or low'], ['social', 'Social or celebrating'],
@@ -245,13 +244,16 @@ const VISITOR_PALS = { ocean: ['#2f6fd6', '#5bcefa', '#2fbfa8', '#1d4e89'], fore
 // Colour options: rice and nori are picked separately in Settings.
 const ONI_SPRINKLES = ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1', '#5bcefa', '#f5a9b8'];
 const ONI_RICE = { white: ['#fffdf7', '#e9dfcf', 'White rice'], sakura: ['#ffe3ec', '#f2b9c9', 'Sakura pink'], matcha: ['#e6f3d4', '#b9d69b', 'Matcha green'], lesbian: ['#fffdf7', '#e9dfcf', 'Lesbian sprinkles', ['#d52d00', '#ff9a56', '#d362a4', '#a30262']], yukari: ['#eee0f8', '#c9addf', 'Purple yukari'], rainbow: ['#fffdf7', '#e9dfcf', 'Rainbow sprinkles', ONI_SPRINKLES], nonbinary: ['#fffdf7', '#e9dfcf', 'Non-binary sprinkles', ['#fcf434', '#9c59d1', '#2c2c2c']] };
-const ONI_NORI = { classic: ['#2e4a3b', 'Classic nori'], black: ['#1e1e24', 'Midnight'], lilac: ['#9a83d4', 'Lilac'], pink: ['#e68cb2', 'Pink'], gold: ['#cf9d32', 'Gold'] };
+const ONI_NORI = { classic: ['#2e4a3b', 'Classic nori'], black: ['#1e1e24', 'Midnight'], lilac: ['#9a83d4', 'Lilac'], pink: ['#e68cb2', 'Pink'], gold: ['#cf9d32', 'Gold'],
+  // Flag bands: the nori is drawn as the flag's stripes, top to bottom.
+  lesbian: ['#d52d00', 'Lesbian flag', ['#d52d00', '#ff9a56', '#ffffff', '#d362a4', '#a30262']], nonbinary: ['#fcf434', 'Non-binary flag', ['#fcf434', '#ffffff', '#9c59d1', '#2c2c2c']],
+  rainbow: ['#e40303', 'Rainbow flag', ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982']], trans: ['#5bcefa', 'Trans flag', ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa']] };
 const ONI_BODY = 'M50 12C57 12 61 16 65 23L85 60C92 73 86 88 70 88L30 88C14 88 8 73 15 60L35 23C39 16 43 12 50 12Z';
 function oniLook() { const o = (state && state.settings && state.settings.oni) || {}; return { rice: ONI_RICE[o.rice] ? o.rice : 'white', nori: ONI_NORI[o.nori] ? o.nori : 'classic' }; }
 function pomSvg(size, mood, opt = {}) {
   const gear = opt.guest ? { back: '', body: '', front: '' } : pomGear(state.settings.companion !== false ? pomLevel().i : 0);
   // A round-cornered onigiri with a nori band and a face. A guest uses its partner's colours (opt.cols).
-  const look = opt.look || oniLook(), rice = opt.guest ? ONI_RICE.white : ONI_RICE[look.rice], nori = opt.guest ? opt.cols[0] : ONI_NORI[look.nori][0];
+  const look = opt.look || oniLook(), rice = opt.guest ? ONI_RICE.white : ONI_RICE[look.rice], nori = opt.guest ? opt.cols[0] : ONI_NORI[look.nori][0], stripes = opt.guest ? null : ONI_NORI[look.nori][2];
   const dots = opt.guest ? opt.cols : rice[3] || null;
   const uid2 = size + (opt.guest ? 'g' : '') + look.rice + look.nori;
   const spots = [[38, 34, 20], [56, 28, -30], [62, 40, 40], [44, 44, -15], [30, 52, 25], [70, 52, -35], [50, 22, 10], [26, 64, -20], [74, 66, 30]];
@@ -264,7 +266,7 @@ function pomSvg(size, mood, opt = {}) {
     <defs><clipPath id="oc${uid2}"><path d="${ONI_BODY}"/></clipPath><radialGradient id="og${uid2}" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="${rice[0]}"/><stop offset="1" stop-color="${rice[1]}"/></radialGradient></defs>
     <ellipse cx="50" cy="93" rx="30" ry="4" fill="#000" opacity=".08"/>
     ${gear.back}<path d="${ONI_BODY}" fill="url(#og${uid2})"/>
-    <g clip-path="url(#oc${uid2})">${grains}${sprinkles}<rect x="35" y="66" width="30" height="30" rx="3" fill="${nori}"/><path d="M39 70v16M61 70v16" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/>${gear.body}</g>
+    <g clip-path="url(#oc${uid2})">${grains}${sprinkles}${stripes ? stripes.map((c, i) => `<rect x="35" y="${(66 + i * 22 / stripes.length).toFixed(2)}" width="30" height="${(22 / stripes.length + .3).toFixed(2)}" fill="${c}"/>`).join('') : `<rect x="35" y="66" width="30" height="30" rx="3" fill="${nori}"/>`}<path d="M39 70v16M61 70v16" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/>${gear.body}</g>
     <path d="${ONI_BODY}" fill="none" stroke="${rice[1]}" stroke-width="1.6"/>
     ${eyes}<ellipse cx="33" cy="59" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/><ellipse cx="67" cy="59" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/>
     <path d="M46 59q4 3.5 8 0" fill="none" stroke="#2a2224" stroke-width="2.2" stroke-linecap="round"/>
@@ -412,7 +414,7 @@ function save() {
   catch (e) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); return false; }
 }
 let state = null; // loaded in events.js, once every file is in
-const ui = { fold: {}, lens: 'garden', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
+const ui = { fold: {}, yarnOpen: true, lens: 'garden', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
 let sheet = null, timer = null;
 
 const dayOf = (k, create) => state.days[k] || (create ? (state.days[k] = {}) : {});

@@ -408,7 +408,7 @@ function resetSheet() {
 function moodCard(d) {
   const cs = (d.checkins || []).slice().sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   let h = `<section class="card"><h2>Mood <small>${cs.length ? plural(cs.length, 'check-in') : ''}</small></h2>`;
-  if (cs.some(c => c.emotions.some(w => EMO[w])) && window.d3) { h += '<div class="moodmap" id="moodmap"></div>'; viz.mood = cs; }
+  if (cs.some(c => c.emotions.some(w => EMO[w]))) { h += '<div class="moodmap" id="moodmap"></div>'; viz.mood = cs; }
   for (const c of cs) {
     const tags = [...c.people, ...c.places, ...c.events];
     h += `<div class="ci-row"><span class="ci-dots">${c.emotions.slice(0, 3).map(w => `<i class="qdot" style="background:${emoColor(w)};margin:0"></i>`).join('')}</span>
