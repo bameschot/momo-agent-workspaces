@@ -366,14 +366,18 @@ function loveCard() {
   return `<section class="card love-card"><div class="love-hearts" aria-hidden="true">${'<i>❤</i>'.repeat(7)}</div><div class="love-row"><span class="love-ico">${ico}</span><div><small>From your partner${L.length > 1 ? ` · ${L.length} new` : ''}</small><b>${esc(txt)}</b>${l.t ? `<p>“${esc(l.t)}”</p>` : ''}</div></div>
     <button class="btn primary sm" data-act="love-seen">💞 Aww, thanks</button></section>`;
 }
-// Short links: the partner page lives at /love/, replies come back as /hi/#w.tbx3k1.f.Bo.Text (see couple.html packLove).
+// Short links: the partner page lives at /love/, replies come back as /hi/#<base64> (see couple.html packLove).
+// Older replies used readable dots, like /hi/#w.tbx3k1.f.Bo.Text; those still work.
 const coupleUrl = () => new URL('../love/', location.href).href;
 const LOVE_K = { h: 'heart', w: 'walk', p: 'proud', t: 'tea', c: 'craft', g: 'hug' }, PAL_K = { o: 'ocean', f: 'forest', s: 'sunset', b: 'berry', n: 'night', e: 'earth' };
 const unword = x => decodeURIComponent(String(x || '').replace(/_/g, ' '));
+function unb64url(s) { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); return new TextDecoder().decode(Uint8Array.from(b, ch => ch.charCodeAt(0))); }
 function unpackLove(raw) {
-  const [mk, at36, pk, name, ...rest] = String(raw).split('.'), m = LOVE_K[mk]; if (!m) return null;
-  const o = { m, at: (parseInt(at36, 36) || Math.floor(Date.now() / 1000)) * 1000 }, t = unword(rest.join('.'));
-  if (t) o.t = t; if (PAL_K[pk]) o.c = { n: unword(name) || 'Friend', p: PAL_K[pk] };
+  raw = String(raw);
+  const old = /^[a-z]\./.test(raw), parts = old ? raw.split('.') : unb64url(raw).split('\n');
+  const [mk, at36, pk, name, ...rest] = parts, m = LOVE_K[mk]; if (!m) return null;
+  const o = { m, at: (parseInt(at36, 36) || Math.floor(Date.now() / 1000)) * 1000 }, t = old ? unword(rest.join('.')) : rest.join('\n');
+  if (t) o.t = t; if (PAL_K[pk]) o.c = { n: (old ? unword(name) : name) || 'Friend', p: PAL_K[pk] };
   return o;
 }
 

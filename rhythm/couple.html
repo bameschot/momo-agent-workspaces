@@ -126,15 +126,14 @@ send.onclick = () => {
 };
 // Cut by whole characters, so an emoji is never split in half (that makes encodeURIComponent throw).
 function cut(s, n) { return Array.from(String(s)).slice(0, n).join(''); }
-// Percent-encode punctuation that chat apps leave out of a link when it ends the message.
-const enc = x => encodeURIComponent(x).replace(/[!'()*.~]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase());
-// Short reply link, read by unpackLove in Rhythm: /hi/#<kind>.<time>.<colour>.<name>.<note>
+// URL-safe base64 of UTF-8 text: only letters, digits, - and _, so the link is one tidy block.
+function b64url(s) { let bin = ''; new TextEncoder().encode(s).forEach(x => { bin += String.fromCharCode(x); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+// Reply link, read by unpackLove in Rhythm: /hi/#<base64 of kind, time, colour, name and note, one per line>
 function packLove(m, t, c) {
-  const word = x => enc(cut(x, 20)).replace(/_/g, '%5F').replace(/%20/g, '_');
   const mk = { heart: 'h', walk: 'w', proud: 'p', tea: 't', craft: 'c', hug: 'g' }[m], pk = c.p ? c.p[0] : '-';
-  let s = `${mk}.${Math.floor(Date.now() / 1000).toString(36)}.${pk}.${c.p ? word(c.n || 'Friend') : ''}`;
-  if (t) s += '.' + enc(cut(t, 140)).replace(/_/g, '%5F').replace(/%20/g, '_');
-  return new URL('../hi/', location.href).href + '#' + (t ? s : s.replace(/\.+$/, ''));
+  const name = c.p ? cut(c.n || 'Friend', 20).replace(/\s+/g, ' ') : '';
+  const payload = [mk, Math.floor(Date.now() / 1000).toString(36), pk, name, t ? cut(t, 140) : ''].join('\n').replace(/\n+$/, '');
+  return new URL('../hi/', location.href).href + '#' + b64url(payload);
 }
 renderComp();
 </script>
