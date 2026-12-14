@@ -1,0 +1,344 @@
+'use strict';
+/* ---------- How We Feel import ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x !== ''));
+}
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+function parseHwfDate(v) {
+  const m = /^(\d{4})\s+\w{3}\s+(\w{3})\s+(\d{1,2})\s+(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(String(v).trim());
+  if (m && MONTHS[m[2].toLowerCase()] != null) {
+    let hh = +m[4]; if (m[6]) { const pm = m[6].toUpperCase() === 'PM'; if (hh === 12) hh = pm ? 12 : 0; else if (pm) hh += 12; }
+    const d = new Date(+m[1], MONTHS[m[2].toLowerCase()], +m[3]);
+    return d.getDate() === +m[3] ? { k: keyOf(d), at: `${pad(hh)}:${m[5]}` } : null;
+  }
+  const t = Date.parse(v); if (isNaN(t)) return null;
+  const d = new Date(t); return { k: keyOf(d), at: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+function importHwf(text) {
+  const rows = parseCSV(text.replace(/^﻿/, ''));
+  if (rows.length < 2) return toast('That file has no check-ins.');
+  const head = rows[0].map(h => h.trim().toLowerCase()), col = n => head.indexOf(n);
+  const cDate = col('date'), cMood = col('mood keys') >= 0 ? col('mood keys') : col('mood');
+  if (cDate < 0 || cMood < 0) return toast('This doesn\'t look like a How We Feel check-in export.');
+  const get = (r, n) => { const i = col(n); return i >= 0 ? (r[i] || '').trim() : ''; };
+  const split = v => v.split(';').map(x => x.trim()).filter(Boolean);
+  let n = 0, skipped = 0;
+  for (const r of rows.slice(1)) {
+    const dt = parseHwfDate(r[cDate] || ''); if (!dt) { skipped++; continue; }
+    const id = `hwf-${dt.k}-${dt.at}`, d = dayOf(dt.k, true);
+    d.checkins = d.checkins || [];
+    if (d.checkins.some(c => c.id === id)) { cleanDay(dt.k); continue; }
+    const emotions = normMoods(split(r[cMood] || '').map(w => w.toLowerCase().replace(/\s+/g, '_')));
+    const c = normCheckin({ id, at: dt.at, emotions, people: split(get(r, 'tags (people)')), places: split(get(r, 'tags (places)')), events: split(get(r, 'tags (events)')), note: get(r, 'notes'), src: 'hwf' });
+    if (c) { d.checkins.push(c); n++; }
+    const sleep = Number(get(r, 'sleep')); if (!d.sleep && sleep > 0 && sleep < 1000) d.sleep = { h: Math.round(sleep / 30) / 2, r: null };
+    const ex = Number(get(r, 'exercise')); if (ex > 0) { d.moves = d.moves || []; if (!d.moves.some(m => m.id === id)) d.moves.push({ id, type: 'other', label: 'Exercise', mins: Math.round(ex), at: dt.at, feel: null, src: 'hwf' }); }
+    cleanDay(dt.k);
+  }
+  const prev = state.importedHwf ? state.importedHwf.n : 0;
+  state.importedHwf = { at: new Date().toISOString(), n: prev + n };
+  _usage = null; save(); render();
+  toast(n ? `Imported ${plural(n, 'check-in')} from How We Feel` : 'Nothing new: these check-ins were already here.');
+}
+
+/* ---------- Share a day as an image ---------- */
+function openShare() {
+  const k = keyOf(ui.date), d = state.days[k] || {};
+  openSheet({ kind: 'share', k, how: d.shareNote ? d.shareNote.how : '', help: d.shareNote ? d.shareNote.help : '', file: null, url: null });
+  makeShareImage();
+}
+function shareSheet() {
+  const S = state.settings;
+  return ['💬 Share your day', `${sheet.url ? `<img class="share-preview" src="${sheet.url}" alt="Preview of the picture you will share">` : '<p class="muted">Making the picture…</p>'}
+    <div class="field"><label for="sh-how">How are you doing?</label><textarea class="input" id="sh-how" maxlength="300" data-share="how" placeholder="e.g. Rough afternoon, but I paused and went for a walk">${esc(sheet.how)}</textarea></div>
+    <div class="field"><label for="sh-help">How you can help today <span style="font-weight:400">(optional)</span></label><textarea class="input" id="sh-help" maxlength="300" data-share="help" placeholder="e.g. A walk together after dinner would be nice">${esc(sheet.help)}</textarea></div>
+    <label class="toggle"><input type="checkbox" data-share-food ${S.share.food ? 'checked' : ''}><span>Include what I ate<small>Off by default, so the picture stays about how you're doing.</small></span></label>${((state.days[sheet.k] || {}).craftPhotos || []).length ? `<label class="toggle"><input type="checkbox" data-share-photo ${sheet.noPhoto ? '' : 'checked'}><span>Include today's craft photo</span></label>` : ''}
+    <p class="hint">Your day as a yarn and your crafting are included. Private notes never are.</p>`,
+    `<span class="spacer"></span><button class="btn primary" data-act="share-send" ${sheet.file ? '' : 'disabled'}>Share</button>`];
+}
+function shareLines(k) {
+  const d = state.days[k] || {}, S = state.settings, out = [];
+  if (d.sleep) out.push(['😴', `${fmtH(d.sleep.h)} sleep${d.sleep.r ? ` · ${RESTED[d.sleep.r]}` : ''}`, null]);
+  const meals = activeMeals(d);
+  if (meals.length) {
+    const nEat = meals.filter(m => d.meals && d.meals[m.id]).length;
+    if (!S.share.food) out.push(['🍽️', `Meals: ${nEat} of ${meals.length}`, meals.filter(m => d.meals && d.meals[m.id]).map(m => `✓ ${m.name}`).join(' · ') || null]);
+    else { out.push(['🍽️', `Meals: ${nEat} of ${meals.length}`, null]); }
+    if (S.share.food) for (const m of meals) {
+      const e = d.meals && d.meals[m.id];
+      out.push([e ? '✓' : '○', m.name, e && S.share.food && e.items.length ? e.items.map(itemLabel).join(', ') : null, 'meal', !!e]);
+    }
+  }
+  const ex = d.extra || [];
+  if (S.share.food) { for (const e of ex) out.push(['🍪', 'In between', e.items.length ? e.items.map(itemLabel).join(', ') : null]); }
+  else if (ex.length) out.push(['🍪', `Something in between${ex.length > 1 ? ` (${ex.length}×)` : ''}`, null]);
+  // Crafting: what you worked on, how far along, and whether a photo went in the diary.
+  const ce = cbDay(k), cps = ce ? (ce.projects || []).map(cbProject).filter(Boolean) : [];
+  if (cps.length) {
+    const sub = cps.map(p => { const pr = projProgress(p); return pr ? (cps.length === 1 ? `${pr}% done` : `${p.title || 'Untitled'} ${pr}%`) : null; }).filter(Boolean).join(' · ');
+    out.push(['🎨', `Crafted: ${cps.map(p => p.title || 'Untitled').join(', ')}`, [sub, (d.craftPhotos || []).length ? '📷 photo in my craft diary' : ''].filter(Boolean).join(' · ') || null]);
+  } else if (ce && ce.rest) out.push(['🎨', 'Craft rest day', null]);
+  if ((d.moves || []).length) out.push(['🏃', d.moves.map(m => `${m.label}${m.mins ? ` ${m.mins} min` : ''}`).join(', '), null]);
+  for (const c of d.ch || []) out.push([CH[c].ico, CH[c].title + ' ✓', null]);
+  const ps = d.pauses || [];
+  if (ps.length) { const dr = ps.filter(p => p.u1 && p.u2); out.push(['🌊', `Paused ${ps.length === 1 ? 'once' : ps.length + ' times'}${dr.length ? ` · urge ${avg(dr.map(p => p.u1)).toFixed(0)} → ${avg(dr.map(p => p.u2)).toFixed(0)}` : ''}`, null]); }
+  if ((d.resets || []).length) out.push(['💚', plural(d.resets.length, 'kind reset'), null]);
+  return out;
+}
+function wrapText(ctx, text, maxW) {
+  const words = String(text).split(/\s+/), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+let pomImgCache = null;
+function pomImage() {
+  if (!pomImgCache) { const im = new Image(); im.onload = () => { if (sheet && sheet.kind === 'share') makeShareImage(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pomSvg(120, 'joy').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); pomImgCache = im; }
+  return pomImgCache.complete && pomImgCache.naturalWidth ? pomImgCache : null;
+}
+// The yarn timeline drawn for the shared picture.
+function drawYarnCanvas(ctx, k, ev, x0, y0, w, h, font) {
+  ctx.save();
+  ctx.fillStyle = '#f3ece6'; roundRect(ctx, x0 - 8, y0 - 20, w + 16, h + 20, 28); ctx.fill();
+  ctx.fillStyle = '#776a6d'; ctx.font = `700 26px ${font}`; ctx.fillText(pomOn() ? `${pomName().toUpperCase()}'S YARN OF MY DAY` : 'MY DAY AS A YARN', x0 + 20, y0 + 20);
+  const all = [...ev.cis.map(c => c.m), ...ev.marks.map(m => m.m)];
+  const lo = Math.min(360, Math.min(...all) - 20), hi = Math.max(1320, Math.max(...all) + 20);
+  const X = m => x0 + 30 + (m - lo) / (hi - lo) * (w - 90), cy = y0 + h / 2 + 14, Y = px => cy + 10 * Math.sin(px / 16) + 4 * Math.sin(px / 46);
+  const stops = ev.cis.length ? ev.cis : [{ m: lo, col: '#b9a8b0' }], gr = ctx.createLinearGradient(X(lo), 0, X(hi), 0);
+  gr.addColorStop(0, stops[0].col); stops.forEach(s0 => gr.addColorStop(Math.max(0, Math.min(1, (X(s0.m) - X(lo)) / (X(hi) - X(lo)))), s0.col)); gr.addColorStop(1, stops[stops.length - 1].col);
+  const path = () => { ctx.beginPath(); for (let px = X(lo); px <= X(hi); px += 3) px === X(lo) ? ctx.moveTo(px, Y(px)) : ctx.lineTo(px, Y(px)); };
+  ctx.lineCap = 'round'; path(); ctx.strokeStyle = gr; ctx.lineWidth = 16; ctx.stroke();
+  path(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.setLineDash([6, 10]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.textAlign = 'center';
+  for (const c of ev.cis) { const px = X(c.m); ctx.fillStyle = c.col; ctx.beginPath(); ctx.arc(px, Y(px), 10, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.font = `700 24px ${font}`; ctx.fillText(emoLabel(c.w), px, Y(px) - 24); }
+  ctx.font = `30px ${font}`; for (const m of ev.marks) { const px = X(m.m); ctx.fillStyle = '#2a2224'; ctx.fillText(m.ico, px, Y(px) + 52); }
+  const pim = pomOn() ? pomImage() : null;
+  if (pim) ctx.drawImage(pim, X(hi) + 2, Y(X(hi)) - 62, 84, 84);
+  else if (ev.crafted) { ctx.font = `34px ${font}`; ctx.fillText('🧶', X(hi) + 30, Y(X(hi)) + 12); }
+  ctx.fillStyle = '#9a8f92'; ctx.font = `500 20px ${font}`; for (let m = Math.ceil(lo / 180) * 180; m <= hi; m += 180) ctx.fillText(`${Math.floor(m / 60) % 24}:00`, X(m), y0 + h - 6);
+  ctx.restore();
+}
+function drawShare(k, how, help, photo) {
+  const W = 1080, P = 72, font = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+  const c = document.createElement('canvas'), ctx = c.getContext('2d');
+  const lines = shareLines(k), date = parseKey(k);
+  // Measure first, then draw at the right height.
+  const blocks = [];
+  ctx.font = `500 38px ${font}`;
+  const notes = [['How I\'m doing', how], ['How you can help today', help]].filter(x => x[1] && x[1].trim()).map(([l, t]) => [l, wrapText(ctx, t.trim(), W - 2 * P - 48)]);
+  let H = 340;
+  for (const l of lines) H += l[3] === 'meal' ? (l[2] ? 104 : 62) : (l[2] ? 120 : 78);
+  if (!lines.length) H += 78;
+  for (const n of notes) H += 70 + n[1].length * 52 + 40;
+  const phH = photo ? 260 : 0, phW = photo ? Math.min(W - 2 * P, Math.round(phH * photo.width / photo.height)) : 0;
+  if (photo) H += phH + 50;
+  const yev = yarnEvents(k, state.days[k] || {}), yarnH = yev.cis.length + yev.marks.length >= 1 ? 250 : 0;
+  H += yarnH;
+  H += 110;
+  const SC = 0.6; c.width = Math.round(W * SC); c.height = Math.round(H * SC); ctx.scale(SC, SC);
+  // Background like the app: warm off-white with soft pink and blue glows.
+  ctx.fillStyle = '#fffaf6'; ctx.fillRect(0, 0, W, H);
+  const g1 = ctx.createRadialGradient(0, 0, 0, 0, 0, 700); g1.addColorStop(0, 'rgba(91,206,250,.16)'); g1.addColorStop(1, 'rgba(91,206,250,0)'); ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+  const g2 = ctx.createRadialGradient(W, 0, 0, W, 0, 700); g2.addColorStop(0, 'rgba(245,169,184,.2)'); g2.addColorStop(1, 'rgba(245,169,184,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  // Header drawn as the Today scene: sky, a faint rainbow, hills and Pom.
+  const HH = 200, pride = state.settings.look === 'pride';
+  ctx.save(); roundRect(ctx, 24, 24, W - 48, HH, 40); ctx.clip();
+  const sky = ctx.createLinearGradient(0, 24, 0, 24 + HH); sky.addColorStop(0, '#bfe3ff'); sky.addColorStop(.7, '#ffe3f0'); sky.addColorStop(1, '#fff3e0'); ctx.fillStyle = sky; ctx.fillRect(24, 24, W - 48, HH);
+  if (pride) { ctx.globalAlpha = .32; ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982', '#f5a9b8', '#5bcefa'].forEach((cl, i) => { ctx.strokeStyle = cl; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(W * .72, 24 + HH + 120, 300 - i * 9, Math.PI, 2 * Math.PI); ctx.stroke(); }); ctx.globalAlpha = 1; }
+  ctx.fillStyle = '#fff2b0'; ctx.beginPath(); ctx.arc(W - 110, 78, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#9cc8a3'; ctx.beginPath(); ctx.ellipse(W * .78, 24 + HH + 40, 360, 90, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#86b98f'; ctx.beginPath(); ctx.ellipse(W * .25, 24 + HH + 60, 420, 90, 0, 0, Math.PI * 2); ctx.fill();
+  const hp = pomOn() ? pomImage() : null; if (hp) ctx.drawImage(hp, W - 250, 24 + HH - 150, 130, 130);
+  ctx.restore();
+  ctx.fillStyle = '#2a2224'; ctx.font = `800 58px ${font}`; ctx.fillText(k === keyOf(today()) ? 'My day today' : 'My day', P, 24 + 92);
+  ctx.font = `600 32px ${font}`; ctx.fillStyle = '#5a4f52'; ctx.fillText(dfmt(date, { weekday: 'long', day: 'numeric', month: 'long' }), P, 24 + 142);
+  // Content sits on a white card with the app's thin rainbow edge.
+  const cardTop = 24 + HH + 26;
+  ctx.save(); ctx.shadowColor = 'rgba(60,30,90,.10)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6; ctx.fillStyle = '#ffffff'; roundRect(ctx, 24, cardTop, W - 48, H - cardTop - 90, 36); ctx.fill(); ctx.restore();
+  if (pride) { ctx.save(); roundRect(ctx, 24, cardTop, W - 48, H - cardTop - 90, 36); ctx.clip(); const rb = ctx.createLinearGradient(24, 0, W - 24, 0); ['#613915', '#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982', '#f5a9b8', '#5bcefa'].forEach((cl, i, A) => rb.addColorStop(i / (A.length - 1), cl)); ctx.fillStyle = rb; ctx.fillRect(24, cardTop, W - 48, 7); ctx.restore(); }
+  let y = 24 + 200 + 26 + 84;
+  ctx.textBaseline = 'alphabetic';
+  if (!lines.length) { ctx.fillStyle = '#6a6f66'; ctx.font = `500 40px ${font}`; ctx.fillText('Nothing logged yet', P, y + 20); y += 78; }
+  for (const [ico, text, sub, kind, done] of lines) {
+    if (kind === 'meal') {
+      ctx.font = `700 38px ${font}`; ctx.fillStyle = done ? '#6f8f7a' : '#b9b4a8'; ctx.fillText(ico, P + 30, y);
+      ctx.font = `500 38px ${font}`; ctx.fillStyle = done ? '#22261f' : '#8b8f86'; ctx.fillText(text, P + 84, y);
+      if (sub) { ctx.font = `400 32px ${font}`; ctx.fillStyle = '#6a6f66'; ctx.fillText(wrapText(ctx, sub, W - P * 2 - 84)[0], P + 84, y + 42); y += 42; }
+      y += 62;
+    } else if (kind === 'mood') {
+      const cols = done && done.length ? done : ['#9a9e95'];
+      cols.slice(0, 4).forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(P + 14 + (i % 2) * 22, y - 8 + Math.floor(i / 2) * 22 - (cols.length > 2 ? 11 : 0), 10, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = '#22261f'; ctx.font = `600 42px ${font}`; ctx.fillText(wrapText(ctx, text, W - P * 2 - 72)[0], P + 72, y + 6);
+      if (sub) { ctx.font = `400 32px ${font}`; ctx.fillStyle = '#6a6f66'; ctx.fillText(wrapText(ctx, sub, W - P * 2 - 72)[0], P + 72, y + 48); y += 42; }
+      y += 78;
+    } else {
+      ctx.font = `44px ${font}`; ctx.fillStyle = '#22261f'; ctx.fillText(ico, P, y + 8);
+      ctx.font = `600 42px ${font}`; ctx.fillText(text, P + 72, y + 6);
+      if (sub) { ctx.font = `400 32px ${font}`; ctx.fillStyle = '#6a6f66'; ctx.fillText(wrapText(ctx, sub, W - P * 2 - 72)[0], P + 72, y + 48); y += 42; }
+      y += 78;
+    }
+  }
+  if (yarnH) { drawYarnCanvas(ctx, k, yev, P, y - 10, W - 2 * P, yarnH - 30, font); y += yarnH; }
+  if (photo) {
+    const w = phW, sc = Math.max(w / photo.width, phH / photo.height), sw = w / sc, sh = phH / sc;
+    ctx.save(); roundRect(ctx, P, y - 20, w, phH, 28); ctx.clip();
+    ctx.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, P, y - 20, w, phH); ctx.restore();
+    y += phH + 50;
+  }
+  for (const [label, rows] of notes) {
+    const bh = 70 + rows.length * 52;
+    { const nb = ctx.createLinearGradient(P, 0, W - P, 0); nb.addColorStop(0, '#e2f5fd'); nb.addColorStop(.35, '#fde8ee'); nb.addColorStop(.7, '#fff6c9'); nb.addColorStop(1, '#efe2f5'); ctx.fillStyle = nb; }
+    roundRect(ctx, P - 8, y - 20, W - 2 * P + 16, bh, 28); ctx.fill();
+    ctx.fillStyle = '#7a3fd1'; ctx.font = `800 28px ${font}`; ctx.fillText(label.toUpperCase(), P + 24, y + 26);
+    ctx.fillStyle = '#22261f'; ctx.font = `500 38px ${font}`;
+    rows.forEach((r, i) => ctx.fillText(r, P + 24, y + 78 + i * 52));
+    y += bh + 40;
+  }
+  { const ft = ctx.createLinearGradient(P, 0, P + 330, 0); ft.addColorStop(0, '#b0207a'); ft.addColorStop(1, '#7a3fd1'); ctx.fillStyle = ft; ctx.font = `700 28px ${font}`; ctx.fillText('🧶 Shared from Rhythm', P, H - 38); }
+  return c;
+}
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// The image is made ahead of time, so tapping Share can open the share menu straight away.
+function makeShareImage() {
+  if (!sheet || sheet.kind !== 'share') return;
+  const s0 = sheet, ids = (state.days[s0.k] || {}).craftPhotos || [];
+  const go = photo => { if (sheet !== s0) return; const c = drawShare(s0.k, s0.how, s0.help, photo);
+  c.toBlob(blob => {
+    if (sheet !== s0 || !blob) return;
+    if (s0.url) URL.revokeObjectURL(s0.url);
+    s0.file = new File([blob], `my-day-${s0.k}.png`, { type: 'image/png' });
+    s0.url = URL.createObjectURL(blob);
+    const img = $('.share-preview');
+    if (img) { img.src = s0.url; const b = $('[data-act=share-send]'); if (b) b.disabled = false; }
+    else { s0.keepScroll = true; renderSheet(); }
+  }, 'image/png'); };
+  if (!ids.length || s0.noPhoto) return go(null);
+  if (s0.photoImg) return go(s0.photoImg);
+  cbPhoto(ids[ids.length - 1]).then(u => { if (!u) return go(null); const im = new Image(); im.onload = () => { s0.photoImg = im; go(im); }; im.onerror = () => go(null); im.src = u; });
+}
+function sendShare() {
+  const s0 = sheet; if (!s0 || !s0.file) return;
+  const d = dayOf(s0.k, true);
+  if (s0.how.trim() || s0.help.trim()) d.shareNote = { how: str(s0.how, 300), help: str(s0.help, 300) }; else delete d.shareNote;
+  const done = () => { d.shared = nowHM(); save(); closeSheet(); render(); };
+  const data = { files: [s0.file] };
+  if (state.settings.share.reply) { data.text = `Reply with a heart 💞 ${coupleUrl()}`; if (navigator.canShare && !navigator.canShare(data)) delete data.text; }
+  if (navigator.canShare && navigator.canShare(data)) {
+    navigator.share(data).then(done).catch(err => { if (err && err.name !== 'AbortError') downloadShare(s0, done); });
+  } else downloadShare(s0, done);
+}
+function downloadShare(s0, done) {
+  const a = document.createElement('a'); a.href = s0.url; a.download = s0.file.name; document.body.appendChild(a); a.click(); a.remove();
+  toast('Picture saved. Send it from your photos or downloads.'); done();
+}
+// A daily calendar event with an alarm: a real reminder on the phone, no server needed.
+function calendarReminder() {
+  const S = state.settings, t = S.share.time.replace(':', ''), d = keyOf(today()).replace(/-/g, '');
+  const url = location.href.split('#')[0].split('?')[0];
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rhythm//EN', 'BEGIN:VEVENT', `UID:rhythm-share-${uid()}@rhythm`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `DTSTART:${d}T${t}00`, `DTEND:${d}T${t}00`, 'RRULE:FREQ=DAILY',
+    'SUMMARY:Share your day (Rhythm)', `DESCRIPTION:Open Rhythm and tap Share today: ${url}`, `URL:${url}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Share your day', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'rhythm-share-reminder.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Open the downloaded file and add it to your calendar.');
+}
+
+/* ---------- Import / export ---------- */
+function readCalorieLocal() {
+  try { const raw = localStorage.getItem(CAL_KEY); if (!raw) return null; const o = JSON.parse(raw); return o && typeof o === 'object' && o.days && Object.keys(o.days).length ? o : null; }
+  catch (e) { return null; }
+}
+function importCalorie(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o) || !(o.days || o.dishes) || o.app === 'rhythm') throw new Error('This file is not a Calorie tracker export.');
+  let dishes = 0, days = 0, meals = 0;
+  const names = new Set(state.dishes.map(d => d.name.toLowerCase()));
+  for (const x of Array.isArray(o.dishes) ? o.dishes : []) {
+    const name = str(x && x.name, 120);
+    if (!name || names.has(name.toLowerCase())) continue;
+    names.add(name.toLowerCase());
+    state.dishes.push({ id: uid(), name, kcal: clampInt(x.kcal, 0, 20000), slots: normIds(x.slots, SLOT_IDS), ...(x.fav === true ? { fav: true } : {}) });
+    dishes++;
+  }
+  const src = o.days && typeof o.days === 'object' ? o.days : {};
+  for (const k of Object.keys(src)) {
+    if (!isKey(k)) continue;
+    const es = Array.isArray(src[k] && src[k].entries) ? src[k].entries : [];
+    let touched = false;
+    for (const slot of SLOT_IDS) {
+      const items = es.filter(e => e && e.slot === slot).map(e => ({ name: str(e.name, 120), kcal: clampInt(e.kcal, 0, 20000) })).filter(i => i.name).slice(0, 40);
+      if (!items.length) continue;
+      const d = dayOf(k, true); d.meals = d.meals || {};
+      if (d.meals[slot]) continue;
+      d.meals[slot] = { id: uid(), at: mealDef(slot).time, items, hb: null, fa: null, moods: [], note: '', imported: true };
+      meals++; touched = true;
+    }
+    if (touched) days++;
+  }
+  const prev = state.imported || { days: 0, meals: 0 };
+  state.imported = { at: new Date().toISOString(), days: prev.days + days, meals: prev.meals + meals };
+  state.settings.importOffer = 'dismissed';
+  save();
+  return { dishes, days, meals };
+}
+function doImportCalorie(o) {
+  try { const r = importCalorie(o); render(); toast(r.meals || r.dishes ? `Imported ${plural(r.meals, 'meal')} over ${plural(r.days, 'day')} and ${plural(r.dishes, 'dish', 'dishes')}` : 'Nothing new to import. Everything was already here.'); }
+  catch (e) { toast(e.message || 'Import failed.'); }
+}
+async function exportBackup(viaShare) {
+  toast('Packing your backup…');
+  const photos = cb ? await cbAllPhotos() : {};
+  const at = new Date().toISOString();
+  const json = JSON.stringify({ app: 'rhythm', exportedAt: at, ...state, craft: cb || undefined, photos });
+  const name = `rhythm-backup-${keyOf(today())}.json`, file = new File([json], name, { type: 'application/json' });
+  let ok = false;
+  if (viaShare && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Rhythm backup' }); ok = true; } catch (e) { if (e && e.name === 'AbortError') return toast('Backup not saved'); }
+  }
+  if (!ok) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); }
+  state.settings.lastExport = at; save(); render();
+  toast(`Backup saved${Object.keys(photos).length ? ` with ${plural(Object.keys(photos).length, 'photo')}` : ''} 💾`);
+}
+// Writes a Craft state back into the Craft tab's own storage (used when restoring a backup).
+function cbWriteState(st) {
+  return new Promise(resolve => {
+    let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve(false); }
+    req.onerror = () => resolve(false);
+    req.onupgradeneeded = () => { const db = req.result; for (const n of ['kv', 'photos', 'snapshots']) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); };
+    req.onsuccess = () => { const db = req.result; try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(st, 'state'); tx.oncomplete = () => { db.close(); cb = st; resolve(true); }; tx.onerror = () => { db.close(); resolve(false); }; } catch (_) { db.close(); resolve(false); } };
+  });
+}
+async function readFile(input, kind) {
+  const file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  if (kind === 'hwf') return importHwf(await file.text());
+  if (kind === 'craftphoto') return addCraftPhoto(file, input.dataset.id);
+  let o; try { o = JSON.parse(await file.text()); } catch (e) { return toast('That file is not valid JSON.'); }
+  if (kind === 'calorie' || (o && o.app === 'calorie-tracker')) return doImportCalorie(o);
+  try {
+    const prev = JSON.stringify(state); state = normalize(o); save();
+    if (o.craft && typeof o.craft === 'object' && Array.isArray(o.craft.projects)) await cbWriteState(o.craft);
+    if (o.photos && typeof o.photos === 'object') await cbWritePhotos(o.photos);
+    render();
+    toast('Backup restored', { label: 'Undo', fn: () => { state = normalize(JSON.parse(prev)); save(); render(); } });
+  } catch (e) { toast(e.message || 'Restore failed.'); }
+}
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function toast(msg, action) {
+  const root = $('#toast-root'); clearTimeout(toastTimer);
+  root.innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${action ? `<button data-act="toast-action">${esc(action.label)}</button>` : ''}</div>`;
+  root._action = action ? action.fn : null;
+  toastTimer = setTimeout(() => { root.innerHTML = ''; root._action = null; }, action ? 6000 : 3000);
+}
+

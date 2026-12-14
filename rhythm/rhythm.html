@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>try{var RS=(JSON.parse(localStorage.getItem("rhythm.v1")||"{}").settings||{}),T=RS.themeChosen===true?RS.theme:"light";if(T==="light"||T==="dark")document.documentElement.dataset.theme=T;}catch(e){document.documentElement.dataset.theme="light";}</script>
+<script>try{var L=(JSON.parse(localStorage.getItem("rhythm.v1")||"{}").settings||{}).look;document.documentElement.dataset.look=L==="studio"?"studio":"pride";}catch(e){document.documentElement.dataset.look="pride";}</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Rhythm</title>
+<meta name="description" content="A calm eating companion: eat regularly, notice hunger and feelings, ride out urges, and reset kindly. All data stays on your device.">
+<meta name="theme-color" content="#fbf6ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16201b" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rhythm">
+<link rel="icon" href="icon-v2-192.png">
+<link rel="apple-touch-icon" href="icon-v2-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="rhythm.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="home" href="../index.html" aria-label="Back to Esmee-o-sphere">‹</a>
+    <h1><img src="icon-v2-192.png" alt="">Rhythm</h1>
+    <button class="home gear" data-act="nav" data-view="settings" aria-label="Settings">⚙️</button>
+  </div>
+</header>
+<main id="main"></main>
+<button class="pause-fab" data-act="pause" aria-label="Craving? Take a pause"><span aria-hidden="true">🌊</span>Craving?</button>
+<nav class="tabbar" aria-label="Views">
+  <div class="tabbar-inner">
+    <button class="tab" data-act="nav" data-view="day"><span aria-hidden="true">🏡</span>Today</button>
+    <button class="tab" data-act="nav" data-view="food"><span aria-hidden="true">🍽️</span>Food</button>
+    <a class="tab" href="craft.html"><span aria-hidden="true">🎨</span>Craft</a>
+    <button class="tab plus-tab" data-act="plus" aria-label="Log something"><b>＋</b></button>
+    <button class="tab" data-act="nav" data-view="move"><span aria-hidden="true">🏃</span>Move</button>
+    <button class="tab" data-act="nav" data-view="journey" data-group="journey"><span aria-hidden="true">🗺️</span>Journey</button>
+    <button class="tab" data-act="nav" data-view="pom"><span aria-hidden="true">🏝️</span>Pom</button>
+  </div>
+</nav>
+<div id="sheet-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+
+<script src="d3.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/today.js"></script>
+<script src="js/foods.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/craft-link.js"></script>
+<script src="js/story.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/cycle.js"></script>
+<script src="js/visuals.js"></script>
+<script src="js/share.js"></script>
+<script src="js/events.js"></script>
+</body>
+</html>

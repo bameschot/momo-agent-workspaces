@@ -1,0 +1,101 @@
+{
+  "id": "./rhythm.html",
+  "name": "Rhythm",
+  "short_name": "Rhythm",
+  "description": "A calm eating companion: eat regularly, notice hunger and feelings, ride out urges, and reset kindly.",
+  "start_url": "./rhythm.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf6ef",
+  "theme_color": "#fbf6ef",
+  "icons": [
+    {
+      "src": "icon-v2-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-v2-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-v2-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./craft.html",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Craving SOS: start calming now",
+      "short_name": "🆘 SOS",
+      "description": "Starts the calming method that works best for you",
+      "url": "./rhythm.html?sos=1",
+      "icons": [{ "src": "icon-v2-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Pause: ride the wave",
+      "short_name": "🌊 Pause",
+      "description": "Calm an urge in one tap",
+      "url": "./rhythm.html?pause=1",
+      "icons": [
+        {
+          "src": "icon-v2-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Craft check-in",
+      "short_name": "Craft check-in",
+      "description": "Today's craft check-in",
+      "url": "./craft.html?checkin=1",
+      "icons": [
+        {
+          "src": "shortcut-checkin.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Quick add project",
+      "short_name": "Quick add",
+      "description": "Add a project in one line",
+      "url": "./craft.html?quick=1",
+      "icons": [
+        {
+          "src": "shortcut-quick.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "New idea",
+      "short_name": "New idea",
+      "description": "Save a new craft idea",
+      "url": "./craft.html?new=idea",
+      "icons": [
+        {
+          "src": "shortcut-idea.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
