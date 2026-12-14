@@ -340,7 +340,6 @@ textarea.input{min-height:72px;resize:vertical}
 @media (prefers-color-scheme: dark){:root[data-look=pride]:not([data-theme=light]){--rainbow-text:linear-gradient(90deg,#ff6b6b,#ffa940,#ffe14d,#4cd07a,#7aa5ff,#c785ff);--rainbow-soft:linear-gradient(135deg,#3a2224,#3a2c1c,#36331c,#1d3324,#1e2740,#30203a);--bg:#17151f;--surface:#211e2b;--surface-2:#2c2838;--border:#3a3448;--text:#eee9f5;--muted:#a7a0b8;--rasp:#ff7ac8;--rasp-strong:#ff9bd6;--rasp-soft:#3a2234;--accent:#7fb0ff;--accent-strong:#a6c8ff;--accent-soft:#1f2c45;--calm:#b08cff;--calm-soft:#2a2340}}
 :root[data-look=pride][data-theme=dark]{--rainbow-text:linear-gradient(90deg,#ff6b6b,#ffa940,#ffe14d,#4cd07a,#7aa5ff,#c785ff);--rainbow-soft:linear-gradient(135deg,#3a2224,#3a2c1c,#36331c,#1d3324,#1e2740,#30203a);--bg:#17151f;--surface:#211e2b;--surface-2:#2c2838;--border:#3a3448;--text:#eee9f5;--muted:#a7a0b8;--rasp:#ff7ac8;--rasp-strong:#ff9bd6;--rasp-soft:#3a2234;--accent:#7fb0ff;--accent-strong:#a6c8ff;--accent-soft:#1f2c45;--calm:#b08cff;--calm-soft:#2a2340}
 
-[data-look=pride] body{background:radial-gradient(90% 260px at 0% 0%,rgba(255,140,0,.10),transparent 70%),radial-gradient(90% 260px at 100% 0%,rgba(115,41,130,.12),transparent 70%),var(--bg);background-attachment:fixed}
 [data-look=pride] .topbar{border-bottom:none;background:var(--bg) var(--rainbow) no-repeat bottom/100% 4px}
 [data-look=pride] .topbar h1{background-image:var(--rainbow-text);background-size:112px 100%;background-position:34px 0;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
 /* Cards stay plain and calm; the rainbow lives in the header, tab bar, ＋ button, scene and page titles. */
@@ -355,7 +354,8 @@ textarea.input{min-height:72px;resize:vertical}
 :root[data-look=pride]{--flag:linear-gradient(90deg,#fdd817 0 4%,#ffffff 4% 8%,#f5a9b8 8% 12%,#5bcefa 12% 16%,#613915 16% 20%,#000000 20% 24%,#e40303 24% 36.66%,#ff8c00 36.66% 49.33%,#ffed00 49.33% 62%,#008026 62% 74.66%,#24408e 74.66% 87.33%,#732982 87.33%);--rainbow:linear-gradient(90deg,#613915,#e40303 13%,#ff8c00,#ffed00,#008026,#24408e,#732982 72%,#f5a9b8 86%,#5bcefa);--rainbow-soft:linear-gradient(135deg,#e2f5fd,#fde8ee,#fde3e3,#ffecd6,#fff6c9,#dcf2e1,#dfe6f8,#efe2f5)}
 [data-look=pride] .topbar,[data-look=pride] header.top{background:var(--bg) var(--flag) no-repeat bottom/100% 6px}
 [data-look=pride] .tabbar,[data-look=pride] .rh-bar{background-image:var(--flag);background-size:100% 4px}
-[data-look=pride] body{background:radial-gradient(90% 260px at 0% 0%,rgba(91,206,250,.14),transparent 70%),radial-gradient(90% 260px at 100% 0%,rgba(245,169,184,.18),transparent 70%),radial-gradient(70% 220px at 50% 100%,rgba(255,140,0,.07),transparent 70%),var(--bg);background-attachment:fixed}
+/* The soft corner glow sits on its own fixed layer, so scrolling never has to repaint the page background. */
+[data-look=pride] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 260px at 0% 0%,rgba(91,206,250,.14),transparent 70%),radial-gradient(90% 260px at 100% 0%,rgba(245,169,184,.18),transparent 70%),radial-gradient(70% 220px at 50% 100%,rgba(255,140,0,.07),transparent 70%)}
 [data-look=pride] .sheet{position:relative;overflow:hidden}
 [data-look=pride] .sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--flag);z-index:3;pointer-events:none}
 [data-look=pride] .plus-tab b,[data-look=pride] .rh-plus b{background-image:linear-gradient(var(--surface),var(--surface)),conic-gradient(#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982,#f5a9b8,#5bcefa,#ffffff,#fdd817,#613915,#e40303)}
@@ -491,11 +491,13 @@ textarea.input{min-height:72px;resize:vertical}
 .scene.dusk{background:linear-gradient(180deg,#5b4aa0 0%,#e7739a 55%,#ffb37a 100%)}
 .scene.night{background:linear-gradient(180deg,#141033 0%,#2e2466 55%,#5a3f95 100%)}
 .scene.cloud.day,.scene.rain.day,.scene.storm.day,.scene.fog.day{background:linear-gradient(180deg,#b7c3d3 0%,#dfe3ec 70%,#f1eee9 100%)}
-.scene .sun{position:absolute;right:36px;top:46px;width:52px;height:52px;border-radius:50%;background:#fff2b0;box-shadow:0 0 40px 18px rgba(255,236,150,.7);animation:sunpulse 6s ease-in-out infinite}
+.scene .sun{position:absolute;right:36px;top:46px;width:52px;height:52px;border-radius:50%;background:#fff2b0;box-shadow:0 0 40px 18px rgba(255,236,150,.7)}
+/* The glow pulses on its own layer by fading in and out (not by changing the shadow), so the sky is never repainted while scrolling. */
+.scene .sun::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 50px 24px rgba(255,236,150,.8);opacity:0;animation:sunpulse 6s ease-in-out infinite;will-change:opacity}
 .scene.dusk .sun{top:120px;background:#ffd27a}
 .scene.dawn .sun{top:110px;right:60px}
 .scene.cloud .sun,.scene.rain .sun,.scene.storm .sun,.scene.fog .sun{opacity:.35}
-@keyframes sunpulse{50%{box-shadow:0 0 50px 24px rgba(255,236,150,.8)}}
+@keyframes sunpulse{50%{opacity:1}}
 .scene .moon{position:absolute;right:46px;top:44px;width:42px;height:42px;border-radius:50%;box-shadow:-10px 6px 0 0 #fff4c9}
 .scene .stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle 3s ease-in-out infinite}
 .scene.dusk .stars i{opacity:.5}
