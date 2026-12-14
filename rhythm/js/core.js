@@ -243,16 +243,16 @@ function pomCatchUp() {
 // A visiting companion uses the same body with its partner's colours (see couple.html).
 const VISITOR_PALS = { ocean: ['#2f6fd6', '#5bcefa', '#2fbfa8', '#1d4e89'], forest: ['#2aa84a', '#9cd67a', '#6b8e23', '#c4a35a'], sunset: ['#ff8c00', '#ff5c8a', '#ffd400', '#e40303'], berry: ['#a24bd1', '#ff5c9a', '#7a3fd1', '#f5a9b8'], night: ['#24408e', '#732982', '#5b3fc4', '#a6c8ff'], earth: ['#8a5a2b', '#c47a3c', '#e0a560', '#613915'] };
 // Colour options: rice and nori are picked separately in Settings.
-const ONI_RICE = { white: ['#fffdf7', '#e9dfcf', 'White rice'], sakura: ['#ffe3ec', '#f2b9c9', 'Sakura pink'], matcha: ['#e6f3d4', '#b9d69b', 'Matcha green'], brown: ['#f2e0c4', '#d4b78a', 'Brown rice'], yukari: ['#eee0f8', '#c9addf', 'Purple yukari'], rainbow: ['#fffdf7', '#e9dfcf', 'Rainbow sprinkles'] };
-const ONI_NORI = { classic: ['#2e4a3b', 'Classic nori'], black: ['#1e1e24', 'Midnight'], lilac: ['#9a83d4', 'Lilac'], pink: ['#e68cb2', 'Pink'], gold: ['#cf9d32', 'Gold'] };
 const ONI_SPRINKLES = ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1', '#5bcefa', '#f5a9b8'];
+const ONI_RICE = { white: ['#fffdf7', '#e9dfcf', 'White rice'], sakura: ['#ffe3ec', '#f2b9c9', 'Sakura pink'], matcha: ['#e6f3d4', '#b9d69b', 'Matcha green'], lesbian: ['#fffdf7', '#e9dfcf', 'Lesbian sprinkles', ['#d52d00', '#ff9a56', '#d362a4', '#a30262']], yukari: ['#eee0f8', '#c9addf', 'Purple yukari'], rainbow: ['#fffdf7', '#e9dfcf', 'Rainbow sprinkles', ONI_SPRINKLES], nonbinary: ['#fffdf7', '#e9dfcf', 'Non-binary sprinkles', ['#fcf434', '#9c59d1', '#2c2c2c']] };
+const ONI_NORI = { classic: ['#2e4a3b', 'Classic nori'], black: ['#1e1e24', 'Midnight'], lilac: ['#9a83d4', 'Lilac'], pink: ['#e68cb2', 'Pink'], gold: ['#cf9d32', 'Gold'] };
 const ONI_BODY = 'M50 12C57 12 61 16 65 23L85 60C92 73 86 88 70 88L30 88C14 88 8 73 15 60L35 23C39 16 43 12 50 12Z';
 function oniLook() { const o = (state && state.settings && state.settings.oni) || {}; return { rice: ONI_RICE[o.rice] ? o.rice : 'white', nori: ONI_NORI[o.nori] ? o.nori : 'classic' }; }
 function pomSvg(size, mood, opt = {}) {
   const gear = opt.guest ? { back: '', body: '', front: '' } : pomGear(state.settings.companion !== false ? pomLevel().i : 0);
   // A round-cornered onigiri with a nori band and a face. A guest uses its partner's colours (opt.cols).
   const look = opt.look || oniLook(), rice = opt.guest ? ONI_RICE.white : ONI_RICE[look.rice], nori = opt.guest ? opt.cols[0] : ONI_NORI[look.nori][0];
-  const dots = opt.guest ? opt.cols : look.rice === 'rainbow' ? ONI_SPRINKLES : null;
+  const dots = opt.guest ? opt.cols : rice[3] || null;
   const uid2 = size + (opt.guest ? 'g' : '') + look.rice + look.nori;
   const spots = [[38, 34, 20], [56, 28, -30], [62, 40, 40], [44, 44, -15], [30, 52, 25], [70, 52, -35], [50, 22, 10], [26, 64, -20], [74, 66, 30]];
   const sprinkles = dots ? spots.map(([x, y, r], i) => `<rect x="${x - 2.4}" y="${y - 1}" width="4.8" height="2" rx="1" fill="${dots[i % dots.length]}" transform="rotate(${r} ${x} ${y})"/>`).join('') : '';
