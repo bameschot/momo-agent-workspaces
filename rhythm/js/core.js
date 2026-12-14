@@ -412,7 +412,7 @@ function save() {
   catch (e) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); return false; }
 }
 let state = null; // loaded in events.js, once every file is in
-const ui = { fold: {}, lens: 'garden', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
+const ui = { fold: {}, yarnOpen: true, lens: 'garden', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
 let sheet = null, timer = null;
 
 const dayOf = (k, create) => state.days[k] || (create ? (state.days[k] = {}) : {});
