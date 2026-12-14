@@ -294,11 +294,16 @@ function doImportCalorie(o) {
   try { const r = importCalorie(o); render(); toast(r.meals || r.dishes ? `Imported ${plural(r.meals, 'meal')} over ${plural(r.days, 'day')} and ${plural(r.dishes, 'dish', 'dishes')}` : 'Nothing new to import. Everything was already here.'); }
   catch (e) { toast(e.message || 'Import failed.'); }
 }
-async function exportBackup(viaShare) {
-  toast('Packing your backup…');
+// The full backup: Rhythm, the Craft projects and all photos.
+async function buildBackup() {
   const photos = cb ? await cbAllPhotos() : {};
   const at = new Date().toISOString();
-  const json = JSON.stringify({ app: 'rhythm', exportedAt: at, ...state, craft: cb || undefined, photos });
+  return { app: 'rhythm', exportedAt: at, ...state, craft: cb || undefined, photos };
+}
+async function exportBackup(viaShare) {
+  toast('Packing your backup…');
+  const o = await buildBackup(), at = o.exportedAt, photos = o.photos;
+  const json = JSON.stringify(o);
   const name = `rhythm-backup-${keyOf(today())}.json`, file = new File([json], name, { type: 'application/json' });
   let ok = false;
   if (viaShare && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -307,6 +312,51 @@ async function exportBackup(viaShare) {
   if (!ok) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); }
   state.settings.lastExport = at; save(); render();
   toast(`Backup saved${Object.keys(photos).length ? ` with ${plural(Object.keys(photos).length, 'photo')}` : ''} 💾`);
+}
+
+// ---- Automatic copies: one a day when the app opens, the last 3 kept on this device ----
+// They help after a delete, a bad restore or damaged data. They live in this browser,
+// so they are no replacement for the weekly backup to Files or Drive.
+const AUTO_DB = 'rhythm-backups', AUTO_KEEP = 3;
+let autoCopies = []; // newest first: { k, at, days, projects, photos }
+function autoDb(mode, fn) {
+  return new Promise(resolve => {
+    let req; try { req = indexedDB.open(AUTO_DB, 1); } catch (_) { return resolve(null); }
+    req.onerror = () => resolve(null);
+    req.onupgradeneeded = () => { const db = req.result; for (const n of ['meta', 'copies']) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); };
+    req.onsuccess = () => { const db = req.result; let out = null;
+      try { const tx = db.transaction(['meta', 'copies'], mode); fn(tx, v => { out = v; }); tx.oncomplete = () => { db.close(); resolve(out); }; tx.onerror = tx.onabort = () => { db.close(); resolve(null); }; }
+      catch (_) { db.close(); resolve(null); } };
+  });
+}
+async function autoLoad() {
+  const all = await autoDb('readonly', (tx, set) => { const r = tx.objectStore('meta').getAll(); r.onsuccess = () => set(r.result); });
+  autoCopies = (all || []).filter(m => m && isKey(m.k)).sort((a, b) => b.k.localeCompare(a.k));
+  return autoCopies;
+}
+async function autoBackup() {
+  const k = keyOf(today()), days = Object.keys(state.days).length;
+  await autoLoad();
+  // Never let an empty app push out good copies.
+  if (!days || autoCopies.some(m => m.k === k)) return;
+  const o = await buildBackup();
+  const meta = { k, at: o.exportedAt, days, projects: cb && Array.isArray(cb.projects) ? cb.projects.length : 0, photos: Object.keys(o.photos).length };
+  const old = [meta, ...autoCopies].slice(AUTO_KEEP).map(m => m.k);
+  await autoDb('readwrite', tx => { tx.objectStore('copies').put(o, k); tx.objectStore('meta').put(meta, k); old.forEach(x => { tx.objectStore('copies').delete(x); tx.objectStore('meta').delete(x); }); });
+  await autoLoad();
+}
+async function autoRestore(k) {
+  const o = await autoDb('readonly', (tx, set) => { const r = tx.objectStore('copies').get(k); r.onsuccess = () => set(r.result); });
+  if (!o) return toast('That copy could not be read.');
+  ui.autoOffer = false;
+  await restoreBackup(o);
+}
+const autoLabel = m => `${dfmt(parseKey(m.k), { weekday: 'short', day: 'numeric', month: 'short' })} · ${plural(m.days, 'day')}${m.projects ? ` · ${plural(m.projects, 'project')}` : ''}${m.photos ? ` · ${plural(m.photos, 'photo')}` : ''}`;
+// Shown on Today when Rhythm opens without any data but a copy is still here.
+function autoOfferCard() {
+  const m = autoCopies[0]; if (!m || ui.autoOffer === false) return '';
+  return `<section class="card"><h2>💾 Bring your data back?</h2><p class="hint" style="margin:0 0 8px">Rhythm opened without any data, but an automatic copy is still on this device: ${esc(autoLabel(m))}.</p>
+    <div class="btn-row"><button class="btn primary" data-act="auto-restore" data-k="${m.k}">Restore this copy</button><button class="btn" data-act="auto-dismiss">Start fresh</button></div></section>`;
 }
 // Writes a Craft state back into the Craft tab's own storage (used when restoring a backup).
 function cbWriteState(st) {
@@ -337,6 +387,10 @@ async function readFile(input, kind) {
   if (kind === 'craftphoto') return addCraftPhoto(file, input.dataset.id);
   let o; try { o = JSON.parse(await file.text()); } catch (e) { return toast('That file is not valid JSON.'); }
   if (kind === 'calorie' || (o && o.app === 'calorie-tracker')) return doImportCalorie(o);
+  return restoreBackup(o);
+}
+// Restores a backup object; Undo puts Rhythm, the Craft projects and any overwritten photos back.
+async function restoreBackup(o) {
   try {
     const prev = JSON.stringify(state);
     const hasCraft = o.craft && typeof o.craft === 'object' && Array.isArray(o.craft.projects), hasPhotos = o.photos && typeof o.photos === 'object';

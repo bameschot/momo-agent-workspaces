@@ -21,6 +21,7 @@ function renderDay() {
   // Every day uses the calm Today layout; past days leave out the today-only parts.
   const k = keyOf(ui.date), isToday = k === keyOf(today()), S = state.settings, d = state.days[k] || {};
   let h = '';
+  if (!Object.keys(state.days).length && autoCopies.length) h += autoOfferCard();
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
   if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
@@ -386,6 +387,8 @@ function renderSettings() {
   <section class="card"><h2>Backup</h2>
     <p class="hint" style="margin:0 0 8px">Everything stays on this device. The backup includes your Craft projects and photos. Rhythm reminds you once a week.${S.lastExport ? ` Last backup: ${esc(dfmt(new Date(S.lastExport), { day: 'numeric', month: 'short' }))}.` : ''}</p>
     <div class="btn-row"><button class="btn primary" data-act="backup-share">💾 Save to Drive / share</button><button class="btn" data-act="export">Download file</button><label class="btn file-btn">Restore backup<input type="file" accept="application/json,.json" data-file="backup"></label></div>
+    <h3 class="auto-h">Automatic copies</h3><p class="hint" style="margin:0 0 6px">Once a day Rhythm keeps a copy on this device, including Craft and photos. The last ${AUTO_KEEP} are kept. They help after a mistake, but they live in this browser, so keep saving the weekly backup too.</p>
+    ${autoCopies.length ? `<div class="auto-list">${autoCopies.map(m => `<div class="auto-row"><span>${esc(autoLabel(m))}</span><button class="btn sm" data-act="auto-restore" data-k="${m.k}">Restore</button></div>`).join('')}</div>` : '<p class="hint" style="margin:0">The first copy is made the next time you open Rhythm with something logged.</p>'}
   </section>
   <a class="card all-apps" href="../index.html"><span>🏠</span><span><b>All my apps</b><small>Back to the home page</small></span><span>›</span></a>
   <section class="card support"><h2>Getting support</h2>

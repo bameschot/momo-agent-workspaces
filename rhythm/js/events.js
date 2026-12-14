@@ -232,6 +232,8 @@ document.addEventListener('click', e => {
     case 'how-pom': ui.howOpen = true; ui.view = 'pom'; render(); window.scrollTo(0, 0); break;
     case 'star': ui.star = t.dataset.id; render(); break;
     case 'preset': { const P = PRESETS[t.dataset.v]; if (P) { P.set(S); save(); const inPlus = !!t.closest('#plus-root'); if (inPlus) closePlus(); render(); toast(`${P.label} mode: ${P.hint}`); } break; }
+    case 'auto-restore': autoRestore(t.dataset.k); break;
+    case 'auto-dismiss': ui.autoOffer = false; render(); break;
     case 'wipe':
       if (!ui.delArmed) { ui.delArmed = true; render(); setTimeout(() => { ui.delArmed = false; if (ui.view === 'settings') render(); }, 5000); break; }
       { const prev = JSON.stringify(state); state = defaultState(); state.settings.introSeen = true; ui.delArmed = false; save(); render();
@@ -309,7 +311,9 @@ setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) ope
 render();
 if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
 else if (new URLSearchParams(location.search).get('sos')) { history.replaceState(null, '', location.pathname); openPause(); sheet.p.way = waysByFit()[0]; sheet.p.hungry = 'no'; sheet.step = 'surf'; startTimer(); }
-readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); });
+readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render();
+  // The daily automatic copy, once Craft is loaded so its projects and photos are included.
+  setTimeout(() => autoBackup().then(() => { if (!sheet && ui.view === 'day' && !Object.keys(state.days).length && autoCopies.length) render(); }), 2000); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!sheet) render(); });
 window.addEventListener('appinstalled', () => { installEvt = null; if (!sheet) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

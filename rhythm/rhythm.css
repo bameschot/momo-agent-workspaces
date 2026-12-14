@@ -963,3 +963,8 @@ details.flat>summary{display:none}
 .sc-hi{display:block;font-size:11.5px;font-weight:700;opacity:.65;margin-bottom:1px}
 .sc-bubble{top:44px}
 .pg-head{justify-content:flex-start}
+
+/* Automatic copies in Settings → Data */
+.auto-h{font-size:15px;margin:14px 0 4px}
+.auto-list{display:flex;flex-direction:column;gap:6px}
+.auto-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--border)}
