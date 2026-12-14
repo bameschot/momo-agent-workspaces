@@ -805,16 +805,12 @@ function normalizeState(s) {
   if (!Array.isArray(out.activity)) out.activity = [];
   if (!out.days || typeof out.days !== 'object' || Array.isArray(out.days)) out.days = {};
   for (const k of Object.keys(out.days)) { const e = out.days[k]; if (!e || !Array.isArray(e.projects)) delete out.days[k]; }
-  out.tagGroups.forEach((g) => {
-    if (!g.role) g.role = /whom|person|people|wie/i.test(g.name) ? 'person' : /occasion|season|gelegenheid/i.test(g.name) ? 'occasion' : /product|result|eind/i.test(g.name) ? 'product' : '';
-  });
   out.projects = out.projects.map((p) => {
     const q = Object.assign(blankProject(), p);
     q.auto = q.auto || {}; q.hints = q.hints || {}; q.autoTags = q.autoTags || []; q.blockTags = q.blockTags || [];
     q.files = Array.isArray(q.files) ? q.files.filter((f) => f && typeof f.id === 'string').map((f) => ({ id: f.id, name: String(f.name || 'Pattern.pdf').slice(0, 120), size: +f.size || 0, type: String(f.type || 'application/pdf').slice(0, 60), added: +f.added || Date.now() })) : [];
     return q;
   });
-  if (s && Array.isArray(s.projects) && s.projects.length && s.settings && s.settings.tourDone === undefined) out.settings.tourDone = true;
   return out;
 }
 
@@ -1422,10 +1418,10 @@ const suppressClick = () => { suppressUntil = Date.now() + 450; };
 /* =====================================================================
    Header + navigation
    ===================================================================== */
-// The companion's name as set in Rhythm ('Pom' was the old default).
+// The companion's name as set in Rhythm.
 function oniName() {
   let nm = 'Oni-chan';
-  try { const r = JSON.parse(localStorage.getItem('rhythm.v1') || '{}'); if (r.companion && r.companion.name && r.companion.name !== 'Pom') nm = String(r.companion.name).slice(0, 20); } catch (_) {}
+  try { const r = JSON.parse(localStorage.getItem('rhythm.v1') || '{}'); if (r.companion && r.companion.name) nm = String(r.companion.name).slice(0, 20); } catch (_) {}
   return nm;
 }
 function renderLevelPill() { $('#levelPill').textContent = `🍙 ${oniName()}`; }

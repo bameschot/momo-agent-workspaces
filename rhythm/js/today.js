@@ -8,7 +8,6 @@ function render() {
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
   $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
     (ui.view === 'day' ? renderDay() : ui.view === 'food' ? renderFood() : ui.view === 'journey' ? renderJourney() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : renderSettings());
-  { const fab = $('.pause-fab'); if (fab) fab.hidden = true; }
   pomGlowCheck();
   if (ui.view === 'pom') drawPomMap();
   if (ui.view === 'settings') settingsTabs();
@@ -134,13 +133,6 @@ function shareCard(d, isToday) {
   }
   if (!hasData(d) && !isToday) return '';
   return `<button class="btn block share-btn" data-act="share">💬 ${isToday ? 'Share today' : 'Share this day'}${d.shared ? ` <small class="muted">· shared at ${d.shared}</small>` : ''}</button>`;
-}
-function routinesCard(k, d) {
-  if (k !== keyOf(today())) return '';
-  const S = state.settings, W = S.windDown, h = new Date().getHours(), eve = h >= 12 || h < 4;
-  const m = (d.morn || []).filter(x => S.routine.morn.includes(x)).length, w = (d.wind || []).filter(x => S.routine.wind.includes(x)).length;
-  const part = (act, ico, title, sub, n, tot, hot) => `<button class="rt-btn ${hot ? 'hot' : ''} ${tot && n >= tot ? 'stuck' : ''}" data-act="${act}"><span class="rt-ico">${ico}</span><span><b>${title}</b><small>${sub}</small></span><em>${n}/${tot}</em></button>`;
-  return `<section class="routine-top">${part('morning', '🌅', 'Morning', `up at ${W.wake}`, m, S.routine.morn.length, !eve)}${part('evening', '🌙', 'Evening', `from ${hmMinus(W.bed, W.win)} · bed ${W.bed}`, w, S.routine.wind.length, eve)}</section>`;
 }
 function windCard(d) {
   const S = state.settings; if (!S.windDown.on) return '';
@@ -404,7 +396,7 @@ function renderSettings() {
   <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your partner gets a tiny page to pick a picture (or their own photo), write a few words and send it to you as an image on WhatsApp. If they tick the extra box, it also lands on your Today screen. No accounts, no server.</p>
     <label class="toggle"><input type="checkbox" data-setting="share.reply" ${S.share.reply ? 'checked' : ''}><span>Add the reply link to my daily picture</span></label>
     <button class="btn sm" data-act="couple-send" style="margin-top:8px">Send the reply page to your partner</button></section>
-  <section class="card"><h2>🧩 Parts of Rhythm</h2><p class="hint" style="margin:0 0 8px">Switch off what you don't use. It disappears everywhere: Today, the ＋ wheel and your routines. What you logged stays.</p><div class="parts">${[['craft', '🎨', 'Crafting', (S.parts || {}).craft !== false, 'part'], ['pom', '🧶', 'Pom', S.companion, 'pom-toggle'], ['challenges', '🏅', 'Challenges', (S.parts || {}).challenges !== false, 'part'], ['bingo', '🎯', 'Bingo', (S.parts || {}).bingo !== false, 'part'], ['cycle', '🩸', 'Cycle', S.cycle === true, 'cy-toggle'], ['body', '🩺', 'Body notes', S.body !== false, 'gp-toggle'], ['share', '💬', 'Sharing with your partner', S.share.on, 'share-toggle'], ['story', '📖', 'Bedtime story', (S.parts || {}).story !== false, 'part']].map(([p, e, l, on, act]) => `<button class="part ${on ? 'on' : ''}" data-act="${act}" data-p="${p}" aria-pressed="${!!on}"><span>${e}</span>${l}<i>${on ? 'On' : 'Off'}</i></button>`).join('')}</div></section>
+  <section class="card"><h2>🧩 Parts of Rhythm</h2><p class="hint" style="margin:0 0 8px">Switch off what you don't use. It disappears everywhere: Today, the ＋ wheel and your routines. What you logged stays.</p><div class="parts">${[['craft', '🎨', 'Crafting', (S.parts || {}).craft !== false, 'part'], ['pom', '🍙', 'Oni-chan', S.companion, 'pom-toggle'], ['challenges', '🏅', 'Challenges', (S.parts || {}).challenges !== false, 'part'], ['bingo', '🎯', 'Bingo', (S.parts || {}).bingo !== false, 'part'], ['cycle', '🩸', 'Cycle', S.cycle === true, 'cy-toggle'], ['body', '🩺', 'Body notes', S.body !== false, 'gp-toggle'], ['share', '💬', 'Sharing with your partner', S.share.on, 'share-toggle'], ['story', '📖', 'Bedtime story', (S.parts || {}).story !== false, 'part']].map(([p, e, l, on, act]) => `<button class="part ${on ? 'on' : ''}" data-act="${act}" data-p="${p}" aria-pressed="${!!on}"><span>${e}</span>${l}<i>${on ? 'On' : 'Off'}</i></button>`).join('')}</div></section>
   <section class="card"><h2>🩺 Body notes</h2><p class="hint" style="margin:0 0 8px">Part of your morning routine: wake-up time, how standing up went, and brain fog. One more tap for fog in the evening. Make a summary for your huisarts any time.</p><div class="act-row"><button class="btn sm" data-act="gp-toggle">${S.body ? 'Turn off' : 'Turn on'}</button><button class="btn sm" data-act="gp-sum">Summary for my GP</button></div><div class="act-row" style="margin-top:8px"><button class="btn sm" data-act="cy-toggle">${S.cycle === true ? '🩸 Cycle: on' : '🩸 Cycle: off'}</button>${S.cycle !== false ? '<button class="btn sm" data-act="cy-open">Cycle chart</button>' : ''}</div>${gpSources()}</section>
   <section class="card"><h2>🌊 Pause on your home screen</h2><p class="hint" style="margin:0 0 8px">For a craving, skip the app and go straight to calming down. On Android: press and hold the Rhythm icon on your home screen, then drag <b>🌊 Pause</b> or <b>🆘 SOS</b> to an empty spot. Pause lets you choose; SOS starts the method that works best for you straight away.</p><button class="btn sm" data-act="pause">Try the Pause now</button></section>
   <section class="card"><h2>Appearance</h2>${seg('look', S.look, [['pride', '🌈 Rainbow'], ['studio', 'Soft studio']])}<div style="height:8px"></div>${seg('theme', S.theme, [['light', 'Light'], ['dark', 'Dark'], ['system', 'Match phone']])}</section>

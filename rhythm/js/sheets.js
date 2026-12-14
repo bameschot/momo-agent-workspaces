@@ -227,10 +227,6 @@ function letterChip() {
   const wk = letterWeek(); if (!wk || state.letterSeen === wk) return '';
   return `<button class="sc-letter" data-act="letter" data-k="${wk}" aria-label="${pomOn() ? `A letter from ${esc(pomName())}` : 'Your week in a letter'}">💌</button>`;
 }
-function letterCard() {
-  const wk = letterWeek(); if (!wk || state.letterSeen === wk) return '';
-  return `<section class="card letter-card"><span class="letter-env" aria-hidden="true">💌</span><div><small>${pomOn() ? `A letter from ${esc(pomName())}` : 'Your week'}</small><b>${pomOn() ? `${esc(pomName())} noticed three things about your week` : 'Three things I noticed about your week'}</b></div><button class="btn primary sm" data-act="letter" data-k="${wk}">Open</button></section>`;
-}
 // Links between things in your week. Only says something when the difference is clear.
 function letterLinks(endK) {
   const end = parseKey(endK), keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(end, -6 + i))), D = k => state.days[k] || {}, out = [];

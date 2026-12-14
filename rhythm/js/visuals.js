@@ -274,7 +274,7 @@ function drawWaves(ps) {
 }
 
 // Oni-chan's world: an island for each kind of find, fogged until something is found there.
-const POM_ISLANDS = [['nook', 'Cozy Cove', 70, 62, '#e9c98f'], ['yarn', 'Charm Isles', 250, 52, '#f2b6cf'], ['seed', 'Sakura Meadow', 175, 120, '#a8d8a0'], ['season', 'Fuji Peaks', 62, 160, '#bcd3f2'], ['rare', 'Star Reef', 272, 160, '#d7c2f5']];
+const POM_ISLANDS = [['nook', 'Cozy Cove', 70, 62, '#e9c98f'], ['charm', 'Charm Isles', 250, 52, '#f2b6cf'], ['seed', 'Sakura Meadow', 175, 120, '#a8d8a0'], ['season', 'Fuji Peaks', 62, 160, '#bcd3f2'], ['rare', 'Star Reef', 272, 160, '#d7c2f5']];
 function drawPomMap() {
   const el = document.getElementById('pom-map'); if (!el || !window.d3) return;
   const C = state.companion, have = C.found.filter(f => POM_ITEM[f.id]);
@@ -348,9 +348,9 @@ async function fetchWeather(force) {
 
 /* ---------- Couple mode: your partner replies from a tiny page; the reply travels back as a link, no server ---------- */
 function readLoveHash() {
-  const m = /[#&]love=([^&]+)/.exec(location.hash), sh = /[#&]l=([^&]+)/.exec(location.hash); if (!m && !sh) return false;
+  const sh = /[#&]l=([^&]+)/.exec(location.hash); if (!sh) return false;
   try {
-    const o = sh ? unpackLove(sh[1]) : JSON.parse(decodeURIComponent(m[1])); if (!o || !LOVE[o.m]) return false;
+    const o = unpackLove(sh[1]); if (!o || !LOVE[o.m]) return false;
     const at = Number(o.at) || Date.now(), id = `${o.m}-${at}`;
     state.love = state.love || [];
     const fresh = !state.love.some(l => l.id === id);
@@ -367,17 +367,13 @@ function loveCard() {
     <button class="btn primary sm" data-act="love-seen">💞 Aww, thanks</button></section>`;
 }
 // Short links: the partner page lives at /love/, replies come back as /hi/#<base64> (see couple.html packLove).
-// Older replies used readable dots, like /hi/#w.tbx3k1.f.Bo.Text; those still work.
 const coupleUrl = () => new URL('../love/', location.href).href;
 const LOVE_K = { h: 'heart', w: 'walk', p: 'proud', t: 'tea', c: 'craft', g: 'hug' }, PAL_K = { o: 'ocean', f: 'forest', s: 'sunset', b: 'berry', n: 'night', e: 'earth' };
-const unword = x => decodeURIComponent(String(x || '').replace(/_/g, ' '));
 function unb64url(s) { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); return new TextDecoder().decode(Uint8Array.from(b, ch => ch.charCodeAt(0))); }
 function unpackLove(raw) {
-  raw = String(raw);
-  const old = /^[a-z]\./.test(raw), parts = old ? raw.split('.') : unb64url(raw).split('\n');
-  const [mk, at36, pk, name, ...rest] = parts, m = LOVE_K[mk]; if (!m) return null;
-  const o = { m, at: (parseInt(at36, 36) || Math.floor(Date.now() / 1000)) * 1000 }, t = old ? unword(rest.join('.')) : rest.join('\n');
-  if (t) o.t = t; if (PAL_K[pk]) o.c = { n: (old ? unword(name) : name) || 'Friend', p: PAL_K[pk] };
+  const [mk, at36, pk, name, ...rest] = unb64url(String(raw)).split('\n'), m = LOVE_K[mk]; if (!m) return null;
+  const o = { m, at: (parseInt(at36, 36) || Math.floor(Date.now() / 1000)) * 1000 }, t = rest.join('\n');
+  if (t) o.t = t; if (PAL_K[pk]) o.c = { n: name || 'Friend', p: PAL_K[pk] };
   return o;
 }
 

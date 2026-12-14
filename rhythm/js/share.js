@@ -68,7 +68,7 @@ function shareSheet() {
 }
 function shareLines(k) {
   const d = state.days[k] || {}, S = state.settings, out = [];
-  if (d.sleep) out.push(['😴', `${fmtH(d.sleep.h)} sleep${d.sleep.r ? ` · ${RESTED[d.sleep.r]}` : ''}`, null]);
+  if (d.sleep) out.push(['😴', `${fmtH(d.sleep.h)} sleep`, null]);
   const meals = activeMeals(d);
   if (meals.length) {
     const nEat = meals.filter(m => d.meals && d.meals[m.id]).length;

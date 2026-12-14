@@ -354,7 +354,7 @@ function gpSummaryHtml() {
   const avgT = a => { if (!a.length) return '–'; const m = Math.round(avg(a)); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
   const fogs = rows.flatMap(r => [r.g.fogAM, r.g.fogPM]).filter(Boolean);
   const pulses = rows.filter(r => r.g.pl && r.g.ps);
-  const slept = rows.filter(r => r.sleep), rested = slept.map(r => r.sleep.r).filter(Boolean);
+  const slept = rows.filter(r => r.sleep);
   const eatDays = rows.filter(r => r.eats.length), firsts = eatDays.map(r => Math.min(...r.eats.map(e => toMin(e.at)).filter(m => m != null))).filter(Number.isFinite);
   const pauses = rows.reduce((a, r) => a + (r.d.pauses || []).length, 0);
   const feel = {}; rows.forEach(r => r.moods.forEach(w => { feel[w] = (feel[w] || 0) + 1; }));

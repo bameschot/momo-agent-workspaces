@@ -128,9 +128,6 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .wind{background:var(--calm-soft);border-color:transparent}
 
 /* pause fab */
-.pause-fab{position:fixed;z-index:15;right:max(16px,calc(50vw - 304px));bottom:calc(76px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;border:none;background:var(--calm);color:#fff;font-weight:700;font-size:15px;border-radius:999px;padding:0 20px;min-height:54px;box-shadow:0 6px 18px rgba(80,70,160,.35)}
-.pause-fab span{font-size:19px}
-.pause-fab[hidden]{display:none}
 
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
@@ -353,7 +350,6 @@ textarea.input{min-height:72px;resize:vertical}
 [data-look=pride] .btn.primary{background:linear-gradient(135deg,var(--rasp),var(--calm));border-color:transparent}
 [data-look=pride] .btn.primary:hover{filter:brightness(1.08)}
 [data-look=pride] .chip.on{background:var(--rainbow-soft);border-color:var(--calm)}
-[data-look=pride] .pause-fab{background:linear-gradient(135deg,#7a3fd1,#2f6fd6);box-shadow:0 6px 18px rgba(80,60,200,.35)}
 [data-look=pride] .tabbar{border-top:none;background-image:var(--rainbow);background-repeat:no-repeat;background-size:100% 3px;background-position:top}
 /* ---------- Progress Pride (intersex-inclusive) flag colours ---------- */
 :root[data-look=pride]{--flag:linear-gradient(90deg,#fdd817 0 4%,#ffffff 4% 8%,#f5a9b8 8% 12%,#5bcefa 12% 16%,#613915 16% 20%,#000000 20% 24%,#e40303 24% 36.66%,#ff8c00 36.66% 49.33%,#ffed00 49.33% 62%,#008026 62% 74.66%,#24408e 74.66% 87.33%,#732982 87.33%);--rainbow:linear-gradient(90deg,#613915,#e40303 13%,#ff8c00,#ffed00,#008026,#24408e,#732982 72%,#f5a9b8 86%,#5bcefa);--rainbow-soft:linear-gradient(135deg,#e2f5fd,#fde8ee,#fde3e3,#ffecd6,#fff6c9,#dcf2e1,#dfe6f8,#efe2f5)}

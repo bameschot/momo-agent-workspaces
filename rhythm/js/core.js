@@ -40,7 +40,6 @@ const PLACES = ['Home', 'Work', 'Outside', 'Going Out', 'Holiday', 'Commute'];
 const EVENTS = ['Working', 'Resting', 'Hobbies', 'Crafting', 'House Work', 'Fitness', 'Eating', 'Hanging Out', 'Selfcare', 'Children', 'Traveling'];
 const HUNGER = { 1: 'Starving', 2: 'Very hungry', 3: 'Hungry', 4: 'A little hungry', 5: 'Neutral', 6: 'Satisfied', 7: 'Comfortably full', 8: 'Full', 9: 'Very full', 10: 'Painfully full' };
 const URGE = { 1: 'Barely there', 2: 'Faint', 3: 'Mild', 4: 'Noticeable', 5: 'Medium', 6: 'Strong', 7: 'Pulling', 8: 'Very strong', 9: 'Intense', 10: 'Overwhelming' };
-const RESTED = { 1: 'Exhausted', 2: 'Tired', 3: 'Okay', 4: 'Rested', 5: 'Great' };
 const FACES = { 1: '😫', 2: '🥱', 3: '😐', 4: '🙂', 5: '😄' };
 const TRIGGERS = [
   ['skipped', 'Skipped a meal or got too hungry'], ['shortnight', 'Short night or tired'], ['stress', 'Stress'],
@@ -183,11 +182,11 @@ function normReset(r) {
 // Glow comes from kind things you did; it is never shown as a score and never goes down.
 const LOVE = { heart: ['❤️', 'Sends you a big heart'], walk: ['🚶', 'Walk together tonight?'], proud: ['🌟', 'So proud of you'], tea: ['🫖', 'I\'ll make you tea'], craft: ['🧶', 'Craft date this weekend?'], hug: ['🤗', 'Hug incoming'] };
 const POM_ITEMS = [
-  ['y-red', '🎐', 'Glass wind chime', 'yarn'], ['y-orange', '🏮', 'Paper lantern', 'yarn'], ['y-yellow', '🎏', 'Koinobori streamer', 'yarn'], ['y-green', '🎴', 'Hanafuda card', 'yarn'], ['y-blue', '🪁', 'Little kite', 'yarn'], ['y-violet', '🎎', 'Hina dolls', 'yarn'],
-  ['s-daisy', '🌸', 'Sakura seed', 'seed'], ['s-tulip', '🌺', 'Morning-glory seed', 'seed'], ['s-sun', '🌼', 'Chrysanthemum seed', 'seed'], ['s-rose', '🪷', 'Lotus seed', 'seed'], ['s-clover', '🎋', 'Tanabata bamboo twig', 'seed'], ['s-blossom', '💮', 'Plum-blossom cutting', 'seed'],
-  ['n-mug', '🐱', 'Lucky-cat figurine', 'nook'], ['n-lamp', '🌙', 'Moon night light', 'nook'], ['n-book', '📖', 'Pocket picture book', 'nook'], ['n-cushion', '🛋️', 'Zabuton cushion', 'nook'], ['n-plant', '🌳', 'Tiny bonsai', 'nook'], ['n-frame', '🗻', 'Mount Fuji print', 'nook'], ['n-candle', '🕯️', 'Paper-lantern candle', 'nook'], ['n-shell', '🐚', 'Shell from the beach', 'nook'], ['n-feather', '🖌️', 'Calligraphy brush', 'nook'], ['n-button', '🔔', 'Tiny temple bell', 'nook'], ['n-scissors', '🦢', 'Paper crane', 'nook'], ['n-needle', '🦝', 'Tanuki figurine', 'nook'],
-  ['r-ribbon', '🎀', 'Rainbow ribbon', 'rare'], ['r-star', '⭐', 'Fallen star', 'rare'], ['r-rainbow', '🌈', 'Bottled rainbow', 'rare'], ['r-crystal', '🔮', 'Dream marble', 'rare'], ['r-trophy', '🏆', 'Finished-project trophy', 'rare'],
-  ['w-snow', '❄️', 'Snowflake that never melts', 'season'], ['w-mitten', '🐇', 'Snow rabbit', 'season'], ['sp-egg', '🐣', 'Spring chick', 'season'], ['su-ice', '🎆', 'Summer firework', 'season'], ['au-leaf', '🍁', 'Red maple leaf', 'season'], ['au-acorn', '🌰', 'Shiny acorn', 'season'],
+  ['c-chime', '🎐', 'Glass wind chime', 'charm'], ['c-lantern', '🏮', 'Paper lantern', 'charm'], ['c-carp', '🎏', 'Koinobori streamer', 'charm'], ['c-card', '🎴', 'Hanafuda card', 'charm'], ['c-kite', '🪁', 'Little kite', 'charm'], ['c-dolls', '🎎', 'Hina dolls', 'charm'],
+  ['s-sakura', '🌸', 'Sakura seed', 'seed'], ['s-asagao', '🌺', 'Morning-glory seed', 'seed'], ['s-kiku', '🌼', 'Chrysanthemum seed', 'seed'], ['s-lotus', '🪷', 'Lotus seed', 'seed'], ['s-bamboo', '🎋', 'Tanabata bamboo twig', 'seed'], ['s-ume', '💮', 'Plum-blossom cutting', 'seed'],
+  ['n-cat', '🐱', 'Lucky-cat figurine', 'nook'], ['n-moon', '🌙', 'Moon night light', 'nook'], ['n-book', '📖', 'Pocket picture book', 'nook'], ['n-zabuton', '🛋️', 'Zabuton cushion', 'nook'], ['n-bonsai', '🌳', 'Tiny bonsai', 'nook'], ['n-fuji', '🗻', 'Mount Fuji print', 'nook'], ['n-candle', '🕯️', 'Paper-lantern candle', 'nook'], ['n-shell', '🐚', 'Shell from the beach', 'nook'], ['n-brush', '🖌️', 'Calligraphy brush', 'nook'], ['n-bell', '🔔', 'Tiny temple bell', 'nook'], ['n-crane', '🦢', 'Paper crane', 'nook'], ['n-tanuki', '🦝', 'Tanuki figurine', 'nook'],
+  ['r-ribbon', '🎀', 'Rainbow ribbon', 'rare'], ['r-star', '⭐', 'Fallen star', 'rare'], ['r-rainbow', '🌈', 'Bottled rainbow', 'rare'], ['r-marble', '🔮', 'Dream marble', 'rare'], ['r-trophy', '🏆', 'Finished-project trophy', 'rare'],
+  ['w-snow', '❄️', 'Snowflake that never melts', 'season'], ['w-rabbit', '🐇', 'Snow rabbit', 'season'], ['sp-chick', '🐣', 'Spring chick', 'season'], ['su-firework', '🎆', 'Summer firework', 'season'], ['au-leaf', '🍁', 'Red maple leaf', 'season'], ['au-acorn', '🌰', 'Shiny acorn', 'season'],
 ];
 const POM_ITEM = Object.fromEntries(POM_ITEMS.map(i => [i[0], i]));
 const POM_STORIES = {
@@ -208,15 +207,15 @@ function dayGlow(k) {
 }
 const GLOW_FULL = 6, GLOW_ADV = 2;
 const seeded = (k, salt) => hash01(k, salt);
-function pomSeason(dt) { const m = dt.getMonth(); return m === 11 || m < 2 ? ['w-snow', 'w-mitten'] : m < 5 ? ['sp-egg'] : m < 8 ? ['su-ice'] : ['au-leaf', 'au-acorn']; }
+function pomSeason(dt) { const m = dt.getMonth(); return m === 11 || m < 2 ? ['w-snow', 'w-rabbit'] : m < 5 ? ['sp-chick'] : m < 8 ? ['su-firework'] : ['au-leaf', 'au-acorn']; }
 function pomAdventure(k) {
   const { g, t } = dayGlow(k); if (g < GLOW_ADV) return null;
   const finished = cb && Array.isArray(cb.projects) && cb.projects.some(p => p.status === 'done' && p.endDate === k);
   let theme = finished || t.crafted ? 'craft' : t.pauses + t.resets ? 'brave' : t.moves ? 'move' : t.checkins ? 'calm' : 'any';
   const have = new Set(state.companion.found.map(f => f.id));
-  let pool = POM_ITEMS.filter(i => !have.has(i[0]) && (i[3] === 'yarn' || i[3] === 'seed' || i[3] === 'nook' || (i[3] === 'season' && pomSeason(parseKey(k)).includes(i[0])) || (i[3] === 'rare' && g >= GLOW_FULL && i[0] !== 'r-trophy')));
+  let pool = POM_ITEMS.filter(i => !have.has(i[0]) && (i[3] === 'charm' || i[3] === 'seed' || i[3] === 'nook' || (i[3] === 'season' && pomSeason(parseKey(k)).includes(i[0])) || (i[3] === 'rare' && g >= GLOW_FULL && i[0] !== 'r-trophy')));
   let item = finished && !have.has('r-trophy') ? 'r-trophy' : null;
-  if (!item && pool.length) { const pref = theme === 'craft' ? pool.filter(i => i[3] === 'yarn' || i[0].startsWith('n-')) : theme === 'move' ? pool.filter(i => i[3] === 'seed') : pool; const ps = pref.length ? pref : pool; item = ps[Math.floor(seeded(k, 3) * ps.length)][0]; }
+  if (!item && pool.length) { const pref = theme === 'craft' ? pool.filter(i => i[3] === 'charm' || i[3] === 'nook') : theme === 'move' ? pool.filter(i => i[3] === 'seed') : pool; const ps = pref.length ? pref : pool; item = ps[Math.floor(seeded(k, 3) * ps.length)][0]; }
   if (goldenDay(k)) { const rare = POM_ITEMS.filter(i => i[3] === 'rare' && i[0] !== 'r-trophy' && !have.has(i[0])); if (rare.length && !finished) { item = rare[Math.floor(seeded(k, 9) * rare.length)][0]; theme = 'golden'; } }
   const st = POM_STORIES[theme], text = st[Math.floor(seeded(k, 5) * st.length)];
   return { k, theme, item, text };
@@ -286,7 +285,7 @@ function pomStorySheet() {
 function pomNookSheet() {
   const C = state.companion, n = esc(pomName()), have = new Map(C.found.map(f => [f.id, f.k]));
   const placed = C.placed.filter(id => have.has(id));
-  const groups = [['nook', 'Cozy things'], ['yarn', 'Lucky charms'], ['seed', 'Seeds (bloom in your garden)'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
+  const groups = [['nook', 'Cozy things'], ['charm', 'Lucky charms'], ['seed', 'Seeds (bloom in your garden)'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
   // Only what has been found is shown; each group says how many are still out there.
   const nFound = POM_ITEMS.filter(i => have.has(i[0])).length;
   const body = `<div class="pom-map" id="pom-map"></div>${gameNookHtml()}<div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
@@ -319,9 +318,8 @@ function normalize(raw) {
   S.look = s.look === 'studio' ? 'studio' : 'pride';
   S.companion = s.companion !== false;
   S.body = s.body !== false;
-  // Off by default. An older backup without the setting keeps it on only if it already has period entries.
   { const o = s.oni || {}; S.oni = { rice: ONI_RICE[o.rice] ? o.rice : 'white', nori: ONI_NORI[o.nori] ? o.nori : 'classic' }; }
-  S.cycle = typeof s.cycle === 'boolean' ? s.cycle : Object.values(raw.days || {}).some(d => d && d.period > 0);
+  S.cycle = s.cycle === true; // off by default
   { const p = s.parts || {}; S.parts = {}; for (const k of ['craft', 'challenges', 'bingo', 'story']) if (p[k] === false) S.parts[k] = false; if (Array.isArray(p.chSaved)) S.parts.chSaved = normIds(p.chSaved, CHALLENGES.map(c => c.id)).slice(0, 3); }
   if (s.story && Number.isFinite(+s.story.ep)) S.story = { ep: Math.max(0, Math.min(200, Math.floor(+s.story.ep))), readOn: /^\d{4}-\d{2}-\d{2}$/.test(s.story.readOn) ? s.story.readOn : null };
   S.weather = s.weather && Number.isFinite(+s.weather.lat) && Number.isFinite(+s.weather.lon) ? { name: str(s.weather.name, 60) || 'My town', country: str(s.weather.country, 4), lat: Math.round(+s.weather.lat * 10) / 10, lon: Math.round(+s.weather.lon * 10) / 10, here: !!s.weather.here } : null;
@@ -339,8 +337,8 @@ function normalize(raw) {
     if (!isKey(k) || !days[k] || typeof days[k] !== 'object') continue;
     const dd = days[k], o = {};
     if (dd.sleep && typeof dd.sleep === 'object') {
-      const h = Number(dd.sleep.h), r = clampInt(dd.sleep.r, 1, 5);
-      if (Number.isFinite(h) && h >= 0 && h <= 16) { o.sleep = { h: Math.round(h * 2) / 2 }; if (r) o.sleep.r = r; if (isHM(dd.sleep.bed) && isHM(dd.sleep.up)) { o.sleep.bed = dd.sleep.bed; o.sleep.up = dd.sleep.up; const wk = clampInt(dd.sleep.wk, 1, 3), aw = clampInt(dd.sleep.aw, 0, 600); if (wk) { o.sleep.wk = wk; o.sleep.aw = aw || 0; } } }
+      const h = Number(dd.sleep.h);
+      if (Number.isFinite(h) && h >= 0 && h <= 16) { o.sleep = { h: Math.round(h * 2) / 2 }; if (isHM(dd.sleep.bed) && isHM(dd.sleep.up)) { o.sleep.bed = dd.sleep.bed; o.sleep.up = dd.sleep.up; const wk = clampInt(dd.sleep.wk, 1, 3), aw = clampInt(dd.sleep.aw, 0, 600); if (wk) { o.sleep.wk = wk; o.sleep.aw = aw || 0; } } }
     }
     const meals = {};
     for (const slot of SLOT_IDS) { const e = dd.meals && normEat(dd.meals[slot]); if (e) meals[slot] = e; }
@@ -348,9 +346,9 @@ function normalize(raw) {
     const extra = (Array.isArray(dd.extra) ? dd.extra : []).map(normEat).filter(Boolean); if (extra.length) o.extra = extra;
     const pauses = (Array.isArray(dd.pauses) ? dd.pauses : []).map(normPause).filter(Boolean); if (pauses.length) o.pauses = pauses;
     const resets = (Array.isArray(dd.resets) ? dd.resets : []).map(normReset).filter(Boolean); if (resets.length) o.resets = resets;
-    const rdone = (v, def) => Array.isArray(v) ? [...new Set(v.map(x => typeof x === 'number' ? def[x] : str(x, 80)).filter(Boolean))].slice(0, 20) : [];
-    const wind = rdone(dd.wind, WIND); if (wind.length) o.wind = wind;
-    const morn = rdone(dd.morn, MORN); if (morn.length) o.morn = morn;
+    const rdone = v => Array.isArray(v) ? [...new Set(v.map(x => str(x, 80)).filter(Boolean))].slice(0, 20) : [];
+    const wind = rdone(dd.wind); if (wind.length) o.wind = wind;
+    const morn = rdone(dd.morn); if (morn.length) o.morn = morn;
     if (isHM(dd.shared)) o.shared = dd.shared;
     const cp = normIds(dd.craftPhotos, null); if (Array.isArray(dd.craftPhotos)) { const ids = dd.craftPhotos.filter(x => typeof x === 'string' && /^[\w-]{4,60}$/.test(x)).slice(0, 12); if (ids.length) o.craftPhotos = ids; }
     if (dd.craftDone === true) o.craftDone = true;
@@ -377,8 +375,7 @@ function normalize(raw) {
   }
   out.weights = (Array.isArray(raw.weights) ? raw.weights : []).filter(w => w && isKey(w.d) && Number.isFinite(Number(w.kg)) && w.kg > 20 && w.kg < 400).map(w => ({ d: w.d, kg: Math.round(Number(w.kg) * 10) / 10 })).slice(-2000);
   { const c = raw.companion && typeof raw.companion === 'object' ? raw.companion : {};
-    // 'Pom' was the old default name; the companion is now an onigiri called Oni-chan.
-    out.companion = { name: (str(c.name, 24) === 'Pom' ? '' : str(c.name, 24)) || POM_DEFAULT_NAME, last: isKey(c.last) ? c.last : null,
+    out.companion = { name: str(c.name, 24) || POM_DEFAULT_NAME, last: isKey(c.last) ? c.last : null,
       found: (Array.isArray(c.found) ? c.found : []).filter(f => f && POM_ITEM[f.id] && isKey(f.k)).map(f => ({ id: f.id, k: f.k })).slice(0, 200),
       placed: (Array.isArray(c.placed) ? c.placed : []).filter(id => POM_ITEM[id]).slice(0, 8),
       stories: (Array.isArray(c.stories) ? c.stories : []).filter(x => x && isKey(x.k) && typeof x.text === 'string').map(x => ({ k: x.k, theme: str(x.theme, 10), item: POM_ITEM[x.item] ? x.item : null, text: str(x.text, 300), seen: !!x.seen })).slice(-60) }; }
