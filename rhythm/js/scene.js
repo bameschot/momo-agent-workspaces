@@ -58,9 +58,15 @@ function plusScores() {
   return sc;
 }
 function plusRing() {
-  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['move-log', '🏃', 'Moved'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft']] : []), ['gp-open', '😴', 'Sleep & body'], ...(cycleActive() ? [['cy-log', '🩸', 'Period']] : []), ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
+  const cur = cb && partOn('craft') ? currentProject() : null;
+  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['move-log', '🏃', 'Moved'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft'], ...(cur ? [['crafted', '✅', 'Crafted', `data-id="${esc(cur.p.id)}"`]] : [])] : []), ['gp-open', '😴', 'Sleep & body'], ...(cycleActive() ? [['cy-log', '🩸', 'Period']] : []), ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
   { const sc = plusScores(); items.sort((a, b) => (sc[b[0]] || 0) - (sc[a[0]] || 0)); }
-  return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(146 * Math.cos(ang))}px - 35px);top:${Math.round(152 + 146 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p>${modeSwitch('plus-modes')}</div>`;
+  return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const pos = plusPos(i, items.length), ang = pos[0], rad = pos[1]; return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(rad * Math.cos(ang))}px - 35px);top:${Math.round(152 + rad * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p>${modeSwitch('plus-modes')}</div>`;
+}
+// Up to 7 items sit on one arc. With more, the last 3 move to a smaller arc inside it so nothing overlaps.
+function plusPos(i, n) {
+  if (n <= 7) return [Math.PI * (1 + i / (n - 1)), 146];
+  const o = n - 3; return i < o ? [Math.PI * (1 + i / (o - 1)), 146] : [Math.PI * (1 + (i - o) / 2), 72];
 }
 function openPlus() { closePlus(); document.body.insertAdjacentHTML('beforeend', plusRing()); requestAnimationFrame(() => { const r = $('#plus-root'); if (r) r.classList.add('open'); }); }
 function closePlus() { const r = $('#plus-root'); if (r) r.remove(); }

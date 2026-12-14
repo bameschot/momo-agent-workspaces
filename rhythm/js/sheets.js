@@ -2,6 +2,7 @@
 /* ---------- Sheets ---------- */
 function openSheet(s) { sheet = s; renderSheet(); }
 function closeSheet() {
+  ui.xPick = null;
   if (sheet && sheet.kind === 'pause' && ['surf', 'choose'].includes(sheet.step) && !sheet.saved) savePause();
   const back = ui.evBack && sheet && sheet.kind !== 'evening';
   if (sheet && sheet.kind === 'evening') ui.evBack = false;
@@ -133,15 +134,18 @@ function mealSheet() {
   const foot = `${sheet.existing ? '<button class="btn" data-act="meal-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="meal-save">Save</button>`;
   return [title, b, foot];
 }
-// Live search: your own foods first, then the food database, then (when online) Open Food Facts.
+// Live search: your own foods first, then the everyday foods, the full database (tap to pick an amount), then (when online) Open Food Facts.
 function foodResults(q) {
   q = String(q || '').trim(); if (q.length < 2) return '';
   const lq = q.toLowerCase(), showK = state.settings.showCalories;
   const mine = state.dishes.filter(d => d.name.toLowerCase().includes(lq)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 5);
   const db = foodSearch(q, 10).filter(f => !mine.some(d => d.name.toLowerCase() === f[0].toLowerCase()));
+  const xp = ui.xPick != null && xdb()[ui.xPick]; if (xp) return xdbPicker(xp);
+  const xs = xdbSearch(q, 8).filter(x => !mine.some(d => d.name.toLowerCase() === x.lo) && !db.some(f => f[0].toLowerCase() === x.lo));
   const r = (src, i, name, sub, k) => `<button type="button" class="fr" data-act="food-pick" data-src="${src}" data-i="${i}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${showK && k ? `<em>${fmt(k)} kcal</em>` : ''}<i>＋</i></button>`;
   let h = mine.map(d => r('dish', state.dishes.indexOf(d), d.name, `${d.fav ? '⭐ ' : ''}your food${d.p ? ' · ' + d.p : ''}`, d.kcal)).join('');
   h += db.map(f => r('db', FOOD_DB.indexOf(f), f[0], f[3], f[4])).join('');
+  h += xs.map(x => { const [l, g] = xPor(x); return r('xdb', x.i, x.name, `${xSub(x)} · ${xPorLabel(x, l, g)} or your own amount`, xKcal(x, g)); }).join('');
   const off = ui.offQ === lq ? ui.offRes : null;
   if (off === 'loading') h += '<p class="hint">Searching online…</p>';
   else if (off === 'error') h += '<p class="hint">Online search didn\'t work. Are you offline?</p>';

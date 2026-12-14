@@ -1015,3 +1015,10 @@ details.flat>summary{display:none}
 .gift-visit span{flex:1}.gift-visit small{display:block;color:var(--muted);font-size:12px}
 .gift-visit input{width:22px;height:22px;accent-color:var(--rasp)}
 .love-row .gift-guest{margin-left:auto;line-height:0}
+
+/* Full food database: picking an amount */
+.xpick{border:1px solid color-mix(in srgb,var(--accent,#7048e8) 35%,transparent);border-radius:12px;padding:10px;background:var(--surface,#fff)}
+.xp-h{display:flex;align-items:flex-start;gap:8px}.xp-h span{flex:1;min-width:0}.xp-h b{display:block}.xp-h small{display:block;opacity:.7;font-size:.78rem}
+.xp-por{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.xp-por .chip small{opacity:.7;font-weight:500;margin-left:4px}
+.xp-g{display:flex;align-items:center;gap:8px}.xp-g .input{flex:1;min-width:0}
+.fd-sub{font-size:.9rem;margin:14px 0 6px}.fd-sub small{opacity:.6;font-weight:500}

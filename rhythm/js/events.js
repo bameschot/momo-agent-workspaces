@@ -91,7 +91,7 @@ document.addEventListener('click', e => {
     case 'finished-skip': markProjectShared(t.dataset.id); render(); break;
     case 'finished-send': { const s0 = sheet; if (!s0 || !s0.file) break; const done = () => { markProjectShared(s0.id); closeSheet(); render(); };
       if (navigator.canShare && navigator.canShare({ files: [s0.file] })) navigator.share({ files: [s0.file] }).then(done).catch(err => { if (err && err.name !== 'AbortError') downloadShare(s0, done); }); else downloadShare(s0, done); break; }
-    case 'crafted': { const was = (cbDay(keyOf(today())) || { projects: [] }).projects.includes(t.dataset.id); cbToggleCrafted(t.dataset.id).then(ok => { render(); if (ok && !was && !pomOn()) toast('🎨 Crafting noted. Enjoy it!'); else if (!ok) toast('Could not save to Craft. Try the Craft tab.'); }); break; }
+    case 'crafted': { const was = (cbDay(keyOf(today())) || { projects: [] }).projects.includes(t.dataset.id); cbToggleCrafted(t.dataset.id).then(ok => { render(); if (ok && !was && !pomOn()) toast('🎨 Crafting noted. Enjoy it!'); else if (!ok) toast('Could not save to Craft. Try opening Craft.'); }); break; }
     case 'yr': ui.year += Number(t.dataset.d); render(); break;
     case 'share': openShare(); break;
     case 'install': if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); e.userChoice.finally(() => render()); } break;
@@ -154,11 +154,16 @@ document.addEventListener('click', e => {
     case 'food-pick': { const i = Number(t.dataset.i), src = t.dataset.src;
       if (src === 'dish') { const x = state.dishes[i]; if (x) addItem(x.name, x.kcal, 1, x.p); }
       else if (src === 'db') { const f = FOOD_DB[i]; if (f) addItem(f[0], f[4], 1, f[3]); }
+      else if (src === 'xdb') { ui.xPick = i; sheet.keepScroll = true; renderSheet(); break; }
       else if (src === 'off') { const o = (ui.offRes || [])[i]; if (o) addItem(o.brand ? `${o.name} (${o.brand})` : o.name, o.kcal, 1, o.p); }
       sheet.input = ''; sheet.keepScroll = true; renderSheet(); break; }
+    case 'xdb-add': if (xdbAdd(Number(t.dataset.i), t.dataset.g, t.dataset.l)) { sheet.keepScroll = true; renderSheet(); } break;
+    case 'xdb-grams': { const inp = $('#xdb-g'); if (xdbAdd(Number(t.dataset.i), inp ? inp.value : '')) { sheet.keepScroll = true; renderSheet(); } else if (inp) { inp.focus(); toast('Type an amount, like 150'); } break; }
+    case 'xdb-back': ui.xPick = null; { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
     case 'food-online': foodOnline(sheet.input.trim()); { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
     case 'fd-cat': ui.fdCat = ui.fdCat === t.dataset.v ? null : t.dataset.v; render(); break;
     case 'fd-keep': { const f = FOOD_DB[Number(t.dataset.i)]; if (f && !state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase())) { state.dishes.push({ id: uid(), name: f[0], kcal: f[4], slots: [], p: f[3], fav: true }); save(); toast(`⭐ ${f[0]} added to your foods`); } render(); break; }
+    case 'fd-keep-x': { const x = xdb()[Number(t.dataset.i)]; if (x && !haveFood(x.name)) { const [l, g] = xPor(x); state.dishes.push({ id: uid(), name: x.name, kcal: xKcal(x, g), slots: [], p: xPorLabel(x, l, g), fav: true }); save(); toast(`⭐ ${x.name} added to your foods`); } render(); break; }
     case 'fd-fav': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) { if (x.fav) delete x.fav; else x.fav = true; save(); render(); } break; }
     case 'fd-del': { const i = state.dishes.findIndex(y => y.id === t.dataset.id); if (i >= 0) { const [g] = state.dishes.splice(i, 1); save(); render(); toast('Removed', { label: 'Undo', fn: () => { state.dishes.splice(i, 0, g); save(); render(); } }); } break; }
     case 'fd-kcal-toggle': S.showCalories = !S.showCalories; save(); render(); break;
@@ -255,7 +260,8 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (sheet && t.dataset.bind) { (sheet.kind === 'pause' ? sheet.p : sheet.kind === 'reset' ? sheet.r : sheet.kind === 'checkin' ? sheet.c : sheet.kind === 'move' ? sheet.m : sheet.f)[t.dataset.bind] = t.value; return; }
-  if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; if (t.id === 'm-item') { const el = $('#food-res'); if (el) el.innerHTML = foodResults(t.value); } return; }
+  if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; if (t.id === 'm-item') { ui.xPick = null; const el = $('#food-res'); if (el) el.innerHTML = foodResults(t.value); } return; }
+  if (t.id === 'fd-dbq') { ui.fdDbQ = t.value; const el = $('#fd-dbres'); if (el) el.innerHTML = fdDbResults(); return; }
   if (t.id === 'fd-q') { ui.fdQ = t.value; const el = $('#fd-list'); if (el) el.innerHTML = myFoodsList(); return; }
   if (sheet && sheet.kind === 'finished' && t.dataset.finnote !== undefined) { sheet.note = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeFinishedImage, 400); return; }
   if (sheet && sheet.kind === 'share' && t.dataset.share) { sheet[t.dataset.share] = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeShareImage, 350); return; }
@@ -304,6 +310,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheet) closeSheet();
+  if (e.key === 'Enter' && e.target.id === 'xdb-g') { e.preventDefault(); const b = $('[data-act="xdb-grams"]'); if (b) b.click(); }
   if (e.key === 'Enter' && e.target.id === 'm-item') { e.preventDefault(); addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const i = $('#m-item'); if (i) i.focus(); }
   if (e.key === 'Enter' && e.target.id === 'alt-new') { e.preventDefault(); const v = str(e.target.value, 80); if (v && !state.settings.alts.includes(v)) { state.settings.alts.push(v); save(); render(); const i = $('#alt-new'); if (i) i.focus(); } }
 });
