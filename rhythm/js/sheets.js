@@ -30,6 +30,9 @@ function renderSheet() {
   else if (sheet.kind === 'chpick') [title, body, foot] = chPickSheet();
   else if (sheet.kind === 'wrapped') [title, body, foot] = wrappedSheet();
   else if (sheet.kind === 'finished') [title, body, foot] = finishedSheet();
+  else if (sheet.kind === 'gift-send') [title, body, foot] = giftSendSheet();
+  else if (sheet.kind === 'gift') [title, body, foot] = giftSheet();
+  else if (sheet.kind === 'gift-paste') [title, body, foot] = giftPasteSheet();
   const scrollTop = $('.sheet-body') ? $('.sheet-body').scrollTop : 0;
   const el = $('#sheet-root .sheet');
   // Same sheet already on screen: update its contents in place, so nothing flashes or re-animates.

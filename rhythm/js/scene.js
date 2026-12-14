@@ -179,7 +179,7 @@ function howPomCard() {
 function renderPomTab() {
   if (!pomOn()) return `<section class="card"><h2>${esc(pomName())} is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
   const C = state.companion, unseen = C.stories.some(s => !s.seen);
-  const body = visitorCard() + howPomCard() + pomNookSheet()[1];
+  const body = visitorCard() + howPomCard() + pomNookSheet()[1] + giftShelfCard();
   return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div><h2>${esc(pomName())}'s world</h2>${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div><button class="btn sm" data-act="nav" data-view="settings" style="margin-left:auto">⚙️ Settings</button></div>${body}${constellationCard()}`;
 }
 // Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.

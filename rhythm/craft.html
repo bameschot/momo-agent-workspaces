@@ -3342,6 +3342,9 @@ function handleLaunchParams() {
   const title = qs.get('title') || '', text = qs.get('text') || '', url = qs.get('url') || '';
   if (title || text || url) {
     const all = [title, text, url].join('\n');
+    // A gift (see GIFT-FORMAT.md) shared from a chat goes to Rhythm's Gifts shelf, not to the ideas.
+    const gift = /[#&]gift=([A-Za-z0-9_-]{16,4000})/.exec(all);
+    if (gift) { location.replace('rhythm.html#gift=' + gift[1]); return; }
     const link = url || (all.match(/https?:\/\/[^\s]+/) || [''])[0];
     const caption = [title, text].join('\n').replace(link, '').trim();
     const src = link ? linkSource(link) : null;
