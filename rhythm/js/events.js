@@ -205,6 +205,7 @@ document.addEventListener('click', e => {
     case 'p-way': { stopTimer(); sheet.p.way = t.dataset.v; sheet.step = 'surf'; if (sheet.p.hungry == null) sheet.p.hungry = 'no'; startTimer(); break; }
     case 'p-choice': sheet.p.choice = t.dataset.v; if (t.dataset.v !== 'other') sheet.p.alt = ''; sheet.keepScroll = true; renderSheet(); break;
     case 'p-helped': { const h = sheet.p.helped = sheet.p.helped || [], v = t.dataset.v, i = h.indexOf(v); if (i >= 0) h.splice(i, 1); else h.push(v); savePause(); sheet.keepScroll = true; renderSheet(); break; }
+    case 'mletter': state.monthLetterSeen = t.dataset.k; save(); render(); openSheet({ kind: 'mletter', k: t.dataset.k }); break;
     case 'letter': state.letterSeen = t.dataset.k; save(); render(); openSheet({ kind: 'letter', k: t.dataset.k }); break;
     case 'p-alt': sheet.p.alt = sheet.p.alt === t.dataset.v ? '' : t.dataset.v; sheet.keepScroll = true; renderSheet(); break;
     case 'p-done': { savePause(); sheet.step = 'done'; renderSheet(); const c = currentProject(); if (sheet.p.choice === 'craft' && c && !((cbDay(keyOf(today())) || {}).projects || []).includes(c.p.id)) cbToggleCrafted(c.p.id).then(() => render()); break; }
@@ -232,6 +233,7 @@ document.addEventListener('click', e => {
     case 'how-pom': ui.howOpen = true; ui.view = 'pom'; render(); window.scrollTo(0, 0); break;
     case 'star': ui.star = t.dataset.id; render(); break;
     case 'preset': { const P = PRESETS[t.dataset.v]; if (P) { P.set(S); save(); const inPlus = !!t.closest('#plus-root'); if (inPlus) closePlus(); render(); toast(`${P.label} mode: ${P.hint}`); } break; }
+    case 'rem-ics': downloadReminders(); break;
     case 'auto-restore': autoRestore(t.dataset.k); break;
     case 'auto-dismiss': ui.autoOffer = false; render(); break;
     case 'wipe':

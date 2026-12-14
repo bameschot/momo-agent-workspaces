@@ -314,6 +314,26 @@ async function exportBackup(viaShare) {
   toast(`Backup saved${Object.keys(photos).length ? ` with ${plural(Object.keys(photos).length, 'photo')}` : ''} 💾`);
 }
 
+// ---- Reminders as calendar events ----
+// Rhythm has no server to send notifications, so the phone's own calendar does it: two daily repeating
+// events with an alarm. Adding the file again after changing the times replaces them (same event ids).
+const hmBefore = (hm, m) => { const t = ((toMin(hm) ?? 1380) - m + 1440) % 1440; return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
+function remindersIcs() {
+  const W = state.settings.windDown, now = new Date(), stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const start = keyOf(addDays(today(), 1)).replace(/-/g, ''), name = pomOn() ? pomName() : 'Rhythm';
+  const ev = (id, hm, title, text) => ['BEGIN:VEVENT', `UID:rhythm-${id}@rhythm-app`, `DTSTAMP:${stamp}`, `DTSTART:${start}T${hm.replace(':', '')}00`, 'DURATION:PT10M', 'RRULE:FREQ=DAILY', `SUMMARY:${title}`, `DESCRIPTION:${text}`, 'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${title}`, 'END:VALARM', 'END:VEVENT'];
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rhythm//Reminders//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Rhythm',
+    ...ev('wake', W.wake, '🌅 Good morning from Rhythm', `${name} says good morning. Open Rhythm for your morning routine.`),
+    ...ev('wind', hmBefore(W.bed, W.win), '🌙 Time to wind down', `Bedtime is at ${W.bed}. Open Rhythm for your evening routine.`),
+    'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+function downloadReminders() {
+  const blob = new Blob([remindersIcs()], { type: 'text/calendar' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'rhythm-reminders.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  toast('Open the file to add the reminders to your calendar 📅');
+}
+
 // ---- Automatic copies: one a day when the app opens, the last 3 kept on this device ----
 // They help after a delete, a bad restore or damaged data. They live in this browser,
 // so they are no replacement for the weekly backup to Files or Drive.

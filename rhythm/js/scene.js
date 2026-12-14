@@ -31,7 +31,7 @@ function sceneCard(k, d) {
   const seasonFx = wk === 'snow' || wk === 'rain' || wk === 'storm' ? '' : `<div class="season ${season}" aria-hidden="true">${Array.from({ length: sdeco[1] }, (_, i) => `<i style="left:${(i * 61) % 97}%;animation-delay:${(i * 0.9) % 7}s;animation-duration:${7 + (i % 4)}s">${sdeco[0]}</i>`).join('')}</div>`;
   return `<section class="scene ${ph} ${wk || ''} ${mq ? 'mood-' + mq : ''} s-${season}">${seasonFx}
     ${mq ? `<div class="mood-tint" style="--mt:${QUAD[mq][2]}" title="${MOOD_SKY[mq]}"></div>` : ''}${stars}${rainbowFor(wk, season, ph)}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
-    <div class="sc-top"><span class="sc-when"><button class="sc-prev" data-act="day-prev" aria-label="Earlier days">‹</button>${esc(dfmt(dt, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}${isT ? '' : '<button class="sc-prev" data-act="day-next" aria-label="Next day">›</button>'}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : !isT || state.settings.weather ? '' : ' <button class="sc-wx" data-act="wx-geo" aria-label="Link the weather">📍</button>'}</span><span class="sc-right">${isT ? letterChip() : ''}<button class="sc-glow" data-act="how-pom">${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</button></span></div>
+    <div class="sc-top"><span class="sc-when"><button class="sc-prev" data-act="day-prev" aria-label="Earlier days">‹</button>${esc(dfmt(dt, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}${isT ? '' : '<button class="sc-prev" data-act="day-next" aria-label="Next day">›</button>'}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : !isT || state.settings.weather ? '' : ' <button class="sc-wx" data-act="wx-geo" aria-label="Link the weather">📍</button>'}</span><span class="sc-right">${isT ? letterChip() + monthLetterChip() : ''}<button class="sc-glow" data-act="how-pom">${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</button></span></div>
     <div class="sc-bubble"><span><small class="sc-hi">${isT ? esc(greeting()) : esc(dfmt(dt, { weekday: 'long' }))}</small>${esc(n.t)}</span>${btn}</div>
     <div class="hill h1"></div><div class="hill h2"></div>
     ${pomOn() ? `<button class="sc-pom ${isT && visitorToday() ? 'with-guest' : ''}" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}<span class="pom-outfit" aria-hidden="true">${sdeco[2]}</span></button>` : ''}${isT && pomOn() && visitorToday() ? `<div class="sc-guest" title="${esc(state.visitor.n)} is visiting">${pomSvg(70, 'joy', { guest: true, cols: VISITOR_PALS[state.visitor.p] })}${hasData(d) ? '<span class="sc-five">🙌</span>' : '<span class="sc-heart">💞</span>'}<small>${esc(state.visitor.n)}</small></div>` : ''}
@@ -66,10 +66,15 @@ function plusRing() {
 function openPlus() { closePlus(); document.body.insertAdjacentHTML('beforeend', plusRing()); requestAnimationFrame(() => { const r = $('#plus-root'); if (r) r.classList.add('open'); }); }
 function closePlus() { const r = $('#plus-root'); if (r) r.remove(); }
 // Journey shows one part at a time: this week, this month, the cycle, and (once there are 3 months of data) the year.
-function kindCounts() {
-  const mk = keyOf(today()).slice(0, 7), days = Object.entries(state.days).filter(([k]) => k.startsWith(mk)).map(([, d]) => d);
+// What you did in a month, counted kindly (only things that add up).
+function monthCounts(mk) {
+  const days = Object.entries(state.days).filter(([k]) => k.startsWith(mk)).map(([, d]) => d);
   const c = { pauses: days.reduce((a, d) => a + (d.pauses || []).length, 0), checkins: days.reduce((a, d) => a + (d.checkins || []).length, 0), moved: days.filter(d => (d.moves || []).length).length, slept: days.filter(d => d.sleep && d.sleep.h >= 7).length, meals: days.reduce((a, d) => a + eatsOf(d).length, 0), enough: days.filter(d => d.enough).length };
   const line = [[c.meals, '🍽️', 'meals looked after'], [c.checkins, '💭', 'times you checked in with yourself'], [c.pauses, '🌊', 'times you paused for an urge'], [c.moved, '🏃', 'days you moved'], [c.slept, '😴', 'nights of 7 hours or more'], [c.enough, '💛', 'hard days you got through']].filter(x => x[0]);
+  return line;
+}
+function kindCounts() {
+  const line = monthCounts(keyOf(today()).slice(0, 7));
   return `<section class="card kind-counts"><h2>🌷 This month, gently counted</h2>${line.length ? line.map(([n, e, l]) => `<div class="kc"><span>${e}</span><b>${n}</b><small>${l}</small></div>`).join('') + '<p class="hint">Only what you did. Nothing here can go down or break.</p>' : '<p class="muted">Your first kind counts appear as soon as you log something this month.</p>'}</section>`;
 }
 function renderJourney() {
