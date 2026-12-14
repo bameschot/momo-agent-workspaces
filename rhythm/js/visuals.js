@@ -407,34 +407,6 @@ async function fetchWeather(force) {
   } catch (_) { /* offline: try again later */ }
 }
 
-/* ---------- Couple mode: your partner replies from a tiny page; the reply travels back as a link, no server ---------- */
-function readLoveHash() {
-  const sh = /[#&]l=([^&]+)/.exec(location.hash); if (!sh) return false;
-  try {
-    const o = unpackLove(sh[1]); if (!o || !LOVE[o.m]) return false;
-    const at = Number(o.at) || Date.now(), id = `${o.m}-${at}`;
-    state.love = state.love || [];
-    const fresh = !state.love.some(l => l.id === id);
-    if (fresh) state.love.push({ id, m: o.m, t: str(o.t, 140), at, seen: false });
-    if (fresh && o.c && VISITOR_PALS[o.c.p]) { const prev = state.visitor; state.visitor = { n: str(o.c.n, 20) || 'Friend', p: o.c.p, k: keyOf(today()), told: false, count: ((prev && prev.count) || 0) + 1 }; }
-    state.love = state.love.slice(-100); save();
-  } catch (_) { return false; }
-  history.replaceState(null, '', location.pathname); ui.view = 'day'; ui.date = today(); return true;
-}
-function loveCard() {
-  const L = (state.love || []).filter(l => !l.seen); if (!L.length) return '';
-  const l = L[L.length - 1], [ico, txt] = LOVE[l.m];
-  return `<section class="card love-card"><div class="love-hearts" aria-hidden="true">${'<i>❤</i>'.repeat(7)}</div><div class="love-row"><span class="love-ico">${ico}</span><div><small>From your partner${L.length > 1 ? ` · ${L.length} new` : ''}</small><b>${esc(txt)}</b>${l.t ? `<p>“${esc(l.t)}”</p>` : ''}</div></div>
-    <div class="gift-acts"><button class="btn primary sm" data-act="love-seen">💞 Aww, thanks</button><button class="btn sm" data-act="gift-new">🎁 Send a gift back</button></div></section>`;
-}
-// Short links: the partner page lives at /love/, replies come back as /hi/#<base64> (see couple.html packLove).
+/* ---------- Couple mode: your partner sends love cards, gifts and visits from a tiny page, as gift-format links (GIFT-FORMAT.md) ---------- */
 const coupleUrl = () => new URL('../love/', location.href).href;
-const LOVE_K = { h: 'heart', w: 'walk', p: 'proud', t: 'tea', c: 'craft', g: 'hug' }, PAL_K = { o: 'ocean', f: 'forest', s: 'sunset', b: 'berry', n: 'night', e: 'earth' };
-function unb64url(s) { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); return new TextDecoder().decode(Uint8Array.from(b, ch => ch.charCodeAt(0))); }
-function unpackLove(raw) {
-  const [mk, at36, pk, name, ...rest] = unb64url(String(raw)).split('\n'), m = LOVE_K[mk]; if (!m) return null;
-  const o = { m, at: (parseInt(at36, 36) || Math.floor(Date.now() / 1000)) * 1000 }, t = rest.join('\n');
-  if (t) o.t = t; if (PAL_K[pk]) o.c = { n: name || 'Friend', p: PAL_K[pk] };
-  return o;
-}
 

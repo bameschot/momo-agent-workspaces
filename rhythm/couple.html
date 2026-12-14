@@ -18,127 +18,201 @@ h1{margin:0;font:700 30px/1.1 "Dancing Script","Segoe Script","Snell Roundhand",
 header p{margin:6px 0 0;color:var(--muted)}
 main{max-width:480px;margin:0 auto;padding:18px 16px 40px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.opt{border:2px solid var(--border);background:var(--surface);border-radius:20px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;color:inherit;font-weight:700;cursor:pointer;transition:transform .15s}
+.grid.small{grid-template-columns:repeat(3,1fr)}
+.opt{border:2px solid var(--border);background:var(--surface);border-radius:20px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;color:inherit;font-weight:700;cursor:pointer;transition:transform .15s;text-align:center}
 .opt span{font-size:36px}
+.grid.small .opt{padding:12px 6px;font-size:13px;font-weight:600;border-radius:16px}
+.grid.small .opt span{font-size:30px}
 .opt.on{border-color:#b0207a;box-shadow:0 0 0 3px rgba(176,32,122,.15);transform:scale(1.03)}
-
+.grp{margin:16px 0 8px;font-weight:700;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.ownbox{display:none;gap:8px;margin-top:10px}.ownbox.on{display:flex}
+.ownbox input{border:1px solid var(--border);border-radius:12px;padding:9px 11px;font:inherit;background:var(--surface);color:inherit;min-width:0}
+.ownbox input:first-child{width:70px;text-align:center;font-size:22px;flex:none}.ownbox input:last-child{flex:1}
 textarea{width:100%;border:1px solid var(--border);border-radius:14px;padding:10px 12px;font:inherit;background:var(--surface);color:inherit;min-height:70px;resize:vertical}
 .send{margin-top:16px;width:100%;border:none;border-radius:16px;min-height:54px;font-weight:700;font-size:17px;font-family:inherit;color:#fff;background:linear-gradient(135deg,#b0207a,#7a3fd1);cursor:pointer}
 .send:disabled{opacity:.45}
 .step{font-size:15px;margin:22px 0 10px}
 .own{margin-top:10px;flex-direction:row;justify-content:center}
 .own span{font-size:24px}
-canvas{width:100%;border-radius:18px;display:block;background:var(--surface);min-height:40px}
-.chk{display:flex;gap:8px;align-items:center;font-weight:500;margin:12px 0 0}
+canvas{width:100%;border-radius:18px;display:block;background:var(--surface);min-height:40px;margin-top:10px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;margin:4px 0 0;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#b0207a}
 .hint{color:var(--muted);font-size:13px;text-align:center;margin-top:14px}
 .sub{color:var(--muted);margin:-4px 0 10px;font-size:14px}
-.comp{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:12px}
+.comp{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:12px}
 .comp-prev{width:84px;height:84px;flex:none}.comp-f{flex:1;min-width:0}
-.comp-f input{width:100%;border:1px solid var(--border);border-radius:12px;padding:9px 11px;font:inherit;background:var(--bg);color:inherit}
-.pals{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pal{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}.pal.on{border-color:var(--text)}
-.sent{text-align:center;font-size:18px;font-weight:700;margin-top:14px;display:none}
+.comp-f input[type=text]{width:100%;border:1px solid var(--border);border-radius:12px;padding:9px 11px;font:inherit;background:var(--bg);color:inherit}
+.comp-f small{display:block;margin-top:8px;color:var(--muted);font-weight:600;font-size:12px}
+.pals{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.pal{width:32px;height:32px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}.pal.on{border-color:var(--text)}
+.visit{margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px 12px}
+.visit small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.picbox{display:none}.picbox.on{display:block}
+.sent{text-align:center;margin-top:14px;display:none}
+.sent b{display:block;font-size:18px;margin-bottom:8px}
+.sent textarea{font-size:13px;min-height:90px}
+.copy{margin-top:8px;border:1px solid var(--border);background:var(--surface);color:inherit;border-radius:12px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
-<header><h1>Send a little love</h1><p>Pick a picture, add your words, and send it to your partner on WhatsApp.</p></header>
+<header><h1>Send a little love</h1><p>Send your partner a love card or a little gift. It shows up in their Rhythm app.</p></header>
 <main>
-  <h2 class="step">1 · Pick a picture</h2>
-  <div class="grid" id="opts"></div>
-  <label class="opt own" id="ownlbl"><span>📷</span>Use my own photo<input type="file" accept="image/*" id="own" hidden></label>
+  <h2 class="step">1 · What do you want to send?</h2>
+  <p class="grp">Love and plans</p>
+  <div class="grid" id="loves"></div>
+  <p class="grp">A little gift</p>
+  <div class="grid small" id="gifts"></div>
+  <div class="ownbox" id="ownbox"><input id="ownEmoji" maxlength="8" placeholder="🎁" aria-label="Emoji for your gift"><input id="ownName" maxlength="40" placeholder="Name your gift, e.g. Warm pancakes" aria-label="Name of your gift"></div>
   <h2 class="step">2 · Your words for your partner</h2>
-  <textarea id="note" maxlength="140" placeholder="e.g. I saw you paused twice today. That's really strong. Proud of you!"></textarea>
-  <h2 class="step">3 · Your companion <small style="font-weight:500;color:var(--muted)">(optional)</small></h2>
-  <p class="sub">Your partner has a little onigiri friend in their Rhythm app. Make your own onigiri, and it goes along for a visit every time you send a picture with the Rhythm link.</p>
-  <div class="comp"><div id="compPrev" class="comp-prev"></div><div class="comp-f"><input id="compName" maxlength="20" placeholder="Name, e.g. Bo"><div class="pals" id="pals"></div></div></div>
+  <textarea id="note" maxlength="280" placeholder="e.g. I saw you paused twice today. That's really strong. Proud of you!"></textarea>
+  <h2 class="step">3 · Your onigiri</h2>
+  <p class="sub">Your partner has a little onigiri friend in their Rhythm app. Make your own, and it can come along for a visit.</p>
+  <div class="comp"><div id="compPrev" class="comp-prev"></div><div class="comp-f"><input type="text" id="compName" maxlength="24" placeholder="Your name, e.g. Bo"><small>Rice</small><div class="pals" id="rice"></div><small>Nori</small><div class="pals" id="nori"></div></div></div>
+  <label class="chk visit"><input type="checkbox" id="visit" checked><span>Come along for a visit<small>Your onigiri sits with theirs for the day</small></span></label>
   <h2 class="step">4 · Check and send</h2>
-  <canvas id="pv" aria-label="Preview of the picture"></canvas>
-  <label class="chk"><input type="checkbox" id="addlink"> <span>Also add a link so it shows up in their Rhythm app<span id="visitNote"></span></span></label>
-  <button class="send" id="send" disabled>Send picture via WhatsApp 💞</button>
-  <p class="sent" id="sent">Sent with love ✨</p>
-  <p class="hint">Nothing is stored online. The picture is made on your phone.</p>
+  <label class="chk"><input type="checkbox" id="withPic" checked><span>Send a picture too</span></label>
+  <div class="picbox on" id="picbox">
+    <label class="opt own" id="ownlbl"><span>📷</span>Use my own photo<input type="file" accept="image/*" id="own" hidden></label>
+    <canvas id="pv" aria-label="Preview of the picture"></canvas>
+  </div>
+  <button class="send" id="send" disabled>Send 💞</button>
+  <div class="sent" id="sent"><b>Sent with love ✨</b><textarea id="sentText" readonly></textarea><button class="copy" id="copy" type="button">📋 Copy the message</button></div>
+  <p class="hint">Nothing is stored online. The gift travels inside the link, and the picture is made on your phone.</p>
 </main>
 <script>
+'use strict';
+// Love cards: the same as LOVE in Rhythm. They travel as gift-format notes (GIFT-FORMAT.md) with these colours.
 const LOVE = { heart: ['❤️', 'A big heart for you', ['#ff5c8a', '#b0207a']], walk: ['🚶', 'Walk together tonight?', ['#3fbf7f', '#2f6fd6']], proud: ['🌟', 'So proud of you', ['#ffb300', '#ff6a3d']], tea: ['🫖', "I'll make you tea", ['#c98a5b', '#7a3fd1']], craft: ['🧶', 'Craft date this weekend?', ['#ff8c00', '#b0207a']], hug: ['🤗', 'Hug incoming', ['#ff7ac8', '#7a3fd1']] };
+// Gifts: emoji, name, a line about it, and the colours of its picture.
+const GIFTS = { tulips: ['🌷', 'Tulips', 'A little bunch, just because.', ['#ff7aa8', '#c2185b']], matcha: ['🍵', 'Matcha latte', 'Warm, green and made with love.', ['#8bc34a', '#33691e']], socks: ['🧦', 'Cosy socks', 'For cold toes and slow evenings.', ['#ff8a65', '#6a3fd1']],
+  choc: ['🍫', 'Chocolate', 'A square for every good thing you did.', ['#a1662f', '#4e2a12']], cake: ['🍰', 'Slice of cake', 'Because today deserves a treat.', ['#ffb3c7', '#e0607e']], book: ['📚', 'A good book', 'For a quiet hour, all yours.', ['#5c8ddb', '#2a4a8a']],
+  candle: ['🕯️', 'Calm candle', 'Light it and breathe for a bit.', ['#ffb74d', '#b85c00']], teddy: ['🧸', 'Teddy bear', 'Hugs on standby.', ['#c98a5b', '#7a4a26']], straw: ['🍓', 'Strawberries', 'The sweetest ones I could find.', ['#ff5c5c', '#b0203a']],
+  music: ['🎧', 'A playlist', 'Songs that made me think of you.', ['#7a5cff', '#2a1a8a']], bath: ['🛁', 'Bubble bath', 'Long, warm and no hurry.', ['#5bcefa', '#2f6fd6']], own: ['✨', 'Your own', '', ['#ff8c00', '#b0207a']] };
+// Rice and nori: the same choices as Oni-chan in Rhythm.
+const SPR = ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'];
+const RICE = { white: ['#fffdf7', 'White rice'], sakura: ['#ffe3ec', 'Sakura pink'], matcha: ['#e6f3d4', 'Matcha green'], yukari: ['#eee0f8', 'Purple yukari'], lesbian: ['#fffdf7', 'Lesbian sprinkles', ['#d52d00', '#ff9a56', '#d362a4', '#a30262']], rainbow: ['#fffdf7', 'Rainbow sprinkles', SPR], nonbinary: ['#fffdf7', 'Non-binary sprinkles', ['#fcf434', '#9c59d1', '#2c2c2c']] };
+const NORI = { classic: ['#2e4a3b', 'Classic nori'], black: ['#1e1e24', 'Midnight'], lilac: ['#9a83d4', 'Lilac'], pink: ['#e68cb2', 'Pink'], gold: ['#cf9d32', 'Gold'],
+  lesbian: ['#d52d00', 'Lesbian flag', ['#d52d00', '#ff9a56', '#ffffff', '#d362a4', '#a30262']], nonbinary: ['#fcf434', 'Non-binary flag', ['#fcf434', '#ffffff', '#9c59d1', '#2c2c2c']],
+  rainbow: ['#e40303', 'Rainbow flag', ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982']], trans: ['#5bcefa', 'Trans flag', ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa']] };
+const $ = id => document.getElementById(id);
 let pick = null, photo = null;
-// Same colours as VISITOR_PALS in Rhythm, so their app draws your companion the same way.
-const PALS = { ocean: ['#2f6fd6', '#5bcefa', '#2fbfa8', '#1d4e89'], forest: ['#2aa84a', '#9cd67a', '#6b8e23', '#c4a35a'], sunset: ['#ff8c00', '#ff5c8a', '#ffd400', '#e40303'], berry: ['#a24bd1', '#ff5c9a', '#7a3fd1', '#f5a9b8'], night: ['#24408e', '#732982', '#5b3fc4', '#a6c8ff'], earth: ['#8a5a2b', '#c47a3c', '#e0a560', '#613915'] };
-let comp = { n: '', p: '' }; try { comp = Object.assign(comp, JSON.parse(localStorage.getItem('couple.v1') || '{}').comp || {}); } catch (_) {}
-const saveComp = () => { try { localStorage.setItem('couple.v1', JSON.stringify({ comp })); } catch (_) {} };
-// The same onigiri as Rhythm's visiting companion (pomSvg with guest: true): white rice,
-// nori and sprinkles in your colours.
-function compSvg(cols) {
-  const body = 'M50 12C57 12 61 16 65 23L85 60C92 73 86 88 70 88L30 88C14 88 8 73 15 60L35 23C39 16 43 12 50 12Z';
+let me = { n: '', rice: 'white', nori: 'classic', visit: true, pic: true };
+try { const o = JSON.parse(localStorage.getItem('couple.v1') || '{}').me || {}; if (typeof o.n === 'string') me.n = o.n; if (RICE[o.rice]) me.rice = o.rice; if (NORI[o.nori]) me.nori = o.nori; if (o.visit === false) me.visit = false; if (o.pic === false) me.pic = false; } catch (_) {}
+const saveMe = () => { try { localStorage.setItem('couple.v1', JSON.stringify({ me })); } catch (_) {} };
+// Cut by whole characters, so an emoji is never split in half; drop control characters.
+const cut = (s, n) => Array.from(String(s).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim()).slice(0, n).join('');
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+// URL-safe base64 of UTF-8 text, without padding (GIFT-FORMAT.md section 2).
+function b64url(s) { let bin = ''; new TextEncoder().encode(s).forEach(x => { bin += String.fromCharCode(x); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+// Your onigiri as a gift-format look.
+function myLook() {
+  const r = RICE[me.rice], nr = NORI[me.nori], o = { shape: 'onigiri', body: r[0], trim: nr[0] };
+  if (nr[2]) o.stripes = nr[2]; if (r[2]) o.dots = r[2];
+  return o;
+}
+// The same onigiri Rhythm draws for a visitor.
+function compSvg(l) {
+  const body = 'M50 12C57 12 61 16 65 23L85 60C92 73 86 88 70 88L30 88C14 88 8 73 15 60L35 23C39 16 43 12 50 12Z', edge = l.body === '#fffdf7' ? '#e9dfcf' : mix(l.body, '#5a4a3a', .2);
   const spots = [[38, 34, 20], [56, 28, -30], [62, 40, 40], [44, 44, -15], [30, 52, 25], [70, 52, -35], [50, 22, 10], [26, 64, -20], [74, 66, 30]];
-  const sprinkles = spots.map(([x, y, r], i) => `<rect x="${x - 2.4}" y="${y - 1}" width="4.8" height="2" rx="1" fill="${cols[i % cols.length]}" transform="rotate(${r} ${x} ${y})"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><defs><clipPath id="c"><path d="${body}"/></clipPath><radialGradient id="g" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fffdf7"/><stop offset="1" stop-color="#e9dfcf"/></radialGradient></defs><ellipse cx="50" cy="93" rx="30" ry="4" fill="#000" opacity=".1"/><path d="${body}" fill="url(#g)"/><g clip-path="url(#c)">${sprinkles}<rect x="35" y="66" width="30" height="30" rx="3" fill="${cols[0]}"/></g><path d="${body}" fill="none" stroke="#e9dfcf" stroke-width="1.6"/><path d="M37 53q4 -5 8 0M55 53q4 -5 8 0" fill="none" stroke="#2a2224" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="33" cy="59" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/><ellipse cx="67" cy="59" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/><path d="M46 59q4 3.5 8 0" fill="none" stroke="#2a2224" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+  const dots = l.dots ? spots.map(([x, y, r], i) => `<rect x="${x - 2.4}" y="${y - 1}" width="4.8" height="2" rx="1" fill="${l.dots[i % l.dots.length]}" transform="rotate(${r} ${x} ${y})"/>`).join('') : '';
+  const band = l.stripes ? l.stripes.map((c, i) => `<rect x="35" y="${(66 + i * 22 / l.stripes.length).toFixed(2)}" width="30" height="${(22 / l.stripes.length + .3).toFixed(2)}" fill="${c}"/>`).join('') : `<rect x="35" y="66" width="30" height="30" rx="3" fill="${l.trim}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><defs><clipPath id="c"><path d="${body}"/></clipPath><radialGradient id="g" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="${l.body}"/><stop offset="1" stop-color="${edge}"/></radialGradient></defs><ellipse cx="50" cy="93" rx="30" ry="4" fill="#000" opacity=".1"/><path d="${body}" fill="url(#g)"/><g clip-path="url(#c)">${dots}${band}</g><path d="${body}" fill="none" stroke="${edge}" stroke-width="1.6"/><path d="M37 53q4 -5 8 0M55 53q4 -5 8 0" fill="none" stroke="#2a2224" stroke-width="2.8" stroke-linecap="round"/><ellipse cx="33" cy="59" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/><ellipse cx="67" cy="59" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/><path d="M46 59q4 3.5 8 0" fill="none" stroke="#2a2224" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 }
 let compImg = null;
 function renderComp() {
-  const pals = document.getElementById('pals'); pals.innerHTML = '';
-  for (const [id, cols] of Object.entries(PALS)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pal' + (comp.p === id ? ' on' : ''); b.style.background = `conic-gradient(${cols.join(',')},${cols[0]})`; b.setAttribute('aria-label', id); b.onclick = () => { comp.p = comp.p === id ? '' : id; if (comp.p && !comp.n) comp.n = 'Bo'; document.getElementById('compName').value = comp.n; saveComp(); renderComp(); }; pals.append(b); }
-  document.getElementById('compPrev').innerHTML = comp.p ? compSvg(PALS[comp.p]) : '<div style="width:84px;height:84px;border-radius:50%;border:2px dashed var(--border);display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center">pick a<br>colour</div>';
-  document.getElementById('visitNote').textContent = comp.p ? ` (and ${comp.n || 'your companion'} visits your partner's onigiri)` : '';
-  compImg = null; if (comp.p) { const im = new Image(); im.onload = () => { compImg = im; draw(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(compSvg(PALS[comp.p])); } else draw();
+  for (const [key, set, el] of [['rice', RICE, $('rice')], ['nori', NORI, $('nori')]]) {
+    el.innerHTML = '';
+    for (const [id, c] of Object.entries(set)) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pal' + (me[key] === id ? ' on' : ''); b.title = c[1]; b.setAttribute('aria-label', c[1]); b.setAttribute('aria-pressed', me[key] === id);
+      b.style.background = key === 'nori' && c[2] ? `linear-gradient(${c[2].map((x, i) => `${x} ${i * 100 / c[2].length}% ${(i + 1) * 100 / c[2].length}%`).join(',')})` : key === 'rice' && c[2] ? `conic-gradient(${[...c[2], c[2][0]].join(',')})` : c[0];
+      b.onclick = () => { me[key] = id; saveMe(); renderComp(); };
+      el.append(b);
+    }
+  }
+  const svg = compSvg(myLook()); $('compPrev').innerHTML = svg;
+  compImg = null; const im = new Image(); im.onload = () => { compImg = im; draw(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
-document.getElementById('compName').value = comp.n;
-document.getElementById('compName').oninput = e => { comp.n = cut(e.target.value, 20); saveComp(); document.getElementById('visitNote').textContent = comp.p ? ` (and ${comp.n || 'your companion'} visits your partner's onigiri)` : ''; draw(); };
-const opts = document.getElementById('opts'), send = document.getElementById('send'), pv = document.getElementById('pv'), note = document.getElementById('note');
-const sel = el => { document.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === el)); send.disabled = false; draw(); };
-for (const [id, [ico, txt, g]] of Object.entries(LOVE)) {
-  const b = document.createElement('button'); b.className = 'opt'; b.type = 'button'; b.style.background = `linear-gradient(135deg,${g[0]}33,${g[1]}33)`;
-  const s = document.createElement('span'); s.textContent = ico; b.append(s, document.createTextNode(txt));
-  b.onclick = () => { pick = id; sel(b); };
-  opts.append(b);
+// What is picked: [emoji, title, colours, story, kind]
+function chosen() {
+  if (!pick) return null;
+  const [k, id] = pick.split(':');
+  if (k === 'love') { const [e, t, c] = LOVE[id]; return { e, t, c, kind: 'note' }; }
+  const [e, t, story, c] = GIFTS[id];
+  if (id === 'own') return { e: cut($('ownEmoji').value, 8) || '🎁', t: cut($('ownName').value, 40), c, story: '', kind: 'gift' };
+  return { e, t, c, story, kind: 'gift' };
 }
-document.getElementById('own').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { photo = im; if (!pick) pick = 'heart'; sel(document.getElementById('ownlbl')); }; im.src = URL.createObjectURL(f); };
-note.oninput = () => draw();
+function opts(el, set, prefix) {
+  for (const [id, [ico, txt, a, b]] of Object.entries(set)) {
+    const c = prefix === 'love' ? a : b, btn = document.createElement('button'); btn.className = 'opt'; btn.type = 'button'; btn.dataset.v = prefix + ':' + id; btn.style.background = `linear-gradient(135deg,${c[0]}33,${c[1]}33)`;
+    const s = document.createElement('span'); s.textContent = ico; btn.append(s, document.createTextNode(txt));
+    btn.onclick = () => { pick = btn.dataset.v; document.querySelectorAll('.opt[data-v]').forEach(x => x.classList.toggle('on', x === btn)); $('ownbox').classList.toggle('on', pick === 'gift:own'); if (pick === 'gift:own') $('ownName').focus(); update(); };
+    el.append(btn);
+  }
+}
+function update() { const c = chosen(); $('send').disabled = !c || (c.kind === 'gift' && !c.t); draw(); }
 function wrap(ctx, t, w) { const out = []; let cur = ''; for (const word of t.split(/\s+/)) { const tt = cur ? cur + ' ' + word : word; if (ctx.measureText(tt).width > w && cur) { out.push(cur); cur = word; } else cur = tt; } if (cur) out.push(cur); return out; }
+const pv = $('pv'), note = $('note');
 function draw() {
-  if (!pick) return;
-  const [ico, txt, g] = LOVE[pick], W = 720, F = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif', ctx = pv.getContext('2d');
-  const words = note.value.trim(); ctx.font = `500 30px ${F}`; const lines = words ? wrap(ctx, '“' + words + '”', W - 120).slice(0, 6) : [];
+  const c = chosen(); if (!c || !me.pic) return;
+  const W = 720, F = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif', ctx = pv.getContext('2d');
+  const words = note.value.trim(); ctx.font = `500 30px ${F}`; const lines = words ? wrap(ctx, '“' + words + '”', W - 120).slice(0, 8) : [];
   const ph = 430, H = ph + 150 + lines.length * 42 + 110;
   pv.width = W; pv.height = H;
-  const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, g[0]); bg.addColorStop(1, g[1]); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, c.c[0]); bg.addColorStop(1, c.c[1]); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
   const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   if (photo) { ctx.save(); rr(40, 40, W - 80, ph - 40, 32); ctx.clip(); const sc = Math.max((W - 80) / photo.width, (ph - 40) / photo.height), sw = (W - 80) / sc, sh = (ph - 40) / sc; ctx.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, 40, 40, W - 80, ph - 40); ctx.restore(); }
-  else { ctx.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 14; i++) { ctx.font = `${30 + (i * 37) % 40}px ${F}`; ctx.fillText('♥', (i * 173) % (W - 40) + 10, 60 + (i * 97) % (ph - 60)); } ctx.fillStyle = '#fff'; ctx.font = `200px ${F}`; ctx.textAlign = 'center'; ctx.fillText(ico, W / 2, ph / 2 + 90); ctx.textAlign = 'left'; }
-  ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * W / 6, ph + 20, W / 6 + 1, 10); });
-  ctx.fillStyle = '#fff'; ctx.font = `800 50px ${F}`; ctx.fillText((photo ? ico + ' ' : '') + txt, 60, ph + 100, W - 120);
+  else { ctx.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 14; i++) { ctx.font = `${30 + (i * 37) % 40}px ${F}`; ctx.fillText(c.kind === 'gift' ? '✦' : '♥', (i * 173) % (W - 40) + 10, 60 + (i * 97) % (ph - 60)); } ctx.fillStyle = '#fff'; ctx.font = `200px ${F}`; ctx.textAlign = 'center'; ctx.fillText(c.e, W / 2, ph / 2 + 90); ctx.textAlign = 'left'; }
+  ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((x, i) => { ctx.fillStyle = x; ctx.fillRect(i * W / 6, ph + 20, W / 6 + 1, 10); });
+  ctx.fillStyle = '#fff'; ctx.font = `800 50px ${F}`; ctx.fillText((photo ? c.e + ' ' : '') + (c.kind === 'gift' ? `A gift: ${c.t || '…'}` : c.t), 60, ph + 100, W - 120);
   ctx.font = `500 30px ${F}`; lines.forEach((l, i) => ctx.fillText(l, 60, ph + 160 + i * 42));
-  ctx.font = `600 24px ${F}`; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText('💞 Sent with love' + (comp.p && comp.n ? ` · ${comp.n} says hi` : ''), 60, H - 40);
+  const who = cut($('compName').value, 24);
+  ctx.font = `600 24px ${F}`; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText('💞 Sent with love' + (who ? ` · ${who}${me.visit ? ' says hi' : ''}` : ''), 60, H - 40);
   if (compImg) ctx.drawImage(compImg, W - 150, H - 150, 120, 120);
   prepare();
 }
 // Build the picture ahead of time: iPhone Safari only opens the share menu if
 // navigator.share is called straight from the tap, not after an async toBlob.
 let ready = null, readyTimer = null;
-function prepare() { ready = null; clearTimeout(readyTimer); if (!pick) return; readyTimer = setTimeout(() => pv.toBlob(b => { if (b) ready = b; }, 'image/png'), 150); }
+function prepare() { ready = null; clearTimeout(readyTimer); readyTimer = setTimeout(() => pv.toBlob(b => { if (b) ready = b; }, 'image/png'), 150); }
 function download(blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'with-love.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); }
-send.onclick = () => {
-  if (!pick) return;
-  const t = cut(note.value.trim(), 140);
-  let text = t || LOVE[pick][1];
-  if (document.getElementById('addlink').checked) text += '\nSave in Rhythm: ' + packLove(pick, t, comp);
-  const done = () => { document.getElementById('sent').style.display = 'block'; };
+// The message in the gift format (GIFT-FORMAT.md), and the chat line with its link.
+function message() {
+  const c = chosen(), who = cut($('compName').value, 24), lk = myLook();
+  const msg = { fmt: 'rhythm-gift', v: 1, id: (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 16), kind: c.kind, sent: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+    from: { name: who, colours: [lk.trim, ...(lk.dots || lk.stripes || [])].slice(0, 4), look: lk } };
+  if (!who) delete msg.from.name;
+  const words = cut(note.value.replace(/\r/g, ''), 280); if (words) msg.note = words;
+  if (c.kind === 'gift') { msg.item = { emoji: c.e, name: c.t, colour: mix(c.c[0], '#ffffff', .75) }; if (c.story) msg.item.story = c.story; }
+  else msg.card = { emoji: c.e, title: c.t, colours: c.c };
+  if (me.visit) msg.visit = true;
+  const link = new URL('gift/', location.href).href + '#gift=' + b64url(JSON.stringify(msg)), name = who || 'me';
+  const line = c.kind === 'gift' ? `🎁 A little gift from ${name}: ${c.t} ${c.e}` : `${c.e} ${c.t}, from ${name}`;
+  return `${line}\n${link}`;
+}
+function done(text) { $('sentText').value = text; $('sent').style.display = 'block'; }
+$('send').onclick = () => {
+  if (!chosen()) return;
+  const text = message();
+  const shareText = () => {
+    if (navigator.share) navigator.share({ text }).then(() => done(text)).catch(e => { if (!e || e.name !== 'AbortError') done(text); });
+    else { location.href = 'https://wa.me/?text=' + encodeURIComponent(text); done(text); }
+  };
+  if (!me.pic) return shareText();
   const go = blob => {
     const file = new File([blob], 'with-love.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text }).then(done).catch(e => { if (!e || e.name !== 'AbortError') { download(blob); done(); } });
-    else { download(blob); done(); }
+    if (navigator.canShare && navigator.canShare({ files: [file], text })) navigator.share({ files: [file], text }).then(() => done(text)).catch(e => { if (!e || e.name !== 'AbortError') { download(blob); done(text); } });
+    else { download(blob); shareText(); }
   };
   if (ready) go(ready); else pv.toBlob(b => b && go(b), 'image/png');
 };
-// Cut by whole characters, so an emoji is never split in half (that makes encodeURIComponent throw).
-function cut(s, n) { return Array.from(String(s)).slice(0, n).join(''); }
-// URL-safe base64 of UTF-8 text: only letters, digits, - and _, so the link is one tidy block.
-function b64url(s) { let bin = ''; new TextEncoder().encode(s).forEach(x => { bin += String.fromCharCode(x); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-// Reply link, read by unpackLove in Rhythm: /hi/#<base64 of kind, time, colour, name and note, one per line>
-function packLove(m, t, c) {
-  const mk = { heart: 'h', walk: 'w', proud: 'p', tea: 't', craft: 'c', hug: 'g' }[m], pk = c.p ? c.p[0] : '-';
-  const name = c.p ? cut(c.n || 'Friend', 20).replace(/\s+/g, ' ') : '';
-  const payload = [mk, Math.floor(Date.now() / 1000).toString(36), pk, name, t ? cut(t, 140) : ''].join('\n').replace(/\n+$/, '');
-  return new URL('../hi/', location.href).href + '#' + b64url(payload);
-}
+$('copy').onclick = () => { const t = $('sentText'); navigator.clipboard.writeText(t.value).then(() => { $('copy').textContent = '✓ Copied'; }, () => t.select()); };
+$('own').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { photo = im; draw(); }; im.src = URL.createObjectURL(f); };
+note.oninput = draw; $('ownEmoji').oninput = update; $('ownName').oninput = update;
+$('compName').value = me.n;
+$('compName').oninput = e => { me.n = cut(e.target.value, 24); saveMe(); draw(); };
+$('visit').checked = me.visit; $('visit').onchange = e => { me.visit = e.target.checked; saveMe(); draw(); };
+$('withPic').checked = me.pic; $('picbox').classList.toggle('on', me.pic);
+$('withPic').onchange = e => { me.pic = e.target.checked; saveMe(); $('picbox').classList.toggle('on', me.pic); draw(); };
+opts($('loves'), LOVE, 'love'); opts($('gifts'), GIFTS, 'gift');
 renderComp();
 </script>
 </body>

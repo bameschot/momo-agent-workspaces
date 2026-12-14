@@ -34,7 +34,7 @@ function sceneCard(k, d) {
     <div class="sc-top"><span class="sc-when"><button class="sc-prev" data-act="day-prev" aria-label="Earlier days">‹</button>${esc(dfmt(dt, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}${isT ? '' : '<button class="sc-prev" data-act="day-next" aria-label="Next day">›</button>'}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : !isT || state.settings.weather ? '' : ' <button class="sc-wx" data-act="wx-geo" aria-label="Link the weather">📍</button>'}</span><span class="sc-right">${isT ? letterChip() + monthLetterChip() : ''}<button class="sc-glow" data-act="how-pom">${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</button></span></div>
     <div class="sc-bubble"><span><small class="sc-hi">${isT ? esc(greeting()) : esc(dfmt(dt, { weekday: 'long' }))}</small>${esc(n.t)}</span>${btn}</div>
     <div class="hill h1"></div><div class="hill h2"></div>
-    ${pomOn() ? `<button class="sc-pom ${isT && visitorToday() ? 'with-guest' : ''}" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}<span class="pom-outfit" aria-hidden="true">${sdeco[2]}</span></button>` : ''}${isT && pomOn() && visitorToday() ? `<div class="sc-guest" title="${esc(state.visitor.n)} is visiting">${pomSvg(70, 'joy', { guest: true, cols: VISITOR_PALS[state.visitor.p] })}${hasData(d) ? '<span class="sc-five">🙌</span>' : '<span class="sc-heart">💞</span>'}<small>${esc(state.visitor.n)}</small></div>` : ''}
+    ${pomOn() ? `<button class="sc-pom ${isT && visitorToday() ? 'with-guest' : ''}" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}<span class="pom-outfit" aria-hidden="true">${sdeco[2]}</span></button>` : ''}${isT && pomOn() && visitorToday() ? `<div class="sc-guest" title="${esc(state.visitor.n)} is visiting">${pomSvg(70, 'joy', { guest: true, gl: state.visitor.look })}${hasData(d) ? '<span class="sc-five">🙌</span>' : '<span class="sc-heart">💞</span>'}<small>${esc(state.visitor.n)}</small></div>` : ''}
 
   </section>`;
 }
@@ -160,7 +160,7 @@ const monthsWithData = () => new Set(Object.keys(state.days).filter(k => hasData
 const visitorToday = () => !!(state.visitor && state.visitor.k === keyOf(today()));
 function visitorCard() {
   const V = state.visitor; if (!V) return '';
-  return `<section class="card visit-card"><div class="vc-pair">${pomSvg(64, 'joy')}${pomSvg(56, 'joy', { guest: true, cols: VISITOR_PALS[V.p] })}</div><div><b>${visitorToday() ? `💞 ${esc(V.n)} is visiting today` : `💞 ${esc(V.n)}, your partner's companion`}</b><small>${visitorToday() ? `They're sitting together on the hill. Tomorrow morning ${esc(pomName())} tells you about the visit.` : `Has visited ${plural(V.count, 'time')}. ${esc(V.n)} comes along each time your partner sends you a picture with the Rhythm link.`}</small></div></section>`;
+  return `<section class="card visit-card"><div class="vc-pair">${pomSvg(64, 'joy')}${pomSvg(56, 'joy', { guest: true, gl: V.look })}</div><div><b>${visitorToday() ? `💞 ${esc(V.n)} is visiting today` : `💞 ${esc(V.n)}, your partner's companion`}</b><small>${visitorToday() ? `They're sitting together on the hill. Tomorrow morning ${esc(pomName())} tells you about the visit.` : `Has visited ${plural(V.count, 'time')}. ${esc(V.n)} comes along each time your partner sends you a picture with the Rhythm link.`}</small></div></section>`;
 }
 function howPomCard() {
   const k = keyOf(today()), { g } = dayGlow(k), L = pomLevel(), gold = goldenDay(k), n = pomName();
