@@ -2,7 +2,7 @@
 /* ---------- Sheets ---------- */
 function openSheet(s) { sheet = s; renderSheet(); }
 function closeSheet() {
-  ui.xPick = null;
+  ui.xPick = null; ui.rPick = null;
   if (sheet && sheet.kind === 'pause' && ['surf', 'choose'].includes(sheet.step) && !sheet.saved) savePause();
   const back = ui.evBack && sheet && sheet.kind !== 'evening';
   if (sheet && sheet.kind === 'evening') ui.evBack = false;
@@ -12,7 +12,8 @@ function closeSheet() {
 function renderSheet() {
   if (!sheet) return;
   let title = '', body = '', foot = '';
-  if (sheet.kind === 'meal') [title, body, foot] = mealSheet();
+  if (sheet.kind === 'meal') [title, body, foot] = sheet.rec ? recipeSheet() : mealSheet();
+  else if (sheet.kind === 'recipe') [title, body, foot] = recipeSheet();
   else if (sheet.kind === 'pause') [title, body, foot] = pauseSheet();
   else if (sheet.kind === 'gplog' || sheet.kind === 'gpsum') [title, body, foot] = gpSheet();
   else if (sheet.kind === 'cyclelog') [title, body, foot] = cycleLogSheet();
@@ -106,6 +107,59 @@ function openMeal(slot, id) {
     f: e ? JSON.parse(JSON.stringify(e)) : { id: uid(), at: isToday ? nowHM() : (m ? m.time : '12:00'), items: [], hb: null, fa: null, moods: [], note: '' },
     input: '', kcal: '' });
 }
+function itemListHtml(items) {
+  const S = state.settings;
+  return items.length ? `<div class="item-list">${items.map((it, i) => `<span class="item"><button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="-1" aria-label="One less ${esc(it.name)}">−</button><b class="qn">${it.n || 1}×</b> ${esc(it.name)}${it.p ? ` <small class="muted">${esc(it.p)}</small>` : ''}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(itemKcal(it))}</small>` : ''}<button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="1" aria-label="One more ${esc(it.name)}">＋</button><button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : '';
+}
+// The items being edited: a meal's foods, or a recipe's ingredients while you build one.
+const curItems = () => (sheet.rec ? sheet.rec.items : sheet.f.items);
+function foodSearchBox(ph) {
+  return `<div class="inline"><input class="input" id="m-item" autocomplete="off" placeholder="${esc(ph)}" maxlength="120" value="${esc(sheet.input)}" data-bind-sheet="input" enterkeyhint="done">
+      ${state.settings.showCalories ? `<input class="input kcal-in" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" value="${esc(sheet.kcal)}" data-bind-sheet="kcal" aria-label="Calories (optional)">` : ''}
+      <button type="button" class="btn" data-act="item-add">Add</button></div>
+      <div id="food-res" class="food-res">${foodResults(sheet.input)}</div>`;
+}
+// ---- Meals built from ingredients (saved with your foods, logged as one item per serving) ----
+function openRecipe(id) {
+  const d = id && state.dishes.find(x => x.id === id && x.rec);
+  const rec = d ? { id: d.id, name: d.name, serv: d.rec.serv, items: JSON.parse(JSON.stringify(d.rec.ing)) } : { id: null, name: '', serv: 1, items: [] };
+  openSheet({ kind: 'recipe', rec, input: '', kcal: '' });
+}
+function recipeSheet() {
+  const r = sheet.rec, S = state.settings, tot = r.items.reduce((a, i) => a + itemKcal(i), 0), inMeal = sheet.kind === 'meal';
+  const title = r.id ? '🍳 Edit meal' : '🍳 Create a meal';
+  const b = `<div class="field"><label for="r-name">Name</label><input class="input" id="r-name" maxlength="80" placeholder="e.g. Pasta pesto" value="${esc(r.name)}" data-bind-rec="name" autocomplete="off"></div>
+    <div class="field"><span class="lab">Servings</span><div class="r-serv"><button type="button" class="btn sm" data-act="rec-serv" data-d="-1" aria-label="Fewer servings" ${r.serv <= 1 ? 'disabled' : ''}>−</button><b>${r.serv}</b><button type="button" class="btn sm" data-act="rec-serv" data-d="1" aria-label="More servings" ${r.serv >= 20 ? 'disabled' : ''}>＋</button><small class="muted">${r.serv === 1 ? 'the whole recipe is one serving' : `the recipe makes ${r.serv} servings`}</small></div></div>
+    <div class="field"><span class="lab">Ingredients</span>${itemListHtml(r.items)}
+      ${foodSearchBox('Search an ingredient: pasta, pesto, kaas…')}
+      ${r.items.length ? '' : '<p class="hint">Add everything that goes in, for the whole recipe. For foods from the full database you pick a portion or type grams.</p>'}</div>
+    ${S.showCalories && tot ? `<p class="r-tot">≈ <b>${fmt(tot)}</b> kcal in total${r.serv > 1 ? ` · <b>${fmt(Math.round(tot / r.serv))}</b> per serving` : ''}</p>` : ''}`;
+  const foot = `${r.id ? '<button class="btn" data-act="rec-del">Delete</button>' : ''}<span class="spacer"></span>${inMeal ? '<button class="btn" data-act="rec-cancel">Back</button>' : ''}<button class="btn primary" data-act="rec-save">${inMeal ? 'Save & add' : 'Save meal'}</button>`;
+  return [title, b, foot];
+}
+function saveRecipe() {
+  const r = sheet.rec;
+  if (sheet.input.trim()) addItem(sheet.input, sheet.kcal);
+  const name = str(r.name, 80);
+  if (!name) { toast('Give your meal a name'); sheet.keepScroll = true; renderSheet(); const i = $('#r-name'); if (i) i.focus(); return null; }
+  if (!r.items.length) { toast('Add at least one ingredient'); sheet.keepScroll = true; renderSheet(); return null; }
+  const clash = state.dishes.find(d => d.name.toLowerCase() === name.toLowerCase() && d.id !== r.id);
+  if (clash && clash.rec) { toast(`You already have a meal called ${name}`); return null; }
+  const tot = r.items.reduce((a, i) => a + itemKcal(i), 0), rec = recipeClean({ serv: r.serv, ing: r.items });
+  const kcal = r.items.some(i => i.kcal != null) ? Math.round(tot / r.serv) : null;
+  // A plain food with the same name (say, logged before) becomes this meal.
+  let d = state.dishes.find(x => x.id === (r.id || (clash && clash.id)));
+  if (d) Object.assign(d, { name, kcal, p: '1 serving', rec }); else state.dishes.push(d = { id: uid(), name, kcal, slots: [], p: '1 serving', fav: true, rec });
+  save(); return d;
+}
+const SERVINGS = [[0.5, '½'], [1, '1'], [1.5, '1½'], [2, '2'], [3, '3']];
+const servLabel = s => `${(SERVINGS.find(x => x[0] === s) || [0, String(s)])[1]} serving${s > 1 ? 's' : ''}`;
+// Logging a meal you built: how many servings you had.
+function servPicker(x) {
+  const showK = state.settings.showCalories && x.kcal != null;
+  return `<div class="xpick"><div class="xp-h"><span><b>🍳 ${esc(x.name)}</b><small>${plural(x.rec.serv, 'serving')} · ${plural(x.rec.ing.length, 'ingredient')}${showK ? ` · ${fmt(x.kcal)} kcal per serving` : ''}</small></span><button type="button" class="linkbtn" data-act="rpick-back">‹ Back</button></div>
+    <div class="xp-por">${SERVINGS.map(([s]) => `<button type="button" class="chip" data-act="rpick-add" data-s="${s}">${servLabel(s)}${showK ? ` <small>${fmt(Math.round(x.kcal * s))} kcal</small>` : ''}</button>`).join('')}</div></div>`;
+}
 function mealSheet() {
   const S = state.settings, f = sheet.f, det = S.detail, m = sheet.slot === 'extra' ? null : mealDef(sheet.slot);
   const title = m ? `${m.ico} ${esc(m.name)}` : '🍪 Something in between';
@@ -114,11 +168,9 @@ function mealSheet() {
     const sugg = state.dishes.filter(x => !sheet.slot || sheet.slot === 'extra' || !x.slots.length || x.slots.includes(sheet.slot))
       .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).slice(0, 10);
     b += `<div class="field"><span class="lab">What did you eat? <span style="font-weight:400">(optional)</span></span>
-      ${f.items.length ? `<div class="item-list">${f.items.map((it, i) => `<span class="item"><button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="-1" aria-label="One less ${esc(it.name)}">−</button><b class="qn">${it.n || 1}×</b> ${esc(it.name)}${it.p ? ` <small class="muted">${esc(it.p)}</small>` : ''}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(itemKcal(it))}</small>` : ''}<button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="1" aria-label="One more ${esc(it.name)}">＋</button><button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : ''}
-      <div class="inline"><input class="input" id="m-item" autocomplete="off" placeholder="Search: egg, stamppot, yoghurt…" maxlength="120" value="${esc(sheet.input)}" data-bind-sheet="input" enterkeyhint="done">
-      ${S.showCalories ? `<input class="input kcal-in" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" value="${esc(sheet.kcal)}" data-bind-sheet="kcal" aria-label="Calories (optional)">` : ''}
-      <button type="button" class="btn" data-act="item-add">Add</button></div>
-      <div id="food-res" class="food-res">${foodResults(sheet.input)}</div>
+      ${itemListHtml(f.items)}
+      ${foodSearchBox('Search: egg, stamppot, yoghurt…')}
+      <button type="button" class="linkbtn r-new" data-act="rec-new">🍳 Create a meal from ingredients</button>
       ${mealIdeas(sheet.slot, f)}
       ${sugg.length ? `<div class="chips" style="margin-top:4px">${sugg.map(x => { const on = f.items.find(i => i.name.toLowerCase() === x.name.toLowerCase()); return `<button type="button" class="chip ${on ? 'on' : ''}" data-act="dish-add" data-id="${esc(x.id)}">＋ ${esc(x.name)}${on ? ` (${on.n || 1})` : ''}</button>`; }).join('')}</div>` : ''}
     </div>`;
@@ -136,14 +188,15 @@ function mealSheet() {
 }
 // Live search: your own foods first, then the everyday foods, the full database (tap to pick an amount), then (when online) Open Food Facts.
 function foodResults(q) {
+  { const rp = ui.rPick && state.dishes.find(d => d.id === ui.rPick && d.rec); if (rp) return servPicker(rp); }
+  { const xp = ui.xPick != null && xdb()[ui.xPick]; if (xp) return xdbPicker(xp); }
   q = String(q || '').trim(); if (q.length < 2) return '';
   const lq = q.toLowerCase(), showK = state.settings.showCalories;
-  const mine = state.dishes.filter(d => d.name.toLowerCase().includes(lq)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 5);
+  const mine = state.dishes.filter(d => d.name.toLowerCase().includes(lq) && !(sheet && sheet.rec && d.id === sheet.rec.id)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 5);
   const db = foodSearch(q, 10).filter(f => !mine.some(d => d.name.toLowerCase() === f[0].toLowerCase()));
-  const xp = ui.xPick != null && xdb()[ui.xPick]; if (xp) return xdbPicker(xp);
   const xs = xdbSearch(q, 8).filter(x => !mine.some(d => d.name.toLowerCase() === x.lo) && !db.some(f => f[0].toLowerCase() === x.lo));
   const r = (src, i, name, sub, k) => `<button type="button" class="fr" data-act="food-pick" data-src="${src}" data-i="${i}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${showK && k ? `<em>${fmt(k)} kcal</em>` : ''}<i>＋</i></button>`;
-  let h = mine.map(d => r('dish', state.dishes.indexOf(d), d.name, `${d.fav ? '⭐ ' : ''}your food${d.p ? ' · ' + d.p : ''}`, d.kcal)).join('');
+  let h = mine.map(d => r('dish', state.dishes.indexOf(d), d.name, d.rec ? `🍳 your meal · ${plural(d.rec.serv, 'serving')}${sheet && sheet.rec ? '' : ', pick how much'}` : `${d.fav ? '⭐ ' : ''}your food${d.p ? ' · ' + d.p : ''}`, d.kcal)).join('');
   h += db.map(f => r('db', FOOD_DB.indexOf(f), f[0], f[3], f[4])).join('');
   h += xs.map(x => { const [l, g] = xPor(x); return r('xdb', x.i, x.name, `${xSub(x)} · ${xPorLabel(x, l, g)} or your own amount`, xKcal(x, g)); }).join('');
   const off = ui.offQ === lq ? ui.offRes : null;
@@ -171,13 +224,13 @@ function addItem(name, kcal, n, p) {
   n = Math.max(1, Math.min(50, n || 1));
   const nm = x => x.toLowerCase().trim().replace(/(?<=\w\w)(es|s)$/, ''), dish = state.dishes.find(x => nm(x.name) === nm(name));
   if (dish) name = dish.name;
-  const same = sheet.f.items.find(i => nm(i.name) === nm(name));
+  const db = !dish && FOOD_DB.find(f => f[0].toLowerCase() === name.toLowerCase()), pp = p || (dish && dish.p) || (db && db[3]) || '';
+  const same = curItems().find(i => nm(i.name) === nm(name) && (i.p || '') === pp);
   if (same) { same.n = Math.min(50, (same.n || 1) + n); sheet.input = ''; sheet.kcal = ''; return; }
-  const db = !dish && FOOD_DB.find(f => f[0].toLowerCase() === name.toLowerCase());
   const k = clampInt(kcal, 0, 20000), it = { name, kcal: k != null ? k : dish ? dish.kcal : db ? db[4] : null };
   if (n > 1) it.n = n;
-  const pp = p || (dish && dish.p) || (db && db[3]); if (pp) it.p = pp;
-  sheet.f.items.push(it);
+  if (pp) it.p = pp;
+  curItems().push(it);
   sheet.input = ''; sheet.kcal = '';
 }
 function saveMeal() {

@@ -377,7 +377,7 @@ function normalize(raw) {
   for (const d of (Array.isArray(raw.dishes) ? raw.dishes : []).slice(0, 3000)) {
     const name = str(d && d.name, 120);
     if (!name) continue;
-    out.dishes.push({ id: str(d.id, 40) || uid(), name, kcal: clampInt(d.kcal, 0, 20000), slots: normIds(d.slots, SLOT_IDS), ...(d.fav === true ? { fav: true } : {}), ...(str(d.p, 40) ? { p: str(d.p, 40) } : {}) });
+    out.dishes.push({ id: str(d.id, 40) || uid(), name, kcal: clampInt(d.kcal, 0, 20000), slots: normIds(d.slots, SLOT_IDS), ...(d.fav === true ? { fav: true } : {}), ...(str(d.p, 40) ? { p: str(d.p, 40) } : {}), ...(recipeClean(d.rec) ? { rec: recipeClean(d.rec) } : {}) });
   }
   const days = raw.days && typeof raw.days === 'object' ? raw.days : {};
   for (const k of Object.keys(days)) {
@@ -475,6 +475,12 @@ let sheet = null, timer = null;
 const dayOf = (k, create) => state.days[k] || (create ? (state.days[k] = {}) : {});
 const eatsOf = d => [...Object.values(d.meals || {}), ...(d.extra || [])];
 const activeMeals = d => state.settings.meals.filter(m => m.on || (d.meals && d.meals[m.id])).sort((a, b) => toMin(a.time) - toMin(b.time));
+// A meal you built from ingredients: how many servings it makes and what goes in (each with kcal for the amount used).
+function recipeClean(r) {
+  if (!r || typeof r !== 'object' || !Array.isArray(r.ing)) return null;
+  const ing = r.ing.slice(0, 60).map(i => { const name = str(i && i.name, 120); if (!name) return null; const o = { name, kcal: clampInt(i.kcal, 0, 20000) }, n = Math.round(Number(i.n)); if (n > 1) o.n = Math.min(50, n); if (str(i.p, 40)) o.p = str(i.p, 40); return o; }).filter(Boolean);
+  return ing.length ? { serv: Math.max(1, Math.min(20, Math.round(Number(r.serv)) || 1)), ing } : null;
+}
 const itemLabel = i => `${i.n > 1 ? i.n + '× ' : ''}${i.name}`;
 const itemKcal = i => (i.kcal || 0) * (i.n || 1);
 const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + itemKcal(i), 0), 0);

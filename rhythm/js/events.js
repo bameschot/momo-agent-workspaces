@@ -152,11 +152,21 @@ document.addEventListener('click', e => {
     case 'gpq-add': { const inp = $('#gpq-in'), v = inp ? str(inp.value, 300) : ''; if (v) { state.gpQs = state.gpQs || []; state.gpQs.push({ id: uid(), t: v, at: keyOf(today()) }); save(); toast('❓ Saved for your GP'); } sheet.keepScroll = true; renderSheet(); break; }
     case 'gpq-del': state.gpQs = (state.gpQs || []).filter(q => q.id !== t.dataset.id); save(); sheet.keepScroll = true; renderSheet(); break;
     case 'food-pick': { const i = Number(t.dataset.i), src = t.dataset.src;
-      if (src === 'dish') { const x = state.dishes[i]; if (x) addItem(x.name, x.kcal, 1, x.p); }
+      if (src === 'dish') { const x = state.dishes[i]; if (x && x.rec && !sheet.rec) { ui.rPick = x.id; sheet.keepScroll = true; renderSheet(); break; } if (x) addItem(x.name, x.kcal, 1, x.p); }
       else if (src === 'db') { const f = FOOD_DB[i]; if (f) addItem(f[0], f[4], 1, f[3]); }
       else if (src === 'xdb') { ui.xPick = i; sheet.keepScroll = true; renderSheet(); break; }
       else if (src === 'off') { const o = (ui.offRes || [])[i]; if (o) addItem(o.brand ? `${o.name} (${o.brand})` : o.name, o.kcal, 1, o.p); }
       sheet.input = ''; sheet.keepScroll = true; renderSheet(); break; }
+    case 'rpick-add': { const x = state.dishes.find(d => d.id === ui.rPick), s = Number(t.dataset.s); if (x && s > 0) addItem(x.name, x.kcal == null ? null : Math.round(x.kcal * s), 1, servLabel(s)); ui.rPick = null; sheet.keepScroll = true; renderSheet(); break; }
+    case 'rpick-back': ui.rPick = null; { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
+    case 'rec-new': if (sheet && sheet.kind === 'meal') { sheet.rec = { id: null, name: str(sheet.input, 80), serv: 1, items: [] }; sheet.input = ''; sheet.kcal = ''; ui.xPick = ui.rPick = null; renderSheet(); $('.sheet-body').scrollTop = 0; } else openRecipe(); break;
+    case 'rec-edit': openRecipe(t.dataset.id); break;
+    case 'rec-cancel': sheet.rec = null; sheet.input = ''; ui.xPick = ui.rPick = null; renderSheet(); break;
+    case 'rec-serv': sheet.rec.serv = Math.max(1, Math.min(20, sheet.rec.serv + Number(t.dataset.d))); sheet.keepScroll = true; renderSheet(); break;
+    case 'rec-save': { const d = saveRecipe(); if (!d) break;
+      if (sheet.kind === 'meal') { sheet.rec = null; sheet.input = ''; ui.xPick = null; addItem(d.name, d.kcal, 1, servLabel(1)); renderSheet(); toast(`🍳 ${d.name} saved and added`); }
+      else { closeSheet(); render(); toast(`🍳 ${d.name} saved. Pick it when you log a meal.`); } break; }
+    case 'rec-del': { const i = state.dishes.findIndex(d => d.id === sheet.rec.id); if (i >= 0) { const [g] = state.dishes.splice(i, 1); save(); closeSheet(); render(); toast('Meal deleted', { label: 'Undo', fn: () => { state.dishes.splice(i, 0, g); save(); render(); } }); } break; }
     case 'xdb-add': if (xdbAdd(Number(t.dataset.i), t.dataset.g, t.dataset.l)) { sheet.keepScroll = true; renderSheet(); } break;
     case 'xdb-grams': { const inp = $('#xdb-g'); if (xdbAdd(Number(t.dataset.i), inp ? inp.value : '')) { sheet.keepScroll = true; renderSheet(); } else if (inp) { inp.focus(); toast('Type an amount, like 150'); } break; }
     case 'xdb-back': ui.xPick = null; { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
@@ -201,9 +211,9 @@ document.addEventListener('click', e => {
     case 'mood': { const tgt = sheet.kind === 'pause' ? sheet.p : sheet.kind === 'checkin' ? sheet.c : sheet.f, v = t.dataset.v, key = sheet.kind === 'checkin' ? 'emotions' : 'moods'; tgt[key] = tgt[key].includes(v) ? tgt[key].filter(x => x !== v) : [...tgt[key], v].slice(-5); sheet.keepScroll = true; renderSheet(); break; }
     case 'idea-add': addItem(t.dataset.v, ''); sheet.keepScroll = true; renderSheet(); break;
     case 'item-add': addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const inp = $('#m-item'); if (inp) inp.focus(); break;
-    case 'item-del': sheet.f.items.splice(Number(t.dataset.i), 1); sheet.keepScroll = true; renderSheet(); break;
-    case 'item-n': { const it = sheet.f.items[Number(t.dataset.i)]; if (it) { const n = (it.n || 1) + Number(t.dataset.d); if (n < 1) sheet.f.items.splice(Number(t.dataset.i), 1); else if (n === 1) delete it.n; else it.n = Math.min(50, n); } sheet.keepScroll = true; renderSheet(); break; }
-    case 'dish-add': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) addItem(x.name, x.kcal, 1); sheet.keepScroll = true; renderSheet(); break; }
+    case 'item-del': curItems().splice(Number(t.dataset.i), 1); sheet.keepScroll = true; renderSheet(); break;
+    case 'item-n': { const it = curItems()[Number(t.dataset.i)]; if (it) { const n = (it.n || 1) + Number(t.dataset.d); if (n < 1) curItems().splice(Number(t.dataset.i), 1); else if (n === 1) delete it.n; else it.n = Math.min(50, n); } sheet.keepScroll = true; renderSheet(); break; }
+    case 'dish-add': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x && x.rec) { ui.rPick = x.id; ui.xPick = null; sheet.keepScroll = true; renderSheet(); const el = $('#food-res'); if (el) el.scrollIntoView({ block: 'nearest' }); break; } if (x) addItem(x.name, x.kcal, 1); sheet.keepScroll = true; renderSheet(); break; }
     case 'meal-save': saveMeal(); break;
     case 'meal-del': {
       const k = sheet.k, d = state.days[k], slot = sheet.slot, f = sheet.f;
@@ -260,7 +270,8 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (sheet && t.dataset.bind) { (sheet.kind === 'pause' ? sheet.p : sheet.kind === 'reset' ? sheet.r : sheet.kind === 'checkin' ? sheet.c : sheet.kind === 'move' ? sheet.m : sheet.f)[t.dataset.bind] = t.value; return; }
-  if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; if (t.id === 'm-item') { ui.xPick = null; const el = $('#food-res'); if (el) el.innerHTML = foodResults(t.value); } return; }
+  if (sheet && sheet.rec && t.dataset.bindRec) { sheet.rec[t.dataset.bindRec] = t.value; return; }
+  if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; if (t.id === 'm-item') { ui.xPick = ui.rPick = null; const el = $('#food-res'); if (el) el.innerHTML = foodResults(t.value); } return; }
   if (t.id === 'fd-dbq') { ui.fdDbQ = t.value; const el = $('#fd-dbres'); if (el) el.innerHTML = fdDbResults(); return; }
   if (t.id === 'fd-q') { ui.fdQ = t.value; const el = $('#fd-list'); if (el) el.innerHTML = myFoodsList(); return; }
   if (sheet && sheet.kind === 'finished' && t.dataset.finnote !== undefined) { sheet.note = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeFinishedImage, 400); return; }

@@ -1022,3 +1022,8 @@ details.flat>summary{display:none}
 .xp-por{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.xp-por .chip small{opacity:.7;font-weight:500;margin-left:4px}
 .xp-g{display:flex;align-items:center;gap:8px}.xp-g .input{flex:1;min-width:0}
 .fd-sub{font-size:.9rem;margin:14px 0 6px}.fd-sub small{opacity:.6;font-weight:500}
+
+/* Meals built from ingredients */
+.r-serv{display:flex;align-items:center;gap:10px}.r-serv b{min-width:22px;text-align:center;font-size:1.1rem}
+.r-tot{margin:4px 0 0;text-align:right}
+.r-new{margin-top:6px;display:inline-block}
