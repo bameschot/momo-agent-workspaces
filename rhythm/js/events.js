@@ -172,6 +172,8 @@ document.addEventListener('click', e => {
     case 'couple-send': { const text = `Here's a little page to send me a heart or a walk invite back 💞 ${coupleUrl()}`; if (navigator.share) navigator.share({ text }).catch(() => {}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(text); break; }
     case 'pom-nook': openSheet({ kind: 'pom-nook' }); break;
     case 'pom-seen': { const st = state.companion.stories.find(x => !x.seen && x.k === t.dataset.k); if (st) st.seen = true; save(); if (state.companion.stories.some(x => !x.seen)) renderSheet(); else { closeSheet(); render(); } break; }
+    case 'oni-rice': case 'oni-nori': { const S = state.settings, f = act === 'oni-rice' ? 'rice' : 'nori', v = t.dataset.v;
+      if ((f === 'rice' ? ONI_RICE : ONI_NORI)[v]) { S.oni = { ...oniLook(), [f]: v }; pomImgCache = null; save(); render(); } break; }
     case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
@@ -281,7 +283,7 @@ document.addEventListener('change', e => {
     else if (s === 'share.on') S.share.on = t.checked;
     else if (s === 'companion') S.companion = t.checked;
     else if (s === 'share.reply') S.share.reply = t.checked;
-    else if (s === 'pomName') state.companion.name = str(t.value, 24) || 'Pom';
+    else if (s === 'pomName') state.companion.name = str(t.value, 24) || POM_DEFAULT_NAME;
     else if (s === 'move.sportMin') { S.move.sportMin = clampInt(t.value, 0, 14) ?? 2; if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin; }
     else if (s === 'move.sportGoal') { S.move.sportGoal = clampInt(t.value, 0, 14) ?? 3; if (S.move.sportGoal < S.move.sportMin) S.move.sportMin = S.move.sportGoal; }
     else if (s === 'move.walkMins') S.move.walkMins = clampInt(t.value, 5, 300) || 30;

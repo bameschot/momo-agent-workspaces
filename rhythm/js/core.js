@@ -138,7 +138,7 @@ function defaultState() {
   return {
     version: 1,
     settings: { meals: DEFAULT_MEALS.map(m => ({ ...m })), detail: 'full', showCalories: false, gapHours: 4,
-      windDown: { on: true, bed: '23:00', wake: '07:00', win: 60 }, share: { on: true, time: '21:00', food: false }, move: { sportMin: 2, sportGoal: 3, walkMins: 30 }, challenges: ['stairs'], alts: [...DEFAULT_ALTS], routine: { morn: [...MORN], wind: [...WIND] }, theme: 'system', cycle: false, lastExport: null, introSeen: false, importOffer: null },
+      windDown: { on: true, bed: '23:00', wake: '07:00', win: 60 }, share: { on: true, time: '21:00', food: false }, move: { sportMin: 2, sportGoal: 3, walkMins: 30 }, challenges: ['stairs'], alts: [...DEFAULT_ALTS], routine: { morn: [...MORN], wind: [...WIND] }, theme: 'system', oni: { rice: 'white', nori: 'classic' }, cycle: false, lastExport: null, introSeen: false, importOffer: null },
     dishes: [], days: {}, weeks: {}, imported: null, bingo: {}, weights: [], importedHwf: null,
   };
 }
@@ -179,27 +179,28 @@ function normReset(r) {
   return { id: str(r.id, 40) || uid(), at: isHM(r.at) ? r.at : null, triggers: normIds(r.triggers, TRIGGERS.map(t => t[0])),
     needs: normIds(r.needs, NEEDS.map(n => n[0])), note: str(r.note, 500), kind: str(r.kind, 300) };
 }
-/* ---------- Yarn sprite companion ---------- */
+/* ---------- Oni-chan, the onigiri companion ---------- */
 // Glow comes from kind things you did; it is never shown as a score and never goes down.
 const LOVE = { heart: ['❤️', 'Sends you a big heart'], walk: ['🚶', 'Walk together tonight?'], proud: ['🌟', 'So proud of you'], tea: ['🫖', 'I\'ll make you tea'], craft: ['🧶', 'Craft date this weekend?'], hug: ['🤗', 'Hug incoming'] };
 const POM_ITEMS = [
-  ['y-red', '🧶', 'Poppy red yarn', 'yarn'], ['y-orange', '🧶', 'Marigold yarn', 'yarn'], ['y-yellow', '🧶', 'Sunbeam yarn', 'yarn'], ['y-green', '🧶', 'Moss green yarn', 'yarn'], ['y-blue', '🧶', 'Lake blue yarn', 'yarn'], ['y-violet', '🧶', 'Lilac yarn', 'yarn'],
-  ['s-daisy', '🌼', 'Daisy seed', 'seed'], ['s-tulip', '🌷', 'Tulip bulb', 'seed'], ['s-sun', '🌻', 'Sunflower seed', 'seed'], ['s-rose', '🌹', 'Rose cutting', 'seed'], ['s-clover', '🍀', 'Lucky clover', 'seed'], ['s-blossom', '🌸', 'Cherry blossom twig', 'seed'],
-  ['n-mug', '☕', 'Tiny teacup', 'nook'], ['n-lamp', '🪔', 'Glow lamp', 'nook'], ['n-book', '📖', 'Pocket storybook', 'nook'], ['n-cushion', '🛋️', 'Squishy cushion', 'nook'], ['n-plant', '🪴', 'Potted fern', 'nook'], ['n-frame', '🖼️', 'Little painting', 'nook'], ['n-candle', '🕯️', 'Honey candle', 'nook'], ['n-shell', '🐚', 'Shell from the lake', 'nook'], ['n-feather', '🪶', 'Soft feather', 'nook'], ['n-button', '🔘', 'Lucky button', 'nook'], ['n-scissors', '✂️', 'Golden snips', 'nook'], ['n-needle', '🪡', 'Silver needle', 'nook'],
+  ['y-red', '🎐', 'Glass wind chime', 'yarn'], ['y-orange', '🏮', 'Paper lantern', 'yarn'], ['y-yellow', '🎏', 'Koinobori streamer', 'yarn'], ['y-green', '🎴', 'Hanafuda card', 'yarn'], ['y-blue', '🪁', 'Little kite', 'yarn'], ['y-violet', '🎎', 'Hina dolls', 'yarn'],
+  ['s-daisy', '🌸', 'Sakura seed', 'seed'], ['s-tulip', '🌺', 'Morning-glory seed', 'seed'], ['s-sun', '🌼', 'Chrysanthemum seed', 'seed'], ['s-rose', '🪷', 'Lotus seed', 'seed'], ['s-clover', '🎋', 'Tanabata bamboo twig', 'seed'], ['s-blossom', '💮', 'Plum-blossom cutting', 'seed'],
+  ['n-mug', '🐱', 'Lucky-cat figurine', 'nook'], ['n-lamp', '🌙', 'Moon night light', 'nook'], ['n-book', '📖', 'Pocket picture book', 'nook'], ['n-cushion', '🛋️', 'Zabuton cushion', 'nook'], ['n-plant', '🌳', 'Tiny bonsai', 'nook'], ['n-frame', '🗻', 'Mount Fuji print', 'nook'], ['n-candle', '🕯️', 'Paper-lantern candle', 'nook'], ['n-shell', '🐚', 'Shell from the beach', 'nook'], ['n-feather', '🖌️', 'Calligraphy brush', 'nook'], ['n-button', '🔔', 'Tiny temple bell', 'nook'], ['n-scissors', '🦢', 'Paper crane', 'nook'], ['n-needle', '🦝', 'Tanuki figurine', 'nook'],
   ['r-ribbon', '🎀', 'Rainbow ribbon', 'rare'], ['r-star', '⭐', 'Fallen star', 'rare'], ['r-rainbow', '🌈', 'Bottled rainbow', 'rare'], ['r-crystal', '🔮', 'Dream marble', 'rare'], ['r-trophy', '🏆', 'Finished-project trophy', 'rare'],
-  ['w-snow', '❄️', 'Snowflake that never melts', 'season'], ['w-mitten', '🧤', 'Single mitten', 'season'], ['sp-egg', '🥚', 'Speckled egg', 'season'], ['su-ice', '🍦', 'Ice-cream spoon', 'season'], ['au-leaf', '🍁', 'Red maple leaf', 'season'], ['au-acorn', '🌰', 'Shiny acorn', 'season'],
+  ['w-snow', '❄️', 'Snowflake that never melts', 'season'], ['w-mitten', '🐇', 'Snow rabbit', 'season'], ['sp-egg', '🐣', 'Spring chick', 'season'], ['su-ice', '🎆', 'Summer firework', 'season'], ['au-leaf', '🍁', 'Red maple leaf', 'season'], ['au-acorn', '🌰', 'Shiny acorn', 'season'],
 ];
 const POM_ITEM = Object.fromEntries(POM_ITEMS.map(i => [i[0], i]));
 const POM_STORIES = {
-  craft: ['{n} followed a loose thread all the way to the old mill and came back with {i}.', '{n} visited the button market under the bridge and traded a song for {i}.', 'Inspired by your crafting, {n} knitted a tiny scarf for a snail, who gave {i} in thanks.'],
-  move: ['{n} rolled down the big hill by the meadow, twice, and found {i} at the bottom.', '{n} went for a long night walk along the canal and spotted {i} in the reeds.', '{n} raced a hedgehog to the old oak. Nobody won, but {n} found {i}.'],
-  brave: ['{n} heard how you paused today and felt brave too. It climbed the tallest bookshelf and found {i}.', 'Being kind to yourself is the bravest thing, {n} says. It crossed the wobbly bridge and found {i}.'],
-  calm: ['{n} lay in the grass and counted stars until one fell softly nearby: {i}.', '{n} sat by the lake listening to the frogs and found {i} on the shore.', '{n} had tea with a sleepy moth and was given {i}.'],
+  craft: ['{n} watched you make things today and tried origami for the first time. The paper bird flew off and came back with {i}.', '{n} visited the little market under the bridge and traded a song for {i}.', 'Inspired by your making, {n} folded a tiny paper hat for a snail, who gave {i} in thanks.'],
+  move: ['{n} rolled down the big hill by the meadow, twice (onigiri are very good at rolling), and found {i} at the bottom.', '{n} went for a long night walk along the canal and spotted {i} in the reeds.', '{n} raced a hedgehog to the old oak. Nobody won, but {n} found {i}.'],
+  brave: ['{n} heard how you paused today and felt brave too. It climbed the tallest bookshelf and found {i}.', 'Being kind to yourself is the bravest thing, {n} says. It crossed the wobbly rope bridge and found {i}.'],
+  calm: ['{n} lay in the grass and counted stars until one fell softly nearby: {i}.', '{n} sat by the koi pond listening to the frogs and found {i} on the shore.', '{n} watched the moon with a sleepy moth and was given {i}.'],
   golden: ['{n} followed the golden thread you spun today, all the way to the end of the rainbow, and found {i}.', 'Your golden thread lit up the night sky. {n} climbed it like a ladder and brought back {i}.'],
-  any: ['{n} wandered through the rainbow woods and came back with {i}.', '{n} helped a lost ladybug find home and was thanked with {i}.', '{n} explored the attic of an old cottage and found {i}.', '{n} followed a trail of glitter and found {i} at the end.'],
+  any: ['{n} wandered through the bamboo forest and came back with {i}.', '{n} helped a lost ladybug find home and was thanked with {i}.', '{n} explored the attic of an old cottage and found {i}.', '{n} followed a trail of fireflies and found {i} at the end.'],
 };
 const pomOn = () => state.settings.companion !== false;
-const pomName = () => (state.companion && state.companion.name) || 'Pom';
+const POM_DEFAULT_NAME = 'Oni-chan';
+const pomName = () => (state.companion && state.companion.name) || POM_DEFAULT_NAME;
 function dayGlow(k) {
   const d = state.days[k] || {}, e = cbDay(k), t = { meals: eatsOf(d).length, checkins: (d.checkins || []).length, pauses: (d.pauses || []).length, resets: (d.resets || []).length, moves: (d.moves || []).length + (d.ch || []).length, sleep: d.sleep ? 1 : 0, crafted: e && (e.projects || []).length ? 1 : 0, finished: cb && Array.isArray(cb.projects) ? Math.min(2, cb.projects.filter(p => p.status === 'done' && p.endDate === k).length) : 0 };
   const g = Math.min(3, t.meals) + Math.min(2, t.checkins) + 2 * Math.min(2, t.pauses + t.resets) + Math.min(2, t.moves) + t.sleep + 2 * t.crafted + 3 * t.finished;
@@ -223,7 +224,7 @@ function pomAdventure(k) {
 // Runs when the app opens: every finished day since the last check may hold an adventure.
 function visitStory(k) {
   const V = state.visitor, n = pomName(), v = V.n, i = Math.floor(hash01(k, 41) * 4);
-  return [`${v} came to visit! ${n} and ${v} sat on the hill and counted rainbows until the stars came out.`, `${v} knocked on the nook door with a basket of yarn. ${n} and ${v} knitted a tiny scarf together, one stitch each.`, `${n} showed ${v} every treasure in the nook. ${v} said the bottled rainbow was the best thing ever.`, `${v} and ${n} rolled down the hill side by side, giggling, and fell asleep in the soft grass.`][i];
+  return [`${v} came to visit! ${n} and ${v} sat on the hill and counted rainbows until the stars came out.`, `${v} knocked on the nook door with a paper kite. ${n} and ${v} flew it together until the wind fell asleep.`, `${n} showed ${v} every treasure in the nook. ${v} said the bottled rainbow was the best thing ever.`, `${v} and ${n} rolled down the hill side by side, giggling, and fell asleep in the soft grass.`][i];
 }
 function pomCatchUp() {
   if (!pomOn()) return;
@@ -240,28 +241,34 @@ function pomCatchUp() {
   if (C.stories.length > 60) C.stories = C.stories.slice(-60);
   if (changed) save();
 }
-// A visiting companion uses the same body with its own yarn colours (see couple.html).
+// A visiting companion uses the same body with its partner's colours (see couple.html).
 const VISITOR_PALS = { ocean: ['#2f6fd6', '#5bcefa', '#2fbfa8', '#1d4e89'], forest: ['#2aa84a', '#9cd67a', '#6b8e23', '#c4a35a'], sunset: ['#ff8c00', '#ff5c8a', '#ffd400', '#e40303'], berry: ['#a24bd1', '#ff5c9a', '#7a3fd1', '#f5a9b8'], night: ['#24408e', '#732982', '#5b3fc4', '#a6c8ff'], earth: ['#8a5a2b', '#c47a3c', '#e0a560', '#613915'] };
+// Colour options: rice and nori are picked separately in Settings.
+const ONI_RICE = { white: ['#fffdf7', '#e9dfcf', 'White rice'], sakura: ['#ffe3ec', '#f2b9c9', 'Sakura pink'], matcha: ['#e6f3d4', '#b9d69b', 'Matcha green'], brown: ['#f2e0c4', '#d4b78a', 'Brown rice'], yukari: ['#eee0f8', '#c9addf', 'Purple yukari'], rainbow: ['#fffdf7', '#e9dfcf', 'Rainbow sprinkles'] };
+const ONI_NORI = { classic: ['#2e4a3b', 'Classic nori'], black: ['#1e1e24', 'Midnight'], lilac: ['#9a83d4', 'Lilac'], pink: ['#e68cb2', 'Pink'], gold: ['#cf9d32', 'Gold'] };
+const ONI_SPRINKLES = ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1', '#5bcefa', '#f5a9b8'];
+const ONI_BODY = 'M50 12C57 12 61 16 65 23L85 60C92 73 86 88 70 88L30 88C14 88 8 73 15 60L35 23C39 16 43 12 50 12Z';
+function oniLook() { const o = (state && state.settings && state.settings.oni) || {}; return { rice: ONI_RICE[o.rice] ? o.rice : 'white', nori: ONI_NORI[o.nori] ? o.nori : 'classic' }; }
 function pomSvg(size, mood, opt = {}) {
-  const gear = opt.guest ? { cape: '', front: '' } : pomGear(state.settings.companion !== false ? pomLevel().i : 0);
-  // A round ball of rainbow yarn with a face; strands are drawn as curved bands.
-  const cols = opt.cols ? [...opt.cols, ...opt.cols] : ['#5bcefa', '#f5a9b8', '#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'];
-  const uid2 = size + (opt.guest ? 'g' : '');
-  const strands = cols.map((c, i) => `<path d="M${18 + i * 2} ${24 + i * 8}q32 -${16 - i * 2} 64 ${6 - i}" fill="none" stroke="${c}" stroke-width="6.5" stroke-linecap="round" opacity=".9"/>`).join('');
-  const eyes = mood === 'sleep' ? '<path d="M36 50q4 4 8 0M56 50q4 4 8 0" fill="none" stroke="#2a2224" stroke-width="2.6" stroke-linecap="round"/>'
-    : mood === 'joy' ? '<path d="M36 51q4 -5 8 0M56 51q4 -5 8 0" fill="none" stroke="#2a2224" stroke-width="2.8" stroke-linecap="round"/>'
-    : '<circle cx="40" cy="50" r="3.6" fill="#2a2224"/><circle cx="60" cy="50" r="3.6" fill="#2a2224"/><circle cx="41.3" cy="48.6" r="1.2" fill="#fff"/><circle cx="61.3" cy="48.6" r="1.2" fill="#fff"/>';
+  const gear = opt.guest ? { back: '', body: '', front: '' } : pomGear(state.settings.companion !== false ? pomLevel().i : 0);
+  // A round-cornered onigiri with a nori band and a face. A guest uses its partner's colours (opt.cols).
+  const look = opt.look || oniLook(), rice = opt.guest ? ONI_RICE.white : ONI_RICE[look.rice], nori = opt.guest ? opt.cols[0] : ONI_NORI[look.nori][0];
+  const dots = opt.guest ? opt.cols : look.rice === 'rainbow' ? ONI_SPRINKLES : null;
+  const uid2 = size + (opt.guest ? 'g' : '') + look.rice + look.nori;
+  const spots = [[38, 34, 20], [56, 28, -30], [62, 40, 40], [44, 44, -15], [30, 52, 25], [70, 52, -35], [50, 22, 10], [26, 64, -20], [74, 66, 30]];
+  const sprinkles = dots ? spots.map(([x, y, r], i) => `<rect x="${x - 2.4}" y="${y - 1}" width="4.8" height="2" rx="1" fill="${dots[i % dots.length]}" transform="rotate(${r} ${x} ${y})"/>`).join('') : '';
+  const grains = '<path d="M41 30q2 -1.5 4 0M58 36q2 -1.5 4 0M33 46q2 -1.5 4 0M66 44q2 -1.5 4 0M47 40q2 -1.5 4 0" fill="none" stroke="' + rice[1] + '" stroke-width="1.3" stroke-linecap="round"/>';
+  const eyes = mood === 'sleep' ? '<path d="M37 52q4 4 8 0M55 52q4 4 8 0" fill="none" stroke="#2a2224" stroke-width="2.6" stroke-linecap="round"/>'
+    : mood === 'joy' ? '<path d="M37 53q4 -5 8 0M55 53q4 -5 8 0" fill="none" stroke="#2a2224" stroke-width="2.8" stroke-linecap="round"/>'
+    : '<circle cx="41" cy="52" r="3.6" fill="#2a2224"/><circle cx="59" cy="52" r="3.6" fill="#2a2224"/><circle cx="42.3" cy="50.6" r="1.2" fill="#fff"/><circle cx="60.3" cy="50.6" r="1.2" fill="#fff"/>';
   return `<svg class="pom-svg ${mood || ''}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">
-    <defs><clipPath id="pc${uid2}"><circle cx="50" cy="52" r="34"/></clipPath><radialGradient id="pg${uid2}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff8ee"/><stop offset="1" stop-color="#f3d9e6"/></radialGradient></defs>
-    <ellipse cx="50" cy="92" rx="26" ry="4" fill="#000" opacity=".08"/>
-    <path d="M80 70q14 6 10 18" fill="none" stroke="${opt.cols ? opt.cols[0] : '#a24bd1'}" stroke-width="3.5" stroke-linecap="round"/>
-    ${gear.cape}<circle cx="50" cy="52" r="34" fill="url(#pg${uid2})"/>
-    <g clip-path="url(#pc${uid2})" opacity="${opt.guest ? .8 : .55}">${strands}</g>
-    <circle cx="50" cy="52" r="34" fill="none" stroke="#e6c3d4" stroke-width="2"/>
-    <ellipse cx="50" cy="56" rx="21" ry="15" fill="#fffaf4" opacity=".93"/>
-    ${eyes}<ellipse cx="34" cy="58" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/><ellipse cx="66" cy="58" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/>
-    <path d="M46 60q4 3.5 8 0" fill="none" stroke="#2a2224" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="24" y1="18" x2="40" y2="34" stroke="#c99a5b" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="17" r="3" fill="#e40303"/>
+    <defs><clipPath id="oc${uid2}"><path d="${ONI_BODY}"/></clipPath><radialGradient id="og${uid2}" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="${rice[0]}"/><stop offset="1" stop-color="${rice[1]}"/></radialGradient></defs>
+    <ellipse cx="50" cy="93" rx="30" ry="4" fill="#000" opacity=".08"/>
+    ${gear.back}<path d="${ONI_BODY}" fill="url(#og${uid2})"/>
+    <g clip-path="url(#oc${uid2})">${grains}${sprinkles}<rect x="35" y="66" width="30" height="30" rx="3" fill="${nori}"/><path d="M39 70v16M61 70v16" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/>${gear.body}</g>
+    <path d="${ONI_BODY}" fill="none" stroke="${rice[1]}" stroke-width="1.6"/>
+    ${eyes}<ellipse cx="33" cy="59" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/><ellipse cx="67" cy="59" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/>
+    <path d="M46 59q4 3.5 8 0" fill="none" stroke="#2a2224" stroke-width="2.2" stroke-linecap="round"/>
     ${gear.front}${mood === 'sleep' ? '<text x="78" y="26" font-size="12" font-weight="700" fill="#7a3fd1">z</text><text x="86" y="16" font-size="9" font-weight="700" fill="#7a3fd1">z</text>' : ''}
   </svg>`;
 }
@@ -279,7 +286,7 @@ function pomStorySheet() {
 function pomNookSheet() {
   const C = state.companion, n = esc(pomName()), have = new Map(C.found.map(f => [f.id, f.k]));
   const placed = C.placed.filter(id => have.has(id));
-  const groups = [['nook', 'Cozy things'], ['yarn', 'Yarn colours'], ['seed', 'Seeds (bloom in your garden)'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
+  const groups = [['nook', 'Cozy things'], ['yarn', 'Lucky charms'], ['seed', 'Seeds (bloom in your garden)'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
   const body = `<div class="pom-map" id="pom-map"></div>${gameNookHtml()}<div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
     ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g); return `<h3 class="pom-h">${l} <small>${its.filter(i => have.has(i[0])).length}/${its.length}</small></h3><div class="pom-grid">${its.map(i => have.has(i[0]) ? `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>` : `<div class="pom-item locked"><span>?</span><small>Still out there</small></div>`).join('')}</div>`; }).join('')}
     <p class="hint">${n} finds things on nights after a day with a little glow. There's no streak to keep: a quiet day is just a rest day.</p>`;
@@ -310,6 +317,7 @@ function normalize(raw) {
   S.companion = s.companion !== false;
   S.body = s.body !== false;
   // Off by default. An older backup without the setting keeps it on only if it already has period entries.
+  { const o = s.oni || {}; S.oni = { rice: ONI_RICE[o.rice] ? o.rice : 'white', nori: ONI_NORI[o.nori] ? o.nori : 'classic' }; }
   S.cycle = typeof s.cycle === 'boolean' ? s.cycle : Object.values(raw.days || {}).some(d => d && d.period > 0);
   { const p = s.parts || {}; S.parts = {}; for (const k of ['craft', 'challenges', 'bingo', 'story']) if (p[k] === false) S.parts[k] = false; if (Array.isArray(p.chSaved)) S.parts.chSaved = normIds(p.chSaved, CHALLENGES.map(c => c.id)).slice(0, 3); }
   if (s.story && Number.isFinite(+s.story.ep)) S.story = { ep: Math.max(0, Math.min(200, Math.floor(+s.story.ep))), readOn: /^\d{4}-\d{2}-\d{2}$/.test(s.story.readOn) ? s.story.readOn : null };
@@ -366,7 +374,8 @@ function normalize(raw) {
   }
   out.weights = (Array.isArray(raw.weights) ? raw.weights : []).filter(w => w && isKey(w.d) && Number.isFinite(Number(w.kg)) && w.kg > 20 && w.kg < 400).map(w => ({ d: w.d, kg: Math.round(Number(w.kg) * 10) / 10 })).slice(-2000);
   { const c = raw.companion && typeof raw.companion === 'object' ? raw.companion : {};
-    out.companion = { name: str(c.name, 24) || 'Pom', last: isKey(c.last) ? c.last : null,
+    // 'Pom' was the old default name; the companion is now an onigiri called Oni-chan.
+    out.companion = { name: (str(c.name, 24) === 'Pom' ? '' : str(c.name, 24)) || POM_DEFAULT_NAME, last: isKey(c.last) ? c.last : null,
       found: (Array.isArray(c.found) ? c.found : []).filter(f => f && POM_ITEM[f.id] && isKey(f.k)).map(f => ({ id: f.id, k: f.k })).slice(0, 200),
       placed: (Array.isArray(c.placed) ? c.placed : []).filter(id => POM_ITEM[id]).slice(0, 8),
       stories: (Array.isArray(c.stories) ? c.stories : []).filter(x => x && isKey(x.k) && typeof x.text === 'string').map(x => ({ k: x.k, theme: str(x.theme, 10), item: POM_ITEM[x.item] ? x.item : null, text: str(x.text, 300), seen: !!x.seen })).slice(-60) }; }

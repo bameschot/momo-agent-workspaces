@@ -1,4 +1,4 @@
-// Pom's bedtime serial: one long story, one episode a night.
+// The bedtime serial, read by the companion: one long story, one episode a night.
 // "The Lighthouse Café", the story of Ren (they/them).
 const STORY_TITLE = 'The Lighthouse Café';
 const STORY = [

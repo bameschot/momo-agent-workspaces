@@ -1,5 +1,5 @@
 'use strict';
-/* ---------- Redesign step 1: Pom's living scene, the ＋ ring, Journey, Pom tab, morning ritual ---------- */
+/* ---------- Redesign step 1: Oni-chan's living scene, the ＋ ring, Journey, Oni-chan tab, morning ritual ---------- */
 function skyPhase() { const h = new Date().getHours(); return h >= 5 && h < 9 ? 'dawn' : h >= 9 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night'; }
 function wxKind(c) { return c == null ? null : c <= 1 ? 'clear' : c <= 3 ? 'cloud' : c <= 48 ? 'fog' : c <= 67 || (c >= 80 && c <= 82) ? 'rain' : c <= 77 || (c >= 85 && c <= 86) ? 'snow' : 'storm'; }
 function rainbowFor(wk, season, ph) {
@@ -37,7 +37,7 @@ function sceneCard(k, d) {
   </section>`;
 }
 
-// The day as a ring of yarn around Pom: from wake-up (top) round to bedtime. The thread is spun up to now, and
+// The day as a ring of yarn around Oni-chan: from wake-up (top) round to bedtime. The thread is spun up to now, and
 // everything you logged sits on it as a bead. No numbers.
 function enoughCard(d) {
   if (d.enough) return `<div class="enough on"><span>💛</span><div><b>Getting through today counts.</b><small>Nothing else needed. Rest when you can.</small></div><button class="btn sm" data-act="enough">Undo</button></div>`;
@@ -140,14 +140,14 @@ const PRESETS = {
   all: { label: '🌈 Everything', hint: 'All of it: food and mood per meal, your day as yarn, moments, sharing.', set: S => { S.detail = 'full'; S.windDown.on = true; S.share.on = true; S.share.reply = true; S.companion = true; } },
 };
 const MODE_NOTE = {
-  gentle: 'Today shows only the basics: meals as one tick, sleep, and Pom. No trio, no nudges, no share reminder.',
+  gentle: 'Today shows only the basics: meals as one tick, sleep, and your companion. No trio, no nudges, no share reminder.',
   balanced: 'Adds the daily trio, feelings, movement and crafting, and asks hunger before and after meals.',
   all: 'Everything: food and mood per meal, the yarn of your day, moments, sharing and all reminders.',
 };
 const modeOf = () => presetOf(state.settings) || 'all';
 const presetOf = S => S.detail === 'tick' && !S.share.on ? 'gentle' : S.detail === 'light' && S.share.on ? 'balanced' : S.detail === 'full' && S.share.on ? 'all' : null;
 const monthsWithData = () => new Set(Object.keys(state.days).filter(k => hasData(state.days[k])).map(k => k.slice(0, 7))).size;
-// A plain explanation of how Pom grows, with today's numbers filled in.
+// A plain explanation of how Oni-chan grows, with today's numbers filled in.
 const visitorToday = () => !!(state.visitor && state.visitor.k === keyOf(today()));
 function visitorCard() {
   const V = state.visitor; if (!V) return '';
@@ -163,19 +163,19 @@ function howPomCard() {
       ${row('🌙', `2. Glow sends ${esc(n)} on night adventures`, `With ${GLOW_ADV} glow or more, ${esc(n)} goes out at night and brings back a find for the nook. You hear the story the next morning.`)}
       ${row('🧵', '3. Your daily trio is a golden thread', 'Do all three small things on Today and a rare find is guaranteed that night. Six glow in a day also gives a chance at one.')}
       ${row('🏅', '4. Stickers come from your small steps', 'Each small step has a weekly goal, like taking the stairs 3 times a week. Reach it and a sticker goes in the sticker book. Pick your steps on the Move tab.')}
-      ${row('🧣', '5. Outfits come from all your glow together', `At 20, 60, 130, 230 and 380 glow ${esc(n)} gets a scarf, beanie, backpack, flower crown and starry cape. You have ${L.g} glow${L.next ? `, so ${L.next[0] - L.g} to go for the ${esc(L.next[1].toLowerCase())}` : ''}.`)}
+      ${row('🎀', '5. Outfits come from all your glow together', `At 20, 60, 130, 230 and 380 glow ${esc(n)} gets a bandana, happi coat, explorer backpack, sakura crown and starry cape. You have ${L.g} glow${L.next ? `, so ${L.next[0] - L.g} to go for the ${esc(L.next[1].toLowerCase())}` : ''}.`)}
     </ol>
     <p class="hint">No streaks and no losing. A quiet day is just a rest day.</p></details>`;
 }
 function renderPomTab() {
-  if (!pomOn()) return `<section class="card"><h2>Pom is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
+  if (!pomOn()) return `<section class="card"><h2>${esc(pomName())} is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
   const C = state.companion, unseen = C.stories.some(s => !s.seen);
   const body = visitorCard() + howPomCard() + pomNookSheet()[1];
   return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div><h2>${esc(pomName())}'s world</h2>${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div><button class="btn sm" data-act="nav" data-view="settings" style="margin-left:auto">⚙️ Settings</button></div>${body}${constellationCard()}`;
 }
 // Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.
 function morningDue() { const h = new Date().getHours(), tk = keyOf(today()); return state.settings.introSeen && state.ritual !== tk && h >= 4 && h < 13; }
-// Evening ritual: wind-down, Pom's goodnight, and the share picture, in one gentle flow.
+// Evening ritual: wind-down, Oni-chan's goodnight, and the share picture, in one gentle flow.
 function eveningDue() {
   const S = state.settings, tk = keyOf(today()), now = nowMin(), bed = toMin(S.windDown.bed) ?? 1380;
   return S.introSeen && S.windDown.on && state.eveRitual !== tk && now >= bed - S.windDown.win && now < bed + 120;

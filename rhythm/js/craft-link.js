@@ -384,7 +384,7 @@ function daySoFar(k, d) {
 }
 
 const hmMinus = (hm, m) => { const t = ((toMin(hm) ?? 1380) - m + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
-/* ---------- Gentle game layer: daily trio, Pom levels and challenge stickers ---------- */
+/* ---------- Gentle game layer: daily trio, Oni-chan levels and challenge stickers ---------- */
 const TRIO_CHECKS = {
   checkin: ['💭', 'Mood check-in', d => (d.checkins || []).length > 0, 'checkin'],
   sleep: ['😴', 'Log your sleep', d => !!d.sleep, 'fold-open', 'sleep'],
@@ -415,7 +415,7 @@ function trioRow(k) {
   return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 Golden thread! A rare find tonight' : `Today's trio · ${n}/3 for a golden thread`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act ? `data-act="${i.act}"` : ''}${i.id && i.done ? ' aria-pressed="true" title="Tap to untick"' : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></button>`).join('')}</div></div>`;
 }
 // Levels grow with all the glow ever gathered; nothing is ever taken away.
-const POM_LEVELS = [[0, 'Little Pom'], [20, 'Cosy scarf'], [60, 'Rainbow beanie'], [130, 'Adventure backpack'], [230, 'Flower crown'], [380, 'Starry cape']];
+const POM_LEVELS = [[0, 'Little Oni-chan'], [20, 'Bandana'], [60, 'Happi coat'], [130, 'Explorer backpack'], [230, 'Sakura crown'], [380, 'Starry cape']];
 let tgCache = { at: 0, v: 0 };
 function totalGlow() {
   if (Date.now() - tgCache.at < 400) return tgCache.v;
@@ -424,14 +424,15 @@ function totalGlow() {
   tgCache = { at: Date.now(), v }; return v;
 }
 function pomLevel() { const g = totalGlow(); let i = 0; while (i + 1 < POM_LEVELS.length && g >= POM_LEVELS[i + 1][0]) i++; return { i, g, name: POM_LEVELS[i][1], next: POM_LEVELS[i + 1] || null }; }
+// Outfits drawn on the onigiri: back = behind the body, body = clipped to the rice, front = on top.
 function pomGear(lv) {
-  const cape = lv >= 5 ? '<path d="M18 52q32 46 64 0l6 34q-38 16 -76 0z" fill="#5b3fc4" opacity=".9"/><circle cx="26" cy="78" r="1.6" fill="#ffd400"/><circle cx="74" cy="80" r="1.6" fill="#ffd400"/><circle cx="50" cy="88" r="1.6" fill="#ffd400"/>' : '';
-  let front = '';
-  if (lv >= 1) front += '<path d="M22 72q28 13 56 0l-1 7q-27 11 -54 0z" fill="#e40303"/><path d="M22 72q28 13 56 0" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/><rect x="61" y="76" width="9" height="17" rx="3" fill="#ff8c00"/>';
-  if (lv >= 3) front += '<rect x="78" y="42" width="15" height="22" rx="5" fill="#c47a3c"/><path d="M80 44q5.5 -8 11 0" stroke="#8a5428" fill="none" stroke-width="2"/><rect x="81" y="50" width="9" height="5" rx="2" fill="#e0a560"/>';
-  if (lv >= 4) front += ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'].map((c, i) => `<circle cx="${26 + i * 9.6}" cy="${22 - Math.sin((i / 5) * Math.PI) * 6}" r="5" fill="${c}"/><circle cx="${26 + i * 9.6}" cy="${22 - Math.sin((i / 5) * Math.PI) * 6}" r="1.8" fill="#fff8d0"/>`).join('');
-  else if (lv >= 2) front += '<path d="M24 34q26 -34 52 0z" fill="#3a6bff"/><path d="M30 28q20 -20 40 0" stroke="#ffd400" stroke-width="3" fill="none"/><rect x="22" y="30" width="56" height="8" rx="4" fill="#a24bd1"/><circle cx="50" cy="6" r="6" fill="#ff8c00"/>';
-  return { cape, front };
+  let back = '', body = '', front = '';
+  if (lv >= 5) back += '<path d="M18 50q32 48 64 0l8 38q-40 14 -80 0z" fill="#5b3fc4" opacity=".9"/><circle cx="24" cy="80" r="1.6" fill="#ffd400"/><circle cx="76" cy="82" r="1.6" fill="#ffd400"/><circle cx="14" cy="70" r="1.4" fill="#ffd400"/><circle cx="86" cy="70" r="1.4" fill="#ffd400"/>';
+  if (lv >= 3) back += '<rect x="72" y="36" width="20" height="26" rx="6" fill="#c47a3c"/><path d="M75 39q7 -9 14 0" stroke="#8a5428" fill="none" stroke-width="2"/><rect x="77" y="46" width="11" height="6" rx="2" fill="#e0a560"/>';
+  if (lv >= 2) body += '<path d="M0 56L35 64V100H0Z" fill="#2f4f8f"/><path d="M100 56L65 64V100H100Z" fill="#2f4f8f"/><path d="M33 64V100M67 64V100" stroke="#fff" stroke-width="3"/><circle cx="20" cy="78" r="2.2" fill="#fff" opacity=".85"/><circle cx="80" cy="78" r="2.2" fill="#fff" opacity=".85"/>';
+  if (lv >= 4) front += [[36, 27], [42, 19], [50, 14], [58, 19], [64, 27]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffb7c8"/><circle cx="${x}" cy="${y}" r="1.8" fill="#fff2a8"/>`).join('');
+  else if (lv >= 1) front += '<path d="M31 31Q50 25 69 31L72 38Q50 32 28 38Z" fill="#e40303"/><circle cx="42" cy="31" r="1.3" fill="#fff"/><circle cx="50" cy="29.6" r="1.3" fill="#fff"/><circle cx="58" cy="31" r="1.3" fill="#fff"/><path d="M70 33l11 -6l-2 7zM70 35l10 5l-5 3z" fill="#e40303"/>';
+  return { back, body, front };
 }
 // Stickers: one for each small step that reached its weekly target, week by week.
 function stickers() {
@@ -447,7 +448,7 @@ function gameNookHtml() {
     <h3 class="pom-h">🏅 Sticker book <small>${st.length}</small></h3>${st.length ? `<div class="stk">${st.slice(0, 40).map(x => `<div class="stk-i" title="${esc(CH[x.id].title)}"><span>${CH[x.id].ico}</span><small>${esc(dfmt(parseKey(x.w), { day: 'numeric', month: 'short' }))}</small></div>`).join('')}</div>` : '<p class="hint" style="margin:0">Reach a small step\'s weekly target and its sticker lands here.</p>'}`;
 }
 
-/* ---------- Pom reacts the moment you log something ---------- */
+/* ---------- Oni-chan reacts the moment you log something ---------- */
 let pomPopPrev = null;
 const POP_SAY = {
   meals: ['Yum, a meal in rhythm!', 'Regular meals keep me glowing.', 'Thank you for feeding you.'],
@@ -456,7 +457,7 @@ const POP_SAY = {
   resets: ['So kind to yourself. Double glow!', 'Being gentle counts double.', 'Reset with love. Double glow!'],
   moves: ['Wheee, you moved!', 'Your body says thank you.', 'Movement glow!'],
   sleep: ['Sleep logged. Rest matters most.', 'Good morning, sleepyhead.'],
-  crafted: ['Crafting! My favourite. Double glow!', 'Yarn magic! Double glow!', 'You made something lovely.'],
+  crafted: ['Crafting! My favourite. Double glow!', 'Making magic! Double glow!', 'You made something lovely.'],
   finished: ['You FINISHED something! Triple glow!', 'A finished project! I\'m so proud. Triple glow!'],
 };
 function pomGlowCheck() {
@@ -465,7 +466,7 @@ function pomGlowCheck() {
   cur.golden = goldenDay(k); cur.lv = pomLevel().i;
   const prev = pomPopPrev; pomPopPrev = cur;
   if (!prev) return;
-  if (cur.lv > prev.lv) return pomPop(0, cur.g, `${pomName()} got a new look: ${POM_LEVELS[cur.lv][1].toLowerCase()}! Tap Pom to see.`, `Level ${cur.lv + 1}! 🎉`);
+  if (cur.lv > prev.lv) return pomPop(0, cur.g, `${pomName()} got a new look: ${POM_LEVELS[cur.lv][1].toLowerCase()}! Tap ${pomName()} to see.`, `Level ${cur.lv + 1}! 🎉`);
   if (cur.golden && !prev.golden) return pomPop(cur.g - prev.g, cur.g, 'All three done. A rare find is guaranteed tonight.', '🧵 Golden thread!');
   if (cur.g <= prev.g) return;
   { const p = document.querySelector('.sc-pom'); if (p) { p.classList.remove('bounce'); void p.offsetWidth; p.classList.add('bounce'); } return; }

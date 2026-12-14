@@ -314,6 +314,13 @@ function insights(endKey) {
 /* ---------- Rendering: Settings ---------- */
 const SET_TABS = [['me', '🙂 Me'], ['remind', '⏰ Reminders'], ['look', '🎨 Look']];
 const SET_GROUP = t => /routine|Sharing|Couple|home screen|Weather|Backup|Wind/i.test(t) ? 'remind' : /Companion|Appearance/i.test(t) ? 'look' : 'me';
+// Rice and nori colour pickers, each with a live preview.
+function oniColours() {
+  const L = oniLook(), sw = (kind, id, col, label, on) => `<button type="button" class="oni-sw ${on ? 'on' : ''}" data-act="oni-${kind}" data-v="${id}" aria-pressed="${on}" title="${esc(label)}"><span style="background:${col}"></span><small>${esc(label)}</small></button>`;
+  return `<div class="oni-pick"><div class="oni-prev">${pomSvg(88, 'joy')}</div><div class="oni-opts">
+    <span class="lab">Rice</span><div class="oni-row">${Object.entries(ONI_RICE).map(([id, c]) => sw('rice', id, id === 'rainbow' ? `radial-gradient(circle,${c[0]} 45%,transparent 46%),conic-gradient(${ONI_SPRINKLES.join(',')})` : `linear-gradient(135deg,${c[0]},${c[1]})`, c[2], L.rice === id)).join('')}</div>
+    <span class="lab">Nori</span><div class="oni-row">${Object.entries(ONI_NORI).map(([id, c]) => sw('nori', id, c[0], c[1], L.nori === id)).join('')}</div></div></div>`;
+}
 function settingsTabs() {
   const main = $('#main'); if (!main || ui.view !== 'settings') return;
   const cur = ui.setTab || 'me';
@@ -383,8 +390,8 @@ function renderSettings() {
     <label class="btn file-btn">Import an export file<input type="file" accept="application/json,.json" data-file="calorie"></label></div>
     ${cal ? '' : '<p class="hint">No Calorie tracker data found in this browser. Export it there (Settings, Export) and import the file here.</p>'}
   </section>
-  <section class="card"><h2>🧶 Companion</h2><label class="toggle"><input type="checkbox" data-setting="companion" ${S.companion ? 'checked' : ''}><span>Show my yarn sprite<small>A little friend who gathers glow from what you log and goes on adventures. Never sad, no streaks.</small></span></label>
-    ${S.companion ? `<div class="field" style="margin-top:8px"><label for="pom-name">Name</label><input class="input" id="pom-name" maxlength="24" value="${esc(pomName())}" data-setting="pomName"></div>` : ''}</section>
+  <section class="card"><h2>🍙 Companion</h2><label class="toggle"><input type="checkbox" data-setting="companion" ${S.companion ? 'checked' : ''}><span>Show my onigiri friend<small>A little friend who gathers glow from what you log and goes on adventures. Never sad, no streaks.</small></span></label>
+    ${S.companion ? `<div class="field" style="margin-top:8px"><label for="pom-name">Name</label><input class="input" id="pom-name" maxlength="24" value="${esc(pomName())}" data-setting="pomName"></div>${oniColours()}` : ''}</section>
   <section class="card"><h2>🌦️ Weather link</h2>${S.weather ? `<p>Linked to <b>${esc(S.weather.name)}</b>${S.weather.country ? ' (' + esc(S.weather.country) + ')' : ''}. Sunny and grey days show up in your pattern web.</p><button class="btn sm" data-act="wx-unlink">Unlink</button>`
     : `<p class="hint" style="margin:0 0 8px">See whether grey days shift your mood or urges. Only your town's rounded location is sent to Open-Meteo, a free weather service.</p><button class="btn primary sm" data-act="wx-geo" style="margin-bottom:8px">📍 Use my location</button><div class="btn-row"><input class="input" id="wx-town" placeholder="…or type your town, e.g. Utrecht" style="flex:1;min-width:0"><button class="btn sm" data-act="wx-link">Link</button></div>`}</section>
   <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your partner gets a tiny page to pick a picture (or their own photo), write a few words and send it to you as an image on WhatsApp. If they tick the extra box, it also lands on your Today screen. No accounts, no server.</p>

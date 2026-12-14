@@ -433,7 +433,7 @@ textarea.input{min-height:72px;resize:vertical}
 .fold-body>.card>h2:first-child{font-size:13px;color:var(--muted)}
 
 
-/* Pom pop */
+/* Oni-chan pop */
 #pom-pop{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;transform:translate(-50%,140%);opacity:0;transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .3s;pointer-events:none;width:min(360px,calc(100vw - 24px))}
 #pom-pop.show{transform:translate(-50%,0);opacity:1}
 .pp-in{display:flex;gap:10px;align-items:center;background:var(--surface);border-radius:22px;padding:10px 14px;box-shadow:0 10px 30px rgba(60,30,90,.25);border:2px solid transparent;background-image:linear-gradient(var(--surface),var(--surface)),linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982);background-origin:border-box;background-clip:padding-box,border-box}
@@ -771,7 +771,7 @@ textarea.input{min-height:72px;resize:vertical}
 .mv-list summary,.mv-more>summary{cursor:pointer;font-weight:700;font-size:14px;margin-top:10px}
 .mv-more{padding:12px 14px}.mv-more .card{box-shadow:none;margin:10px 0 0}
 
-/* ---------- Yarn ring around Pom ---------- */
+/* ---------- Yarn ring around Oni-chan ---------- */
 .scene .sc-yarn{display:none}
 @keyframes beadin{from{opacity:0;transform:scale(.2)}}
 @keyframes rnow{50%{r:7}}
@@ -911,3 +911,14 @@ details.flat>summary{display:none}
 .fd-row .fav{background:none;border:0;font-size:1.1rem;cursor:pointer;padding:0 2px}#fd-q{margin:6px 0}.fd-db{margin-top:8px;max-height:420px;overflow:auto}
 
 .tab[hidden]{display:none}.tab{font-size:11.5px}
+
+/* ---------- Oni-chan colour picker ---------- */
+.oni-pick{display:flex;gap:12px;align-items:center;margin-top:10px}
+.oni-prev{flex:none;line-height:0}
+.oni-opts{flex:1;min-width:0}
+.oni-opts .lab{display:block;font-size:12.5px;font-weight:700;margin:4px 0 2px}
+.oni-row{display:flex;flex-wrap:wrap;gap:6px}
+.oni-sw{display:flex;flex-direction:column;align-items:center;gap:2px;width:58px;padding:4px 2px;border:2px solid transparent;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer}
+.oni-sw span{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.oni-sw small{font-size:10px;line-height:1.15;text-align:center}
+.oni-sw.on{border-color:var(--accent,#845ef7)}

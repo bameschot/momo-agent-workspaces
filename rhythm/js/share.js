@@ -149,7 +149,7 @@ function drawShare(k, how, help, photo) {
   ctx.fillStyle = '#fffaf6'; ctx.fillRect(0, 0, W, H);
   const g1 = ctx.createRadialGradient(0, 0, 0, 0, 0, 700); g1.addColorStop(0, 'rgba(91,206,250,.16)'); g1.addColorStop(1, 'rgba(91,206,250,0)'); ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
   const g2 = ctx.createRadialGradient(W, 0, 0, W, 0, 700); g2.addColorStop(0, 'rgba(245,169,184,.2)'); g2.addColorStop(1, 'rgba(245,169,184,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
-  // Header drawn as the Today scene: sky, a faint rainbow, hills and Pom.
+  // Header drawn as the Today scene: sky, a faint rainbow, hills and Oni-chan.
   const HH = 200, pride = state.settings.look === 'pride';
   ctx.save(); roundRect(ctx, 24, 24, W - 48, HH, 40); ctx.clip();
   const sky = ctx.createLinearGradient(0, 24, 0, 24 + HH); sky.addColorStop(0, '#bfe3ff'); sky.addColorStop(.7, '#ffe3f0'); sky.addColorStop(1, '#fff3e0'); ctx.fillStyle = sky; ctx.fillRect(24, 24, W - 48, HH);

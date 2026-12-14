@@ -219,7 +219,7 @@ function helpedBox() {
   const top = helpCounts().slice(0, 3); if (!top.length) return '';
   return `<div class="soft-box helped-box"><b>💡 What helped you before</b><br>${top.map(([h, n]) => `${HELP[h][1]} ${esc(HELP[h][2].toLowerCase())} <small>(${n}×)</small>`).join(' · ')}</div>`;
 }
-// ---- Pom's Sunday letter ----
+// ---- Oni-chan's Sunday letter ----
 const sundayOf = dt => addDays(dt, (7 - dt.getDay()) % 7);
 function letterWeek() { const t = today(), dow = t.getDay(); if (dow === 0 && new Date().getHours() >= 12) return keyOf(t); if (dow === 1) return keyOf(addDays(t, -1)); return null; }
 function letterCard() {
@@ -261,7 +261,7 @@ function letterNotes(endK) {
   if (cb) {
     const cd = keys.filter(k => ((cbDay(k) || {}).projects || []).length).length, fin = (cb.projects || []).filter(p => p.status === 'done' && keys.includes(p.endDate));
     if (fin.length) out.push(['🎉', `You finished ${fin.map(p => `“${esc(p.title || 'a project')}”`).join(' and ')}! I keep thinking about it.`]);
-    else if (cd >= 2) out.push(['🧶', `You crafted on ${cd} days. My favourite yarn days.`]);
+    else if (cd >= 2) out.push(['🧶', `You crafted on ${cd} days. My favourite making days.`]);
   }
   const mv = keys.filter(k => (D(k).moves || []).length + (D(k).ch || []).length).length; if (mv >= 2) out.push(['🏃', `You moved on ${mv} days. Your body noticed, and so did I.`]);
   const sl = keys.map(k => D(k).sleep).filter(Boolean); if (sl.length >= 3) { const a = avg(sl.map(s => s.h)); out.push(['😴', a >= 7 ? `You slept about ${a.toFixed(1)} hours a night. Lovely and rested.` : `You slept about ${a.toFixed(1)} hours a night. A little more rest could make next week softer.`]); }
@@ -279,8 +279,8 @@ function letterSheet() {
     ${pick.length ? `<ul class="letter-list">${pick.map(([e, t]) => `<li><span>${e}</span><span>${t}</span></li>`).join('')}</ul>` : '<p>It was a quiet week in the app, and that is completely okay. Being here now counts.</p>'}
     ${tip ? `<p class="letter-ps"><b>A thought for next week:</b> ${esc(tip[1])}</p>` : ''}
     <p>Whatever happened, you are doing better than you think.</p>
-    <p class="letter-sign">With a soft yarn hug,<br><b>${esc(pomName())}</b> 🧶</p></div>`,
-    '<span class="spacer"></span><button class="btn primary" data-act="close">Thank you, Pom</button>'];
+    <p class="letter-sign">With a warm rice-ball hug,<br><b>${esc(pomName())}</b> 🍙</p></div>`,
+    '<span class="spacer"></span><button class="btn primary" data-act="close">Thank you, ${esc(pomName())}</button>'];
 }
 // ---- Feeling patterns ----
 const PARTS = [['Morning', t => t >= 300 && t < 720], ['Afternoon', t => t >= 720 && t < 1020], ['Evening', t => t >= 1020 && t < 1260], ['Night', t => t >= 1260 || t < 300]];

@@ -90,7 +90,7 @@ function drawGarden({ y }) {
   }
 }
 
-/* ---------- More visuals: yarn timeline, pattern web, spiral, urge waves, Pom's map, palettes ---------- */
+/* ---------- More visuals: yarn timeline, pattern web, spiral, urge waves, Oni-chan's map, palettes ---------- */
 // Yarn timeline: the day as one thread that takes the colour of each mood check-in, with knots for moments.
 function yarnEvents(k, d) {
   const cis = (d.checkins || []).filter(c => c.at && c.emotions.some(w => EMO[w])).map(c => ({ m: toMin(c.at), col: emoColor(c.emotions.find(w => EMO[w])), w: c.emotions.find(w => EMO[w]) })).sort((a, b) => a.m - b.m);
@@ -273,8 +273,8 @@ function drawWaves(ps) {
   });
 }
 
-// Pom's world: an island for each kind of find, fogged until something is found there.
-const POM_ISLANDS = [['nook', 'Cozy Cove', 70, 62, '#e9c98f'], ['yarn', 'Yarn Isles', 250, 52, '#f2b6cf'], ['seed', 'Seed Meadow', 175, 120, '#a8d8a0'], ['season', 'Season Peaks', 62, 160, '#bcd3f2'], ['rare', 'Star Reef', 272, 160, '#d7c2f5']];
+// Oni-chan's world: an island for each kind of find, fogged until something is found there.
+const POM_ISLANDS = [['nook', 'Cozy Cove', 70, 62, '#e9c98f'], ['yarn', 'Charm Isles', 250, 52, '#f2b6cf'], ['seed', 'Sakura Meadow', 175, 120, '#a8d8a0'], ['season', 'Fuji Peaks', 62, 160, '#bcd3f2'], ['rare', 'Star Reef', 272, 160, '#d7c2f5']];
 function drawPomMap() {
   const el = document.getElementById('pom-map'); if (!el || !window.d3) return;
   const C = state.companion, have = C.found.filter(f => POM_ITEM[f.id]);

@@ -572,7 +572,7 @@ nav.tabs button[aria-current="page"],[data-look=pride] nav.tabs button[aria-curr
     <svg viewBox="0 0 512 512" width="34" height="34"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9577f"/><stop offset="1" stop-color="#6c3282"/></linearGradient><radialGradient id="ly" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f29b2e"/></radialGradient></defs><rect width="512" height="512" fill="url(#lg)"/><g transform="translate(40 -6) rotate(-30 300 240)"><rect x="288" y="70" width="26" height="190" rx="13" fill="#3a2547"/><rect x="285" y="252" width="32" height="36" rx="4" fill="#d9dde6"/><path d="M285 288h32c2 44-6 76-16 104-10-28-18-60-16-104z" fill="#fff4e8"/><path d="M287 345h28c-3 20-8 34-14 47-6-13-11-27-14-47z" fill="#3fb7a6"/></g><circle cx="212" cy="300" r="98" fill="url(#ly)"/><path d="M382 104l10 26 26 10-26 10-10 26-10-26-26-10 26-10z" fill="#fff"/></svg>
   </div>
   <h1><img src="icon-v2-192.png" alt="">Rhythm</h1>
-  <button class="levelpill" id="levelPill" type="button" aria-label="Open Pom"></button>
+  <button class="levelpill" id="levelPill" type="button" aria-label="Open Oni-chan"></button>
   <button class="hdr-gear" id="hdrGear" type="button" aria-label="Craft settings">⚙️</button>
 </header>
 
@@ -599,7 +599,7 @@ nav.tabs button[aria-current="page"],[data-look=pride] nav.tabs button[aria-curr
   <a href="rhythm.html#plus" class="rh-plus" aria-label="Log something"><b>＋</b></a>
   <a href="rhythm.html#move"><span aria-hidden="true">🏃</span>Move</a>
   <a href="rhythm.html#journey"><span aria-hidden="true">🗺️</span>Journey</a>
-  <a href="rhythm.html#pom"><span aria-hidden="true">🏝️</span>Pom</a>
+  <a href="rhythm.html#pom"><span aria-hidden="true">🍙</span>Oni</a>
 </div></nav>
 
 <section class="sheet" id="sheet" aria-modal="true" role="dialog" aria-label="Project">
@@ -1424,11 +1424,13 @@ const suppressClick = () => { suppressUntil = Date.now() + 450; };
 /* =====================================================================
    Header + navigation
    ===================================================================== */
-function renderLevelPill() {
-  let nm = 'Pom';
-  try { const r = JSON.parse(localStorage.getItem('rhythm.v1') || '{}'); if (r.companion && r.companion.name) nm = String(r.companion.name).slice(0, 20); } catch (_) {}
-  $('#levelPill').textContent = `🧶 ${nm}`;
+// The companion's name as set in Rhythm ('Pom' was the old default).
+function oniName() {
+  let nm = 'Oni-chan';
+  try { const r = JSON.parse(localStorage.getItem('rhythm.v1') || '{}'); if (r.companion && r.companion.name && r.companion.name !== 'Pom') nm = String(r.companion.name).slice(0, 20); } catch (_) {}
+  return nm;
 }
+function renderLevelPill() { $('#levelPill').textContent = `🍙 ${oniName()}`; }
 $('#hdrGear').onclick = () => setTab('settings');
 $('#levelPill').onclick = () => { location.href = 'rhythm.html#pom'; };
 $$('nav.tabs button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
@@ -1551,8 +1553,8 @@ function celebrate(p, before, after) {
     cls: 'celebrate',
     html: `<div class="big">🎉</div><h2>${esc(msgs[(Math.random() * msgs.length) | 0])}</h2>
       <p class="muted">"${esc(p.title || 'Untitled')}" is finished.</p>
-      <div class="pts">🧶 Pom glows brighter tonight</div>
-      <p class="small">It goes on your Made wall, and Pom may find something special on tonight's adventure.</p>
+      <div class="pts">🍙 ${esc(oniName())} glows brighter tonight</div>
+      <p class="small">It goes on your Made wall, and ${esc(oniName())} may find something special on tonight's adventure.</p>
       ${p.ongoing ? '' : `<p class="small muted" style="margin-bottom:4px">How big did it turn out? This helps Craft guess sizes better.</p>
       <div class="chips" id="celSize">${SIZES.map((s) => `<button type="button" class="chip" data-actual="${s}" aria-pressed="${effSize(p) === s}">${s}</button>`).join('')}</div>`}`,
     actions: [{ label: 'Yay!', value: true, kind: 'primary' }],
@@ -2920,7 +2922,7 @@ function ganttSVG(items) {
 }
 
 /* =====================================================================
-   Made: finished projects wall (rewards live with Pom in Rhythm)
+   Made: finished projects wall (rewards live with Oni-chan in Rhythm)
    ===================================================================== */
 function renderTrophies(v) {
   const done = state.projects.filter((p) => p.status === 'done').sort((a, b) => (b.endDate || '').localeCompare(a.endDate || ''));
@@ -2928,7 +2930,7 @@ function renderTrophies(v) {
   const year = new Date().getFullYear();
   const thisYear = done.filter((p) => (p.endDate || '').startsWith(String(year))).length;
   v.innerHTML = `
-    <a class="card section pomlink" href="rhythm.html#pom"><span style="font-size:2rem">🧶</span><span class="grow"><b>Pom keeps your rewards</b><br><span class="small muted">Craft days and finished projects make Pom glow, find treasures and grow new outfits.</span></span><span style="font-size:1.4rem">›</span></a>
+    <a class="card section pomlink" href="rhythm.html#pom"><span style="font-size:2rem">🍙</span><span class="grow"><b>${esc(oniName())} keeps your rewards</b><br><span class="small muted">Craft days and finished projects make ${esc(oniName())} glow, find treasures and grow new outfits.</span></span><span style="font-size:1.4rem">›</span></a>
     <button type="button" class="wrapbtn" id="openWrapped"><span class="big">🎁</span><span class="grow"><b style="font-size:1.1rem">Your ${year} in crafts</b><br><span class="small" style="opacity:.9">Everything you made this year, at a glance</span></span><span style="font-size:1.4rem">›</span></button>
     <div class="stats">
       <div class="card stat"><b>${done.length}</b><span>finished</span></div>
@@ -3328,7 +3330,7 @@ const TOUR = [
   ['⚡', 'Quick add', 'Type one line, like <i>"crochet bag for mum by 20 dec L"</i>. Craft fills in the discipline, size, due date and tags for you.'],
   ['👉', 'Swipe and drag', 'Swipe a card right to move it on (plan, start, finish), or left for more options. On the board, press and hold a card to drag it.'],
   ['📸', 'Save ideas from Instagram', 'Install Rhythm, then tap <b>Share</b> on any post and choose Craft. Paste the caption to pull out materials and steps.'],
-  ['🧶', 'Pom cheers you on', 'Every craft day and every finished project makes Pom glow in Rhythm. Your Made wall fills up with photos as you go.'],
+  ['🍙', 'Oni-chan cheers you on', 'Every craft day and every finished project makes Oni-chan glow in Rhythm. Your Made wall fills up with photos as you go.'],
 ];
 function showTour() {
   let i = 0;
