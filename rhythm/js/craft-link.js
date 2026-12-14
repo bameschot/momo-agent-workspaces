@@ -279,7 +279,7 @@ function cellColor(k, lens) {
 function lensBar() { return `<div class="ylens2" role="group"><span class="lg">Pictures</span>${LENSES.slice(0, 4).filter(([id]) => id !== 'palette').map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}<span class="lg">Block per day</span>${LENSES.slice(4).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
 function renderYear() {
   if (ui.lens === 'diary') return renderDiary();
-  if (ui.lens === 'palette' || (['garden', 'spiral', 'patterns'].includes(ui.lens) && !window.d3)) ui.lens = 'overall';
+  if (ui.lens === 'palette') ui.lens = 'overall';
   const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();
   let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>${ui.lens === 'garden' ? 'one flower per day' : 'one block per day'}</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
     ${lensBar()}`;
@@ -389,8 +389,8 @@ function daySoFar(k, d) {
   h += row('🏃', 'Movement', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet', isT ? 'data-act="nav" data-view="move"' : 'data-act="fold-open" data-fold="move"', mv.length);
   if (partOn('craft')) { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0; h += row('🎨', 'Crafting', n ? 'crafted ✓' : 'not yet', 'data-act="fold-open" data-fold="craft"', n); }
   if (modeOf() === 'all') { const ps = (d.pauses || []).length + (d.resets || []).length; h += row('✨', 'Moments', ps ? plural(ps, 'pause') + (d.shared ? ` · shared at ${d.shared}` : '') : d.shared ? `shared at ${d.shared}` : 'pauses, kind resets, sharing', 'data-act="fold-open" data-fold="more"', ps || d.shared); }
-  const ev = window.d3 ? yarnEvents(k, d) : null;
-  if (ev && ev.cis.length + ev.marks.length >= 1) {
+  const ev = yarnEvents(k, d);
+  if (ev.cis.length + ev.marks.length >= 1) {
     h += row('🧶', pomOn() ? `${esc(pomName())}'s yarn of your day` : 'Your day as a yarn', ui.yarnOpen ? 'tap to fold away' : 'see your day as one thread', 'data-act="yarn-toggle"', true);
     if (ui.yarnOpen) { viz.yarn = { k }; h += '<div class="yarn dsf-yarn" id="yarn"></div>'; }
   }

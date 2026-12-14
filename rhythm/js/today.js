@@ -13,7 +13,7 @@ function render() {
   if (ui.view === 'settings') settingsTabs();
   if (viz.mood) drawMoodMap(viz.mood);
   if (viz.garden) drawGarden(viz.garden);
-  if (window.d3) { if (viz.yarn) drawYarn(viz.yarn); if (viz.web) drawWeb(viz.web); if (viz.spiral) drawSpiral(viz.spiral); if (viz.waves) drawWaves(viz.waves); }
+  if (viz.yarn) drawYarn(viz.yarn); if (viz.web) drawWeb(viz.web); if (viz.spiral) drawSpiral(viz.spiral); if (viz.waves) drawWaves(viz.waves);
 }
 function applyTheme() { document.documentElement.dataset.look = state.settings.look; const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
 
