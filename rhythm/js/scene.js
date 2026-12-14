@@ -369,7 +369,7 @@ function gpSummaryHtml() {
   ].filter(Boolean);
   const life = [
     slept.filter(r => r.sleep.bed).length ? `Bedtime on average ${avgT(slept.filter(r => r.sleep.bed).map(r => { const m = toMin(r.sleep.bed); return m < 720 ? m + 1440 : m; })).replace(/^(\d\d)/, h => pad(+h % 24))}. Awake in the night on ${slept.filter(r => r.sleep.wk).length} of ${slept.filter(r => r.sleep.bed).length} nights.` : '',
-    slept.length ? `Sleep: ${fmtH(Math.round(avg(slept.map(r => r.sleep.h)) * 2) / 2)} a night on average (${slept.length} nights noted), under 6 hours on ${slept.filter(r => r.sleep.h < 6).length}.${rested.length ? ` Felt rested on average ${avg(rested).toFixed(1)} of 5.` : ''}` : '',
+    slept.length ? `Sleep: ${fmtH(Math.round(avg(slept.map(r => r.sleep.h)) * 2) / 2)} a night on average (${slept.length} nights noted), under 6 hours on ${slept.filter(r => r.sleep.h < 6).length}.` : '',
     eatDays.length ? `Eating: ${avg(eatDays.map(r => r.eats.length)).toFixed(1)} meals and snacks a day on average, 3 or more on ${eatDays.filter(r => r.eats.length >= 3).length} of ${eatDays.length} days${firsts.length ? `, first food on average at ${avgT(firsts)}` : ''}.${pauses ? ` Paused for a craving ${pauses} times.` : ''}` : '',
     topFeel.length ? `Feelings noted most: ${topFeel.join(', ')}.` : '',
     `Movement: moved on ${movedDays} of ${n} days${mins ? `, ${mins} minutes in total` : ''}.`,
