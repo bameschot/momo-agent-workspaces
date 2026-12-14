@@ -109,7 +109,7 @@ document.addEventListener('click', e => {
     case 'gp-toggle': S.body = !S.body; save(); render(); toast(S.body ? '🩺 Body notes on' : 'Body notes off. What you noted stays.'); break;
     case 'gp-open': openSheet({ kind: 'gplog' }); break;
     case 'cy-open': if (sheet) closeSheet(); ui.view = 'journey'; render(); jrScroll('cycle'); break;
-    case 'cy-toggle': S.cycle = S.cycle === false; save(); render(); toast(S.cycle ? '🩸 Cycle on' : 'Cycle off. What you noted stays.'); break;
+    case 'cy-toggle': S.cycle = S.cycle !== true; save(); render(); toast(S.cycle ? '🩸 Cycle on' : 'Cycle off. What you noted stays.'); break;
     case 'cy-set': { const k = t.dataset.k || keyOf(today()), d = dayOf(k, true), v = Number(t.dataset.v); if (d.period === v) delete d.period; else d.period = v; cleanDay(k); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'cy-day': ui.cyK = t.dataset.k; sheet.keepScroll = true; renderSheet(); break;
     case 'cy-log': ui.cyK = null; openSheet({ kind: 'cyclelog' }); break;

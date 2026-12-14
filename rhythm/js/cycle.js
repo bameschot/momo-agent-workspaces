@@ -1,7 +1,7 @@
 // Cycle module. Logging is one tap (None / Spotting / Light / Heavy); everything else is worked out
 // from what is already logged: sleep, body notes, moods, movement, cravings and crafting.
 const PERIOD = ['None', 'Spotting', 'Light', 'Heavy'];
-function cycleActive() { return state.settings.cycle !== false; }
+function cycleActive() { return state.settings.cycle === true; }
 const kDiff = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 864e5);
 const hasPeriod = d => d && d.period != null;
 

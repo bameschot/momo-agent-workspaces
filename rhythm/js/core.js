@@ -138,7 +138,7 @@ function defaultState() {
   return {
     version: 1,
     settings: { meals: DEFAULT_MEALS.map(m => ({ ...m })), detail: 'full', showCalories: false, gapHours: 4,
-      windDown: { on: true, bed: '23:00', wake: '07:00', win: 60 }, share: { on: true, time: '21:00', food: false }, move: { sportMin: 2, sportGoal: 3, walkMins: 30 }, challenges: ['stairs'], alts: [...DEFAULT_ALTS], routine: { morn: [...MORN], wind: [...WIND] }, theme: 'system', lastExport: null, introSeen: false, importOffer: null },
+      windDown: { on: true, bed: '23:00', wake: '07:00', win: 60 }, share: { on: true, time: '21:00', food: false }, move: { sportMin: 2, sportGoal: 3, walkMins: 30 }, challenges: ['stairs'], alts: [...DEFAULT_ALTS], routine: { morn: [...MORN], wind: [...WIND] }, theme: 'system', cycle: false, lastExport: null, introSeen: false, importOffer: null },
     dishes: [], days: {}, weeks: {}, imported: null, bingo: {}, weights: [], importedHwf: null,
   };
 }
@@ -309,7 +309,8 @@ function normalize(raw) {
   S.look = s.look === 'studio' ? 'studio' : 'pride';
   S.companion = s.companion !== false;
   S.body = s.body !== false;
-  S.cycle = s.cycle !== false;
+  // Off by default. An older backup without the setting keeps it on only if it already has period entries.
+  S.cycle = typeof s.cycle === 'boolean' ? s.cycle : Object.values(raw.days || {}).some(d => d && d.period > 0);
   { const p = s.parts || {}; S.parts = {}; for (const k of ['craft', 'challenges', 'bingo', 'story']) if (p[k] === false) S.parts[k] = false; if (Array.isArray(p.chSaved)) S.parts.chSaved = normIds(p.chSaved, CHALLENGES.map(c => c.id)).slice(0, 3); }
   if (s.story && Number.isFinite(+s.story.ep)) S.story = { ep: Math.max(0, Math.min(200, Math.floor(+s.story.ep))), readOn: /^\d{4}-\d{2}-\d{2}$/.test(s.story.readOn) ? s.story.readOn : null };
   S.weather = s.weather && Number.isFinite(+s.weather.lat) && Number.isFinite(+s.weather.lon) ? { name: str(s.weather.name, 60) || 'My town', country: str(s.weather.country, 4), lat: Math.round(+s.weather.lat * 10) / 10, lon: Math.round(+s.weather.lon * 10) / 10, here: !!s.weather.here } : null;
