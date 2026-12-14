@@ -2,7 +2,6 @@
 /* ---------- Rendering: Today ---------- */
 function render() {
   applyTheme();
-  { const ct = document.querySelector('a.tab[href="craft.html"]'); if (ct) ct.hidden = (state.settings.parts || {}).craft === false; }
   document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ui.view === 'journey' : b.dataset.view === ui.view || (b.dataset.view === 'day' && ui.view === 'move'); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   setTimeout(hydrateCbPhotos, 0);
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;

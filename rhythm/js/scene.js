@@ -58,8 +58,7 @@ function plusScores() {
   return sc;
 }
 function plusRing() {
-  const cur = cb ? currentProject() : null;
-  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['move-log', '🏃', 'Moved'], ...(partOn('craft') ? [cur ? ['crafted', '🎨', 'Crafted', `data-id="${esc(cur.p.id)}"`] : ['go-craft', '🎨', 'Craft']] : []), ['gp-open', '😴', 'Sleep & body'], ...(cycleActive() ? [['cy-log', '🩸', 'Period']] : []), ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
+  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['move-log', '🏃', 'Moved'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft']] : []), ['gp-open', '😴', 'Sleep & body'], ...(cycleActive() ? [['cy-log', '🩸', 'Period']] : []), ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
   { const sc = plusScores(); items.sort((a, b) => (sc[b[0]] || 0) - (sc[a[0]] || 0)); }
   return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(146 * Math.cos(ang))}px - 35px);top:${Math.round(152 + 146 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p>${modeSwitch('plus-modes')}</div>`;
 }
