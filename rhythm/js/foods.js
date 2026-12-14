@@ -295,6 +295,46 @@ function foodSearch(q, limit) {
   return hits.sort((a, b) => a[0] - b[0]).slice(0, limit || 12).map(x => FOOD_DB[x[1]]);
 }
 
+// ---- The full food database (NEVO and USDA, shared with the calorie tracker, see js/fooddb.js) ----
+// Values there are kcal per 100 g, or per 100 ml for liquids (NEVO's per-100-g value times a typical density).
+let xdbList = null;
+function xdb() {
+  if (xdbList) return xdbList;
+  const por = s => (s ? s.split('|').map(x => { const i = x.lastIndexOf(':'); return [x.slice(0, i), Number(x.slice(i + 1))]; }).filter(q => q[0] && q[1] > 0) : []);
+  xdbList = [
+    ...XDB_NEVO.map(([code, name, nl, syn, c, kcal, p, dens]) => ({ id: 'n' + code, nl: nl || '', syn: syn || '', name, c, k: dens ? kcal * dens : kcal, ml: !!dens, por: por(p) })),
+    ...XDB_USDA.map(([fdc, name, c, kcal, ml, p]) => ({ id: 'u' + fdc, nl: '', syn: '', name, c, k: kcal, ml: ml === 1, por: por(p), us: true })),
+  ];
+  xdbList.forEach((x, i) => { x.i = i; x.lo = x.name.toLowerCase(); x.tn = x.lo.split(/[^a-z0-9à-ÿ']+/).filter(Boolean); x.to = (x.nl + ' ' + x.syn).toLowerCase().split(/[^a-z0-9à-ÿ']+/).filter(Boolean); });
+  return xdbList;
+}
+const xUnit = x => (x.ml ? 'ml' : 'g');
+const xKcal = (x, g) => Math.round((x.k * g) / 100);
+const xPor = x => x.por[0] || [`100 ${xUnit(x)}`, 100];
+// "1 slice (≈35 g)" already says the amount; "1 medium bagel" gets it added.
+const xPorLabel = (x, l, g) => (/\d\s*(g|ml)\b/.test(l) ? l : `${l} (${g} ${xUnit(x)})`);
+function xdbSearch(q, limit) {
+  q = String(q || '').toLowerCase().trim(); if (q.length < 2) return [];
+  const words = q.split(/\s+/), pre = (t, w) => t.some(x => x.startsWith(w)), out = [];
+  for (const x of xdb()) {
+    const sc = x.lo.startsWith(q) || x.nl.toLowerCase().startsWith(q) ? 0 : words.every(w => pre(x.tn, w)) ? 1 : words.every(w => pre(x.tn, w) || pre(x.to, w)) ? 2 : (x.lo + ' ' + x.nl + ' ' + x.syn).toLowerCase().includes(q) ? 3 : -1;
+    if (sc >= 0) out.push([sc, x]);
+  }
+  return out.sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length).slice(0, limit || 10).map(y => y[1]);
+}
+const xSub = x => `${x.us ? '' : 'NL · '}${x.nl && x.nl.toLowerCase() !== x.lo ? x.nl + ' · ' : ''}${XDB_CATS[x.c][2]}`;
+// Choosing how much: the food's usual portions, or your own grams / ml.
+function xdbPicker(x) {
+  const showK = state.settings.showCalories, u = xUnit(x);
+  return `<div class="xpick"><div class="xp-h"><span><b>${esc(x.name)}</b><small>${esc(xSub(x))}${showK ? ` · ${fmt(Math.round(x.k))} kcal per 100 ${u}` : ''}</small></span><button type="button" class="linkbtn" data-act="xdb-back">‹ Back</button></div>
+    <div class="xp-por">${[...x.por, ...(x.por.some(p => p[1] === 100) ? [] : [[`100 ${u}`, 100]])].map(([l, g]) => `<button type="button" class="chip" data-act="xdb-add" data-i="${x.i}" data-g="${g}" data-l="${esc(xPorLabel(x, l, g))}">${esc(xPorLabel(x, l, g))}${showK ? ` <small>${fmt(xKcal(x, g))} kcal</small>` : ''}</button>`).join('')}</div>
+    <div class="xp-g"><input class="input" id="xdb-g" inputmode="decimal" placeholder="Or type the amount" aria-label="Amount in ${u}"><span>${u}</span><button type="button" class="btn sm primary" data-act="xdb-grams" data-i="${x.i}">Add</button></div></div>`;
+}
+function xdbAdd(i, g, label) {
+  const x = xdb()[i]; g = Number(String(g).replace(',', '.')); if (!x || !(g > 0) || g > 5000) return false;
+  addItem(x.name, xKcal(x, g), 1, label || `${Math.round(g)} ${xUnit(x)}`); ui.xPick = null; return true;
+}
+
 // ---- Food module: the day's meals, your foods and the database ----
 function renderFood() {
   const k = keyOf(ui.date), d = state.days[k] || {}, S = state.settings, isT = k === keyOf(today());
@@ -313,8 +353,21 @@ function renderFood() {
   // My foods
   if (state.dishes.length) h += `<section class="card"><h2>⭐ My foods <small>${state.dishes.length}</small></h2><input class="input" id="fd-q" placeholder="Filter your foods" value="${esc(ui.fdQ || '')}" autocomplete="off"><div id="fd-list">${myFoodsList()}</div></section>`;
   // Database
-  h += `<details class="card fold-card" ${ui.fdCat ? 'open' : ''}><summary><b>📚 Browse food database</b><small>${FOOD_DB.length} foods</small></summary><p class="hint" style="margin:0 0 8px">Search it from any meal. Browse here and tap ⭐ to add a food to your own list. Shop products can be found online from the meal search.</p><div class="chips">${FOOD_CATS.map(([id, l]) => `<button class="chip ${ui.fdCat === id ? 'on' : ''}" data-act="fd-cat" data-v="${id}">${l}</button>`).join('')}</div>${ui.fdCat ? `<div class="fd-db">${FOOD_DB.map((f, i) => [f, i]).filter(([f]) => f[2] === ui.fdCat).map(([f, i]) => { const have = state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase()); return `<div class="fd-row"><span><b>${esc(f[0])}</b><small>${esc(f[3])}${S.showCalories ? ` · ${f[4]} kcal` : ''}</small></span>${have ? '<span class="muted">⭐</span>' : `<button class="btn sm" data-act="fd-keep" data-i="${i}" aria-label="Add ${esc(f[0])} to my foods">☆</button>`}</div>`; }).join('')}</div>` : ''}<p class="hint">Calories are rounded averages for a usual portion, a guide rather than exact numbers.</p></details>`;
+  const xc = String(ui.fdCat || '').startsWith('x:') ? XDB_CATS.findIndex(c => c[0] === ui.fdCat.slice(2)) : -1;
+  h += `<details class="card fold-card" ${ui.fdCat || ui.fdDbQ ? 'open' : ''}><summary><b>📚 Browse food database</b><small>${fmt(FOOD_DB.length + xdb().length)} foods</small></summary><p class="hint" style="margin:0 0 8px">Search it from any meal. Browse here and tap ☆ to add a food to your own list. Shop products can be found online from the meal search.</p>
+    <input class="input" id="fd-dbq" placeholder="Search all ${fmt(FOOD_DB.length + xdb().length)} foods (English or Dutch)" value="${esc(ui.fdDbQ || '')}" autocomplete="off"><div id="fd-dbres" class="fd-db">${fdDbResults()}</div>
+    <h3 class="fd-sub">Everyday foods <small>${FOOD_DB.length}</small></h3><div class="chips">${FOOD_CATS.map(([id, l]) => `<button class="chip ${ui.fdCat === id ? 'on' : ''}" data-act="fd-cat" data-v="${id}">${l}</button>`).join('')}</div>${ui.fdCat && xc < 0 ? `<div class="fd-db">${FOOD_DB.map((f, i) => [f, i]).filter(([f]) => f[2] === ui.fdCat).map(([f, i]) => fdRow(f)).join('')}</div>` : ''}
+    <h3 class="fd-sub">Full database <small>${fmt(xdb().length)}</small></h3><div class="chips">${XDB_CATS.map(([id, l]) => `<button class="chip ${ui.fdCat === 'x:' + id ? 'on' : ''}" data-act="fd-cat" data-v="x:${id}">${esc(l)}</button>`).join('')}</div>${xc >= 0 ? (() => { const all = xdb().filter(x => x.c === xc).sort((a, b) => a.name.localeCompare(b.name)); return `<div class="fd-db">${all.slice(0, 250).map(xRow).join('')}</div>${all.length > 250 ? `<p class="hint">Showing 250 of ${fmt(all.length)}. Search above to find the rest.</p>` : ''}`; })() : ''}
+    <p class="hint">Everyday foods: rounded averages for a usual portion, a guide rather than exact numbers. Full database: calories per 100 g or 100 ml from <b>NEVO-online 2025/9.0</b> (Dutch foods, marked NL; "Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens") and <b>USDA FoodData Central</b> SR Legacy (public domain). Portion sizes are estimates, not part of either source. Liquids are converted to ml with a typical density.</p></details>`;
   return h;
+}
+const haveFood = n => state.dishes.some(x => x.name.toLowerCase() === n.toLowerCase());
+function fdRow(f) { const i = FOOD_DB.indexOf(f); return `<div class="fd-row"><span><b>${esc(f[0])}</b><small>${esc(f[3])}${state.settings.showCalories ? ` · ${f[4]} kcal` : ''}</small></span>${haveFood(f[0]) ? '<span class="muted">⭐</span>' : `<button class="btn sm" data-act="fd-keep" data-i="${i}" aria-label="Add ${esc(f[0])} to my foods">☆</button>`}</div>`; }
+function xRow(x) { const [l, g] = xPor(x); return `<div class="fd-row"><span><b>${esc(x.name)}</b><small>${esc(xSub(x))} · ${esc(xPorLabel(x, l, g))}${state.settings.showCalories ? ` · ${fmt(xKcal(x, g))} kcal` : ''}</small></span>${haveFood(x.name) ? '<span class="muted">⭐</span>' : `<button class="btn sm" data-act="fd-keep-x" data-i="${x.i}" aria-label="Add ${esc(x.name)} to my foods">☆</button>`}</div>`; }
+function fdDbResults() {
+  const q = String(ui.fdDbQ || '').trim(); if (q.length < 2) return '';
+  const a = foodSearch(q, 15), b = xdbSearch(q, 40).filter(x => !a.some(f => f[0].toLowerCase() === x.lo));
+  return a.length + b.length ? a.map(fdRow).join('') + b.map(xRow).join('') : '<p class="muted">Nothing found. Try fewer letters, or the Dutch name.</p>';
 }
 function myFoodsList() {
   const q = (ui.fdQ || '').toLowerCase().trim(), S = state.settings;
