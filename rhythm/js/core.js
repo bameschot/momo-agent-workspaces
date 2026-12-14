@@ -114,6 +114,34 @@ const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.g
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/* ---------- Gift format v1 (see GIFT-FORMAT.md): self-contained gifts between companion apps ---------- */
+const GIFT_RE = /[#&]gift=([A-Za-z0-9_-]{16,4000})/, GIFT_ID = /^[A-Za-z0-9_-]{6,40}$/;
+const toB64url = s => { let b = ''; for (const c of new TextEncoder().encode(s)) b += String.fromCharCode(c); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const fromB64url = s => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+const giftCut = (s, n) => [...String(s ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim()].slice(0, n).join('');
+const giftHex = c => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null);
+// Checks and cleans a decoded message. Returns null when it isn't a valid v1 gift, { error } for a newer version.
+function giftClean(o) {
+  if (!o || typeof o !== 'object' || o.fmt !== 'rhythm-gift') return null;
+  if (o.v !== 1) return { error: 'newer-version' };
+  if (!GIFT_ID.test(o.id) || !['gift', 'note'].includes(o.kind)) return null;
+  const out = { fmt: 'rhythm-gift', v: 1, id: o.id, kind: o.kind };
+  if (typeof o.sent === 'string' && !isNaN(Date.parse(o.sent))) out.sent = o.sent;
+  if (o.from && typeof o.from === 'object') out.from = { name: giftCut(o.from.name, 24), colours: (Array.isArray(o.from.colours) ? o.from.colours : []).map(giftHex).filter(Boolean).slice(0, 4) };
+  if (o.note) { const n = [...String(o.note).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim()].slice(0, 280).join(''); if (n) out.note = n; }
+  if (o.card && typeof o.card === 'object') out.card = { emoji: giftCut(o.card.emoji, 8), title: giftCut(o.card.title, 40) };
+  if (o.item && typeof o.item === 'object') out.item = { emoji: giftCut(o.item.emoji, 8), name: giftCut(o.item.name, 40), story: giftCut(o.item.story, 200), colour: giftHex(o.item.colour) };
+  if (GIFT_ID.test(o.reply_to)) out.reply_to = o.reply_to;
+  if (out.kind === 'gift' && !(out.item && out.item.emoji && out.item.name)) return null;
+  return out;
+}
+// Finds a gift anywhere in a piece of text (a chat message, a link, a shared url).
+function readGift(text) {
+  const m = GIFT_RE.exec(String(text || '')); if (!m) return null;
+  let o; try { o = JSON.parse(fromB64url(m[1])); } catch (_) { return null; }
+  return giftClean(o);
+}
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const toMin = hm => { const m = /^(\d{1,2}):(\d{2})$/.exec(hm || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
@@ -322,6 +350,7 @@ function normalize(raw) {
   S.body = s.body !== false;
   { const o = s.oni || {}; S.oni = { rice: ONI_RICE[o.rice] ? o.rice : 'white', nori: ONI_NORI[o.nori] ? o.nori : 'classic' }; }
   S.cycle = s.cycle === true; // off by default
+  { const n = giftCut(s.giftName, 24); if (n) S.giftName = n; } // how gifts are signed
   { const p = s.parts || {}; S.parts = {}; for (const k of ['craft', 'challenges', 'bingo', 'story']) if (p[k] === false) S.parts[k] = false; if (Array.isArray(p.chSaved)) S.parts.chSaved = normIds(p.chSaved, CHALLENGES.map(c => c.id)).slice(0, 3); }
   if (s.story && Number.isFinite(+s.story.ep)) S.story = { ep: Math.max(0, Math.min(200, Math.floor(+s.story.ep))), readOn: /^\d{4}-\d{2}-\d{2}$/.test(s.story.readOn) ? s.story.readOn : null };
   S.weather = s.weather && Number.isFinite(+s.weather.lat) && Number.isFinite(+s.weather.lon) ? { name: str(s.weather.name, 60) || 'My town', country: str(s.weather.country, 4), lat: Math.round(+s.weather.lat * 10) / 10, lon: Math.round(+s.weather.lon * 10) / 10, here: !!s.weather.here } : null;
@@ -390,6 +419,8 @@ function normalize(raw) {
   if (Array.isArray(raw.gpQs)) out.gpQs = raw.gpQs.filter(q => q && typeof q.t === 'string').map(q => ({ id: str(q.id, 40) || uid(), t: str(q.t, 300), at: isKey(q.at) ? q.at : null })).filter(q => q.t).slice(0, 30);
   if (raw.nudge && isKey(raw.nudge.k)) out.nudge = { k: raw.nudge.k, id: str(raw.nudge.id, 40) };
   if (raw.visitor && VISITOR_PALS[raw.visitor.p] && isKey(raw.visitor.k)) out.visitor = { n: str(raw.visitor.n, 20) || 'Friend', p: raw.visitor.p, k: raw.visitor.k, told: !!raw.visitor.told, count: clampInt(raw.visitor.count, 0, 9999) || 1 };
+  out.gifts = []; for (const g of Array.isArray(raw.gifts) ? raw.gifts : []) { const c = giftClean(g); if (c && !c.error && !out.gifts.some(x => x.id === c.id)) out.gifts.push(Object.assign(c, { got: Number(g.got) || 0, seen: !!g.seen })); }
+  out.gifts = out.gifts.slice(-200);
   out.love = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => ({ id: str(l.id, 60) || uid(), m: l.m, t: str(l.t, 140), at: Number(l.at) || 0, seen: !!l.seen })).slice(-100);
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };

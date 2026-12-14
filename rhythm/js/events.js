@@ -166,6 +166,16 @@ document.addEventListener('click', e => {
     case 'yarn-toggle': ui.yarnOpen = !ui.yarnOpen; render(); break;
     case 'part': { const P = S.parts = S.parts || {}, p = t.dataset.p, on = P[p] === false; P[p] = on; if (p === 'challenges') { if (!on) { P.chSaved = S.challenges.slice(); S.challenges = []; } else if (!S.challenges.length && P.chSaved) S.challenges = P.chSaved.slice(); } save(); render(); break; }
     case 'fold-open': ui.editOpen = true; ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
+    case 'gift-new': openGiftSend(); break;
+    case 'gift-pick': { const ta = $('#g-note'); if (ta) sheet.note = ta.value; const fe = $('#g-from'); if (fe) sheet.from = fe.value; sheet.pick = t.dataset.v; sheet.keepScroll = true; renderSheet(); break; }
+    case 'gift-send': sendGift(); break;
+    case 'gift-copy': navigator.clipboard.writeText(sheet.sent).then(() => toast('Copied'), () => { const ta = $('.gift-text'); if (ta) ta.select(); }); break;
+    case 'gift-paste': pasteGift(); break;
+    case 'gift-read': { const ta = $('#g-paste'), v = ta ? ta.value : '', g = readGift(v); if (!g) toast('No gift found in that text.'); else if (g.error) toast('This gift needs a newer version of Rhythm.'); else { closeSheet(); takeGift(v); } break; }
+    case 'gift-open': openSheet({ kind: 'gift', id: t.dataset.id }); break;
+    case 'gift-keep': { const g = (state.gifts || []).find(x => x.id === t.dataset.id); if (g && !g.seen) { g.seen = true; save(); } closeSheet(); render(); break; }
+    case 'gift-back': { const g = (state.gifts || []).find(x => x.id === t.dataset.id); if (g && !g.seen) { g.seen = true; save(); render(); } openGiftSend(t.dataset.id); break; }
+    case 'gift-del': { const prev = JSON.stringify(state.gifts || []); state.gifts = (state.gifts || []).filter(x => x.id !== t.dataset.id); save(); closeSheet(); render(); toast('Gift removed', { label: 'Undo', fn: () => { state.gifts = JSON.parse(prev); save(); render(); } }); break; }
     case 'love-seen': (state.love || []).forEach(l => { l.seen = true; }); save(); render(); break;
     case 'wx-link': { const v = str(($('#wx-town') || {}).value, 80); if (v) linkWeather(v); break; }
     case 'wx-unlink': S.weather = null; state.wx = {}; state.wxAt = 0; save(); render(); break;
@@ -305,8 +315,9 @@ window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().the
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
 readLoveHash();
+readGiftHash();
 document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; }, true);
-window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } });
+window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } else if (GIFT_RE.test(location.hash)) { readGiftHash(); render(); } });
 setTimeout(() => fetchWeather(false), 1500);
 setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);
 { const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['day', 'move', 'settings', 'pom', 'food', 'journey'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }

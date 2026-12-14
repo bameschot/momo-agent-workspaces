@@ -431,6 +431,111 @@ async function restoreBackup(o) {
   } catch (e) { toast(e.message || 'Restore failed.'); }
 }
 
+/* ---------- Gifts: send one of Oni-chan's finds (or a note) to another companion app, as a self-contained link ---------- */
+const GIFT_BG = { charm: '#ffe6c9', seed: '#e2f4d4', nook: '#f4e7d7', rare: '#ece2ff', season: '#dcefff' };
+const giftPage = () => new URL('gift/', location.href).href;
+function giftFrom() {
+  const L = oniLook(), nori = ONI_NORI[L.nori], rice = ONI_RICE[L.rice];
+  return { name: giftCut(state.settings.giftName || pomName(), 24), colours: [nori[0], ...(rice[3] || nori[2] || [])].map(giftHex).filter(Boolean).slice(0, 4) };
+}
+function openGiftSend(replyTo) { openSheet({ kind: 'gift-send', pick: null, note: '', reply: replyTo || null, sent: null }); }
+function buildGift(pick, note, replyTo) {
+  const msg = { fmt: 'rhythm-gift', v: 1, id: (uid() + Math.random().toString(36).slice(2, 6)).slice(0, 16), kind: pick && pick !== 'note' ? 'gift' : 'note', sent: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), from: giftFrom() };
+  if (note) msg.note = note;
+  if (msg.kind === 'gift') {
+    const it = POM_ITEM[pick], f = state.companion.found.find(x => x.id === pick);
+    msg.item = { emoji: it[1], name: it[2], story: `${pomName()} found it on a night adventure${f ? ` in ${dfmt(parseKey(f.k), { month: 'long' })}` : ''} and wanted you to have it.`.slice(0, 200), colour: GIFT_BG[it[3]] || '#fff4e8' };
+  } else msg.card = { emoji: '💌', title: 'A little note' };
+  if (replyTo) msg.reply_to = replyTo;
+  const link = `${giftPage()}#gift=${toB64url(JSON.stringify(msg))}`;
+  const line = msg.kind === 'gift' ? `🎁 A little gift from ${msg.from.name}: ${msg.item.name} ${msg.item.emoji}` : `💌 A little note from ${msg.from.name}`;
+  return { msg, text: `${line}\n${link}` };
+}
+async function sendGift() {
+  const ta = $('#g-note'); if (ta) sheet.note = ta.value;
+  const fe = $('#g-from'), fn = fe ? giftCut(fe.value, 24) : '';
+  if (fe) { if (fn && fn !== pomName()) state.settings.giftName = fn; else delete state.settings.giftName; save(); }
+  const note = giftCut(String(sheet.note || '').replace(/\r/g, ''), 280).replace(/\s+$/, '');
+  if (!sheet.pick) { toast('Pick a find to send first.'); return; }
+  if (sheet.pick === 'note' && !note) { toast('Write a few words for your note.'); return; }
+  const { text } = buildGift(sheet.pick, note, sheet.reply);
+  sheet.sent = text; sheet.keepScroll = true;
+  if (navigator.share) {
+    try { await navigator.share({ text }); renderSheet(); return; } catch (e) { if (e && e.name === 'AbortError') { sheet.sent = null; return; } }
+  }
+  try { await navigator.clipboard.writeText(text); toast('Gift copied: paste it in your chat'); } catch (_) { toast('Copy the text below and send it in your chat'); }
+  renderSheet();
+}
+// Takes a gift from any text: a pasted chat message, a shared link or this page's own address.
+function takeGift(text) {
+  const g = readGift(text);
+  if (!g) { toast('No gift found in that text.'); return false; }
+  if (g.error) { toast('This gift needs a newer version of Rhythm.'); return false; }
+  state.gifts = state.gifts || [];
+  if (!state.gifts.some(x => x.id === g.id)) { state.gifts.push(Object.assign(g, { got: Date.now(), seen: false })); state.gifts = state.gifts.slice(-200); save(); }
+  if (!sheet) render();
+  openSheet({ kind: 'gift', id: g.id });
+  return true;
+}
+function readGiftHash() {
+  if (!GIFT_RE.test(location.hash)) return false;
+  const h = location.hash; history.replaceState(null, '', location.pathname);
+  if (sheet) closeSheet();
+  if (pomOn()) ui.view = 'pom';
+  return takeGift(h);
+}
+async function pasteGift() {
+  try { const t = await navigator.clipboard.readText(); if (GIFT_RE.test(t)) { takeGift(t); return; } } catch (_) { /* no clipboard permission: paste by hand */ }
+  openSheet({ kind: 'gift-paste' });
+}
+function giftThumb(g) { return g.kind === 'gift' ? g.item.emoji : (g.card && g.card.emoji) || '💌'; }
+function giftTitle(g) { return g.kind === 'gift' ? g.item.name : (g.card && g.card.title) || 'A little note'; }
+function giftWho(g) { return (g.from && g.from.name) || 'your partner'; }
+function giftGuest(g, size) { const c = g.from && g.from.colours; return c && c.length ? pomSvg(size, 'joy', { guest: true, cols: c.length > 1 ? c : [c[0], c[0]] }) : ''; }
+
+function giftSendSheet() {
+  const C = state.companion, seen = new Set(), finds = C.found.filter(f => POM_ITEM[f.id] && !seen.has(f.id) && seen.add(f.id)).map(f => POM_ITEM[f.id]), n = pomName();
+  if (sheet.sent) return ['🎁 Gift on its way', `<div class="gift-sent">${pomSvg(72, 'joy')}<p>Send this message in your chat. Your partner can open the link, or paste the whole message in their own app.</p><textarea class="gift-text" readonly rows="4">${esc(sheet.sent)}</textarea><p class="hint">You keep your own find too: a gift is a copy.</p></div>`,
+    `<button class="btn" data-act="gift-copy">📋 Copy again</button><button class="btn primary" data-act="close">Done</button>`];
+  const grid = finds.length ? `<div class="gift-pick">${finds.map(i => `<button type="button" class="gp-it ${sheet.pick === i[0] ? 'on' : ''}" data-act="gift-pick" data-v="${i[0]}" aria-pressed="${sheet.pick === i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>`).join('')}<button type="button" class="gp-it ${sheet.pick === 'note' ? 'on' : ''}" data-act="gift-pick" data-v="note" aria-pressed="${sheet.pick === 'note'}"><span>💌</span><small>Just a note</small></button></div>`
+    : `<p class="muted">${esc(n)} hasn't found anything yet, so you can send a note for now.</p>`;
+  if (!finds.length && !sheet.pick) sheet.pick = 'note';
+  return [sheet.reply ? '🎁 Send one back' : '🎁 Send a gift',
+    `<p class="muted">Pick something ${esc(n)} found. It travels as a link, so it works with any app that reads gifts, even one set up differently.</p>${grid}
+    <label class="gift-lbl" for="g-note">A few words <small class="muted">(optional for a gift, up to 280)</small></label>
+    <textarea id="g-note" rows="3" maxlength="280" placeholder="Thought of you today">${esc(sheet.note || '')}</textarea>
+    <label class="gift-lbl" for="g-from">Signed</label>
+    <input id="g-from" class="gift-from-in" maxlength="24" value="${esc(sheet.from ?? (state.settings.giftName || n))}" placeholder="${esc(n)}">`,
+    `<button class="btn primary" data-act="gift-send">🎁 Send</button>`];
+}
+function giftSheet() {
+  const g = (state.gifts || []).find(x => x.id === sheet.id); if (!g) return ['Gift', '<p class="muted">This gift is gone.</p>', ''];
+  const when = g.sent ? new Date(g.sent) : g.got ? new Date(g.got) : null;
+  const pic = g.kind === 'gift' ? `<div class="gift-big" style="background:${g.item.colour || '#fff4e8'}">${esc(g.item.emoji)}</div>` : `<div class="gift-big note">${esc(giftThumb(g))}</div>`;
+  const body = `<div class="gift-view">${pic}<h4>${esc(giftTitle(g))}</h4>${g.kind === 'gift' && g.item.story ? `<p class="gift-story">${esc(g.item.story)}</p>` : ''}
+    ${g.note ? `<blockquote class="gift-note">${esc(g.note).replace(/\n/g, '<br>')}</blockquote>` : ''}
+    <div class="gift-from">${giftGuest(g, 48)}<small>From ${esc(giftWho(g))}${when && !isNaN(when) ? ` · ${esc(dfmt(when, { day: 'numeric', month: 'long' }))}` : ''}</small></div></div>`;
+  return [g.kind === 'gift' ? `🎁 A gift from ${esc(giftWho(g))}` : `💌 A note from ${esc(giftWho(g))}`, body,
+    `<button class="btn" data-act="gift-del" data-id="${esc(g.id)}">Remove</button><button class="btn" data-act="gift-back" data-id="${esc(g.id)}">🎁 Send one back</button><button class="btn primary" data-act="gift-keep" data-id="${esc(g.id)}">${g.seen ? 'Close' : '💝 Keep it'}</button>`];
+}
+function giftPasteSheet() {
+  return ['📥 Paste a gift', `<p class="muted">Paste the whole chat message, or just the link. Only the gift inside is read: nothing is loaded from the internet.</p><textarea id="g-paste" rows="5" placeholder="🎁 A little gift from …"></textarea>`,
+    `<button class="btn primary" data-act="gift-read">Open the gift</button>`];
+}
+// The Gifts shelf on the Oni tab.
+function giftShelfCard() {
+  const G = (state.gifts || []).slice().reverse();
+  return `<section class="card gift-shelf"><h2>🎁 Gifts</h2><p class="muted">Gifts and notes from your partner's companion. They live here, apart from ${esc(pomName())}'s own finds.</p>
+    ${G.length ? `<div class="gift-row">${G.map(g => `<button class="gs-it ${g.seen ? '' : 'new'}" data-act="gift-open" data-id="${esc(g.id)}" title="${esc(giftTitle(g))} from ${esc(giftWho(g))}"${g.kind === 'gift' && g.item.colour ? ` style="background:${g.item.colour}"` : ''}><span>${esc(giftThumb(g))}</span></button>`).join('')}</div>` : '<p class="hint">No gifts yet. When one arrives in your chat, tap Paste a gift.</p>'}
+    <div class="gift-acts"><button class="btn primary sm" data-act="gift-new">🎁 Send a gift</button><button class="btn sm" data-act="gift-paste">📥 Paste a gift</button></div></section>`;
+}
+// A new gift on Today.
+function giftCard() {
+  const G = (state.gifts || []).filter(g => !g.seen); if (!G.length) return '';
+  const g = G[G.length - 1];
+  return `<section class="card gift-card"><div class="love-row"><span class="love-ico">${esc(giftThumb(g))}</span><div><small>A ${g.kind === 'gift' ? 'gift' : 'note'} from ${esc(giftWho(g))}${G.length > 1 ? ` · ${G.length} new` : ''}</small><b>${esc(giftTitle(g))}</b></div></div><button class="btn primary sm" data-act="gift-open" data-id="${esc(g.id)}">🎁 Open it</button></section>`;
+}
+
 /* ---------- Toast ---------- */
 let toastTimer = null;
 function toast(msg, action) {
