@@ -599,6 +599,8 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .mmd:hover .mmd-bar,.mmd-bar:focus-within{opacity:1}
 .mmd-bar button{height:24px;min-width:28px;padding:0 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);color:var(--muted);font:500 11px/1 var(--font-ui)}
 .mmd-bar button:hover{color:var(--text)}
+.mmd-bar button[data-mm=curve]{display:grid;place-items:center;padding:0 6px}
+.mmd-bar .ic{width:15px;height:15px}
 @media (hover:none){.mmd-bar{opacity:1}}
 :is(.md,.mm-host) .mm-svg{font-family:var(--font-ui);font-size:14px;font-weight:400;font-style:normal}
 :is(.md,.mm-host) .mm-svg text{fill:var(--text)}
@@ -877,6 +879,8 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19V8M7.5 12.5 12 8l4.5 4.5M5 4.5h14"/></symbol>
     <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-lstep" viewBox="0 0 24 24"><path d="M4 18.5h7.5v-13H20"/><circle cx="4" cy="18.5" r="1.2" fill="currentColor"/><circle cx="20" cy="5.5" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-lcurve" viewBox="0 0 24 24"><path d="M4 18.5c9 0 7-13 16-13"/><circle cx="4" cy="18.5" r="1.2" fill="currentColor"/><circle cx="20" cy="5.5" r="1.2" fill="currentColor"/></symbol>
     <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
     <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
@@ -1019,7 +1023,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
         </div>
         <textarea id="editor" aria-label="Markdown source" placeholder="Start writing…  The first line becomes the title." spellcheck="true"></textarea>
         <div class="mm-float mm-host" id="mmFloat" role="region" aria-label="Diagram preview" hidden>
-          <div class="mm-float-head"><span>Diagram preview</span><button type="button" data-mf="zoom" title="Open in the viewer" aria-label="Open in the viewer">⤢</button><button type="button" data-mf="close" title="Hide until the cursor leaves this diagram" aria-label="Hide the preview"><svg class="ic"><use href="#i-x"/></svg></button></div>
+          <div class="mm-float-head"><span>Diagram preview</span><button type="button" data-mf="curve" id="mfCurve" hidden></button><button type="button" data-mf="zoom" title="Open in the viewer" aria-label="Open in the viewer">⤢</button><button type="button" data-mf="close" title="Hide until the cursor leaves this diagram" aria-label="Hide the preview"><svg class="ic"><use href="#i-x"/></svg></button></div>
           <div class="mm-float-body" id="mmFloatBody"></div>
         </div>
       </section>
@@ -1126,6 +1130,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <button class="btn mm-svg-only" type="button" data-mmv="png">Download PNG</button>
     <button class="btn mm-img-only" type="button" data-mmv="icopy">Copy</button>
     <button class="btn mm-img-only" type="button" data-mmv="idl">Download</button>
+    <button class="icon-btn mm-svg-only" type="button" id="mmCurve" hidden></button>
     <button class="icon-btn" type="button" id="mmBg" data-mmv="ibg" aria-pressed="false"><svg class="ic"><use href="#i-contrast"/></svg></button>
     <button class="icon-btn" type="button" id="mmClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
   </div>
@@ -1258,7 +1263,7 @@ flowchart LR
 - Styles (`style`, `classDef`, `linkStyle`) accept `fill`, `stroke`, `stroke-width`, `stroke-dasharray`, `opacity`, `fill-opacity`, `stroke-opacity`, and for text `color`, `font-weight` and `font-style`. Anything else is ignored.
 - Links (`click`, `link`) open web addresses only; JavaScript callbacks are never run.
 - `accTitle: …` names the drawing for screen readers (and titles the full-screen viewer), `accDescr: …` or a multi-line `accDescr { … }` describes it. Both work in every diagram type.
-- Lines in flowcharts, state, class and ER diagrams are smooth curves, or turn at right angles. **Diagram lines** in the ⋯ menu or the command palette sets this for every diagram; a diagram can choose its own with `curve:` under `config` in its front matter (`config: flowchart: curve:` works too), or `%%{init: {"flowchart": {"curve": "step"}}}%%`. `step`, `stepBefore` and `stepAfter` give right angles; any other curve (`basis`, `linear`, …) gives smooth lines.
+- Lines in flowcharts, state, class and ER diagrams are smooth curves, or turn at right angles. **Diagram lines** in the ⋯ menu or the command palette sets this for every diagram; a diagram can choose its own with `curve:` under `config` in its front matter (`config: flowchart: curve:` works too), or `%%{init: {"flowchart": {"curve": "step"}}}%%`. `step`, `stepBefore` and `stepAfter` give right angles; any other curve (`basis`, `linear`, …) gives smooth lines. The line button in a diagram's hover bar, in the floating preview and in the viewer switches only that diagram: it writes `config: flowchart: curve:` (or `state:`, `class:`, `er:`) into the diagram's front matter, or takes it out again when the diagram goes back to the app's setting.
 
 ```mermaid
 ---
@@ -2976,6 +2981,102 @@ const MM = (() => {
   let CURVE = 'smooth', curveDefault = 'smooth';
   const curveKind = v => (/^step/i.test(String(v || '')) ? 'step' : 'smooth');
   function setCurve(c) { c = c === 'step' ? 'step' : 'smooth'; if (c !== curveDefault) { curveDefault = c; cache.clear(); } }
+  // A diagram's own line style, for the app's per-diagram switch. curveScan() finds what build() reads:
+  // every %%{init …}%% line naming a curve, then every curve: under config in the front matter (which
+  // wins). Graph diagrams only (CURVE_KEY: the config section a new curve goes under).
+  const CURVE_KEY = { flowchart: 'flowchart', graph: 'flowchart', stateDiagram: 'state', 'stateDiagram-v2': 'state', classDiagram: 'class', erDiagram: 'er' };
+  const CURVE_INIT = /(["']?curve["']?\s*:\s*["']?)(\w+)/;
+  function curveScan(src) {
+    const lines = src.replace(/\r\n?/g, '\n').split('\n'), hits = [];
+    let i = 0, fm = null, own = null;
+    lines.forEach((l, k) => { const m = /^\s*%%\{/.test(l) && CURVE_INIT.exec(l); if (m) { hits.push({ k, init: true }); own = m[2]; } });
+    const skip = () => { while (i < lines.length && (!lines[i].trim() || /^\s*%%/.test(lines[i]))) i++; };
+    skip();
+    if (i < lines.length && /^\s*---\s*$/.test(lines[i])) {
+      const s = i++, base = lines[s].search(/\S/), path = [];
+      let cfg = -1, inline = false;
+      for (; i < lines.length && !/^\s*---\s*$/.test(lines[i]); i++) {
+        const m = lines[i].match(/^(\s*)([\w-]+)\s*:\s*(.*?)\s*$/);
+        if (!m) continue;
+        const ind = m[1].length;
+        while (path.length && path[path.length - 1][0] >= ind) path.pop();
+        if (m[2] === 'config' && !path.length) { if (m[3] && !m[3].startsWith('#')) inline = true; else cfg = i; }
+        if (m[2] === 'curve' && path.some(x => x[1] === 'config')) { hits.push({ k: i }); own = m[3].replace(/^(["'])(.*)\1$/, '$2'); }
+        if (!m[3]) path.push([ind, m[2]]);
+      }
+      if (i >= lines.length) return null;              // front matter not closed: an error anyway
+      fm = { s, e: i, base, cfg, inline };
+      i++; skip();
+    }
+    const type = (lines[i] || '').trim().split(/[\s;]+/)[0];
+    return { lines, fm, hits, own, key: CURVE_KEY[type] || null };
+  }
+  // null for diagrams without lines to style, else {own: the diagram's own curve or null, kind: what it draws}.
+  function curveOf(src) {
+    const c = curveScan(src);
+    return c && c.key ? { own: c.own, kind: c.own ? curveKind(c.own) : curveDefault } : null;
+  }
+  // The source with the diagram drawing `kind` ('smooth' or 'step'). The app's default needs no
+  // config: the diagram's own curve is removed (with the front-matter keys that held only it, and the
+  // front matter itself if nothing else is left), an init line that says more is given the default's
+  // name. Otherwise the curve is set where the diagram names it, else added to its front matter
+  // (config: <type>: curve:), which is written when there is none. null when that cannot be done
+  // (config: as a one-line {…} mapping).
+  function withCurve(src, kind) {
+    const c = curveScan(src);
+    if (!c || !c.key) return null;
+    const L = c.lines, del = new Set(), keep = kind !== curveDefault, val = kind === 'step' ? 'step' : 'basis';
+    const indent = l => l.search(/\S/);
+    if (c.hits.length) {
+      for (const h of c.hits) {
+        if (h.init) {
+          if (!keep && /^\s*%%\{\s*(init|initialize|config)\s*:\s*\{\s*(["']?[\w-]+["']?\s*:\s*\{\s*)?["']?curve["']?\s*:\s*["']?\w+["']?\s*\}?\s*\}\s*\}%%\s*$/.test(L[h.k])) del.add(h.k);
+          else L[h.k] = L[h.k].replace(CURVE_INIT, '$1' + val);
+        } else if (!keep) del.add(h.k);
+        else L[h.k] = L[h.k].replace(/^(\s*curve\s*:\s*).*$/, '$1' + val);
+      }
+      if (c.fm && !keep && c.hits.some(h => !h.init)) {
+        const { s, e } = c.fm;
+        // Keys left with nothing under them go too, from the inside out (only those that held something).
+        const kidOf = (k, gone) => { for (let j = k + 1; j < e; j++) { if (gone.has(j) || !L[j].trim()) continue; return indent(L[j]) > indent(L[k]); } return false; };
+        for (let changed = true; changed;) {
+          changed = false;
+          for (let k = e - 1; k > s; k--) {
+            if (del.has(k) || !/^\s*[\w-]+\s*:\s*(#.*)?$/.test(L[k])) continue;
+            if (kidOf(k, new Set()) && !kidOf(k, del)) { del.add(k); changed = true; }
+          }
+        }
+        let left = false;
+        for (let k = s + 1; k < e; k++) if (!del.has(k) && L[k].trim()) left = true;
+        if (!left) for (let k = s; k <= e; k++) del.add(k);
+      }
+      return L.filter((_, k) => !del.has(k)).join('\n');
+    }
+    if (!keep) return src;
+    const out = L.slice();
+    if (c.fm) {
+      const { s, e, base, cfg, inline } = c.fm;
+      if (inline) return null;
+      const pad = n => ' '.repeat(n);
+      if (cfg < 0) { out.splice(e, 0, pad(base) + 'config:', pad(base + 2) + c.key + ':', pad(base + 4) + 'curve: ' + val); return out.join('\n'); }
+      // Under config: its children's indent, and a <type>: key already there.
+      const ci = indent(L[cfg]);
+      let step = 2, end = cfg + 1, sec = -1;
+      for (let j = cfg + 1; j < e; j++) {
+        if (!L[j].trim()) continue;
+        const d = indent(L[j]);
+        if (d <= ci) break;
+        if (end === cfg + 1) step = d - ci;
+        end = j + 1;
+        if (d === ci + step && new RegExp('^\\s*' + c.key + '\\s*:\\s*(#.*)?$').test(L[j])) sec = j;
+      }
+      if (sec >= 0) { out.splice(sec + 1, 0, pad(ci + 2 * step) + 'curve: ' + val); return out.join('\n'); }
+      out.splice(cfg + 1, 0, pad(ci + step) + c.key + ':', pad(ci + 2 * step) + 'curve: ' + val);
+      return out.join('\n');
+    }
+    const first = L.findIndex(l => l.trim()), base = first < 0 ? 0 : indent(L[first]), pad = ' '.repeat(base);
+    return [pad + '---', pad + 'config:', pad + '  ' + c.key + ':', pad + '    curve: ' + val, pad + '---', ...L].join('\n');
+  }
   function finish(kind, body, w, h, title, defs) {
     let W = w, dy = 0, head = '';
     if (title) {
@@ -5036,7 +5137,7 @@ const MM = (() => {
     class: 'classDiagram\n    Animal <|-- Duck\n    Animal <|-- Fish\n    Animal : +int age\n    Animal : +isMammal() bool\n    class Duck {\n        +String beakColor\n        +swim()\n    }\n    class Fish {\n        -int sizeInFeet\n        -canEat()\n    }',
     er: 'erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER {\n        string name\n        string email PK\n    }\n    ORDER {\n        int number PK\n        date placed\n    }',
   };
-  return { render, setCurve, PREFIX: P, TEMPLATES };
+  return { render, setCurve, curveOf, withCurve, PREFIX: P, TEMPLATES };
 })();
 
 /* =====================================================================
@@ -5812,6 +5913,73 @@ function toggleMmCurve() {
   pvBlocks = null; if (active) renderPreview();       // every diagram is drawn again
   mfShown = ''; mfUpdate();
   toast(settings.mmCurve === 'step' ? 'Diagram lines now turn at right angles' : 'Diagram lines are now smooth curves');
+}
+// Per diagram: the line-style switch in a diagram's hover bar (preview), the floating preview's head
+// and the viewer writes the diagram's own curve into its source (MM.withCurve()) as one edit(). A diagram
+// is found by `ln`, the document line of its first source line, and its source `src`: each source line
+// is the end of its document line, so what stands before it (a list item's indent, `> `) is kept.
+const mmSrcOf = new WeakMap();      // preview .mmd -> its source (data-src is dropped once it is drawn)
+const mmCurveTip = kind => kind === 'step' ? 'Smooth lines for this diagram' : 'Right-angle lines for this diagram';
+const mmCurveIcon = kind => `<svg class="ic"><use href="#i-${kind === 'step' ? 'lcurve' : 'lstep'}"/></svg>`;
+function mmCurveSet(btn, src) {      // show and label a switch for the diagram drawn from `src`, or hide it
+  const c = src != null && MM.curveOf(src);
+  btn.hidden = !c;
+  if (!c) return;
+  btn.innerHTML = mmCurveIcon(c.kind);
+  btn.title = mmCurveTip(c.kind); btn.setAttribute('aria-label', btn.title);
+}
+// The diagram behind a preview block, or null (embeds and other documents' diagrams have no line).
+function mmOrigin(mmd) {
+  return mmd && mmd.closest('#preview') && mmd.dataset.ln != null && mmSrcOf.has(mmd) ? { ln: +mmd.dataset.ln, src: mmSrcOf.get(mmd) } : null;
+}
+// The preview's switch; keyboard focus goes to the redrawn block's switch.
+function mmPreviewCurve(mmd) {
+  const o = mmOrigin(mmd), kb = document.activeElement && document.activeElement.closest && document.activeElement.closest('.mmd');
+  if (!o || mmFlipCurve(o.ln, o.src) == null) return;
+  if (kb) { const b = preview.querySelector(`.mmd[data-ln="${o.ln}"] [data-mm="curve"]`); if (b) b.focus({ preventScroll: true }); }
+}
+// Switch the diagram at `ln` to the other line style. Returns its new source, or null.
+function mmFlipCurve(ln, src) {
+  const c = src != null && MM.curveOf(src);
+  if (!active || !c) return null;
+  const kind = c.kind === 'step' ? 'smooth' : 'step', out = MM.withCurve(src, kind);
+  if (out == null) { toast('Could not change this diagram: its config is written on one line. Add curve: under config yourself.'); return null; }
+  if (out === src) return src;
+  const doc = active.content.split('\n'), body = src.split('\n'), nb = out.split('\n'), pre = [];
+  for (let k = 0; k < body.length; k++) {
+    const d = doc[ln + k];
+    if (d == null || !d.endsWith(body[k])) { toast('Could not find this diagram in the document.'); return null; }
+    pre.push(d.slice(0, d.length - body[k].length));
+  }
+  let a = 0, b = 0;
+  while (a < body.length && a < nb.length && body[a] === nb[a]) a++;
+  while (b < body.length - a && b < nb.length - a && body[body.length - 1 - b] === nb[nb.length - 1 - b]) b++;
+  const lead = pre.find((p, k) => body[k].trim()) ?? '';
+  const repl = nb.slice(a, nb.length - b).map(l => (l ? lead + l : lead.trimEnd()));
+  const A = ln + a, B = ln + body.length - b;     // document lines [A, B) become repl
+  // The viewer is modal, which makes the editor inert: step out of it for the edit (no repaint in
+  // between), so the change still goes through the native undo history.
+  const modal = mmDlg.open, top = edScroll.scrollTop, pvTop = previewPane.scrollTop, had = document.activeElement;
+  if (modal) mmDlg.close();
+  withEditor(() => {
+    toView(A, true); if (B > A) toView(B - 1, true);   // open folds holding those lines
+    const v = editor.value, va = toView(A);
+    let from = lineStart(v, va), to = from, text = repl.join('\n');
+    if (B > A) {
+      to = v.indexOf('\n', lineStart(v, toView(B - 1)));
+      if (to < 0) to = v.length;
+      if (!repl.length) { if (to < v.length) to++; else if (from > 0) from--; }
+    } else text += '\n';
+    const d = text.length - (to - from), at = p => (p <= from ? p : p >= to ? p + d : from + text.length);
+    edit(from, to, text, at(editor.selectionStart), at(editor.selectionEnd));
+  });
+  expectEd = top; edScroll.scrollTop = top;
+  renderPreview();
+  expectPv = pvTop; previewPane.scrollTop = pvTop;
+  if (modal) { mmDlg.showModal(); }
+  if (had && had !== editor && had !== document.body && had.isConnected) had.focus({ preventScroll: true });
+  toast(kind === 'step' ? 'This diagram now has right-angle lines' : 'This diagram now has smooth lines');
+  return out;
 }
 function imgcApply(box, on) {
   box.classList.toggle('img-collapsed', on);
@@ -10229,8 +10397,11 @@ function mmFill(el, src, key, ln, bar = true) {
   }
   el.classList.toggle('stale', !!(err && svg));
   el.classList.toggle('failed', !!(err && !svg));
+  const cv = svg && bar && key && ln != null && MM.curveOf(src);   // a document's diagram: its own line style
+  if (bar && key && ln != null) mmSrcOf.set(el, src); else mmSrcOf.delete(el);
   el.innerHTML = (svg && bar ? '<div class="mmd-bar">' + (key ? '<button type="button" data-mm="zin" title="Zoom in (Ctrl + wheel)" aria-label="Zoom in">+</button>' +
     '<button type="button" data-mm="zout" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-mm="zfit" title="Normal size (double-click)" aria-label="Reset zoom">⟲</button>' : '') +
+    (cv ? `<button type="button" data-mm="curve" title="${mmCurveTip(cv.kind)}" aria-label="${mmCurveTip(cv.kind)}">${mmCurveIcon(cv.kind)}</button>` : '') +
     '<button type="button" data-mm="svg" title="Copy as SVG">SVG</button>' +
     '<button type="button" data-mm="png" title="Download as PNG">PNG</button>' +
     '<button type="button" data-mm="zoom" title="Open in the viewer (zoom and pan)" aria-label="Open in the viewer">⤢</button></div>' : '') +
@@ -10297,11 +10468,12 @@ function mmPng(svgEl) {
   img.onerror = () => { URL.revokeObjectURL(url); toast('Could not create the PNG.'); };
   img.src = url;
 }
-function mmAction(kind, svgEl) {
+// `origin` ({ln, src}, see mmFlipCurve()): the document's diagram, which the viewer can switch.
+function mmAction(kind, svgEl, origin) {
   if (!svgEl) return;
   if (kind === 'svg') mmCopySvg(svgEl);
   else if (kind === 'png') mmPng(svgEl);
-  else if (kind === 'zoom') openViewer(svgEl);
+  else if (kind === 'zoom') openViewer(svgEl, origin);
 }
 
 /* ---------- Viewer: zoom (wheel, pinch, buttons, + − 0) and pan (drag) ---------- */
@@ -10340,20 +10512,41 @@ new ResizeObserver(() => {
   if (mmV.fit) mmFit();
   else { mmV.x += (r.width - mmStageW) / 2; mmV.y += (r.height - mmStageH) / 2; mmStageW = r.width; mmStageH = r.height; mmApply(); }
 }).observe(mmStage);
-function openViewer(svgEl) {
+let mmOrig = null;                  // the viewer's diagram in the document ({ln, src}), for its line-style switch
+function openViewer(svgEl, origin) {
   // Fresh ids, so the copy's arrowheads don't point at markers inside a hidden pane.
   const m = svgEl.querySelector('marker');
   let html = svgEl.outerHTML;
   if (m) { const old = m.id.slice(0, m.id.lastIndexOf('-') + 1); html = html.split(old).join(mmPrefix() + '-'); }
+  mmViewerSvg(html);
+  mmImgMode(null);
+  mmOrig = origin || null;
+  mmCurveSet(mmCurveBtn, mmOrig && mmOrig.src);
+  mmDlg.showModal();
+  requestAnimationFrame(mmFit);
+}
+function mmViewerSvg(html) {
   mmPan.innerHTML = html;
   const svg = mmPan.querySelector('svg');
   svg.style.transform = svg.style.maxHeight = '';     // a preview's zoom or size limit is not the viewer's
   mmV.w = +svg.getAttribute('width') || 1; mmV.h = +svg.getAttribute('height') || 1;
   $('#mmTitle').textContent = svg.getAttribute('aria-label') || 'Diagram';
-  mmImgMode(null);
-  mmDlg.showModal();
-  requestAnimationFrame(mmFit);
 }
+// The viewer's switch: the diagram is redrawn in place, still fitted if it was, else around the same centre.
+const mmCurveBtn = $('#mmCurve');
+mmCurveBtn.addEventListener('click', () => {
+  if (!mmOrig) return;
+  const out = mmFlipCurve(mmOrig.ln, mmOrig.src);
+  if (out == null) return;
+  mmOrig.src = out;
+  mmCurveSet(mmCurveBtn, out);
+  const r = MM.render(out);
+  if (!r.svg) return;
+  const w0 = mmV.w, h0 = mmV.h;
+  mmViewerSvg(mmUnique(r.svg));
+  if (mmV.fit) mmFit();
+  else { mmV.x -= (mmV.w - w0) * mmV.s / 2; mmV.y -= (mmV.h - h0) * mmV.s / 2; mmApply(); }
+});
 
 /* The same viewer shows the preview's images at full size: ← / → step through the document's images. */
 const mmImg = { list: [], i: 0, el: null, blob: null };
@@ -10437,7 +10630,10 @@ async function mmImgDownload() {
   setTimeout(() => URL.revokeObjectURL(u), 2000);
 }
 $('#mmClose').addEventListener('click', () => mmDlg.close());
-mmDlg.addEventListener('close', () => { mmPan.replaceChildren(); mmV.ptrs.clear(); mmImgMode(null); });
+mmDlg.addEventListener('close', () => {
+  if (mmDlg.open) return;              // closed and opened again at once (mmFlipCurve() steps out of the modal)
+  mmPan.replaceChildren(); mmV.ptrs.clear(); mmImgMode(null); mmOrig = null;
+});
 mmDlg.addEventListener('click', e => {
   const b = e.target.closest('[data-mmv]');
   if (b && b.dataset.mmv === 'icopy') { mmImgCopy(); return; }
@@ -10502,7 +10698,9 @@ mmStage.addEventListener('dblclick', mmFit);
 
 /* ---------- Floating preview in the editor while the caret is in a ```mermaid block ---------- */
 const mmFloat = $('#mmFloat'), mmFloatBody = $('#mmFloatBody');
-let mfText = null, mfFences = [], mfHidden = null, mfCur = null, mfShown = '', mfTimer = 0, mfDockRaf = 0;
+let mfText = null, mfFences = [], mfHidden = null, mfCur = null, mfShown = '', mfTimer = 0, mfDockRaf = 0, mfF = null;
+// An editor line's document line (folds above it hold more lines).
+const mfLine = v => (hasFolds(editor.value) ? viewStarts().starts[v] : v);
 // Top-level ```mermaid fences of the editor text: {a: opening line, b: closing (or last) line, k, src}.
 function mfScan(text) {
   if (text === mfText) return mfFences;
@@ -10522,6 +10720,7 @@ function mfUpdate() {
     f = fs.find(x => line >= x.a && line <= x.b) || null;
   }
   const id = f ? active.id + ':' + f.k : null;
+  mfF = f;
   if (mfHidden && mfHidden !== id) mfHidden = null;   // leaving the block brings the preview back next time
   mfCur = id;
   if (!f || mfHidden === id) { mmFloat.hidden = true; return; }
@@ -10529,7 +10728,7 @@ function mfUpdate() {
   if (sig !== mfShown) {
     // Typing in the same block re-renders after a short pause; moving into a block renders at once.
     if (!mmFloat.hidden && mfShown.startsWith(id + '\u0001')) { mfTimer = setTimeout(() => { mfShown = ''; mfUpdate(); }, 160); }
-    else { mfShown = sig; mmFill(mmFloatBody, f.src, 'f:' + id, f.a + 1, false); mfDecorate(id); }
+    else { mfShown = sig; mmFill(mmFloatBody, f.src, 'f:' + id, f.a + 1, false); mfDecorate(id); mmCurveSet($('#mfCurve'), f.src); }
   }
   mmFloat.hidden = false;
   mfDock();
@@ -10552,7 +10751,8 @@ mmFloat.addEventListener('click', e => {
   const b = e.target.closest('[data-mf]');
   if (!b) return;
   if (b.dataset.mf === 'close') { mfHidden = mfCur; mmFloat.hidden = true; editor.focus(); }
-  else mmAction('zoom', mmFloatBody.querySelector('svg.mm-svg'));
+  else if (b.dataset.mf === 'curve') { if (mfF) mmFlipCurve(mfLine(mfF.a + 1), mfF.src); }
+  else mmAction('zoom', mmFloatBody.querySelector('svg.mm-svg'), mfF && { ln: mfLine(mfF.a + 1), src: mfF.src });
 });
 // Zoom and pan of a drawn diagram (.mmd-canvas), shared by the floating preview and the preview
 // pane. A view v = {s, x, y} is a CSS transform on the canvas's svg relative to its fitted place
@@ -10827,7 +11027,8 @@ preview.addEventListener('click', e => {
   if (cb) { toggleTask(+cb.dataset.line, cb.checked); return; }
   const mb = e.target.closest('[data-mm]');
   if (mb && /^z(in|out|fit)$/.test(mb.dataset.mm)) { pvZoomButton(mb); return; }
-  if (mb) { mmAction(mb.dataset.mm, mb.closest('.mmd').querySelector('svg.mm-svg')); return; }
+  if (mb && mb.dataset.mm === 'curve') { mmPreviewCurve(mb.closest('.mmd')); return; }
+  if (mb) { mmAction(mb.dataset.mm, mb.closest('.mmd').querySelector('svg.mm-svg'), mmOrigin(mb.closest('.mmd'))); return; }
   if (e.target.closest('.img-bg')) { e.preventDefault(); toggleImgBg(); return; }
   const fb = e.target.closest('.img-fold, .img-bar');
   if (fb) { e.preventDefault(); imgToggle(fb.closest('.img-box'), fb); return; }
@@ -10862,7 +11063,7 @@ preview.addEventListener('click', e => {
 preview.addEventListener('dblclick', e => {
   const c = e.target.closest('.mmd-canvas'), mmd = c && c.closest('.mmd[data-zk]');
   if (!c) return;
-  if (mmd && c.classList.contains('zoomed')) zReset(c, pvView(mmd)); else mmAction('zoom', c.querySelector('svg.mm-svg'));
+  if (mmd && c.classList.contains('zoomed')) zReset(c, pvView(mmd)); else mmAction('zoom', c.querySelector('svg.mm-svg'), mmOrigin(c.closest('.mmd')));
 });
 function toggleTask(line, checked) {
   if (!active) return;
