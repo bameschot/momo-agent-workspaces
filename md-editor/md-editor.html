@@ -4900,9 +4900,28 @@ const plainCache = new Map();
 function plainOf(doc) {
   const c = plainCache.get(doc.id);
   if (c && c.content === doc.content) return c.plain;
-  const lines = doc.content.split('\n'), fm = MD.frontMatter(lines);   // front matter is metadata, not text
+  const plain = plainText(doc.content);
+  plainCache.set(doc.id, { content: doc.content, plain });
+  return plain;
+}
+// After a workspace opens, make the plain text (search) of every document in idle moments, a few at
+// a time, so the first search keystroke does not pay for hundreds of documents at once.
+let plainWarmGen = 0;
+function plainWarm() {
+  const gen = ++plainWarmGen, list = docs.slice();
+  let i = 0;
+  const step = deadline => {
+    if (gen !== plainWarmGen) return;                   // another workspace opened since
+    const end = performance.now() + 8;
+    while (i < list.length && (deadline && deadline.timeRemaining ? deadline.timeRemaining() > 2 : performance.now() < end)) plainOf(list[i++]);
+    if (i < list.length) window.requestIdleCallback ? requestIdleCallback(step, { timeout: 2000 }) : setTimeout(step, 30);
+  };
+  setTimeout(step, 1500);
+}
+function plainText(content) {
+  const lines = content.split('\n'), fm = MD.frontMatter(lines);   // front matter is metadata, not text
   for (const f of MD.fences(lines)) { lines[f.a] = ' '; if (!f.open) lines[f.b] = ' '; }   // the fence lines, not the code
-  const plain = stripInline(lines.slice(fm + 1).join('\n')
+  return stripInline(lines.slice(fm + 1).join('\n')
     .replace(/^[ \t]*\[toc\][ \t]*$/gim, ' ')
     .replace(/^([ \t]*>[ \t]*)\[!(?:note|tip|important|warning|caution)\]/gim, '$1')
     .replace(/^[ \t]*(?:>[ \t]?)+/gm, '')
@@ -4911,14 +4930,30 @@ function plainOf(doc) {
     .replace(/\|/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
-  plainCache.set(doc.id, { content: doc.content, plain });
-  return plain;
 }
+// The sidebar snippet needs only the start of a document: with hundreds of documents, making plain
+// text of every whole document was most of the time a folder took to open. Search still uses plainOf().
+const snipCache = new Map(), SNIP_HEAD = 3000;
 function snippetOf(doc) {
-  // Leave out the title when the text starts with it as whole words ("Big doc" must not cut "Big document").
-  const p = plainOf(doc), t = titleFull(doc);
-  const rest = p.startsWith(t) && !/[\p{L}\p{N}_]/u.test(p[t.length] || '') ? p.slice(t.length).trim() : p;
-  return rest.slice(0, 160);
+  const c = snipCache.get(doc.id);
+  if (c && c.content === doc.content) return c.snip;
+  const t = titleFull(doc);
+  const cut = (p) => {
+    // Leave out the title when the text starts with it as whole words ("Big doc" must not cut "Big document").
+    const rest = p.startsWith(t) && !/[\p{L}\p{N}_]/u.test(p[t.length] || '') ? p.slice(t.length).trim() : p;
+    return rest.slice(0, 160);
+  };
+  const full = plainCache.get(doc.id), text = doc.content;
+  let snip = null;
+  // A long front matter block could end past the cut, so documents with one take the whole text.
+  if (!(full && full.content === text) && text.length > SNIP_HEAD * 2 && !text.startsWith('---')) {
+    const nl = text.indexOf('\n', SNIP_HEAD);
+    const head = cut(plainText(nl < 0 ? text : text.slice(0, nl)));
+    if (head.length === 160) snip = head;
+  }
+  if (snip == null) snip = cut(plainOf(doc));
+  snipCache.set(doc.id, { content: text, snip });
+  return snip;
 }
 function relTime(ts) {
   const d = new Date(ts), now = new Date(), diff = (now - d) / 1000;
@@ -8724,6 +8759,14 @@ async function insertImages(files) {
 const blobToB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
 const b64ToBlob = (b64, type) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type }); };
 const imageIdsIn = text => Array.from(text.matchAll(RE_IMG_REF), m => m[1]);
+const imgIdCache = new Map();          // doc id -> {content, ids}: a folder's metadata is saved after every write
+function imageIdsOf(doc) {
+  const c = imgIdCache.get(doc.id);
+  if (c && c.content === doc.content) return c.ids;
+  const ids = doc.content.includes('(img:') ? imageIdsIn(doc.content) : [];
+  imgIdCache.set(doc.id, { content: doc.content, ids });
+  return ids;
+}
 // Images used by these texts, as {id, type, w, h, data(base64)} for a JSON backup.
 async function exportImages(texts) {
   const out = [];
@@ -11233,9 +11276,10 @@ async function fsSync() {
   }
   // Items deleted for good: remove what they left on disk (unless something else lives there now).
   const live = new Map([...folders, ...docs].filter(x => x._path).map(x => [x.id, x._path]));
-  const paths = [...live.values()];
+  const used = new Set();                                   // every live path and the folders above it
+  for (const q of live.values()) for (let k = q; k && !used.has(k); k = pDir(k)) used.add(k);
   for (const [id, p] of ws.onDisk) {
-    if (live.has(id) || paths.some(q => q === p || q.startsWith(p + '/'))) continue;
+    if (live.has(id) || used.has(p)) continue;
     await fsRemove(p);
   }
   ws.onDisk = live;
@@ -11254,27 +11298,40 @@ function fsSaveMeta() {
   for (const d of docs) if (d._path) items[d._path] = { id: d.id, created: d.created, pinned: d.pinned || undefined, pinnedAt: d.pinnedAt || undefined, pinRank: d.pinRank || undefined,
     goal: d.goal || undefined, goalAt: d.goalAt || undefined, deletedAt: d.deleted ? d.deletedAt : undefined, folder: d.deleted && !d.trashedWith ? d.folder : undefined };
   // Images in browser storage that these files use, so imageGC() keeps them.
-  const imgs = [...new Set(docs.flatMap(d => imageIdsIn(d.content)))];
+  const imgs = [...new Set(docs.flatMap(imageIdsOf))];
   writeJSON(wsMetaKey(FS.id), { items, imgs });
 }
 
 /* ---------- Disk -> model ---------- */
+// Runs fn over items with at most `n` at a time: each file access is a round trip to the browser,
+// so a folder of hundreds of files is read far faster in parallel than one file after another.
+async function fsLimit(items, n, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const run = async () => { while (next < items.length) { const i = next++; out[i] = await fn(items[i], i); } };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, run));
+  return out;
+}
+const FS_PAR = 32;
+// Whether a path is one the workspace reads: not hidden (except .trash/), not node_modules or the top-level assets/.
+const fsSkipDir = (name, p) => name === 'node_modules' || (name[0] === '.' && p !== FS_TRASH) || p === FS_ASSETS;
+const fsIsDoc = name => /\.md$/i.test(name) && name[0] !== '.';
 async function fsWalk(root) {
-  const out = new Map();
+  const out = new Map(), files = [];
   const walk = async (h, path, depth) => {
+    const dirs = [];
     for await (const [name, c] of h.entries()) {
       const p = pJoin(path, name);
       if (c.kind === 'directory') {
-        if (name === 'node_modules' || (name[0] === '.' && p !== FS_TRASH) || p === FS_ASSETS || depth > 24) continue;
+        if (fsSkipDir(name, p) || depth > 24) continue;
         out.set(p, { dir: true });
-        await walk(c, p, depth + 1);
-      } else if (/\.md$/i.test(name) && name[0] !== '.') {
-        const file = await c.getFile();
-        out.set(p, { dir: false, file, mtime: file.lastModified });
-      }
+        dirs.push([c, p]);
+      } else if (fsIsDoc(name)) { out.set(p, null); files.push([c, p]); }
     }
+    await Promise.all(dirs.map(([c, p]) => walk(c, p, depth + 1)));
   };
   await walk(root, '', 0);
+  await fsLimit(files, FS_PAR, async ([c, p]) => { const file = await c.getFile(); out.set(p, { dir: false, file, mtime: file.lastModified }); });
   return out;
 }
 const fsText = async file => (await file.text()).replace(/\r\n?/g, '\n');
@@ -11296,7 +11353,7 @@ async function fsScan(initial) {
   }
   // New: folders (parents first), then files. A file whose text matches a vanished one is that
   // document, moved or renamed elsewhere: it keeps its id (and so its history and pin).
-  const fresh = [...disk.keys()].filter(p => !byPath.has(p) && p !== FS_TRASH).sort((a, b) => a.split('/').length - b.split('/').length);
+  const fresh = [...disk.keys()].filter(p => !byPath.has(p) && p !== FS_TRASH).sort((a, b) => a.split('/').length - b.split('/').length || (a < b ? -1 : a > b ? 1 : 0));
   const trashTop = p => { const s = p.split('/'); return s[0] === FS_TRASH && s.length > 2 ? byPath.get(s[0] + '/' + s[1]) : null; };
   const now = Date.now();
   for (const p of fresh) {
@@ -11308,17 +11365,19 @@ async function fsScan(initial) {
       deletedAt: inTrash ? m.deletedAt || now : 0, trashedWith: top ? top.id : null, pinned: !!m.pinned, pinnedAt: m.pinnedAt || 0, pinRank: m.pinRank || 0, _path: p };
     folders.push(f); byPath.set(p, f); changed = true;
   }
-  for (const p of fresh) {
-    const e = disk.get(p);
-    if (e.dir) continue;
-    const text = await fsText(e.file);
-    if (ws !== FS) return;
+  const freshFiles = fresh.filter(p => !disk.get(p).dir);
+  const texts = await fsLimit(freshFiles, FS_PAR, p => fsText(disk.get(p).file));
+  if (ws !== FS) return;
+  const ids = new Set([...docs, ...folders].map(x => x.id));   // idFree() per file is a scan of every document
+  for (const [k, p] of freshFiles.entries()) {
+    const e = disk.get(p), text = texts[k];
     const m = meta[p] || {}, inTrash = p.startsWith(FS_TRASH + '/'), top = trashTop(p);
     let d = goneDocs.find(g => g._disk === text);
     if (d) goneDocs.splice(goneDocs.indexOf(d), 1);
     else {
       d = makeDoc(text, null);
-      if (idFree(m.id)) d.id = m.id;
+      if (typeof m.id === 'string' && m.id && !ids.has(m.id)) d.id = m.id;
+      ids.add(d.id);
       d.created = m.created || e.mtime; d.updated = e.mtime;
       d.pinned = !!m.pinned; d.pinnedAt = m.pinnedAt || 0; d.pinRank = m.pinRank || 0; d.goal = m.goal || 0; d.goalAt = m.goalAt || 0;
       docs.push(d);
@@ -11335,15 +11394,28 @@ async function fsScan(initial) {
     if (g === active) activeGone = true;
   }
   // Changed by another program: take the new text, unless this copy has edits not yet written.
+  const edited = [];
   for (const [p, x] of byPath) {
     const e = disk.get(p);
-    if (!e || e.dir || !isDocItem(x) || e.mtime === x._mtime) continue;
-    x._mtime = e.mtime;
-    const text = await fsText(e.file);
-    if (ws !== FS) return;
-    if (text === x._disk) continue;
+    if (e && !e.dir && isDocItem(x) && e.mtime !== x._mtime) edited.push({ x, file: e.file, mtime: e.mtime });
+  }
+  if (await fsTakeChanges(ws, edited)) changed = true;
+  if (ws !== FS) return;
+  if (initial || !changed) return;
+  if (activeGone) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); }
+  else { renderList(); renderHeader(); }
+}
+// Takes over files another program changed ({x: document, file, mtime}); true if a document changed.
+async function fsTakeChanges(ws, list) {
+  const texts = await fsLimit(list, FS_PAR, c => fsText(c.file));
+  if (ws !== FS) return false;
+  let changed = false;
+  for (const [k, { x, mtime }] of list.entries()) {
+    const text = texts[k];
+    x._mtime = mtime;
+    if (text === x._disk || !docs.includes(x)) continue;
     if (x.content === x._disk) {
-      x._disk = x.content = text; x.updated = e.mtime; changed = true;
+      x._disk = x.content = text; x.updated = mtime; changed = true;
       if (x === active) fsReloadEditor();
     } else {
       x._disk = text;                                                    // this copy is written over it next
@@ -11353,9 +11425,7 @@ async function fsScan(initial) {
       fsSchedule();
     }
   }
-  if (initial || !changed) return;
-  if (activeGone) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); }
-  else { renderList(); renderHeader(); }
+  return changed;
 }
 function fsReloadEditor() {
   const s = editor.selectionStart, e = editor.selectionEnd, n = active.content.length;
@@ -11371,8 +11441,74 @@ function fsUseText(d, text) {
   if (d === active) fsReloadEditor();
   saveDocsNow(); renderList();
 }
-setInterval(() => { if (FS && FS.ready && document.visibilityState === 'visible' && !fsQueued) fsRun(() => fsScan(false)); }, FS_POLL);
-window.addEventListener('focus', () => { if (FS && FS.ready) fsRun(() => fsScan(false)); });
+/* Noticing changes made by other programs. Where the browser has FileSystemObserver, the folder is
+   watched: a changed document is read again by itself (fsCheckFiles()), and anything else (files or
+   folders added, removed or moved) runs one full scan. The full scan then only runs every
+   FS_POLL_WATCHED ms as a safety net. Without an observer the folder is scanned every FS_POLL ms, or
+   less often when a scan is slow (FS_POLL_SLOW times its duration), so a big folder on a slow disk
+   never keeps the queue busy and saves waiting. Our own writes come back as records too: a document
+   whose file still has the mtime we wrote is skipped without reading it. */
+const FS_POLL_WATCHED = 30000, FS_POLL_SLOW = 5;
+let fsScanAt = 0, fsScanMs = 0, fsScanning = false;
+async function fsScanTimed(initial) {
+  if (fsScanning) return;
+  fsScanning = true;
+  const t = performance.now();
+  try { await fsScan(initial); }
+  finally { fsScanning = false; fsScanMs = performance.now() - t; fsScanAt = Date.now(); }
+}
+function fsScanDue() {
+  if (!FS || !FS.ready || fsScanning) return false;
+  const every = FS.observer ? FS_POLL_WATCHED : Math.max(FS_POLL, fsScanMs * FS_POLL_SLOW);
+  return Date.now() - fsScanAt >= every;
+}
+setInterval(() => { if (document.visibilityState === 'visible' && !fsQueued && fsScanDue()) fsRun(() => fsScanTimed(false)); }, 1000);
+window.addEventListener('focus', () => { if (FS && FS.ready && !FS.observer && !fsScanning && Date.now() - fsScanAt >= FS_POLL) fsRun(() => fsScanTimed(false)); });
+
+let fsWatchFull = false, fsWatchPaths = new Set(), fsWatchTimer = 0;
+function fsUnwatch() {
+  clearTimeout(fsWatchTimer); fsWatchFull = false; fsWatchPaths.clear();
+  if (FS && FS.observer) { try { FS.observer.disconnect(); } catch {} FS.observer = null; }
+}
+function fsWatch() {
+  if (!FS || !FS.ready || typeof window.FileSystemObserver !== 'function') return;
+  const ws = FS;
+  let o;
+  try { o = new FileSystemObserver(records => fsOnRecords(ws, records)); } catch { return; }
+  o.observe(ws.root, { recursive: true }).then(() => { if (FS === ws && ws.ready) ws.observer = o; else o.disconnect(); }, () => {});
+}
+function fsOnRecords(ws, records) {
+  if (ws !== FS || !ws.ready) return;
+  const known = p => [...docs, ...folders].some(x => x._path === p);
+  for (const r of records) {
+    const parts = r.relativePathComponents || [], p = parts.join('/');
+    if (r.type === 'errored' || r.type === 'unknown') { fsWatchFull = true; continue; }
+    // Paths the workspace never reads (hidden folders, assets/, images, the browser's .crswap files).
+    if (parts.some((n, i) => fsSkipDir(n, parts.slice(0, i + 1).join('/')) && i < parts.length - 1)) continue;
+    const name = parts[parts.length - 1] || '', isDir = r.changedHandle ? r.changedHandle.kind === 'directory' : !fsIsDoc(name) && known(p);
+    if (!isDir && !fsIsDoc(name)) continue;
+    if (isDir && fsSkipDir(name, p)) continue;
+    if (r.type === 'modified' && !isDir) fsWatchPaths.add(p); else fsWatchFull = true;
+  }
+  if (!fsWatchFull && !fsWatchPaths.size) return;
+  clearTimeout(fsWatchTimer);
+  fsWatchTimer = setTimeout(() => {
+    const full = fsWatchFull, paths = [...fsWatchPaths];
+    fsWatchFull = false; fsWatchPaths.clear();
+    if (ws !== FS) return;
+    fsRun(() => (full ? fsScanTimed(false) : fsCheckFiles(ws, paths)));
+  }, 250);
+}
+// Reads the given documents again if their files changed (a watcher's "modified" records).
+async function fsCheckFiles(ws, paths) {
+  if (ws !== FS || !ws.ready) return;
+  const byPath = new Map(docs.filter(d => d._path).map(d => [d._path, d]));
+  if (paths.some(p => !byPath.has(p))) return fsScanTimed(false);        // not one of ours (yet): look at everything
+  const got = await fsLimit(paths, FS_PAR, async p => { try { const file = await (await fsFile(p)).getFile(); return { x: byPath.get(p), file, mtime: file.lastModified }; } catch { return null; } });
+  if (ws !== FS) return;
+  if (got.includes(null)) return fsScanTimed(false);                     // gone again: a full scan sorts it out
+  if (await fsTakeChanges(ws, got.filter(c => c.mtime !== c.x._mtime))) { renderList(); renderHeader(); }
+}
 
 /* ---------- Images in assets/ ---------- */
 const fsImgUrls = new Map();     // resolved path -> object URL (or null), for this workspace
@@ -11438,15 +11574,16 @@ function wsUnstash() {
 }
 // Load a workspace (null = browser storage) and open its last document.
 async function wsEnter(ws, restore) {
+  fsUnwatch();
   active = null;
   fsImgUrls.forEach(u => u && URL.revokeObjectURL(u)); fsImgUrls.clear();
   clearTimeout(fsRetry);
   if (ws) {
     FS = { id: ws.id, name: ws.name, root: ws.root, ready: true, onDisk: new Map() };
     docs = []; folders = [];
-    try { await fsScan(true); }
+    try { await fsScan(true); fsScanAt = Date.now(); }   // never skipped, unlike the timed scans
     catch (e) { toast(`Could not read “${ws.name}”: ${e.message || e}`); ws = null; }
-    if (ws) fsSaveMeta();
+    if (ws) { fsSaveMeta(); fsWatch(); plainWarm(); }
   }
   if (!ws) {
     FS = null;
