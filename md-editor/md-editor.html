@@ -3862,33 +3862,65 @@ const MM = (() => {
         const p = le.path, ps = p[0], pt = p[p.length - 1], so = le.sOff || 0, to = le.tOff || 0;
         return { le, e: le.e, p, a: [ps.x + so, ps.y + reach(ps.n, so)], z: [pt.x + to, pt.y - reach(pt.n, to)], step: !le.e.note && !le.ghost && (le.e.curve || G.curve) === 'step' };
       });
-      // A long link's bend points drift a few pixels from rank to rank; right angles would turn each
-      // drift into a jog. Rank by rank, a bend point takes the x of the one before it when that keeps
-      // it clear of its neighbours in the rank (other lines as they end up, nodes and box borders where
-      // they are), so it never runs into a node, a box or another line. Links with a marker only at
-      // the bottom go bottom-up, so their jog lands at the plain end and the arrow keeps a long run.
+      // Right-angle links bend only where they must. Each point of a path may sit anywhere in a range:
+      // an end anywhere along its node's side (between the links next to it there, in their order),
+      // a bend point or label anywhere in its free slot in the rank (between its neighbours as they
+      // end up, clear of nodes, box borders and other lines). A link runs straight for as long as
+      // those ranges overlap, so it turns as few times as possible; the straight runs are taken from
+      // the end with the arrow, so a turn lands at the plain end. Short links go first: they most
+      // often fit straight, and long ones then find their way round them.
       const sx = new Map(), X = v => sx.get(v) ?? v.x;
-      const snap = (rows, back) => {
-        const at = new Map();
-        for (const g of geo) if (g.step) {
-          const top = g.le.rev ? g.e.end : g.e.start, bot = g.le.rev ? g.e.start : g.e.end;
-          if (!!(bot && !top) === back) for (let i = 1; i + 1 < g.p.length; i++) if (g.p[i].kind === 'd') at.set(g.p[i], [g, i]);
-        }
-        const want = v => { const [g, i] = at.get(v), k = back ? i + 1 : i - 1; return k === 0 ? g.a[0] : k === g.p.length - 1 ? g.z[0] : X(g.p[k]); };
-        const room = o => (o.kind === 'd' ? 6 : 10) + o.a / 2;
-        for (const row of rows) row.forEach((v, j) => {
-          if (!at.has(v)) return;
-          const c = want(v), u = row[j - 1], w = row[j + 1];
-          if (Math.abs(c - v.x) < 40 && (!u || c > X(u) + room(u)) && (!w || c < (at.has(w) ? Math.min(X(w), want(w)) : X(w)) - room(w))) sx.set(v, c);
-        });
+      const where = new Map();
+      lay.L.forEach(row => row.forEach((v, j) => where.set(v, [row, j])));
+      const room = o => (o.kind === 'd' || o.kind === 'l' ? 6 : 10) + o.a / 2;   // clear of lines and labels, more of nodes
+      const slot = v => {
+        const [row, j] = where.get(v) || [[], -1], x = X(v);
+        if (j < 0) return [x, x];
+        const u = row[j - 1], w = row[j + 1], h = v.kind === 'l' ? v.a / 2 : 0;
+        const lo = u ? X(u) + room(u) + h : -Infinity, hi = w ? X(w) - room(w) - h : Infinity;
+        return lo <= hi ? [Math.min(lo, x), Math.max(hi, x)] : [x, x];
       };
-      snap(lay.L, false); snap(lay.L.slice().reverse(), true);
+      for (const [v, pp] of ports) for (const list of [pp.bot, pp.top]) {
+        list.sort((a, b) => a.x - b.x);
+        for (const o of list) o.cx = v.x + ((o.s ? o.le.sOff : o.le.tOff) || 0);
+      }
+      const portIv = (v, list, o, mk) => {
+        const n = v.n, A = (LRd ? n.h : n.w) / 2, sh = n.src ? n.src.shape : 'rect';
+        const hw = sh === 'diamond' ? A * 0.3 : sh === 'circle' || sh === 'dcircle' ? A * 0.5 : Math.max(0, A - (mk ? 12 : 6));   // a marker stays out of the corner
+        const real = list.filter(q => q === o || !q.le.ghost), k = real.indexOf(o);
+        let lo = v.x - hw, hi = v.x + hw;
+        if (real[k - 1]) lo = Math.max(lo, real[k - 1].cx + 8);
+        if (real[k + 1]) hi = Math.min(hi, real[k + 1].cx - 8);
+        return lo <= hi ? [lo, hi] : [o.cx, o.cx];
+      };
+      for (const g of geo.filter(g => g.step).sort((g, h) => g.p.length - h.p.length)) {
+        const p = g.p, n = p.length, ps = p[0], pt = p[n - 1];
+        const so = ports.get(ps).bot.find(o => o.le === g.le), to = ports.get(pt).top.find(o => o.le === g.le);
+        const top = g.le.rev ? g.e.end : g.e.start, bot = g.le.rev ? g.e.start : g.e.end, up = !!(bot && !top);
+        const iv = p.map((v, i) => (i === 0 ? portIv(v, ports.get(v).bot, so, top) : i === n - 1 ? portIv(v, ports.get(v).top, to, bot) : slot(v)));
+        const idx = [...p.keys()];
+        if (up) idx.reverse();
+        const runs = [];
+        let run = null;
+        for (const i of idx) {
+          const [lo, hi] = iv[i];
+          if (run && Math.max(run.lo, lo) <= Math.min(run.hi, hi)) { run.lo = Math.max(run.lo, lo); run.hi = Math.min(run.hi, hi); run.is.push(i); }
+          else runs.push((run = { lo, hi, is: [i] }));
+        }
+        // Where a run goes: on the arrow's end as placed, else on an end, a label, or its points' middle.
+        const mark = bot ? n - 1 : top ? 0 : -1, cur = i => (i === 0 ? so.cx : i === n - 1 ? to.cx : X(p[i]));
+        for (const r of runs) {
+          const k = r.is.includes(mark) ? mark : r.is.find(i => i === 0 || i === n - 1) ?? r.is.find(i => p[i].kind === 'l');
+          const want = k != null ? cur(k) : r.is.reduce((t, i) => t + cur(i), 0) / r.is.length;
+          const x = Math.min(r.hi, Math.max(r.lo, want));
+          for (const i of r.is) { if (i === 0) so.cx = x; else if (i === n - 1) to.cx = x; else sx.set(p[i], x); }
+        }
+        g.a = [so.cx, ps.y + reach(ps.n, so.cx - ps.x)];
+        g.z = [to.cx, pt.y - reach(pt.n, to.cx - pt.x)];
+      }
       const chans = new Map();
       for (const g of geo) if (g.step) {
         g.xs = [g.a[0], ...g.p.slice(1, -1).map(X), g.z[0]]; g.hs = [];
-        // A step of a pixel or two (ports a hair apart) is drawn straight: the end slides along its node.
-        for (let i = 0; i + 1 < g.xs.length; i++) if (Math.abs(g.xs[i + 1] - g.xs[i]) < 4) g.xs[i + 1] = g.xs[i];
-        g.z = [g.xs[g.xs.length - 1], g.z[1]];
         for (let i = 0; i + 1 < g.xs.length; i++) if (Math.abs(g.xs[i] - g.xs[i + 1]) > 0.5) {
           const r = g.p[i].rank, h = { a: g.xs[i], b: g.xs[i + 1], y: 0 };
           if (!chans.has(r)) chans.set(r, []);
@@ -3929,7 +3961,7 @@ const MM = (() => {
         if (e.uc) pts = clipStart(pts, e.uc.box);
         const lab = p.find(v => v.kind === 'l');
         e.segs = (g.step ? straight(pts) : curve(pts, true)).map(s => s.map(T));
-        if (lab) { const [lx, ly] = T([lab.x, lab.y]); e.lx = lx; e.ly = ly; }
+        if (lab) { const [lx, ly] = T([X(lab), lab.y]); e.lx = lx; e.ly = ly; }
       }
       // Self loops, on the far side of the node along the order axis.
       const loops = new Map();
