@@ -617,6 +617,8 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 :is(.md,.mm-host) .mm-svg .mm-elabel-text{fill:var(--muted)}
 :is(.md,.mm-host) .mm-actor{fill:var(--mm-node);stroke:var(--mm-node-stroke);stroke-width:1.3}
 :is(.md,.mm-host) .mm-actor-fig{fill:none;stroke:var(--mm-node-stroke);stroke-width:1.6}
+:is(.md,.mm-host) .mm-actor-fig.mm-fig circle{fill:var(--mm-node)}
+:is(.md,.mm-host) .mm-links{cursor:pointer}
 :is(.md,.mm-host) .mm-life{fill:none;stroke:var(--border-strong);stroke-width:1;stroke-dasharray:4 4}
 :is(.md,.mm-host) .mm-act{fill:var(--mm-act);stroke:var(--mm-node-stroke);stroke-width:1}
 :is(.md,.mm-host) .mm-msg{fill:none;stroke:var(--mm-line);stroke-width:1.5}
@@ -1127,7 +1129,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <button class="icon-btn" type="button" id="mmBg" data-mmv="ibg" aria-pressed="false"><svg class="ic"><use href="#i-contrast"/></svg></button>
     <button class="icon-btn" type="button" id="mmClose" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
   </div>
-  <div class="mm-stage mm-host" id="mmStage" title="Drag to pan · scroll or pinch to zoom · double-click to fit">
+  <div class="mm-stage mm-host" id="mmStage" title="Drag or scroll to pan · Ctrl/⌘ + wheel or pinch to zoom · double-click to fit">
     <div class="mm-pan" id="mmPan"></div>
     <button class="mm-nav prev" type="button" data-nav="-1" aria-label="Previous image" title="Previous image (←)"><svg class="ic"><use href="#i-chev"/></svg></button>
     <button class="mm-nav next" type="button" data-nav="1" aria-label="Next image" title="Next image (→)"><svg class="ic"><use href="#i-chev"/></svg></button>
@@ -1243,11 +1245,19 @@ flowchart LR
     Cart --> Checkout --> Paid
 ```
 
-- Labels are plain text. Use `<br>` for a line break, and put a label in quotes when it contains brackets or other symbols: `A["Total (EUR)"]`.
+- Use `<br>` for a line break in a label, and put a label in quotes when it contains brackets or other symbols: `A["Total (EUR)"]`. `<b>` / `<i>` make text bold or italic.
+- Flowchart labels can be Markdown strings, in quotes and backticks: `**bold**`, `_italic_`, and a new line where the text breaks (the string may run over several lines). Font Awesome codes (`fa:fa-car`) are left out, since icons are not loaded.
+
+```mermaid
+flowchart LR
+    A["`The **cat** in the _hat_`"] --> B["`Line one
+    **Line** two`"]
+```
+
 - A mistake shows **Line N:** and what is wrong under the diagram; while you fix it, the last good drawing stays visible (dimmed).
 - Styles (`style`, `classDef`, `linkStyle`) accept `fill`, `stroke`, `stroke-width`, `stroke-dasharray`, `opacity`, `fill-opacity`, `stroke-opacity`, and for text `color`, `font-weight` and `font-style`. Anything else is ignored.
 - Links (`click`, `link`) open web addresses only; JavaScript callbacks are never run.
-- Accessibility lines (`accTitle`, `accDescr`) are accepted and ignored.
+- `accTitle: …` names the drawing for screen readers (and titles the full-screen viewer), `accDescr: …` or a multi-line `accDescr { … }` describes it. Both work in every diagram type.
 
 ## Flowchart
 
@@ -1363,7 +1373,9 @@ flowchart LR
     click A "https://mermaid.js.org" "Mermaid website"
 ```
 
-**Not supported:** JavaScript `click` callbacks, Markdown strings in labels (`` "`**bold**`" ``), icons and images in nodes, and edge ids/animation.
+- `A---oB` and `A---xB` give a circle or cross end, as in Mermaid: to link to a node whose name starts with o or x, put a space after the link.
+
+**Not supported:** JavaScript `click` callbacks, the extended `@{ shape: … }` shapes added in Mermaid 11.3 (such as `doc` and `delay`), icons and images in nodes (the label is shown), and edge ids/animation.
 
 ## Sequence diagram
 
@@ -1375,7 +1387,21 @@ sequenceDiagram
     B -->>- A: Great, thanks!
 ```
 
-- `participant A` or `actor A` declares a participant in the order you want them; `as` gives a display name. Undeclared ones appear as they are first used.
+- `participant A` or `actor A` declares a participant in the order you want them; `as` gives a display name. Undeclared ones appear as they are first used. Names may contain spaces: `John Doe->>Bob: Hi`.
+- `participant A@{ "type": "database" }` draws a symbol: `boundary`, `control`, `entity`, `database`, `collections` or `queue`.
+- `link A: Docs @ https://…` (one per line) or `links A: {"Docs": "https://…", "Wiki": "https://…"}` puts links on a participant: a click on it opens the link, or a menu when there are several.
+
+```mermaid
+sequenceDiagram
+    participant W@{ "type": "boundary" } as Web
+    participant S@{ "type": "control" } as Service
+    participant D@{ "type": "database" } as Store
+    participant Q@{ "type": "queue" } as Jobs
+    W ->> S: Save
+    S ->> D: Write
+    S -) Q: Notify
+    link D: Mermaid docs @ https://mermaid.js.org
+```
 - `title Text` adds a title.
 
 ### Messages
@@ -1877,7 +1903,7 @@ To fold an image away in the preview, hover it and click the arrow in its corner
 
 Images with a transparent background can vanish into the theme (dark line art in dark mode, light art in light mode). The half-filled circle next to the arrow, also in the image viewer, the ⋯ menu and the command palette, flips the background behind every image: white in dark mode, black in light mode. Click it again to follow the theme. Only the background changes, and printing and HTML export are unaffected.
 
-Click an image in the preview to open it full screen. Zoom with the wheel, a pinch or + / −, drag to move around, and double-click or press 0 to fit it to the window. ← / → step through the document's images. Copy and Download take the image at full size. An image that is a link opens the link instead.
+Click an image in the preview to open it full screen (diagrams open there from their ⤢ button). Zoom with **Ctrl + wheel** (**⌘ + wheel**), a pinch or + / −, drag, scroll or use the ↑ ↓ arrow keys to move around, and double-click or press 0 to fit it to the window. ← / → step through the document's images. Copy and Download take the image at full size. An image that is a link opens the link instead.
 
 When you work in a folder on disk (Chrome or Edge on a computer: the switcher at the top of the sidebar), a pasted image is saved as a file in the folder's `assets/` subfolder instead, and linked with a relative path such as `![name](../assets/name.png)`. Relative paths to other images in the folder work too.
 
@@ -2850,20 +2876,35 @@ const MM = (() => {
 
   /* ---------- Text ---------- */
   let cv = null, fam = '';
+  // Bold and italic runs inside label text are marked with MB / MI (each toggles), set by labelLines()
+  // and drawn by txt(); measure() sizes each run in its own font.
+  const MB = '\u0001', MI = '\u0002', MARKS = /([\u0001\u0002])/;
   function measure(s, weight = 400, px = FS) {
     if (!cv) cv = document.createElement('canvas').getContext('2d');
-    cv.font = `${weight} ${px}px ${fam || 'sans-serif'}`;
-    return cv.measureText(s).width;
+    if (!s.includes(MB) && !s.includes(MI)) { cv.font = `${weight} ${px}px ${fam || 'sans-serif'}`; return cv.measureText(s).width; }
+    let w = 0, b = false, it = false;
+    for (const part of s.split(MARKS)) {
+      if (part === MB) b = !b;
+      else if (part === MI) it = !it;
+      else if (part) { cv.font = `${it ? 'italic ' : ''}${b ? 700 : weight} ${px}px ${fam || 'sans-serif'}`; w += cv.measureText(part).width; }
+    }
+    return w;
   }
   const ENT = { quot: '"', amp: '&', lt: '<', gt: '>', nbsp: ' ', semi: ';', hash: '#', colon: ':', apos: "'" };
   const decode = s => s.replace(/#(\w+);/g, (m, k) => (/^\d+$/.test(k) ? String.fromCodePoint(+k) : ENT[k.toLowerCase()] ?? m));
-  // Label text -> lines: <br> breaks lines, simple formatting tags are dropped, `markdown strings` lose their markers.
+  // Label text -> lines: <br> breaks lines; `markdown strings` also break at newlines and draw **bold** /
+  // __bold__ and *italic* / _italic_, other labels <b>/<strong> and <i>/<em> (as Mermaid's HTML labels do);
+  // other formatting tags are dropped, a newline in a plain quoted label is a space, and Font Awesome
+  // codes (fa:fa-name), whose icons are not loaded, are left out as Mermaid shows nothing for them.
   function labelLines(s) {
-    s = String(s ?? '').trim();
+    s = String(s ?? '').trim().replace(/[\u0001\u0002]/g, '');
     const md = /^`[\s\S]*`$/.test(s);
-    if (md) s = s.slice(1, -1).replace(/\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_/g, (m, a, b, c, d) => a ?? b ?? c ?? d);
+    if (md) s = s.slice(1, -1).replace(/\*\*(.+?)\*\*|__(.+?)__/gs, (m, a, b) => MB + (a ?? b) + MB)
+      .replace(/\*(?!\s)(.+?)\*|(?<![\p{L}\p{N}])_(?!\s)(.+?)_(?![\p{L}\p{N}])/gsu, (m, a, b) => MI + (a ?? b) + MI);
+    else s = s.replace(/[ \t]*\n[ \t]*/g, ' ').replace(/<\/?(?:b|strong)\b[^>]*>/gi, MB).replace(/<\/?(?:i|em)\b[^>]*>/gi, MI);
+    s = s.replace(/(^|[^\w-])fa[bklrs]?:fa-[\w-]+[ \t]?/g, '$1');
     return decode(s).split(md ? /<br\s*\/?>|\n/i : /<br\s*\/?>/i)
-      .map(l => l.replace(/<\/?(?:b|i|u|em|strong|small|sub|sup|span|code)\b[^>]*>/gi, '').trim());
+      .map(l => l.replace(/<\/?(?:u|small|sub|sup|span|code)\b[^>]*>/gi, '').trim());
   }
   function wrap(lines, max, weight) {
     const out = [];
@@ -2883,8 +2924,18 @@ const MM = (() => {
   // `y` is the vertical centre of the block.
   function txt(x, y, lines, cls, anchor = 'middle', style = '', lh = LH) {
     const y0 = y - (lines.length - 1) * lh / 2;
+    let b = false, it = false;    // bold / italic carry over a wrapped line
+    const runs = l => {
+      let out = '';
+      for (const part of String(l).split(MARKS)) {
+        if (part === MB) b = !b;
+        else if (part === MI) it = !it;
+        else if (part) out += b || it ? `<tspan${b ? ' font-weight="bold"' : ''}${it ? ' font-style="italic"' : ''}>${esc(part)}</tspan>` : esc(part);
+      }
+      return out;
+    };
     return `<text class="${cls}" text-anchor="${anchor}"${style ? ` style="${style}"` : ''}>` +
-      lines.map((l, i) => `<tspan x="${r1(x)}" y="${r1(y0 + i * lh)}" dy=".35em">${esc(l) || ' '}</tspan>`).join('') + '</text>';
+      lines.map((l, i) => `<tspan x="${r1(x)}" y="${r1(y0 + i * lh)}" dy=".35em">${runs(l) || ' '}</tspan>`).join('') + '</text>';
   }
 
   /* ---------- Styles (classDef, style, linkStyle): a safe subset of CSS ---------- */
@@ -2904,6 +2955,7 @@ const MM = (() => {
   }
   const safeColor = v => (v && typeof CSS !== 'undefined' && CSS.supports('color', v) && !/url|[;"<>{}]/i.test(v) ? v : null);
 
+  let ACC = { title: '', descr: '' };   // the diagram's accTitle / accDescr, read by build()
   function finish(kind, body, w, h, title, defs) {
     let W = w, dy = 0, head = '';
     if (title) {
@@ -2914,7 +2966,8 @@ const MM = (() => {
     }
     W = Math.ceil(W); const H = Math.ceil(h + dy);
     const label = { flowchart: 'Flowchart', sequence: 'Sequence diagram', pie: 'Pie chart', state: 'State diagram', class: 'Class diagram', er: 'Entity relationship diagram' }[kind];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="mm-svg mm-${kind}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(title ? label + ': ' + title : label)}">` +
+    const name = ACC.title || (title ? label + ': ' + title : label);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="mm-svg mm-${kind}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(name)}"${ACC.descr ? ` aria-description="${esc(ACC.descr)}"` : ''}>` +
       `<defs>${defs || ''}</defs>${head}<g transform="translate(${r1((W - w) / 2)},${dy})">${body}</g></svg>`;
     return { svg, w: W, h: H };
   }
@@ -2923,19 +2976,24 @@ const MM = (() => {
      Flowchart
      ===================================================================== */
   // Split into statements on newlines and ';' (outside quotes, not ending an entity like #quot;).
+  // A quoted string may go on over several lines (Mermaid's multi-line "`markdown strings`"): a quote
+  // still open at the end of a line joins the next line with a newline, and the statement keeps its first
+  // line number.
   function statements(lines, from) {
     const out = [];
+    let cur = '', q = false, at = 0;
     for (let ln = from; ln < lines.length; ln++) {
-      const l = lines[ln].trim();
-      if (!l || l.startsWith('%%')) continue;
-      let cur = '', q = false;
+      const l = q ? lines[ln] : lines[ln].trim();
+      if (!q && (!l || l.startsWith('%%'))) continue;
+      if (q) cur += '\n'; else at = ln;
       for (const ch of l) {
         if (ch === '"') q = !q;
-        if (ch === ';' && !q && !/#\w+$/.test(cur)) { if (cur.trim()) out.push({ t: cur.trim(), ln }); cur = ''; }
+        if (ch === ';' && !q && !/#\w+$/.test(cur)) { if (cur.trim()) out.push({ t: cur.trim(), ln: at }); cur = ''; at = ln; }
         else cur += ch;
       }
-      if (cur.trim()) out.push({ t: cur.trim(), ln });
+      if (!q) { if (cur.trim()) out.push({ t: cur.trim(), ln: at }); cur = ''; }
     }
+    if (cur.trim()) out.push({ t: cur.trim(), ln: at });    // an unclosed quote: the parser reports it
     return out;
   }
   const SHAPES = [
@@ -2952,7 +3010,9 @@ const MM = (() => {
     'trap-b': 'trap-b', 'trapezoid-bottom': 'trap-b', priority: 'trap-b', 'trap-t': 'trap-t', 'trapezoid-top': 'trap-t', manual: 'trap-t', odd: 'odd',
   };
   const ID_RE = /[\p{L}\p{N}_](?:[\p{L}\p{N}_]|[.\-](?=[\p{L}\p{N}_]))*/uy;
-  const END_MARK = String.raw`(>|o(?![\p{L}\p{N}_])|x(?![\p{L}\p{N}_]))?`;
+  // As in Mermaid, an o or x right after a link's dashes is its end, also when a name follows at once:
+  // A---oB is a circle-ended link to B (write A--- oB for a node called oB).
+  const END_MARK = String.raw`(>|o|x)?`;
   const LINK_RE = new RegExp(String.raw`([<ox])?(-{2,}|={2,}|-\.+-|~{3,})` + END_MARK, 'uy');
   const LINK_TXT_RE = new RegExp(String.raw`([<ox])?(--|==|-\.)[ \t]+(.+?)[ \t]*(-{2,}|={2,}|\.+-)` + END_MARK + String.raw`(?=[\s\p{L}\p{N}_"]|$)`, 'uy');
   const PIPE_RE = /\s*\|([^|]*)\|/y;
@@ -4313,7 +4373,7 @@ const MM = (() => {
   /* =====================================================================
      Sequence diagram
      ===================================================================== */
-  const NAME = String.raw`[^\s:;,+<>()"\-]+(?:-(?![-x)>])[^\s:;,+<>()"\-]+)*`;
+  const NAME = String.raw`[^\s:;,+<>()"\-]+(?:(?:-(?![-x)>])|[ \t]+)[^\s:;,+<>()"\-]+)*`;   // spaces allowed inside, as in Mermaid
   const MSG_RE = new RegExp(String.raw`^(${NAME})\s*(<<-->>|<<->>|-->>|->>|--x|-x|--\)|-\)|-->|->)\s*([+-]?)\s*(${NAME})\s*(?::\s*(.*))?$`, 'u');
   const ARROWS = {
     '->': ['solid', '', ''], '-->': ['dotted', '', ''], '->>': ['solid', 'a', ''], '-->>': ['dotted', 'a', ''],
@@ -4328,10 +4388,12 @@ const MM = (() => {
     if (w && /^[a-z]+$/i.test(w) && safeColor(w)) return { color: w.toLowerCase() === 'transparent' ? null : w, title: s.slice(w.length).trim() };
     return { color: null, title: s };
   }
+  const SEQ_TYPES = new Set(['boundary', 'control', 'entity', 'database', 'collections', 'queue']);
+  const SEQ_FIG = new Set(['actor', 'boundary', 'control', 'entity', 'database']);   // drawn as a symbol over the name
   function sequence(lines, hi, fmTitle) {
     const parts = [], byId = new Map(), ev = [], boxes = [], stack = [];
     let title = fmTitle;
-    const head = lines[hi].trim().match(/^sequenceDiagram\s*(.*)$/i);
+    const head = lines[hi].trim().match(/^sequenceDiagram\s*;?\s*(.*)$/i);
     if (head && head[1].trim()) fail(`Unexpected "${head[1].trim()}" after sequenceDiagram`, hi);
     const part = (id, ln) => {
       let p = byId.get(id);
@@ -4343,14 +4405,19 @@ const MM = (() => {
       }
       return p;
     };
+    const addLinks = (p, list) => {
+      for (const [name, url] of list) { const u = MD.safeUrl(String(url)); if (u !== '#') (p.links ||= []).push({ name: String(name), url: u }); }
+    };
     for (let ln = hi + 1; ln < lines.length; ln++) {
       const t = lines[ln].trim();
       if (!t || t.startsWith('%%')) continue;
       let m;
       if ((m = t.match(/^(create\s+)?(participant|actor)\s+(.+)$/i))) {
-        const rest = m[3].replace(/@\{[^}]*\}/, '').trim(), am = rest.match(/^(\S+)\s+as\s+(.+)$/i);
-        const p = part(am ? am[1] : rest, ln);
-        p.type = m[2].toLowerCase();
+        // participant X@{ "type": "database" } (boundary, control, entity, database, collections, queue)
+        const cfg = (m[3].match(/@\{([^}]*)\}/) || [])[1] || '', ty = (cfg.match(/["']?type["']?\s*:\s*["']?(\w+)/i) || [])[1];
+        const rest = m[3].replace(/@\{[^}]*\}/, '').trim(), am = rest.match(/^(.+?)\s+as\s+(.+)$/i);
+        const p = part(am ? am[1].trim() : rest, ln);
+        p.type = m[2].toLowerCase() === 'actor' ? 'actor' : SEQ_TYPES.has((ty || '').toLowerCase()) ? ty.toLowerCase() : 'participant';
         if (am) p.label = am[2].trim();
         if (m[1]) {   // drawn where its creating message (the next one to or from it) is
           if (p.create != null) fail(`${p.id} is already created further up`, ln);
@@ -4360,7 +4427,7 @@ const MM = (() => {
         }
         continue;
       }
-      if ((m = t.match(/^destroy\s+(\S+)$/i))) { ev.push({ k: 'destroy', p: part(m[1], ln), ln }); continue; }
+      if ((m = t.match(/^destroy\s+(.+)$/i))) { ev.push({ k: 'destroy', p: part(m[1], ln), ln }); continue; }
       if (/^(create|destroy)\b/i.test(t)) fail(`Write this as: ${/^c/i.test(t) ? 'create participant B' : 'destroy B'}`, ln);
       if ((m = t.match(/^box\b(.*)$/i))) {
         if (stack.length) fail('A box cannot be inside another box or block', ln);
@@ -4401,7 +4468,15 @@ const MM = (() => {
         if (top.type === 'block') ev.push({ k: 'end', ln });
         continue;
       }
-      if (/^(links?|properties|details|accTitle|accDescr)\b/i.test(t)) continue;
+      // Links on a participant: a click on its box opens them (one: the link itself; several: a menu).
+      if ((m = t.match(/^link\s+([^:]+?)\s*:\s*(.+?)\s*@\s*(\S+)\s*$/i))) { addLinks(part(m[1], ln), [[m[2], m[3]]]); continue; }
+      if ((m = t.match(/^links\s+([^:]+?)\s*:\s*(\{.*\})\s*$/i))) {
+        let o; try { o = JSON.parse(m[2]); } catch { fail('Write links as JSON: links A: {"Name": "https://…"}', ln); }
+        addLinks(part(m[1], ln), Object.entries(o || {}));
+        continue;
+      }
+      if (/^links?\b/i.test(t)) fail('Write a link as: link A: Name @ https://…', ln);
+      if (/^(properties|details|accTitle|accDescr)\b/i.test(t)) continue;
       if ((m = t.match(MSG_RE))) {
         const [line, head2, tail] = ARROWS[m[2]];
         ev.push({ k: 'msg', from: part(m[1], ln), to: part(m[4], ln), line, head: head2, tail, act: m[3], text: m[5] || '', ln });
@@ -4417,7 +4492,7 @@ const MM = (() => {
     for (const p of parts) {
       p.lines = labelLines(p.label); p.tw = textW(p.lines);
       p.w = Math.max(96, p.tw + 28);
-      p.h = p.type === 'actor' ? 54 + p.lines.length * LH : Math.max(40, p.lines.length * LH + 18);
+      p.h = SEQ_FIG.has(p.type) ? 54 + p.lines.length * LH : Math.max(40, p.lines.length * LH + 18) + (p.type === 'collections' ? 5 : 0);
     }
     const headH = Math.max(...parts.map(p => p.h));
     const gap = [];
@@ -4475,7 +4550,7 @@ const MM = (() => {
             lastY = y; y += 22;
           } else {
             const right = e.from.idx < e.to.idx;
-            const half = cr && (cr.type === 'actor' ? 16 : cr.w / 2);
+            const half = cr && (SEQ_FIG.has(cr.type) ? 18 : cr.w / 2);
             xa = e.from === cr ? X[cr.idx] + (right ? half : -half) : edgeX(e.from, !right);
             const xb = e.to === cr ? X[cr.idx] + (right ? -half : half) : edgeX(e.to, right);
             L.msgs += `<path class="${cls}" d="M${r1(xa)},${r1(y)}H${r1(xb)}"${endM}${startM}/>`;
@@ -4582,15 +4657,39 @@ const MM = (() => {
       }
     }
     // Participants (top and bottom) and lifelines.
+    // A participant's head: a figure with its name below (actor and the UML symbols), else a box.
+    const fig = (t, x, fy) => {
+      const c = (cx, cy) => `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="14"/>`;
+      if (t === 'actor') return `<g class="mm-actor-fig"><circle cx="${r1(x)}" cy="${r1(fy + 10)}" r="8"/><path d="M${r1(x)},${r1(fy + 18)}v16M${r1(x - 13)},${r1(fy + 24)}h26M${r1(x)},${r1(fy + 34)}l-10,13M${r1(x)},${r1(fy + 34)}l10,13"/></g>`;
+      if (t === 'boundary') return `<g class="mm-actor-fig mm-fig">${c(x + 6, fy + 22)}<path d="M${r1(x - 18)},${r1(fy + 8)}v28M${r1(x - 18)},${r1(fy + 22)}h10"/></g>`;
+      if (t === 'control') return `<g class="mm-actor-fig mm-fig">${c(x, fy + 22)}<path d="M${r1(x + 4)},${r1(fy + 3)}l-7,5 7,5"/></g>`;
+      if (t === 'entity') return `<g class="mm-actor-fig mm-fig">${c(x, fy + 20)}<path d="M${r1(x - 14)},${r1(fy + 38)}h28"/></g>`;
+      // database: a cylinder
+      return `<path class="mm-actor" d="M${r1(x - 18)},${r1(fy + 10)}a18,6 0 0 0 36,0a18,6 0 0 0 -36,0v26a18,6 0 0 0 36,0v-26"/>`;
+    };
     const head2 = (p, top, hh = headH) => {
       const x = X[p.idx];
       grow(x - p.w / 2, x + p.w / 2);
-      if (p.type === 'actor') {
+      let g;
+      if (SEQ_FIG.has(p.type)) {
         const fy = top + hh - p.h;
-        return `<g class="mm-actor-fig"><circle cx="${r1(x)}" cy="${r1(fy + 10)}" r="8"/><path d="M${r1(x)},${r1(fy + 18)}v16M${r1(x - 13)},${r1(fy + 24)}h26M${r1(x)},${r1(fy + 34)}l-10,13M${r1(x)},${r1(fy + 34)}l10,13"/></g>` +
-          txt(x, fy + 54 + p.lines.length * LH / 2, p.lines, 'mm-actor-text');
+        g = fig(p.type, x, fy) + txt(x, fy + 54 + p.lines.length * LH / 2, p.lines, 'mm-actor-text');
+      } else {
+        const x0 = x - p.w / 2;
+        if (p.type === 'queue') {     // a cylinder on its side
+          const rx = Math.min(10, p.w / 4), ry = hh / 2;
+          g = `<path class="mm-actor" d="M${r1(x0 + rx)},${r1(top)}h${r1(p.w - 2 * rx)}a${rx},${r1(ry)} 0 0 1 0,${r1(hh)}h${r1(2 * rx - p.w)}a${rx},${r1(ry)} 0 0 1 0,${r1(-hh)}z` +
+            `M${r1(x0 + p.w - rx)},${r1(top)}a${rx},${r1(ry)} 0 0 0 0,${r1(hh)}"/>`;
+        } else if (p.type === 'collections') {   // a stack of boxes
+          g = `<rect class="mm-actor" x="${r1(x0 + 5)}" y="${r1(top)}" width="${r1(p.w)}" height="${r1(hh - 5)}" rx="4"/>` +
+            `<rect class="mm-actor" x="${r1(x0)}" y="${r1(top + 5)}" width="${r1(p.w)}" height="${r1(hh - 5)}" rx="4"/>`;
+          grow(x0, x0 + p.w + 5);
+        } else g = `<rect class="mm-actor" x="${r1(x0)}" y="${r1(top)}" width="${r1(p.w)}" height="${r1(hh)}" rx="4"/>`;
+        g += txt(x, top + hh / 2 + (p.type === 'collections' ? 2.5 : 0), p.lines, 'mm-actor-text');
       }
-      return `<rect class="mm-actor" x="${r1(x - p.w / 2)}" y="${r1(top)}" width="${r1(p.w)}" height="${r1(hh)}" rx="4"/>${txt(x, top + hh / 2, p.lines, 'mm-actor-text')}`;
+      if (!p.links) return g;
+      if (p.links.length === 1) return `<a href="${esc(p.links[0].url)}" target="_blank" rel="noopener noreferrer"><title>${esc(p.links[0].name)}</title>${g}</a>`;
+      return `<g class="mm-links" data-mm-links="${esc(JSON.stringify(p.links))}" role="button" tabindex="0" aria-label="${esc(p.label + ': links')}">${g}</g>`;
     };
     for (const p of parts) {
       const made = p.topY != null;
@@ -4636,7 +4735,7 @@ const MM = (() => {
         const v = Number(m[3]);
         if (!Number.isFinite(v)) fail(`"${m[3]}" is not a number`, ln);
         if (v < 0) fail('Pie values cannot be negative', ln);
-        items.push({ label: m[2], v });
+        if (!items.some(x => x.label === m[2])) items.push({ label: m[2], v });   // a repeated label is ignored, as in Mermaid
         continue;
       }
       fail(`Expected a slice like "Label" : 42, not "${t.length > 40 ? t.slice(0, 40) + '…' : t}"`, ln);
@@ -4689,8 +4788,30 @@ const MM = (() => {
       if (i >= lines.length) fail('The front matter is not closed with ---', s);
       i++; skip();
     }
+    // accTitle: … and accDescr: … or accDescr { … } (any number of lines) name and describe the drawing
+    // for screen readers in every diagram type; their lines are blanked, so line numbers stay right.
+    ACC = { title: '', descr: '' };
+    for (let k = i + 1; k < lines.length; k++) {
+      const t = lines[k].trim();
+      let m;
+      if ((m = t.match(/^accTitle\s*:\s*(.*)$/))) { ACC.title = m[1].trim(); lines[k] = ''; }
+      else if ((m = t.match(/^accDescr\s*:\s*(.*)$/))) { ACC.descr = m[1].trim(); lines[k] = ''; }
+      else if ((m = t.match(/^accDescr\s*\{(.*)$/))) {
+        const s0 = k, out = [];
+        let rest = m[1];
+        for (;;) {
+          const e = rest.indexOf('}');
+          if (e >= 0) { out.push(rest.slice(0, e)); lines[k] = ''; break; }
+          out.push(rest); lines[k] = '';
+          if (++k >= lines.length) fail('accDescr { is missing its closing }', s0);
+          rest = lines[k];
+        }
+        ACC.descr = out.map(x => x.trim()).filter(Boolean).join(' ');
+      }
+    }
     if (i >= lines.length) fail('Empty diagram: start with flowchart TD, sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram or pie', 0);
     const first = lines[i].trim().split(/[\s;]/)[0];
+    if (!/^(graph|flowchart)/i.test(first)) lines[i] = lines[i].replace(/;\s*$/, '');
     if (/^(graph|flowchart|flowchart-elk)$/i.test(first)) return flowchart(lines, i, title);
     if (/^sequenceDiagram$/i.test(first)) return sequence(lines, i, title);
     if (/^stateDiagram(-v2)?$/i.test(first)) return stateDiagram(lines, i, title);
@@ -9974,7 +10095,9 @@ function mmAction(kind, svgEl) {
 
 /* ---------- Viewer: zoom (wheel, pinch, buttons, + − 0) and pan (drag) ---------- */
 const mmDlg = $('#mmDialog'), mmStage = $('#mmStage'), mmPan = $('#mmPan');
-const mmV = { s: 1, x: 0, y: 0, w: 1, h: 1, ptrs: new Map(), last: null };
+// fit: the view is still the fitted one (a resize refits it); drag: the pointer moved since it went down,
+// so the click that follows is not a click on a link in the diagram.
+const mmV = { s: 1, x: 0, y: 0, w: 1, h: 1, ptrs: new Map(), last: null, fit: true, down: null, drag: false };
 const mmApply = () => {
   mmPan.style.transform = `translate(${mmV.x}px,${mmV.y}px) scale(${mmV.s})`;
   mmPan.classList.toggle('px', mmV.s >= 3);           // an image this close shows its pixels instead of a blur
@@ -9984,15 +10107,28 @@ function mmFit() {
   // An image fits at no more than its own size; a diagram may grow to 2×.
   mmV.s = Math.max(0.05, Math.min((r.width - 48) / mmV.w, (r.height - 48) / mmV.h, mmImg.list.length ? 1 : 2));
   mmV.x = (r.width - mmV.w * mmV.s) / 2; mmV.y = (r.height - mmV.h * mmV.s) / 2;
+  mmV.fit = true; mmStageW = r.width; mmStageH = r.height;
   mmApply();
 }
+function mmMove(dx, dy) { mmV.x += dx; mmV.y += dy; mmV.fit = false; mmApply(); }
 function mmZoom(f, cx, cy) {
   const r = mmStage.getBoundingClientRect();
   if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
   const s = Math.min(mmImg.list.length ? 40 : 10, Math.max(0.05, mmV.s * f));
   mmV.x = cx - (cx - mmV.x) * s / mmV.s; mmV.y = cy - (cy - mmV.y) * s / mmV.s; mmV.s = s;
+  mmV.fit = false;
   mmApply();
 }
+// A window resize (or a phone turning) refits an untouched view, and otherwise keeps what was at the
+// centre in the centre.
+let mmStageW = 0, mmStageH = 0;
+new ResizeObserver(() => {
+  if (!mmDlg.open) return;
+  const r = mmStage.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  if (mmV.fit) mmFit();
+  else { mmV.x += (r.width - mmStageW) / 2; mmV.y += (r.height - mmStageH) / 2; mmStageW = r.width; mmStageH = r.height; mmApply(); }
+}).observe(mmStage);
 function openViewer(svgEl) {
   // Fresh ids, so the copy's arrowheads don't point at markers inside a hidden pane.
   const m = svgEl.querySelector('marker');
@@ -10108,23 +10244,38 @@ mmDlg.addEventListener('keydown', e => {
   else if (e.key === '-' || e.key === '_') { e.preventDefault(); mmZoom(0.8); }
   else if (e.key === '0') { e.preventDefault(); mmFit(); }
   else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && mmImg.list.length > 1 && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); mmStep(e.key === 'ArrowLeft' ? -1 : 1); }
+  else if (/^Arrow(Left|Right|Up|Down)$/.test(e.key) && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    // Arrows pan (← / → step through images instead when there are several); Shift pans further.
+    e.preventDefault();
+    const d = e.shiftKey ? 160 : 40;
+    mmMove(e.key === 'ArrowLeft' ? d : e.key === 'ArrowRight' ? -d : 0, e.key === 'ArrowUp' ? d : e.key === 'ArrowDown' ? -d : 0);
+  }
 });
+// As in the preview: Ctrl/⌘ + wheel (and a trackpad pinch, which arrives as Ctrl + wheel) zooms at the
+// pointer; a plain wheel or a two-finger swipe pans, in both directions.
 mmStage.addEventListener('wheel', e => {
   e.preventDefault();
   const r = mmStage.getBoundingClientRect();
-  mmZoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX - r.left, e.clientY - r.top);
+  if (e.ctrlKey || e.metaKey) { mmZoom(zWheel(e), e.clientX - r.left, e.clientY - r.top); return; }
+  const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? r.height : 1;
+  mmMove(-e.deltaX * k, -e.deltaY * k);
 }, { passive: false });
 mmStage.addEventListener('pointerdown', e => {
   if (e.target.closest('.graph-zoom, .mm-nav')) return;
-  mmStage.setPointerCapture(e.pointerId);
+  // The pointer is captured only once it moves: capturing at once would send the click to the stage,
+  // so links in the diagram (click / link) could not be followed.
+  if (!mmV.ptrs.size) { mmV.down = [e.clientX, e.clientY]; mmV.drag = false; }
   mmV.ptrs.set(e.pointerId, [e.clientX, e.clientY]); mmV.last = null;
   mmStage.classList.add('dragging');
 });
 mmStage.addEventListener('pointermove', e => {
   if (!mmV.ptrs.has(e.pointerId)) return;
+  if (!mmV.drag && mmV.down && Math.hypot(e.clientX - mmV.down[0], e.clientY - mmV.down[1]) < 4 && mmV.ptrs.size === 1) return;
+  if (!mmStage.hasPointerCapture(e.pointerId)) mmStage.setPointerCapture(e.pointerId);
+  mmV.drag = true;
   const prev = mmV.ptrs.get(e.pointerId);
   mmV.ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-  if (mmV.ptrs.size === 1) { mmV.x += e.clientX - prev[0]; mmV.y += e.clientY - prev[1]; mmApply(); return; }
+  if (mmV.ptrs.size === 1) { mmMove(e.clientX - prev[0], e.clientY - prev[1]); return; }
   const [a, b] = [...mmV.ptrs.values()], r = mmStage.getBoundingClientRect();
   const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mid = [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top];
   if (mmV.last) { mmV.x += mid[0] - mmV.last.mid[0]; mmV.y += mid[1] - mmV.last.mid[1]; mmZoom(d / mmV.last.d, mid[0], mid[1]); }
@@ -10132,6 +10283,9 @@ mmStage.addEventListener('pointermove', e => {
 });
 const mmUp = e => { mmV.ptrs.delete(e.pointerId); mmV.last = null; if (!mmV.ptrs.size) mmStage.classList.remove('dragging'); };
 mmStage.addEventListener('pointerup', mmUp);
+mmStage.addEventListener('pointerleave', e => { if (!mmStage.hasPointerCapture(e.pointerId)) mmUp(e); });
+// The click that ends a drag is not a click on what is under the pointer (a link in the diagram).
+mmStage.addEventListener('click', e => { if (mmV.drag) { mmV.drag = false; e.preventDefault(); e.stopPropagation(); } }, true);
 mmStage.addEventListener('pointercancel', mmUp);
 mmStage.addEventListener('dblclick', mmFit);
 
@@ -10443,6 +10597,14 @@ refBody.addEventListener('click', e => {
    Preview interactions
    ===================================================================== */
 preview.addEventListener('keydown', e => { const t = e.target.closest('.tag'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); } });
+// A sequence participant with several links (link / links lines): its menu, wherever the diagram is drawn.
+function mmLinksMenu(g) {
+  let list = [];
+  try { list = JSON.parse(g.dataset.mmLinks); } catch {}
+  openMenu(g, list.map(l => ({ label: l.name, icon: 'link', action: () => window.open(MD.safeUrl(l.url), '_blank', 'noopener') })));
+}
+document.addEventListener('click', e => { const g = e.target.closest?.('[data-mm-links]'); if (g) { e.preventDefault(); mmLinksMenu(g); } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-mm-links]')) { e.preventDefault(); mmLinksMenu(e.target); } });
 preview.addEventListener('click', e => {
   const tag = e.target.closest('.tag[data-tag]');
   if (tag) {
@@ -10725,7 +10887,7 @@ function openMenu(anchor, items) {
     b.addEventListener('click', () => { closeMenu(); it.action(); });
     m.append(b);
   }
-  document.body.append(m);
+  (anchor.closest('dialog[open]') || document.body).append(m);    // a modal dialog is above everything else in the page
   const r = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
   let left = r.right - mw;
   if (left < 8) left = Math.min(r.left, innerWidth - mw - 8);
