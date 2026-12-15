@@ -83,19 +83,21 @@ function kindCounts() {
   return `<section class="card kind-counts"><h2>🌷 This month, gently counted</h2>${line.length ? line.map(([n, e, l]) => `<div class="kc"><span>${e}</span><b>${n}</b><small>${l}</small></div>`).join('') + '<p class="hint">Only what you did. Nothing here can go down or break.</p>' : '<p class="muted">Your first kind counts appear as soon as you log something this month.</p>'}</section>`;
 }
 function renderJourney() {
-  const yr = monthsWithData() >= 3, parts = [['week', 'This week', () => renderWeek()], ['month', 'This month', () => kindCounts() + renderMonth()], ...(cycleActive() ? [['cycle', 'Cycle', () => renderCycle()]] : []), ...(yr ? [['year', 'The year', () => renderYear() + cycleYearCard()]] : [])];
+  const yr = monthsWithData() >= 3, parts = [['week', 'This week', () => renderWeek()], ['month', 'This month', () => kindCounts() + renderMonth()], ...(cycleActive() ? [['cycle', 'Cycle', () => renderCycle() + cycleRowsCard(today().getFullYear()) + cycleHeatCard(today().getFullYear())]] : []), ...(yr ? [['year', 'The year', () => renderYear() + cycleYearCard()]] : [])];
   const cur = parts.some(p => p[0] === ui.jrTab) ? ui.jrTab : 'week', part = parts.find(p => p[0] === cur);
   return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="chips jr-jump set-tabs" role="tablist">${parts.map(([id, l]) => `<button class="chip ${id === cur ? 'on' : ''}" role="tab" aria-selected="${id === cur}" data-act="jr-jump" data-to="${id}">${l}</button>`).join('')}</div></div>` +
     `<div class="jr-part" id="jr-${cur}">${part[2]()}</div>` + (gpActive() ? '<details class="card fold-card gp-jr"><summary><b>🩺 For my GP</b><small>notes ready for an appointment</small></summary><p class="hint" style="margin:8px 0 8px">Your body notes, sleep, eating, feelings, movement and crafting, ready to show or print.</p><div class="act-row"><button class="btn sm primary" data-act="gp-sum">Ready for my appointment' + ((state.gpQs || []).length ? ' · ' + state.gpQs.length + ' ❓' : '') + '</button><button class="btn sm" data-act="gp-open">Note today</button>' + (cycleActive() ? '<button class="btn sm" data-act="cy-open">🩸 Cycle</button>' : '') + '</div></details>' : '');
 }
 // Opens one Journey part (used by the tabs and by links such as "Cycle").
-const jrScroll = id => { ui.jrTab = id; if (ui.view === 'journey') { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+const jrScroll = id => { ui.jrTab = id; ui.jrSubj = null; if (ui.view === 'journey') { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
 function renderMonth() {
   ui.mk = ui.mk || keyOf(today()).slice(0, 7);
   const [y, m] = ui.mk.split('-').map(Number), cur = keyOf(today()).slice(0, 7);
   const prevSheet = sheet; sheet = { kind: 'wrapped', mk: ui.mk }; let body = '';
   try { body = wrappedSheet()[1]; } catch (_) { body = '<p class="muted">Nothing to show for this month yet.</p>'; } sheet = prevSheet;
-  return `<div class="periodbar"><button class="navbtn" data-act="mo" data-d="-1" aria-label="Previous month">‹</button><div class="period-label"><strong>${esc(dfmt(new Date(y, m - 1, 1), { month: 'long', year: 'numeric' }))}</strong><small>your month wrapped</small></div><button class="navbtn" data-act="mo" data-d="1" aria-label="Next month" ${ui.mk >= cur ? 'disabled' : ''}>›</button></div><section class="card">${body}</section>${cycleMonthCard(ui.mk)}${patternsSection()}${paletteSection(y).replace('Mood palettes', 'Mood palettes this year')}`;
+  const bar = `<div class="periodbar"><button class="navbtn" data-act="mo" data-d="-1" aria-label="Previous month">‹</button><div class="period-label"><strong>${esc(dfmt(new Date(y, m - 1, 1), { month: 'long', year: 'numeric' }))}</strong><small>your month wrapped</small></div><button class="navbtn" data-act="mo" data-d="1" aria-label="Next month" ${ui.mk >= cur ? 'disabled' : ''}>›</button></div>`, P = jrPeriod('month');
+  if (ui.jrSubj) { const sp = subjectPage('month'); if (sp) return bar + sp; }
+  return bar + subjectCards('month') + `<section class="card">${body}</section>` + sleepBandCard(ui.mk) + mealClockCard(ui.mk) + monthBlocksCard(ui.mk) + moodStreamCard(P) + feelingsCard(P) + `${cycleMonthCard(ui.mk)}${patternsSection()}${paletteSection(y).replace('Mood palettes', 'Mood palettes this year')}`;
 }
 // ---- Mood sky: the scene takes on the colour of today's feelings ----
 function moodSkyQuad(d) {

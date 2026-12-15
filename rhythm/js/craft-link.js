@@ -251,7 +251,7 @@ async function makeFinishedImage() {
 function markProjectShared(id) { state.sharedProjects = [...new Set([...(state.sharedProjects || []), id])].slice(-200); save(); }
 
 /* ---------- Year: one block per day ---------- */
-const LENSES = [['garden', '🌸 Garden'], ['spiral', '🌀 Spiral'], ['patterns', '🕸️ Patterns'], ['palette', '🧶 Palettes'], ['overall', 'Everything'], ['meals', 'Meals'], ['sleep', 'Sleep'], ['mood', 'Mood'], ['move', 'Movement'], ['craft', 'Crafting'], ['diary', 'Craft diary']];
+const LENSES = [['garden', '🌸 Garden'], ['spiral', '🌀 Spiral'], ['patterns', '🕸️ Patterns'], ['stream', '🌈 Moods'], ['weeks', '🟩 Weeks'], ['flow', '🧶 Craft flow'], ['palette', '🧶 Palettes'], ['overall', 'Everything'], ['meals', 'Meals'], ['sleep', 'Sleep'], ['mood', 'Mood'], ['move', 'Movement'], ['craft', 'Crafting'], ['diary', 'Craft diary']];
 function dayMood(d, k) {
   const c = {};
   for (const ci of d.checkins || []) ci.emotions.forEach(w => { if (EMO[w]) c[EMO[w]] = (c[EMO[w]] || 0) + 2; });
@@ -276,13 +276,17 @@ function cellColor(k, lens) {
   const e = cbDay(k); if (e && (e.projects || []).length) n++;
   return hasData(d) || e ? mix('var(--accent)', 15 + n * 17) : null;
 }
-function lensBar() { return `<div class="ylens2" role="group"><span class="lg">Pictures</span>${LENSES.slice(0, 4).filter(([id]) => id !== 'palette').map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}<span class="lg">Block per day</span>${LENSES.slice(4).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
+function lensBar() { return `<div class="ylens2" role="group"><span class="lg">Pictures</span>${LENSES.slice(0, 7).filter(([id]) => id !== 'palette' && (id !== 'flow' || cb)).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}<span class="lg">Block per day</span>${LENSES.slice(7).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
 function renderYear() {
   if (ui.lens === 'diary') return renderDiary();
   if (ui.lens === 'palette') ui.lens = 'overall';
   const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();
-  let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>${ui.lens === 'garden' ? 'one flower per day' : 'one block per day'}</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
-    ${lensBar()}`;
+  let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>${ui.lens === 'garden' ? 'one flower per day' : 'one block per day'}</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>`;
+  if (ui.jrSubj) { const sp = subjectPage('year'); if (sp) return h + sp; }
+  h += subjectCards('year') + lensBar();
+  if (ui.lens === 'stream') return h + moodStreamCard(jrPeriod('year')) + feelingsCard(jrPeriod('year'));
+  if (ui.lens === 'weeks') return h + yearBlocksCard(y);
+  if (ui.lens === 'flow') return h + (craftStreamCard(y) || '<section class="card"><p class="muted">No Craft data found in this browser.</p></section>');
   if (ui.lens === 'garden') return h + gardenSection(y);
   if (ui.lens === 'spiral') return h + spiralSection(y);
   if (ui.lens === 'patterns') return h + patternSection(y);
