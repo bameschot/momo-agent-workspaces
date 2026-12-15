@@ -97,9 +97,16 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .app{display:grid;grid-template-columns:var(--sbw) minmax(0,1fr);height:100vh;height:100dvh;transition:grid-template-columns .22s ease}
 .app.sb-collapsed{grid-template-columns:0 minmax(0,1fr)}
 .app.sb-collapsed .sidebar{visibility:hidden}
-.sidebar{background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:0;overflow:hidden;padding-top:env(safe-area-inset-top)}
+.sidebar{position:relative;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:0;overflow:hidden;padding-top:env(safe-area-inset-top)}
 .main{display:flex;flex-direction:column;min-width:0;min-height:0;padding-top:env(safe-area-inset-top)}
 .scrim{display:none}
+/* Sidebar width handle (settings.sbWidth): a strip on the sidebar's right edge, like the editor/preview splitter. */
+.sb-resizer{position:absolute;top:0;right:0;bottom:0;z-index:6;width:7px;cursor:col-resize;touch-action:none;outline:none}
+.sb-resizer::after{content:'';position:absolute;top:0;bottom:0;right:0;width:3px;background:transparent;transition:background .15s}
+.sb-resizer:hover::after,.sb-resizer:focus-visible::after,.app.sb-resizing .sb-resizer::after{background:var(--accent)}
+.app.sb-resizing{transition:none;cursor:col-resize;user-select:none;-webkit-user-select:none}
+.app.sb-resizing .main{pointer-events:none}
+.app.sb-collapsed .sb-resizer,.app.focus .sb-resizer{display:none}
 
 /* ===================== Sidebar ===================== */
 .sb-head{display:flex;align-items:center;gap:8px;padding:12px 10px 8px 16px;min-width:var(--sbw)}
@@ -788,7 +795,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   .app.sb-open .scrim{opacity:1;pointer-events:auto}
   .seg .seg-split{display:none}
   .panes,.app[data-view] .panes{grid-template-columns:1fr}
-  .splitter{display:none}
+  .splitter,.sb-resizer{display:none}
   .pane-editor{border-right:0}
   #editor{padding:22px 18px 40vh;font-size:15px;line-height:26px}
   .md{padding:24px 20px 40vh;font-size:16px}
@@ -880,6 +887,9 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
 
 <div class="app" id="app" data-view="split">
   <aside class="sidebar" id="sidebar" aria-label="Documents">
+    <div class="sb-resizer" id="sbResizer" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="sidebar"
+      aria-label="Resize sidebar" aria-valuemin="200" aria-valuemax="560" aria-valuenow="272"
+      title="Drag to resize · double-click to reset"></div>
     <div class="sb-head">
       <button type="button" class="brand" id="wsBtn" aria-haspopup="menu" disabled><span class="logo" id="wsLogo"><svg viewBox="0 0 24 24"><use href="#i-logo"/></svg></span><span class="logo ws-folder" id="wsFolderIc" hidden><svg class="ic"><use href="#i-folder"/></svg></span><span class="ws-name" id="wsName">MD Editor</span><svg class="ic ws-chev" id="wsChev" aria-hidden="true" hidden><use href="#i-chev"/></svg></button>
       <button class="icon-btn" id="selectBtn" type="button" aria-label="Select documents" aria-pressed="false"><svg class="ic"><use href="#i-select"/></svg></button>
@@ -10585,6 +10595,46 @@ splitter.addEventListener('keydown', e => {
   e.preventDefault(); setSplit(next, true);
 });
 
+/* Sidebar width in px (settings.sbWidth, null = the default --sbw). Capped at half the window, so the
+   panes keep room; a narrow window that cannot fit it gets the drawer layout anyway. */
+const sbResizer = $('#sbResizer'), SB_DEFAULT = 272;
+const clampSb = w => Math.round(Math.min(560, window.innerWidth * 0.5, Math.max(200, Number.isFinite(w) ? w : SB_DEFAULT)));
+function applySbWidth() {
+  const w = settings.sbWidth == null ? SB_DEFAULT : clampSb(settings.sbWidth);
+  if (settings.sbWidth == null) app.style.removeProperty('--sbw'); else app.style.setProperty('--sbw', w + 'px');
+  sbResizer.setAttribute('aria-valuenow', String(w));
+}
+function setSbWidth(w, save) { settings.sbWidth = w == null ? null : clampSb(w); applySbWidth(); if (save) saveSettings(); }
+sbResizer.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  sbResizer.setPointerCapture(e.pointerId);
+  app.classList.add('sb-resizing');
+  const left = $('#sidebar').getBoundingClientRect().left;
+  let raf = 0, x = e.clientX;
+  const move = ev => { x = ev.clientX; if (!raf) raf = requestAnimationFrame(() => { raf = 0; setSbWidth(x - left); }); };
+  const up = () => {
+    cancelAnimationFrame(raf); raf = 0;
+    sbResizer.removeEventListener('pointermove', move);
+    sbResizer.removeEventListener('pointerup', up);
+    sbResizer.removeEventListener('pointercancel', up);
+    app.classList.remove('sb-resizing');
+    saveSettings();
+  };
+  sbResizer.addEventListener('pointermove', move);
+  sbResizer.addEventListener('pointerup', up);
+  sbResizer.addEventListener('pointercancel', up);
+});
+sbResizer.addEventListener('dblclick', () => setSbWidth(null, true));
+sbResizer.addEventListener('keydown', e => {
+  const w = settings.sbWidth == null ? SB_DEFAULT : clampSb(settings.sbWidth), step = e.shiftKey ? 48 : 12;
+  if (e.key === 'Enter') { e.preventDefault(); setSbWidth(null, true); return; }
+  const next = { ArrowLeft: w - step, ArrowRight: w + step, Home: 200, End: 560 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault(); setSbWidth(next, true);
+});
+window.addEventListener('resize', () => { if (settings.sbWidth != null) applySbWidth(); });
+
 /* =====================================================================
    Menus, toast, dialog
    ===================================================================== */
@@ -11734,6 +11784,7 @@ try { localStorage.setItem('md-editor:probe', '1'); localStorage.removeItem('md-
 catch { setTimeout(() => toast('Local storage is unavailable, so documents will not be kept after you close this tab.'), 400); }
 applyTheme();
 applySidebar();
+applySbWidth();
 applySplit();
 applyView();
 hlGeometry();
