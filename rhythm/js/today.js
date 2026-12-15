@@ -137,6 +137,8 @@ function renderWeek() {
     <div class="period-label"><strong>${isCur ? 'This week' : 'Week of ' + esc(dfmt(mon, { day: 'numeric', month: 'short' }))}</strong><small>${esc(dfmt(mon, { day: 'numeric', month: 'short' }))} – ${esc(dfmt(sun, { day: 'numeric', month: 'short' }))}</small></div>
     <button class="navbtn" data-act="wk-next" aria-label="Next week" ${isCur ? 'disabled' : ''}>›</button></div>`;
   if (!isCur) h += `<button class="jump" data-act="wk-today">Back to this week</button>`;
+  if (ui.jrSubj) { const sp = subjectPage('week'); if (sp) return h + sp; }
+  h += subjectCards('week');
 
   const past = keys.filter(k => k <= tk);
   let planned = 0, eaten = 0; const sleeps = [], pauses = [], resets = [];
@@ -182,6 +184,7 @@ function renderWeek() {
   if (!wins.length) wins.push(['🌱', 'A fresh week. Every meal is a new start.']);
   h += `<section class="card"><h2>Kind wins</h2><ul class="ins">${wins.map(w => `<li><span aria-hidden="true">${w[0]}</span><span>${esc(w[1])}</span></li>`).join('')}</ul></section>`;
 
+  h += feelingsCard(jrPeriod('week'));
   h += urgeWavesCard(Array.from({ length: 14 }, (_, i) => keyOf(addDays(sun, -i))).filter(k => k <= tk));
   // Patterns
   const ins = insights(keyOf(sun) < tk ? keyOf(sun) : tk);
