@@ -32,8 +32,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // never intercept cross-origin requests
 
+  // `no-cache` makes the browser ask the server whether its HTTP-cached copy is still current (a cheap
+  // 304 when it is). Without it, GitHub Pages' `max-age=600` let an installed app start on the previous
+  // version for up to 10 minutes after an update, even though this handler goes to the network first.
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.ok) caches.open(CACHE_NAME).then((cache) => cache.put(req, res.clone()));
         return res;
