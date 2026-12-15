@@ -3236,6 +3236,19 @@ const MM = (() => {
     }
   }
 
+  // The non-decreasing sequence closest to t (least squares; pool adjacent violators).
+  function isoFit(t) {
+    const bl = [];
+    for (const x of t) {
+      let b = { s: x, n: 1 };
+      while (bl.length && bl[bl.length - 1].s / bl[bl.length - 1].n >= b.s / b.n) { const q = bl.pop(); b = { s: q.s + b.s, n: q.n + b.n }; }
+      bl.push(b);
+    }
+    const y = [];
+    for (const b of bl) for (let k = 0; k < b.n; k++) y.push(b.s / b.n);
+    return y;
+  }
+
   /* ---------- Layered layout (Sugiyama-style) ----------
      Works in "layout space": ranks run down the y axis and the order within a rank along x;
      LR/RL/BT are a transform of that at the end. Edge minimum lengths are doubled, so every
@@ -3346,7 +3359,7 @@ const MM = (() => {
     for (const v of V) for (let c = v.cl; c; c = c.parent) { c.r0 = Math.min(c.r0, v.rank); c.r1 = Math.max(c.r1, v.rank); }
     const lca = (a, b) => { const s = new Set(); for (let c = a; c; c = c.parent) s.add(c); for (let c = b; c; c = c.parent) if (s.has(c)) return c; return null; };
     // Dummy chains for every edge; the label sits on the middle one.
-    const link = (a, b, w) => { a.outs.push({ v: b, w }); b.ins.push({ v: a, w }); };
+    const link = (a, b, w, le) => { a.outs.push({ v: b, w, le }); b.ins.push({ v: a, w, le }); };
     for (const le of LE) {
       const span = le.t.rank - le.s.rank, cl = lca(le.s.cl, le.t.cl), lr = le.s.rank + Math.floor(span / 2), path = [le.s];
       for (let r = le.s.rank + 1; r < le.t.rank; r++) {
@@ -3356,9 +3369,20 @@ const MM = (() => {
       path.push(le.t);
       for (let i = 0; i + 1 < path.length; i++) {
         const d = (path[i].kind !== 'n') + (path[i + 1].kind !== 'n');
-        link(path[i], path[i + 1], (d === 2 ? 8 : d === 1 ? 2 : 1) * (le.rev ? 0.25 : 1) * (le.e.note ? 0.05 : 1));   // back edges must not bend the main flow
+        link(path[i], path[i + 1], (d === 2 ? 8 : d === 1 ? 2 : 1) * (le.rev ? 0.25 : 1) * (le.e.note ? 0.05 : 1), le);   // back edges must not bend the main flow
       }
       le.path = path;
+    }
+    // Main path: a node lines up with its main link below (the one leading furthest on, else the
+    // first written) and above (the one coming from furthest back). Brandes–Köpf aligns along them.
+    {
+      const fw = le => !le.rev && !le.e.note, byRank = V.filter(v => v.kind === 'n').sort((a, b) => a.rank - b.rank);
+      const down = new Map(), up = new Map(), outsOf = new Map(), insOf = new Map();
+      for (const le of LE) if (fw(le)) { (outsOf.get(le.s) || outsOf.set(le.s, []).get(le.s)).push(le); (insOf.get(le.t) || insOf.set(le.t, []).get(le.t)).push(le); }
+      for (let i = byRank.length - 1; i >= 0; i--) { const v = byRank[i]; down.set(v, Math.max(0, ...(outsOf.get(v) || []).map(le => 1 + (down.get(le.t) || 0)))); }
+      for (const v of byRank) up.set(v, Math.max(0, ...(insOf.get(v) || []).map(le => 1 + (up.get(le.s) || 0))));
+      const best = (les, f) => les && les.reduce((m, le) => (!m || f(le) > f(m) ? le : m), null);
+      for (const v of byRank) { v.pOut = best(outsOf.get(v), le => down.get(le.t) || 0); v.pIn = best(insOf.get(v), le => up.get(le.s) || 0); }
     }
     for (const c of C) {
       c.bl = []; c.br = [];
@@ -3487,8 +3511,7 @@ const MM = (() => {
       if (c < bestC) { bestC = c; best = L.map(l => l.slice()); }
     }
     L = best; setOrder();
-    // Positions within a rank: pull each vertex towards its neighbours, then fit the rank to
-    // its separation constraints by weighted isotonic regression (pool adjacent violators).
+    // Positions within a rank: Brandes–Köpf below, then the settling pass.
     const isD = v => v.kind === 'd';
     const gapOf = (p, q) => {
       let g;
@@ -3510,13 +3533,14 @@ const MM = (() => {
     // straight and boxes have straight sides); blocks are then packed as tightly as the
     // separations allow and the four results are balanced. The PAV result above stays if a
     // block graph turns out cyclic (it should not).
-    // Its subgraph borders are then pinned, and the smoothing below relaxes everything else
-    // (pure BK leaves sharp jogs next to nodes and is wide).
+    // Its subgraph borders are then pinned. A node lines up with its main links (`pIn` / `pOut`):
+    // a main path is one straight block in all four alignments, so it stays straight after the
+    // balancing, and the other links branch off it.
     const bk = (() => {
       V.forEach((v, i) => (v.i = i));
       const isB = v => v.kind === 'bl' || v.kind === 'br';
       for (const c of C) for (let r = c.r0; r < c.r1; r++) { c.bl[r].bd = c.bl[r + 1]; c.bl[r + 1].bu = c.bl[r]; c.br[r].bd = c.br[r + 1]; c.br[r + 1].bu = c.br[r]; }
-      for (const v of V) { v.pu = v.bu ? [v.bu] : v.ins.filter(o => o.w > 0.1).map(o => o.v); v.pd = v.bd ? [v.bd] : v.outs.filter(o => o.w > 0.1).map(o => o.v); }   // not note links
+      for (const v of V) { v.puE = v.bu ? [{ v: v.bu }] : v.ins.filter(o => o.w > 0.1); v.pdE = v.bd ? [{ v: v.bd }] : v.outs.filter(o => o.w > 0.1); v.pu = v.puE.map(o => o.v); v.pd = v.pdE.map(o => o.v); }   // not note links
       const ck = (a, b) => (a.i < b.i ? a.i * 1e6 + b.i : b.i * 1e6 + a.i);
       const conflicts = new Set();
       for (let r = 1; r < R; r++) {
@@ -3540,7 +3564,12 @@ const MM = (() => {
         for (const lay of lays) {
           let prev = -1;
           for (const v of lay) {
-            const ws = (down ? v.pd : v.pu).slice().sort((a, b) => pos.get(a) - pos.get(b));
+            // A node lines up with its main link; a node on the other side only with a link that
+            // is its main one, so a parent sits over its main child and a child under its main parent.
+            const cand = down ? v.pdE : v.puE, main = v.kind === 'n' && (down ? v.pOut : v.pIn);
+            const mo = main && cand.find(o => o.le === main);
+            const ws = (mo ? [mo] : cand.filter(o => { const m = o.v.kind === 'n' && o.le && (down ? o.v.pIn : o.v.pOut); return !m || m === o.le; }))
+              .map(o => o.v).sort((a, b) => pos.get(a) - pos.get(b));
             if (!ws.length) continue;
             const mp = (ws.length - 1) / 2;
             for (let k = Math.floor(mp); k <= Math.ceil(mp); k++) {
@@ -3584,18 +3613,40 @@ const MM = (() => {
       return v => { const s = res.map(x => x.get(v)).sort((a, b) => a - b); return (s[1] + s[2]) / 2; };
     })();
     if (bk) for (const v of V) { v.x = bk(v); if (v.kind === 'bl' || v.kind === 'br') v.pin = v.x; }
-    const pav = (t, w) => {
+    // Settling: notes go beside their node or box (`att`) or level with it (`lev`), subgraph
+    // borders stay pinned, everything else keeps its aligned place and gives way only where a
+    // note needs the room. Each rank is fitted to its separations by isotonic regression with
+    // absolute distances (pool adjacent violators; a pooled block goes to the weighted median of
+    // what pulls it, and within a tie keeps its place). Smoothing everything towards its
+    // neighbours as well was tried: it made links bend and cross more, for a slightly smaller
+    // drawing. Only if Brandes–Köpf failed are vertices pulled towards their neighbours.
+    const med = (pts, c) => {
+      pts.sort((a, b) => a[0] - b[0]);
+      let W = 0, acc = 0;
+      for (const q of pts) W += q[1];
+      for (let k = 0; k < pts.length; k++) {
+        acc += pts[k][1];
+        if (acc >= W / 2 - 1e-9) return Math.abs(acc - W / 2) < 1e-9 && k + 1 < pts.length ? Math.min(pts[k + 1][0], Math.max(pts[k][0], c)) : pts[k][0];
+      }
+      return c;
+    };
+    const pavL1 = (P, cur) => {
       const bl = [];
-      for (let i = 0; i < t.length; i++) {
-        let b = { s: w[i] * t[i], w: w[i], n: 1 };
-        while (bl.length && bl[bl.length - 1].s / bl[bl.length - 1].w >= b.s / b.w) { const p = bl.pop(); b = { s: p.s + b.s, w: p.w + b.w, n: p.n + b.n }; }
+      for (let i = 0; i < P.length; i++) {
+        let b = { pts: P[i], c: cur[i], n: 1 };
+        b.y = med(b.pts, b.c);
+        while (bl.length && bl[bl.length - 1].y > b.y + 1e-9) {
+          const q = bl.pop();
+          b = { pts: q.pts.concat(b.pts), c: (q.c * q.n + b.c * b.n) / (q.n + b.n), n: q.n + b.n };
+          b.y = med(b.pts, b.c);
+        }
         bl.push(b);
       }
       const y = [];
-      for (const b of bl) for (let k = 0; k < b.n; k++) y.push(b.s / b.w);
+      for (const b of bl) for (let k = 0; k < b.n; k++) y.push(b.y);
       return y;
     };
-    for (let it = 0; it < 30; it++) {
+    for (let it = 0; it < (bk ? 4 : 30); it++) {
       for (const c of C) {
         let lo = Infinity, hi = -Infinity;
         for (let r = c.r0; r <= c.r1; r++) { lo = Math.min(lo, c.bl[r].x); hi = Math.max(hi, c.br[r].x); }
@@ -3605,25 +3656,25 @@ const MM = (() => {
       }
       const up = it % 2 === 1, both = it >= 8;
       for (let k = 0; k < R; k++) {
-        const lay = L[up ? R - 1 - k : k], t = [], w = [];
+        const lay = L[up ? R - 1 - k : k], P = [], cur = [];
         let g = 0;
         lay.forEach((v, i) => {
-          let d;
+          let d, pts = null;
+          if (i) g += gapOf(lay[i - 1], v);
           if (v.att) d = v.att.v ? v.att.v.x + v.att.side * (v.att.v.a / 2 + v.a / 2 + 24) : v.att.side > 0 ? v.att.c.hi + v.a / 2 + 24 : v.att.c.lo - v.a / 2 - 24;
           else if (v.lev) d = v.lev.v ? v.lev.v.x : (v.lev.c.lo + v.lev.c.hi) / 2;
           else if (v.pin != null) d = v.pin;
           else if (v.kind === 'bl') d = v.cl.lo;
           else if (v.kind === 'br') d = v.cl.hi;
-          else {
-            const ns = both ? v.ins.concat(v.outs) : up ? v.outs : v.ins;
-            let s = 0, ww = 0;
-            for (const o of ns) if (!o.v.bump) { s += o.v.x * o.w; ww += o.w; }
-            d = ww ? s / ww : v.x;
+          else if (!bk) {
+            const ns = both ? v.ins.concat(v.outs) : up ? v.outs : v.ins, wv = weight(v);
+            pts = [];
+            for (const o of ns) if (!o.v.bump) pts.push([o.v.x - g, o.w * wv]);
+            if (!pts.length) pts = null;
           }
-          if (i) g += gapOf(lay[i - 1], v);
-          v.g = g; t.push(d - g); w.push(weight(v));
+          v.g = g; P.push(pts || [[(d ?? v.x) - g, weight(v)]]); cur.push(v.x - g);
         });
-        const y = pav(t, w);
+        const y = pavL1(P, cur);
         lay.forEach((v, i) => (v.x = y[i] + v.g));
       }
     }
@@ -3655,19 +3706,24 @@ const MM = (() => {
   }
 
   // Catmull-Rom through the points, with tangents along the rank axis at both ends.
-  function curve(pts, axisY) {
-    const n = pts.length, tan = [];
+  // A smooth line through points going down (layout space): a cubic per stretch, leaving and
+  // entering nodes straight down, with monotone tangents (Fritsch–Carlson, as d3's curveMonotone)
+  // in between, so it never swings sideways past a point: a point where the line turns gets a
+  // vertical tangent. Catmull-Rom tangents overshot when a line turned sharply after a point.
+  function curve(pts) {
+    const n = pts.length, s = [], m = [];
+    if (pts.some((q, i) => i && q[1] - pts[i - 1][1] < 0.01)) return pts.slice(1).map((b, i) => { const a = pts[i]; return [a, [a[0], (a[1] + b[1]) / 2], [b[0], (a[1] + b[1]) / 2], b]; });
+    for (let i = 0; i + 1 < n; i++) m.push((pts[i + 1][0] - pts[i][0]) / (pts[i + 1][1] - pts[i][1]));
     for (let i = 0; i < n; i++) {
-      if (i === 0 || i === n - 1) {
-        const o = i === 0 ? pts[1] : pts[n - 2], d = i === 0 ? 1 : -1;
-        const dl = axisY ? (o[1] - pts[i][1]) : (o[0] - pts[i][0]);
-        tan.push(axisY ? [0, d * 1.5 * dl] : [d * 1.5 * dl, 0]);
-      } else tan.push([(pts[i + 1][0] - pts[i - 1][0]) / 2, (pts[i + 1][1] - pts[i - 1][1]) / 2]);
+      if (i === 0 || i === n - 1) { s.push(0); continue; }
+      const h0 = pts[i][1] - pts[i - 1][1], h1 = pts[i + 1][1] - pts[i][1], m0 = m[i - 1], m1 = m[i];
+      s.push(m0 * m1 <= 0 ? 0 : 3 * (h0 + h1) / ((2 * h1 + h0) / m0 + (h1 + 2 * h0) / m1));
     }
     const segs = [];
     for (let i = 0; i + 1 < n; i++) {
-      const a = pts[i], b = pts[i + 1];
-      segs.push([a, [a[0] + tan[i][0] / 3, a[1] + tan[i][1] / 3], [b[0] - tan[i + 1][0] / 3, b[1] - tan[i + 1][1] / 3], b]);
+      const a = pts[i], b = pts[i + 1], h = b[1] - a[1];
+      const ha = i === 0 ? h / 2 : h / 3, hb = i + 1 === n - 1 ? h / 2 : h / 3;   // straighter out of and into nodes
+      segs.push([a, [a[0] + s[i] * ha, a[1] + ha], [b[0] - s[i + 1] * hb, b[1] - hb], b]);
     }
     return segs;
   }
@@ -3840,11 +3896,16 @@ const MM = (() => {
         portOf(p[0]).bot.push({ le, x: p[1].x, s: true });
         portOf(p[p.length - 1]).top.push({ le, x: p[p.length - 2].x, s: false });
       }
+      // Each end goes as close as it can to where its link heads (so a link to a node straight
+      // below leaves straight), keeping the ends' order and spacing and staying on the side.
       for (const [v, pp] of ports) for (const list of [pp.bot, pp.top]) {
-        if (list.length < 2) continue;
         list.sort((a, b) => a.x - b.x);
-        const k = list.length, sp = Math.min(G.portGap || 18, (LRd ? v.n.h : v.n.w) * 0.85 / (k - 1));
-        list.forEach((o, i) => { o.le[o.s ? 'sOff' : 'tOff'] = (i - (k - 1) / 2) * sp; });
+        const k = list.length, n = v.n, A = (LRd ? n.h : n.w) / 2, sh = n.src ? n.src.shape : 'rect';
+        const sp = k > 1 ? Math.min(G.portGap || 18, 2 * A * 0.85 / (k - 1)) : 0;
+        const hw = sh === 'diamond' ? A * 0.3 : sh === 'circle' || sh === 'dcircle' ? A * 0.5 : Math.max(0, A - 10), lim = Math.max(hw, (k - 1) * sp / 2);
+        const d = isoFit(list.map((o, i) => Math.max(-hw, Math.min(hw, o.x - v.x)) - i * sp)).map((y, i) => y + i * sp);
+        const sh0 = d[0] < -lim ? -lim - d[0] : d[k - 1] > lim ? lim - d[k - 1] : 0;
+        list.forEach((o, i) => { o.le[o.s ? 'sOff' : 'tOff'] = d[i] + sh0; });
       }
       const reach = (n, d) => {
         const A = (LRd ? n.h : n.w) / 2, B = (LRd ? n.w : n.h) / 2, t = Math.min(1, Math.abs(d) / A), sh = n.src ? n.src.shape : 'rect';
@@ -3960,7 +4021,7 @@ const MM = (() => {
         if (e.vc) pts = clipEnd(pts, e.vc.box);
         if (e.uc) pts = clipStart(pts, e.uc.box);
         const lab = p.find(v => v.kind === 'l');
-        e.segs = (g.step ? straight(pts) : curve(pts, true)).map(s => s.map(T));
+        e.segs = (g.step ? straight(pts) : curve(pts)).map(s => s.map(T));
         if (lab) { const [lx, ly] = T([X(lab), lab.y]); e.lx = lx; e.ly = ly; }
       }
       // Self loops, on the far side of the node along the order axis.
