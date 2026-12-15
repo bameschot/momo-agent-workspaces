@@ -573,7 +573,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .md blockquote{margin-left:0;padding:.1em 0 .1em 1.1em;border-left:3px solid var(--accent-soft);color:var(--muted)}
 .md blockquote > :last-child{margin-bottom:0}
 .md hr{border:0;height:1px;background:var(--border-strong);margin:2.2em 0}
-.md img{max-width:100%;border-radius:8px}
+.md img{max-width:100%;height:auto;border-radius:8px}
 .md img.missing-img{display:inline-block;min-width:120px;min-height:40px;padding:10px;border:1px dashed var(--border-strong);color:var(--faint);font-size:12px}
 .md code{font:.86em/1.5 var(--font-mono);font-variant-ligatures:none;background:var(--code-bg);border:1px solid var(--border);border-radius:5px;padding:.12em .38em}
 .md .codeblock{position:relative;background:var(--code-bg);border:1px solid var(--border);border-radius:10px}
@@ -1924,7 +1924,13 @@ Images with a transparent background can vanish into the theme (dark line art in
 
 Click an image in the preview to open it full screen (diagrams open there from their ⤢ button). Zoom with **Ctrl + wheel** (**⌘ + wheel**), a pinch or + / −, drag, scroll or use the ↑ ↓ arrow keys to move around, and double-click or press 0 to fit it to the window. ← / → step through the document's images. Copy and Download take the image at full size. An image that is a link opens the link instead.
 
-When you work in a folder on disk (Chrome or Edge on a computer: the switcher at the top of the sidebar), a pasted image is saved as a file in the folder's `assets/` subfolder instead, and linked with a relative path such as `![name](../assets/name.png)`. Relative paths to other images in the folder work too.
+When you work in a folder on disk (Chrome or Edge on a computer: the switcher at the top of the sidebar), a pasted image is saved as a file in the folder's `assets/` subfolder instead, and linked with a relative path such as `![name](../assets/name.png)`. Links to the folder's own pictures (PNG, JPEG, GIF, WebP, AVIF, SVG, BMP, ICO) work too:
+
+- a path relative to the document, `![chart](images/chart.png)`, or from the folder's top, `![chart](/images/chart.png)`;
+- a file name with spaces, `![shot](My screenshot.png)` or `![shot](<My screenshot.png>)`;
+- Obsidian's `![[chart.png]]`, with a width `![[chart.png|300]]`, a size `![[chart.png|300x200]]` or alt text `![[chart.png|A chart|300]]`.
+
+A link whose file is not where it points (another letter case, or a document moved away from its pictures) still finds the folder's picture with that name, the one nearest to the document first. A picture added or changed on disk shows up in the preview by itself (at the latest when you come back to the window). HEIC and TIFF photos cannot be shown by the browser: convert them to JPEG or PNG.
 
 ## Blockquotes and callouts
 
@@ -2469,17 +2475,33 @@ const MD = (() => {
   }
   // img:<id> refers to an image stored in IndexedDB; the app fills in its src after rendering.
   // With opts.relImg (a folder workspace) a relative path is resolved by the app too (data-rel).
+  // A path from the folder's top ("/images/a.png") counts as relative too; "//host/…" does not.
   let relImg = false;
-  const image = (src, alt, title) => {
+  const image = (src, alt, title, size = '') => {
     const rel = (src || '').trim();
-    if (relImg && rel && !/^(?:[a-z][\w+.-]*:|\/|#)/i.test(rel))
-      return `<img data-rel="${esc(rel)}" alt="${esc(alt)}"${title ? ` title="${esc(title)}"` : ''} loading="lazy">`;
-    const local = /^img:([\w-]+)$/.exec((src || '').trim());
-    return `<img ${local ? `data-img="${esc(local[1])}"` : `src="${esc(safeUrl(src, true))}"`} alt="${esc(alt)}"${title ? ` title="${esc(title)}"` : ''} loading="lazy">`;
+    const rest = `alt="${esc(alt)}"${title ? ` title="${esc(title)}"` : ''}${size} loading="lazy">`;
+    if (relImg && rel && !/^(?:[a-z][\w+.-]*:|\/\/|#)/i.test(rel)) return `<img data-rel="${esc(rel)}" ${rest}`;
+    const local = /^img:([\w-]+)$/.exec(rel);
+    return `<img ${local ? `data-img="${esc(local[1])}"` : `src="${esc(safeUrl(src, true))}"`} ${rest}`;
   };
+  // A file name a picture link or ![[embed]] points at (by extension; HEIC and TIFF too, which most browsers cannot show).
+  const IMG_NAME = /\.(?:png|jpe?g|jfif|gif|webp|avif|svg|bmp|ico|apng|tiff?|heic|heif)$/i;
+  const isImgName = t => IMG_NAME.test((t || '').trim().split(/[?#]/)[0]);
+  // ![[picture.png]], ![[picture.png|300]], ![[picture.png|300x200]], ![[picture.png|alt text|300]] (Obsidian).
+  function imgEmbed(t, opts) {
+    let alt = '', size = '';
+    for (const o of (opts || '').split('|').slice(1).map(x => x.trim()).filter(Boolean)) {
+      const m = /^(\d+)(?:\s*x\s*(\d+))?$/i.exec(o);
+      if (m) size = ` width="${m[1]}"${m[2] ? ` height="${m[2]}"` : ''}`; else alt = o;
+    }
+    const name = t.trim();
+    return image(name, alt || name.replace(/^.*\//, ''), '', size);
+  }
 
-  const LINK_DEST = String.raw`\(\s*<?([^\s<>()]*(?:\([^\s()]*\)[^\s<>()]*)*)>?(?:\s+(?:"([^"]*)"|'([^']*)'))?\s*\)`;
+  // <destination> may hold spaces; a bare destination may not, except a picture's file name (RE_IMG_SP).
+  const LINK_DEST = String.raw`\(\s*(?:<([^<>\n]*)>|([^\s<>()]*(?:\([^\s()]*\)[^\s<>()]*)*))(?:\s+(?:"([^"]*)"|'([^']*)'))?\s*\)`;
   const RE_IMG = new RegExp(String.raw`!\[([^\]]*)\]` + LINK_DEST, 'g');
+  const RE_IMG_SP = new RegExp(String.raw`!\[([^\]]*)\]\(\s*([^\s<>()"'][^<>()"'\n]*?\.(?:png|jpe?g|jfif|gif|webp|avif|svg|bmp|ico|apng|tiff?|heic|heif))(?:\s+(?:"([^"]*)"|'([^']*)'))?\s*\)`, 'gi');
   const RE_LINK = new RegExp(String.raw`\[((?:[^\[\]]|\[[^\[\]]*\])*)\]` + LINK_DEST, 'g');
   const RE_REFLINK = /(!?)\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\[([^\]]*)\]/g;
   const RE_SHORTREF = /(!?)\[((?:[^\[\]]|\[[^\[\]]*\])+)\](?![\[(])/g;
@@ -2506,6 +2528,7 @@ const MD = (() => {
     });
     // [[Title]] / [[Title|label]] links to other documents, [[Title#Heading]] to a section of one and
     // [[#Heading]] to a section of this one. A ![[embed]] inside other text is shown as a link.
+    s = s.replace(/!\[\[([^\[\]|\n]+?)((?:\|[^\[\]|\n]*)*)\]\]/g, (all, t, o) => (isImgName(t) ? ph(imgEmbed(t, o)) : all));
     s = s.replace(/!?\[\[([^\[\]|\n]+?)(?:\|([^\[\]\n]+?))?\]\]/g, (all, t, label) => {
       const w = wikiTarget(t, ctx.wiki);
       if (!w) return all;
@@ -2517,8 +2540,9 @@ const MD = (() => {
     });
     s = s.replace(/<((?:https?|mailto|ftp):[^\s<>]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)>/gi,
       (_, u) => ph(link(/^[a-z]+:/i.test(u) ? u : 'mailto:' + u, esc(u))));
-    s = s.replace(RE_IMG, (_, alt, src, t1, t2) => ph(image(src, alt, t1 || t2)));
-    s = s.replace(RE_LINK, (_, text, href, t1, t2) => ph(link(href, inl(text, ctx, store), t1 || t2)));
+    s = s.replace(RE_IMG, (_, alt, a, b, t1, t2) => ph(image(a ?? b, alt, t1 || t2)));
+    s = s.replace(RE_IMG_SP, (_, alt, src, t1, t2) => ph(image(src, alt, t1 || t2)));
+    s = s.replace(RE_LINK, (_, text, a, b, t1, t2) => ph(link(a ?? b, inl(text, ctx, store), t1 || t2)));
     s = s.replace(RE_REFLINK, (all, bang, text, id) => {
       const ref = ctx.refs[(id || text).toLowerCase().trim().replace(/\s+/g, ' ')];
       if (!ref) return all;
@@ -2713,7 +2737,7 @@ const MD = (() => {
         i++;
       }
       const em = !done && para.length === 1 && ctx.embed && /^!\[\[([^\[\]|\n]+?)(?:\|[^\[\]\n]*)?\]\]\s*$/.exec(para[0]);
-      const et = em && wikiTarget(em[1], ctx.wiki);
+      const et = em && !isImgName(em[1]) && wikiTarget(em[1], ctx.wiki);
       if (et && et.title) { out += `<div class="embed"${attr(start)}>${ctx.embed(et.title, et.head)}</div>\n`; continue; }
       if (!done && para.length) out += `<p${attr(start)}>${inline(para.join('\n').replace(/[ \t]+$/, ''), ctx)}</p>\n`;
     }
@@ -2878,7 +2902,7 @@ const MD = (() => {
     return { html, headings: ctx.headings, parts };
   }
 
-  return { parse, highlight, tokens, safeUrl, frontMatter, fences, codeLines, fenceLang, mmNext, mmTokens, wikiTarget };
+  return { parse, highlight, tokens, safeUrl, frontMatter, fences, codeLines, fenceLang, mmNext, mmTokens, wikiTarget, isImgName };
 })();
 
 /* =====================================================================
@@ -8596,7 +8620,7 @@ function linksOf(doc) {
   if (doc.content.includes('[[')) {
     const lines = doc.content.split('\n'), code = MD.codeLines(lines);
     const text = lines.filter((_, i) => !code[i]).join('\n').replace(/(`+)[^`\n][\s\S]*?\1/g, '');
-    for (const m of text.matchAll(RE_WIKI)) { const w = MD.wikiTarget(m[1], m[1].includes('#') ? t => !!docByTitle(t) : null); if (w && w.title) links.add(w.title.toLowerCase()); }
+    for (const m of text.matchAll(RE_WIKI)) { if (MD.isImgName(m[1])) continue; const w = MD.wikiTarget(m[1], m[1].includes('#') ? t => !!docByTitle(t) : null); if (w && w.title) links.add(w.title.toLowerCase()); }
   }
   linkCache.set(doc.id, { content: doc.content, links });
   return links;
@@ -9278,13 +9302,23 @@ async function imgUrl(id) {
   imgUrls.set(id, url);
   return url;
 }
-function resolveImages(root, doc = active) {
-  const fill = im => u => {
-    if (u) im.src = u;
-    else { im.classList.add('missing-img'); im.alt = (im.alt ? im.alt + ' ' : '') + '(image not found)'; }
+// `sel` narrows a folder's pictures to resolve again (fsImgRefresh()).
+function resolveImages(root, doc = active, sel) {
+  const miss = (im, why, bad) => {
+    if (im.classList.contains('missing-img')) return;
+    if (bad) im.dataset.bad = bad;
+    im.dataset.alt = im.alt; im.classList.add('missing-img');
+    im.alt = (im.alt ? im.alt + ' ' : '') + why;
   };
-  for (const im of root.querySelectorAll('img[data-img]')) imgUrl(im.dataset.img).then(fill(im));
-  for (const im of root.querySelectorAll('img[data-rel]')) fsImgUrl(im.dataset.rel, doc).then(fill(im), () => fill(im)(null));   // files in a folder workspace
+  const fill = im => u => {
+    if (!u) { miss(im, '(image not found)'); return; }
+    if (im.dataset.bad === u) return;
+    if (im.classList.contains('missing-img')) { im.classList.remove('missing-img'); im.alt = im.dataset.alt || ''; delete im.dataset.alt; }
+    im.onerror = () => miss(im, '(this browser cannot show this picture format)', u);   // HEIC, TIFF …
+    if (im.src !== u) im.src = u;
+  };
+  if (!sel) for (const im of root.querySelectorAll('img[data-img]')) imgUrl(im.dataset.img).then(fill(im));
+  for (const im of root.querySelectorAll(sel || 'img[data-rel]')) fsImgUrl(im.dataset.rel, doc).then(fill(im), () => fill(im)(null));   // files in a folder workspace
 }
 const canvasBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
 // Formats every browser shows are kept byte for byte; anything else the browser can decode (BMP, …) becomes a lossless PNG.
@@ -12148,6 +12182,7 @@ async function fsScanTimed(initial) {
   const t = performance.now();
   try { await fsScan(initial); }
   finally { fsScanning = false; fsScanMs = performance.now() - t; fsScanAt = Date.now(); }
+  if (!initial && FS && FS.ready) fsImgRefresh(!FS.observer);     // pictures are not watched without an observer
 }
 function fsScanDue() {
   if (!FS || !FS.ready || fsScanning) return false;
@@ -12175,6 +12210,7 @@ function fsOnRecords(ws, records) {
   for (const r of records) {
     const parts = r.relativePathComponents || [], p = parts.join('/');
     if (r.type === 'errored' || r.type === 'unknown') { fsWatchFull = true; continue; }
+    if (MD.isImgName(parts[parts.length - 1] || '') && !parts.some(n => n[0] === '.' || n === 'node_modules')) { fsImgIdx = null; fsImgRefresh(true); continue; }   // a picture: the preview's copy
     // Paths the workspace never reads (hidden folders, assets/, images, the browser's .crswap files).
     if (parts.some((n, i) => fsSkipDir(n, parts.slice(0, i + 1).join('/')) && i < parts.length - 1)) continue;
     const name = parts[parts.length - 1] || '', isDir = r.changedHandle ? r.changedHandle.kind === 'directory' : !fsIsDoc(name) && known(p);
@@ -12202,33 +12238,96 @@ async function fsCheckFiles(ws, paths) {
   if (await fsTakeChanges(ws, got.filter(c => c.mtime !== c.x._mtime))) { renderList(); renderHeader(); }
 }
 
-/* ---------- Images in assets/ ---------- */
-const fsImgUrls = new Map();     // resolved path -> object URL (or null), for this workspace
-function fsResolvePath(rel, doc) {
+/* ---------- Pictures in the folder ----------
+   A picture link is looked for, in order: relative to the document ("/…" from the folder's top), from
+   the folder's top, in assets/, then among the folder's pictures in any letter case and, for a link
+   that names a file that is not there (![[x.png]], a document moved away from its pictures), by the
+   end of its path, the one nearest to the document first. A miss is never remembered: the preview
+   tries again when a picture changes, after scans and when the window gets focus. */
+const fsImgUrls = new Map();     // resolved link -> {url, path, mod, size}, for this workspace
+function fsResolvePath(rel, doc, top = false) {
   let r = rel.split(/[?#]/)[0];
   try { r = decodeURIComponent(r); } catch {}
   const f = doc && !doc._path && folderOf(doc) && folderById(folderOf(doc));
   const parts = [];
-  for (const s of pJoin(doc && doc._path ? pDir(doc._path) : f && f._path ? f._path : '', r).split('/')) {
+  const from = top || r.startsWith('/') ? '' : doc && doc._path ? pDir(doc._path) : f && f._path ? f._path : '';
+  for (const s of pJoin(from, r).split('/')) {
     if (!s || s === '.') continue;
     if (s === '..') { if (!parts.length) return null; parts.pop(); } else parts.push(s);
   }
   return parts.join('/') || null;
 }
-// The image file a relative link points at; a link that broke when its document moved still finds it in assets/.
+const fsDocDir = doc => {
+  const f = doc && !doc._path && folderOf(doc) && folderById(folderOf(doc));
+  return doc && doc._path ? pDir(doc._path) : f && f._path ? f._path : '';
+};
+// Every picture file in the folder (not hidden folders or node_modules), by lower-case path; rebuilt when older than 3 s and asked for fresh.
+let fsImgIdx = null;
+function fsImgIndex(fresh) {
+  const ws = FS;
+  if (fsImgIdx && (fsImgIdx.ws !== ws || (fresh && fsImgIdx.done && Date.now() - fsImgIdx.at > 3000))) fsImgIdx = null;
+  if (!fsImgIdx) {
+    const idx = fsImgIdx = { ws, at: Date.now(), done: false, paths: new Map() };
+    idx.ready = (async () => {
+      const walk = async (h, path, depth) => {
+        const dirs = [];
+        for await (const [name, c] of h.entries()) {
+          const p = pJoin(path, name);
+          if (c.kind === 'directory') { if (name !== 'node_modules' && name[0] !== '.' && depth < 24) dirs.push(walk(c, p, depth + 1)); }
+          else if (MD.isImgName(name)) idx.paths.set(p.toLowerCase(), p);
+        }
+        await Promise.all(dirs);
+      };
+      try { await walk(ws.root, '', 0); } catch {}
+      idx.done = true; idx.at = Date.now();
+      return idx;
+    })();
+  }
+  return fsImgIdx.ready;
+}
 async function fsImgFile(rel, doc) {
   if (!FS || !FS.ready) return null;
-  const p = fsResolvePath(rel, doc), name = pBase(p || (() => { try { return decodeURIComponent(rel.split(/[?#]/)[0]); } catch { return rel; } })());
-  for (const q of p ? [p, pJoin(FS_ASSETS, name)] : name ? [pJoin(FS_ASSETS, name)] : []) { try { return { path: q, file: await (await fsFile(q)).getFile() }; } catch {} }
+  let r = rel.split(/[?#]/)[0];
+  try { r = decodeURIComponent(r); } catch {}
+  const name = pBase(r);
+  const tries = [...new Set([fsResolvePath(rel, doc), fsResolvePath(rel, doc, true), name && pJoin(FS_ASSETS, name)].filter(Boolean))];
+  const get = async q => { try { return { path: q, file: await (await fsFile(q)).getFile() }; } catch { return null; } };
+  for (const q of tries) { const x = await get(q); if (x) return x; }
+  if (!name) return null;
+  const ws = FS, idx = await fsImgIndex(true);
+  if (ws !== FS) return null;
+  for (const q of tries) { const p = idx.paths.get(q.toLowerCase()); if (p) { const x = await get(p); if (x) return x; } }
+  const tail = r.split('/').filter(s => s && s !== '.' && s !== '..').join('/').toLowerCase();
+  const dir = fsDocDir(doc).split('/').filter(Boolean);
+  const near = p => { const d = p.split('/'); let k = 0; while (k < dir.length && k < d.length - 1 && d[k] === dir[k]) k++; return k; };
+  const found = [...idx.paths].filter(([k]) => k === tail || k.endsWith('/' + tail)).map(([, p]) => p)
+    .sort((a, b) => near(b) - near(a) || a.split('/').length - b.split('/').length || (a < b ? -1 : 1));
+  for (const p of found) { const x = await get(p); if (x) return x; }
   return null;
 }
+// An object URL for a picture link, kept while the file is unchanged.
 async function fsImgUrl(rel, doc) {
-  const k = fsResolvePath(rel, doc) || rel;
-  if (fsImgUrls.has(k)) return fsImgUrls.get(k);
-  const r = await fsImgFile(rel, doc), url = r ? URL.createObjectURL(r.file) : null;
-  fsImgUrls.set(k, url);
+  const r = await fsImgFile(rel, doc);
+  if (!r) return null;
+  const k = (fsResolvePath(rel, doc) || rel) + '\n' + r.path, c = fsImgUrls.get(k);
+  if (c && c.mod === r.file.lastModified && c.size === r.file.size) return c.url;
+  const url = URL.createObjectURL(r.file);
+  fsImgUrls.set(k, { url, mod: r.file.lastModified, size: r.file.size });
   return url;
 }
+// Shows pictures that were missing, and changed ones when `all` (a watcher saw a picture change).
+let fsImgTimer = 0, fsImgAll = false;
+function fsImgRefresh(all) {
+  fsImgAll = fsImgAll || !!all;
+  clearTimeout(fsImgTimer);
+  fsImgTimer = setTimeout(() => {
+    const sel = fsImgAll ? 'img[data-rel]' : 'img.missing-img[data-rel]';
+    fsImgAll = false;
+    if (!FS || !FS.ready || !active || !preview.querySelector(sel)) return;
+    resolveImages(preview, active, sel);
+  }, 300);
+}
+window.addEventListener('focus', () => fsImgRefresh(true));
 async function fsStoreImage(file, doc) {
   if (!FS || !FS.ready) throw new Error('The folder is not open');
   const { blob } = await prepareImage(file);
@@ -12237,7 +12336,6 @@ async function fsStoreImage(file, doc) {
   if (!stem || /^image$/i.test(stem)) stem = 'image-' + new Date().toISOString().slice(0, 19).replace(/\D/g, '').replace(/^(\d{8})/, '$1-');
   const path = await fsFree(FS_ASSETS, `${stem}.${ext}`, null, false);
   await fsWrite(path, blob);
-  fsImgUrls.set(path, URL.createObjectURL(blob));
   const f = !doc._path && folderOf(doc) && folderById(folderOf(doc));
   const dir = doc._path ? pDir(doc._path) : f && f._path ? f._path : '';
   return '../'.repeat(dir ? dir.split('/').length : 0) + path.split('/').map(encodeURIComponent).join('/');
@@ -12268,7 +12366,7 @@ function wsUnstash() {
 async function wsEnter(ws, restore) {
   fsUnwatch();
   active = null;
-  fsImgUrls.forEach(u => u && URL.revokeObjectURL(u)); fsImgUrls.clear();
+  fsImgUrls.forEach(c => URL.revokeObjectURL(c.url)); fsImgUrls.clear(); fsImgIdx = null;
   clearTimeout(fsRetry);
   if (ws) {
     FS = { id: ws.id, name: ws.name, root: ws.root, ready: true, onDisk: new Map() };
