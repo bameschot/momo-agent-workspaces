@@ -155,7 +155,6 @@ document.addEventListener('click', e => {
     case 'gpq-del': state.gpQs = (state.gpQs || []).filter(q => q.id !== t.dataset.id); save(); sheet.keepScroll = true; renderSheet(); break;
     case 'food-pick': { const i = Number(t.dataset.i), src = t.dataset.src;
       if (src === 'dish') { const x = state.dishes[i]; if (x && x.rec && !sheet.rec) { ui.rPick = x.id; sheet.keepScroll = true; renderSheet(); break; } if (x) addItem(x.name, x.kcal, 1, x.p); }
-      else if (src === 'db') { const f = FOOD_DB[i]; if (f) addItem(f[0], f[4], 1, f[3]); }
       else if (src === 'xdb') { ui.xPick = i; sheet.keepScroll = true; renderSheet(); break; }
       else if (src === 'off') { const o = (ui.offRes || [])[i]; if (o) addItem(o.brand ? `${o.name} (${o.brand})` : o.name, o.kcal, 1, o.p); }
       sheet.input = ''; sheet.keepScroll = true; renderSheet(); break; }
@@ -175,7 +174,6 @@ document.addEventListener('click', e => {
     case 'food-online': foodOnline(sheet.input.trim()); { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
     case 'fd-tab': ui.fdTab = t.dataset.v; render(); window.scrollTo({ top: 0 }); break;
     case 'fd-cat': ui.fdCat = ui.fdCat === t.dataset.v ? null : t.dataset.v; render(); break;
-    case 'fd-keep': { const f = FOOD_DB[Number(t.dataset.i)]; if (f && !state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase())) { state.dishes.push({ id: uid(), name: f[0], kcal: f[4], slots: [], p: f[3], fav: true }); save(); toast(`⭐ ${f[0]} added to your foods`); } render(); break; }
     case 'fd-keep-x': { const x = xdb()[Number(t.dataset.i)]; if (x && !haveFood(x.name)) { const [l, g] = xPor(x); state.dishes.push({ id: uid(), name: x.name, kcal: xKcal(x, g), slots: [], p: xPorLabel(x, l, g), fav: true }); save(); toast(`⭐ ${x.name} added to your foods`); } render(); break; }
     case 'fd-fav': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) { if (x.fav) delete x.fav; else x.fav = true; save(); render(); } break; }
     case 'fd-del': { const i = state.dishes.findIndex(y => y.id === t.dataset.id); if (i >= 0) { const [g] = state.dishes.splice(i, 1); save(); render(); toast('Removed', { label: 'Undo', fn: () => { state.dishes.splice(i, 0, g); save(); render(); } }); } break; }
