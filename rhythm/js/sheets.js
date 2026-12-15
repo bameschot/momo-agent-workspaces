@@ -186,18 +186,16 @@ function mealSheet() {
   const foot = `${sheet.existing ? '<button class="btn" data-act="meal-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="meal-save">Save</button>`;
   return [title, b, foot];
 }
-// Live search: your own foods first, then the everyday foods, the full database (tap to pick an amount), then (when online) Open Food Facts.
+// Live search: your own foods first, then the food database (tap to pick an amount), then (when online) Open Food Facts.
 function foodResults(q) {
   { const rp = ui.rPick && state.dishes.find(d => d.id === ui.rPick && d.rec); if (rp) return servPicker(rp); }
   { const xp = ui.xPick != null && xdb()[ui.xPick]; if (xp) return xdbPicker(xp); }
   q = String(q || '').trim(); if (q.length < 2) return '';
   const lq = q.toLowerCase(), showK = state.settings.showCalories;
   const mine = state.dishes.filter(d => d.name.toLowerCase().includes(lq) && !(sheet && sheet.rec && d.id === sheet.rec.id)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 5);
-  const db = foodSearch(q, 10).filter(f => !mine.some(d => d.name.toLowerCase() === f[0].toLowerCase()));
-  const xs = xdbSearch(q, 8).filter(x => !mine.some(d => d.name.toLowerCase() === x.lo) && !db.some(f => f[0].toLowerCase() === x.lo));
+  const xs = xdbSearch(q, 15).filter(x => !mine.some(d => d.name.toLowerCase() === x.lo));
   const r = (src, i, name, sub, k) => `<button type="button" class="fr" data-act="food-pick" data-src="${src}" data-i="${i}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${showK && k ? `<em>${fmt(k)} kcal</em>` : ''}<i>＋</i></button>`;
   let h = mine.map(d => r('dish', state.dishes.indexOf(d), d.name, d.rec ? `🍳 your meal · ${plural(d.rec.serv, 'serving')}${sheet && sheet.rec ? '' : ', pick how much'}` : `${d.fav ? '⭐ ' : ''}your food${d.p ? ' · ' + d.p : ''}`, d.kcal)).join('');
-  h += db.map(f => r('db', FOOD_DB.indexOf(f), f[0], f[3], f[4])).join('');
   h += xs.map(x => { const [l, g] = xPor(x); return r('xdb', x.i, x.name, `${xSub(x)} · ${xPorLabel(x, l, g)} or your own amount`, xKcal(x, g)); }).join('');
   const off = ui.offQ === lq ? ui.offRes : null;
   if (off === 'loading') h += '<p class="hint">Searching online…</p>';
@@ -224,10 +222,10 @@ function addItem(name, kcal, n, p) {
   n = Math.max(1, Math.min(50, n || 1));
   const nm = x => x.toLowerCase().trim().replace(/(?<=\w\w)(es|s)$/, ''), dish = state.dishes.find(x => nm(x.name) === nm(name));
   if (dish) name = dish.name;
-  const db = !dish && FOOD_DB.find(f => f[0].toLowerCase() === name.toLowerCase()), pp = p || (dish && dish.p) || (db && db[3]) || '';
+  const pp = p || (dish && dish.p) || '';
   const same = curItems().find(i => nm(i.name) === nm(name) && (i.p || '') === pp);
   if (same) { same.n = Math.min(50, (same.n || 1) + n); sheet.input = ''; sheet.kcal = ''; return; }
-  const k = clampInt(kcal, 0, 20000), it = { name, kcal: k != null ? k : dish ? dish.kcal : db ? db[4] : null };
+  const k = clampInt(kcal, 0, 20000), it = { name, kcal: k != null ? k : dish ? dish.kcal : null };
   if (n > 1) it.n = n;
   if (pp) it.p = pp;
   curItems().push(it);
