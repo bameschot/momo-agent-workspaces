@@ -490,11 +490,20 @@ function resetSheet() {
 }
 
 /* ---------- Mood check-ins (How We Feel style) ---------- */
+// Feelings you added to a meal or something in between, as entries for the Mood list. Tapping one opens that meal.
+function mealFeels(d) {
+  const out = [];
+  for (const [slot, e] of Object.entries(d.meals || {})) { const m = mealDef(slot); if ((e.moods || []).length) out.push({ id: 'meal-' + slot, at: e.at || (m && m.time) || '', emotions: e.moods, meal: `${m ? m.ico + ' ' + m.name : '🍽️ Meal'}`, open: `data-act="log" data-slot="${esc(slot)}"` }); }
+  for (const e of d.extra || []) if ((e.moods || []).length) out.push({ id: 'extra-' + e.id, at: e.at || '', emotions: e.moods, meal: '🍪 In between', open: `data-act="extra-edit" data-id="${esc(e.id)}"` });
+  return out;
+}
 function moodCard(d) {
-  const cs = (d.checkins || []).slice().sort((a, b) => (a.at || '').localeCompare(b.at || ''));
-  let h = `<section class="card"><h2>Mood <small>${cs.length ? plural(cs.length, 'check-in') : ''}</small></h2>`;
+  const cs = [...(d.checkins || []), ...mealFeels(d)].sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+  let h = `<section class="card"><h2>Mood <small>${cs.length ? plural(cs.length, 'entry', 'entries') : ''}</small></h2>`;
   if (cs.some(c => c.emotions.some(w => EMO[w]))) { h += '<div class="moodmap" id="moodmap"></div>'; viz.mood = cs; }
   for (const c of cs) {
+    if (c.meal) { h += `<div class="ci-row"><span class="ci-dots">${c.emotions.slice(0, 3).map(w => `<i class="qdot" style="background:${emoColor(w)};margin:0"></i>`).join('')}</span>
+      <button class="mbody" ${c.open}><b>${esc(c.at)}</b> ${esc(c.emotions.map(emoLabel).join(', '))}<small>${esc(c.meal)} · Eating</small></button></div>`; continue; }
     const tags = [...c.people, ...c.places, ...c.events];
     h += `<div class="ci-row"><span class="ci-dots">${c.emotions.slice(0, 3).map(w => `<i class="qdot" style="background:${emoColor(w)};margin:0"></i>`).join('')}</span>
       <button class="mbody" data-act="checkin" data-id="${esc(c.id)}"><b>${esc(c.at || '')}</b> ${esc(c.emotions.map(emoLabel).join(', ') || 'Check-in')}

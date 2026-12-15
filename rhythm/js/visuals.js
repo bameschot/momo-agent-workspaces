@@ -98,7 +98,7 @@ function drawMoodMap(cs) {
   // Trail through the day.
   if (pts.length > 1) h += `<path class="mtrail" d="${curveCatmullRom(pts.map(o => [x(o.p[0]), y(o.p[1])]))}" fill="none" stroke-width="2.5" stroke-linecap="round" style="stroke:var(--muted);opacity:.45" stroke-dasharray="1 6"/>`;
   h += pts.map((o, i) => { const col = emoColor(o.c.emotions.find(w => EMO[w]));
-    return `<g class="md${i === pts.length - 1 ? ' last' : ''}" data-act="checkin" data-id="${esc(o.c.id)}" transform="translate(${fx(x(o.p[0]))},${fx(y(o.p[1]))})"><circle class="halo" r="14" fill="${col}" opacity=".35" filter="url(#mglow)"/><circle class="dot" r="8" fill="${col}" style="stroke:var(--surface);stroke-width:2.5"/><text y="-14" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3px">${esc(o.c.at || '')}</text></g>`; }).join('');
+    return `<g class="md${i === pts.length - 1 ? ' last' : ''}" ${o.c.open || `data-act="checkin" data-id="${esc(o.c.id)}"`} transform="translate(${fx(x(o.p[0]))},${fx(y(o.p[1]))})"><circle class="halo" r="14" fill="${col}" opacity=".35" filter="url(#mglow)"/><circle class="dot" r="8" fill="${col}" style="stroke:var(--surface);stroke-width:2.5"/><text y="-14" text-anchor="middle" style="font-size:10px;font-weight:700;fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3px">${esc(o.c.at || '')}</text></g>`; }).join('');
   el.innerHTML = svgOpen(W, H, 'Your check-ins today on the mood meter') + `<defs>${defs}</defs>${h}</svg>`;
   if (!animate) return;
   const tr = el.querySelector('.mtrail'); if (tr) drawIn(tr, { duration: 400 + 350 * pts.length });
