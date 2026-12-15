@@ -1258,6 +1258,20 @@ flowchart LR
 - Styles (`style`, `classDef`, `linkStyle`) accept `fill`, `stroke`, `stroke-width`, `stroke-dasharray`, `opacity`, `fill-opacity`, `stroke-opacity`, and for text `color`, `font-weight` and `font-style`. Anything else is ignored.
 - Links (`click`, `link`) open web addresses only; JavaScript callbacks are never run.
 - `accTitle: …` names the drawing for screen readers (and titles the full-screen viewer), `accDescr: …` or a multi-line `accDescr { … }` describes it. Both work in every diagram type.
+- Lines in flowcharts, state, class and ER diagrams are smooth curves, or turn at right angles. **Diagram lines** in the ⋯ menu or the command palette sets this for every diagram; a diagram can choose its own with `curve:` under `config` in its front matter (`config: flowchart: curve:` works too), or `%%{init: {"flowchart": {"curve": "step"}}}%%`. `step`, `stepBefore` and `stepAfter` give right angles; any other curve (`basis`, `linear`, …) gives smooth lines.
+
+```mermaid
+---
+config:
+  curve: step
+---
+flowchart TD
+    A[Order] --> B{Paid?}
+    B -->|yes| C[Ship]
+    B -->|no| D[Remind]
+    D --> B
+    C --> E[Done]
+```
 
 ## Flowchart
 
@@ -1360,7 +1374,7 @@ flowchart TB
 - `classDef name fill:#f9f,stroke:#333` defines a class; `classDef default …` applies to every node.
 - `class A,B name` or `A:::name` gives nodes a class.
 - `style A fill:#fde,stroke:#c36,stroke-width:2px` styles one node.
-- `linkStyle 0 stroke:#e33,stroke-width:2px` styles links by number (counting from 0, in the order they are written), or `linkStyle default …`.
+- `linkStyle 0 stroke:#e33,stroke-width:2px` styles links by number (counting from 0, in the order they are written), or `linkStyle default …`. `linkStyle 0,2 interpolate step` draws those links at right angles (`interpolate basis` smooth), whatever the diagram's line style.
 - `click A "https://example.com" "Tooltip"` (or `click A href "…"`) turns a node into a link.
 
 ```mermaid
@@ -2956,6 +2970,12 @@ const MM = (() => {
   const safeColor = v => (v && typeof CSS !== 'undefined' && CSS.supports('color', v) && !/url|[;"<>{}]/i.test(v) ? v : null);
 
   let ACC = { title: '', descr: '' };   // the diagram's accTitle / accDescr, read by build()
+  // Line style of flowchart, state, class and ER links: 'smooth' (curves) or 'step' (right angles).
+  // The app's default (setCurve()) unless the diagram's config names a curve; Mermaid's step,
+  // stepBefore and stepAfter draw right angles, every other curve name draws smooth lines.
+  let CURVE = 'smooth', curveDefault = 'smooth';
+  const curveKind = v => (/^step/i.test(String(v || '')) ? 'step' : 'smooth');
+  function setCurve(c) { c = c === 'step' ? 'step' : 'smooth'; if (c !== curveDefault) { curveDefault = c; cache.clear(); } }
   function finish(kind, body, w, h, title, defs) {
     let W = w, dy = 0, head = '';
     if (title) {
@@ -3140,7 +3160,7 @@ const MM = (() => {
       if ((m = t.match(/^classDef\s+(\S+)\s+(.+)$/i))) { for (const c of m[1].split(',')) classDefs.set(c.trim(), cssOf(m[2])); continue; }
       if ((m = t.match(/^class\s+(\S+(?:\s*,\s*\S+)*)\s+([\w-]+)$/i))) { for (const id of m[1].split(',')) mention(id.trim(), ln).classes.push(m[2]); continue; }
       if ((m = t.match(/^style\s+(\S+)\s+(.+)$/i))) { styles.push([m[1], m[2], ln]); continue; }
-      if ((m = t.match(/^linkStyle\s+(default|\d+(?:\s*,\s*\d+)*)\s+(.+)$/i))) { linkStyles.push([m[1], m[2].replace(/\binterpolate\s+\w+\s*/, ''), ln]); continue; }
+      if ((m = t.match(/^linkStyle\s+(default|\d+(?:\s*,\s*\d+)*)\s+(.+)$/i))) { const ip = m[2].match(/\binterpolate\s+(\w+)/i); linkStyles.push([m[1], m[2].replace(/\binterpolate\s+\w+\s*,?\s*/i, '').trim(), ln, ip && curveKind(ip[1])]); continue; }
       if (/^linkStyle\s/i.test(t)) fail('linkStyle needs link numbers (0, 1, …) or default, then styles', ln);
       if ((m = t.match(/^click\s+(\S+)\s+(.*)$/i))) {
         const h = m[2].match(/^(?:href\s+)?"([^"]+)"(?:\s+"([^"]*)")?/);
@@ -3159,13 +3179,15 @@ const MM = (() => {
       const n = nodes.get(sg.id);
       if (n) { nodes.delete(sg.id); if (n.parent === sg) n.parent = sg.parent; }
     }
-    for (const [which, spec, ln] of linkStyles) {
-      const css = cssOf(spec);
-      if (which.toLowerCase() === 'default') { for (const e of edges) if (!e.style) e.style = css; continue; }
+    // linkStyle … interpolate step|basis|… sets that link's line style (default: links without their own).
+    for (const [which, spec, ln, ip] of linkStyles) {
+      const css = spec ? cssOf(spec) : null;
+      if (which.toLowerCase() === 'default') { for (const e of edges) { if (css && !e.style) e.style = css; if (ip && !e.curve) e.curve = ip; } continue; }
       for (const k of which.split(',')) {
         const e = edges[+k];
         if (!e) fail(`linkStyle ${k.trim()}: there is no link number ${k.trim()} (links count from 0)`, ln);
-        e.style = css;
+        if (css) e.style = css;
+        if (ip) e.curve = ip;
       }
     }
     return { dir, nodes: [...nodes.values()], edges, subs, classDefs };
@@ -3220,7 +3242,7 @@ const MM = (() => {
      edge has a dummy vertex on the half rank in between (where its label sits). Subgraphs get
      left/right border vertices on every rank they span, which keeps their members together
      and gives the boxes their width. */
-  function layered(N, E, C, dir, TT, RS = 50) {
+  function layered(N, E, C, dir, TT, RS = 50, band = 0) {
     const LR = dir === 'LR' || dir === 'RL', titleEnd = dir === 'BT';
     const NS = 36, ES = 12, PAD = 14;
     const V = [];
@@ -3617,7 +3639,8 @@ const MM = (() => {
     // Ranks whose edges travel far sideways get more room, so those edges are not near flat.
     const side = new Array(R).fill(0);
     for (const v of V) for (const o of v.outs) side[v.rank] = Math.max(side[v.rank], Math.abs(o.v.x - v.x) - (v.a + o.v.a) / 4);
-    for (let r = 0; r < R; r++) { if (r) y += Hr[r - 1] / 2 + bot[r - 1] + RS / 2 + Math.min(RS * 1.5, side[r - 1] * 0.1); y += top[r] + Hr[r] / 2; Y[r] = y; }
+    // band: the least room between ranks (right-angle lines run across it, clear of the end markers)
+    for (let r = 0; r < R; r++) { if (r) y += Hr[r - 1] / 2 + bot[r - 1] + Math.max(RS / 2, band) + Math.min(RS * 1.5, side[r - 1] * 0.1); y += top[r] + Hr[r] / 2; Y[r] = y; }
     for (const v of V) v.y = Y[v.rank];
     const boxOf = c => {
       if (c.box) return c.box;
@@ -3628,7 +3651,7 @@ const MM = (() => {
       return (c.box = { x0, x1, y0, y1 });
     };
     C.forEach(boxOf);
-    return { LE, LR };
+    return { LE, L, Y, Hr, top, bot };
   }
 
   // Catmull-Rom through the points, with tangents along the rank axis at both ends.
@@ -3700,6 +3723,7 @@ const MM = (() => {
      markers: { key: { def: <marker id="${P}-key">, cut: px to pull the line back } } */
   function graph(G) {
     const PAD = 14, blank = () => ({ shape: [], text: [] });
+    G.curve = CURVE;     // the diagram's line style (see build()); a link's own e.curve wins
     // Subgraphs: title size, and which ones lay out in their own direction. As in Mermaid, a
     // subgraph's `direction` counts only when none of the links crosses its border (links to
     // the subgraph itself are fine); such a subgraph ("own") is laid out by itself and then
@@ -3792,7 +3816,7 @@ const MM = (() => {
           }
         }
       }
-      const lay = layered(Ns, Es.filter(e => !(e.u === e.v && (e.uc || e.vc))).concat(ghosts), Cs, dir, TT, G.rankSep);
+      const lay = layered(Ns, Es.filter(e => !(e.u === e.v && (e.uc || e.vc))).concat(ghosts), Cs, dir, TT, G.rankSep, Es.some(e => !e.note && (e.curve || G.curve) === 'step') ? 40 : 0);
       // Transform layout space to the drawing.
       const T = dir === 'LR' ? p => [p[1], p[0]] : dir === 'RL' ? p => [-p[1], p[0]] : dir === 'BT' ? p => [p[0], -p[1]] : p => [p[0], p[1]];
       const tbox = b => { const a = T([b.x0, b.y0]), c = T([b.x1, b.y1]); return { x0: Math.min(a[0], c[0]), x1: Math.max(a[0], c[0]), y0: Math.min(a[1], c[1]), y1: Math.max(a[1], c[1]) }; };
@@ -3830,18 +3854,114 @@ const MM = (() => {
         if (LRd && sh === 'stadium') return B - n.h / 2 + Math.sqrt(Math.max(0, n.h * n.h / 4 - d * d));
         return B;
       };
-      // Edge paths.
-      for (const le of lay.LE) {
-        const p = le.path, e = le.e, ps = p[0], pt = p[p.length - 1], so = le.sOff || 0, to = le.tOff || 0;
-        let pts = [[ps.x + so, ps.y + reach(ps.n, so)]];
-        for (let i = 1; i < p.length - 1; i++) pts.push([p[i].x, p[i].y]);
-        pts.push([pt.x + to, pt.y - reach(pt.n, to)]);
+      // Edge paths: a smooth curve through the path's points, or (curve "step") right-angle lines.
+      // Those run straight along the path and turn only in the free band between two ranks (past
+      // the rows' nodes and any subgraph padding), where every line turning there gets its own
+      // track, ordered so the lines cross as little as possible.
+      const geo = lay.LE.map(le => {
+        const p = le.path, ps = p[0], pt = p[p.length - 1], so = le.sOff || 0, to = le.tOff || 0;
+        return { le, e: le.e, p, a: [ps.x + so, ps.y + reach(ps.n, so)], z: [pt.x + to, pt.y - reach(pt.n, to)], step: !le.e.note && !le.ghost && (le.e.curve || G.curve) === 'step' };
+      });
+      // Right-angle links bend only where they must. Each point of a path may sit anywhere in a range:
+      // an end anywhere along its node's side (between the links next to it there, in their order),
+      // a bend point or label anywhere in its free slot in the rank (between its neighbours as they
+      // end up, clear of nodes, box borders and other lines). A link runs straight for as long as
+      // those ranges overlap, so it turns as few times as possible; the straight runs are taken from
+      // the end with the arrow, so a turn lands at the plain end. Short links go first: they most
+      // often fit straight, and long ones then find their way round them.
+      const sx = new Map(), X = v => sx.get(v) ?? v.x;
+      const where = new Map();
+      lay.L.forEach(row => row.forEach((v, j) => where.set(v, [row, j])));
+      const room = o => (o.kind === 'd' || o.kind === 'l' ? 6 : 10) + o.a / 2;   // clear of lines and labels, more of nodes
+      const slot = v => {
+        const [row, j] = where.get(v) || [[], -1], x = X(v);
+        if (j < 0) return [x, x];
+        const u = row[j - 1], w = row[j + 1], h = v.kind === 'l' ? v.a / 2 : 0;
+        const lo = u ? X(u) + room(u) + h : -Infinity, hi = w ? X(w) - room(w) - h : Infinity;
+        return lo <= hi ? [Math.min(lo, x), Math.max(hi, x)] : [x, x];
+      };
+      for (const [v, pp] of ports) for (const list of [pp.bot, pp.top]) {
+        list.sort((a, b) => a.x - b.x);
+        for (const o of list) o.cx = v.x + ((o.s ? o.le.sOff : o.le.tOff) || 0);
+      }
+      const portIv = (v, list, o, mk) => {
+        const n = v.n, A = (LRd ? n.h : n.w) / 2, sh = n.src ? n.src.shape : 'rect';
+        const hw = sh === 'diamond' ? A * 0.3 : sh === 'circle' || sh === 'dcircle' ? A * 0.5 : Math.max(0, A - (mk ? 12 : 6));   // a marker stays out of the corner
+        const real = list.filter(q => q === o || !q.le.ghost), k = real.indexOf(o);
+        let lo = v.x - hw, hi = v.x + hw;
+        if (real[k - 1]) lo = Math.max(lo, real[k - 1].cx + 8);
+        if (real[k + 1]) hi = Math.min(hi, real[k + 1].cx - 8);
+        return lo <= hi ? [lo, hi] : [o.cx, o.cx];
+      };
+      for (const g of geo.filter(g => g.step).sort((g, h) => g.p.length - h.p.length)) {
+        const p = g.p, n = p.length, ps = p[0], pt = p[n - 1];
+        const so = ports.get(ps).bot.find(o => o.le === g.le), to = ports.get(pt).top.find(o => o.le === g.le);
+        const top = g.le.rev ? g.e.end : g.e.start, bot = g.le.rev ? g.e.start : g.e.end, up = !!(bot && !top);
+        const iv = p.map((v, i) => (i === 0 ? portIv(v, ports.get(v).bot, so, top) : i === n - 1 ? portIv(v, ports.get(v).top, to, bot) : slot(v)));
+        const idx = [...p.keys()];
+        if (up) idx.reverse();
+        const runs = [];
+        let run = null;
+        for (const i of idx) {
+          const [lo, hi] = iv[i];
+          if (run && Math.max(run.lo, lo) <= Math.min(run.hi, hi)) { run.lo = Math.max(run.lo, lo); run.hi = Math.min(run.hi, hi); run.is.push(i); }
+          else runs.push((run = { lo, hi, is: [i] }));
+        }
+        // Where a run goes: on the arrow's end as placed, else on an end, a label, or its points' middle.
+        const mark = bot ? n - 1 : top ? 0 : -1, cur = i => (i === 0 ? so.cx : i === n - 1 ? to.cx : X(p[i]));
+        for (const r of runs) {
+          const k = r.is.includes(mark) ? mark : r.is.find(i => i === 0 || i === n - 1) ?? r.is.find(i => p[i].kind === 'l');
+          const want = k != null ? cur(k) : r.is.reduce((t, i) => t + cur(i), 0) / r.is.length;
+          const x = Math.min(r.hi, Math.max(r.lo, want));
+          for (const i of r.is) { if (i === 0) so.cx = x; else if (i === n - 1) to.cx = x; else sx.set(p[i], x); }
+        }
+        g.a = [so.cx, ps.y + reach(ps.n, so.cx - ps.x)];
+        g.z = [to.cx, pt.y - reach(pt.n, to.cx - pt.x)];
+      }
+      const chans = new Map();
+      for (const g of geo) if (g.step) {
+        g.xs = [g.a[0], ...g.p.slice(1, -1).map(X), g.z[0]]; g.hs = [];
+        for (let i = 0; i + 1 < g.xs.length; i++) if (Math.abs(g.xs[i] - g.xs[i + 1]) > 0.5) {
+          const r = g.p[i].rank, h = { a: g.xs[i], b: g.xs[i + 1], y: 0 };
+          if (!chans.has(r)) chans.set(r, []);
+          chans.get(r).push(h); g.hs[i] = h;
+        }
+      }
+      const within2 = (x, h) => x > Math.min(h.a, h.b) + 0.5 && x < Math.max(h.a, h.b) - 0.5;
+      // Crossings when h runs above k: h crosses k's line coming down into the band, k crosses h's going on below.
+      const above = (h, k) => within2(k.a, h) + within2(h.b, k);
+      for (const [r, hs] of chans) {
+        let y0 = lay.Y[r] + lay.Hr[r] / 2 + lay.bot[r], y1 = lay.Y[r + 1] - lay.Hr[r + 1] / 2 - lay.top[r + 1];
+        if (y1 - y0 < 6) y0 = y1 = (lay.Y[r] + lay.Hr[r] / 2 + lay.Y[r + 1] - lay.Hr[r + 1] / 2) / 2;
+        hs.sort((h, k) => above(h, k) - above(k, h) || Math.min(h.a, h.b) - Math.min(k.a, k.b));
+        // Only overlapping lines need different tracks: each takes the first one below every
+        // earlier line it overlaps.
+        const over = (h, k) => Math.min(h.a, h.b) - 6 < Math.max(k.a, k.b) && Math.min(k.a, k.b) - 6 < Math.max(h.a, h.b);
+        let L = 1;
+        hs.forEach((h, i) => { h.t = 0; for (let j = 0; j < i; j++) if (over(h, hs[j])) h.t = Math.max(h.t, hs[j].t + 1); L = Math.max(L, h.t + 1); });
+        const sp = L > 1 ? Math.min(10, (y1 - y0) / (L - 1)) : 0;
+        for (const h of hs) h.y = (y0 + y1) / 2 + (h.t - (L - 1) / 2) * sp;
+      }
+      const straight = pts => pts.slice(1).map((b, i) => { const a = pts[i]; return [a, [a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], [a[0] + (b[0] - a[0]) * 2 / 3, a[1] + (b[1] - a[1]) * 2 / 3], b]; });
+      for (const g of geo) {
+        const { le, e, p } = g;
+        let pts;
+        if (g.step) {
+          pts = [g.a];
+          g.hs.forEach((h, i) => { if (h) pts.push([g.xs[i], h.y], [g.xs[i + 1], h.y]); });
+          pts.push(g.z);
+          pts = pts.filter((q, i) => !i || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 0.01);
+        } else {
+          pts = [g.a];
+          for (let i = 1; i < p.length - 1; i++) pts.push([p[i].x, p[i].y]);
+          pts.push(g.z);
+        }
         if (le.rev) pts.reverse();
         if (e.vc) pts = clipEnd(pts, e.vc.box);
         if (e.uc) pts = clipStart(pts, e.uc.box);
         const lab = p.find(v => v.kind === 'l');
-        e.segs = curve(pts, true).map(s => s.map(T));
-        if (lab) { const [lx, ly] = T([lab.x, lab.y]); e.lx = lx; e.ly = ly; }
+        e.segs = (g.step ? straight(pts) : curve(pts, true)).map(s => s.map(T));
+        if (lab) { const [lx, ly] = T([X(lab), lab.y]); e.lx = lx; e.ly = ly; }
       }
       // Self loops, on the far side of the node along the order axis.
       const loops = new Map();
@@ -3849,8 +3969,13 @@ const MM = (() => {
         if (e.u !== e.v || e.uc || e.vc) continue;
         const n = e.u, k = loops.get(n) || 0; loops.set(n, k + 1);
         const a0 = (LRd ? n.h : n.w) / 2, b = (LRd ? n.w : n.h), x = n.v.x, y = n.v.y, r = 30 + 8 * k;
-        const pts = [[x + a0, y - b / 4], [x + a0 + r, y - b / 2 - 6], [x + a0 + r, y + b / 2 + 6], [x + a0, y + b / 4]];
-        e.segs = [pts.map(T)];
+        if ((e.curve || G.curve) === 'step') {
+          const q = [[x + a0, y - b / 4], [x + a0 + r, y - b / 4], [x + a0 + r, y + b / 4], [x + a0, y + b / 4]].map(T);
+          e.segs = q.slice(1).map((c, i) => [q[i], q[i], c, c]);
+        } else {
+          const pts = [[x + a0, y - b / 4], [x + a0 + r, y - b / 2 - 6], [x + a0 + r, y + b / 2 + 6], [x + a0, y + b / 4]];
+          e.segs = [pts.map(T)];
+        }
         if (e.ll) { const [lx, ly] = T([x + a0 + r + (LRd ? e.lh : e.lw) / 2 + 4, y]); e.lx = lx; e.ly = ly; }
       }
       for (const e of Es) {
@@ -4779,15 +4904,27 @@ const MM = (() => {
     // the whole layout. The body font is fixed (var(--font-ui) in every theme), like the render cache.
     if (!fam) fam = getComputedStyle(document.body).fontFamily;
     const lines = src.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
-    let i = 0, title = '';
+    let i = 0, title = '', curve = null;
+    // %%{init: {"flowchart": {"curve": "step"}}}%% (or %%{config: …}%%) anywhere in the diagram
+    for (const l of lines) { const m = /^\s*%%\{[\s\S]*?["']?curve["']?\s*:\s*["']?(\w+)/.exec(l); if (m) curve = m[1]; }
     const skip = () => { while (i < lines.length && (!lines[i].trim() || /^\s*%%/.test(lines[i]))) i++; };
     skip();
     if (i < lines.length && /^\s*---\s*$/.test(lines[i])) {
-      const s = i++;
-      for (; i < lines.length && !/^\s*---\s*$/.test(lines[i]); i++) { const m = lines[i].match(/^\s*title\s*:\s*(.*)$/); if (m) title = m[1].trim().replace(/^(["'])(.*)\1$/, '$2'); }
+      const s = i++, base = lines[s].search(/\S/);   // the whole diagram may be indented
+      const path = [];    // the YAML keys above this line, by indent: a curve counts under config
+      for (; i < lines.length && !/^\s*---\s*$/.test(lines[i]); i++) {
+        const k = lines[i].match(/^(\s*)([\w-]+)\s*:\s*(.*?)\s*$/);
+        if (!k) continue;
+        const ind = k[1].length;
+        if (k[2] === 'title' && ind <= base) title = k[3].replace(/^(["'])(.*)\1$/, '$2');
+        while (path.length && path[path.length - 1][0] >= ind) path.pop();
+        if (k[2] === 'curve' && path.some(x => x[1] === 'config')) curve = k[3].replace(/^(["'])(.*)\1$/, '$2');
+        if (!k[3]) path.push([ind, k[2]]);
+      }
       if (i >= lines.length) fail('The front matter is not closed with ---', s);
       i++; skip();
     }
+    CURVE = curve ? curveKind(curve) : curveDefault;
     // accTitle: … and accDescr: … or accDescr { … } (any number of lines) name and describe the drawing
     // for screen readers in every diagram type; their lines are blanked, so line numbers stay right.
     ACC = { title: '', descr: '' };
@@ -4838,7 +4975,7 @@ const MM = (() => {
     class: 'classDiagram\n    Animal <|-- Duck\n    Animal <|-- Fish\n    Animal : +int age\n    Animal : +isMammal() bool\n    class Duck {\n        +String beakColor\n        +swim()\n    }\n    class Fish {\n        -int sizeInFeet\n        -canEat()\n    }',
     er: 'erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER {\n        string name\n        string email PK\n    }\n    ORDER {\n        int number PK\n        date placed\n    }',
   };
-  return { render, PREFIX: P, TEMPLATES };
+  return { render, setCurve, PREFIX: P, TEMPLATES };
 })();
 
 /* =====================================================================
@@ -4847,7 +4984,7 @@ const MM = (() => {
 const K_DOCS = 'md-editor:docs';
 const K_SETTINGS = 'md-editor:settings';
 const K_FOLDERS = 'md-editor:folders';
-const DEFAULT_SETTINGS = { collapsed: [], theme: 'auto', view: 'split', mobileView: 'edit', activeId: null, sidebar: true, sideTab: 'docs', seeded: false, split: 0.5,
+const DEFAULT_SETTINGS = { collapsed: [], theme: 'auto', view: 'split', mobileView: 'edit', activeId: null, sidebar: true, sideTab: 'docs', seeded: false, split: 0.5, mmCurve: 'smooth',
   findCase: false, findWord: false, findRegex: false };
 
 function readJSON(key, fallback) {
@@ -4910,6 +5047,7 @@ let storedIds = new Set(docs.map(d => d.id));   // ids last known to be in stora
 let folders = (readJSON(K_FOLDERS, []) || []).map(normFolder).filter(Boolean);
 let storedFolderIds = new Set(folders.map(f => f.id));
 let settings = Object.assign({}, DEFAULT_SETTINGS, readJSON(K_SETTINGS, {}));
+MM.setCurve(settings.mmCurve);   // diagram lines: 'smooth' or 'step' (right angles), see toggleMmCurve()
 let active = null;            // the open document object
 let lastHeadings = [], headingsStale = false, previewStale = false;
 // The open document's headings; parsed on demand when the hidden preview skipped a render.
@@ -5602,6 +5740,17 @@ function toggleImgBg() {
   saveSettings(); applyImgBg();
   if (mmDiagramShown()) toast(settings.imgBg ? `Diagram in ${themeDark() ? 'light' : 'dark'} colours` : 'Diagram in theme colours');
   else toast(settings.imgBg ? `Images on ${themeDark() ? 'white' : 'black'} background` : 'Images on theme background');
+}
+// Diagram lines, app-wide: smooth curves or right angles ('step'). A diagram whose config names a
+// curve (front matter config: … curve:, %%{init}%%, linkStyle … interpolate) keeps its own.
+const hasDiagrams = d => !!d && /^ {0,3}(```|~~~)\s*mermaid\b/m.test(d.content);
+const mmCurveLabel = () => `Diagram lines: ${settings.mmCurve === 'step' ? 'smooth curves' : 'right angles'}`;
+function toggleMmCurve() {
+  settings.mmCurve = settings.mmCurve === 'step' ? 'smooth' : 'step';
+  saveSettings(); MM.setCurve(settings.mmCurve);
+  pvBlocks = null; if (active) renderPreview();       // every diagram is drawn again
+  mfShown = ''; mfUpdate();
+  toast(settings.mmCurve === 'step' ? 'Diagram lines now turn at right angles' : 'Diagram lines are now smooth curves');
 }
 function imgcApply(box, on) {
   box.classList.toggle('img-collapsed', on);
@@ -9189,6 +9338,7 @@ const COMMANDS = () => [
   hasImages(active) && { label: 'Collapse all images', icon: 'image', run: () => imgcAll(true) },
   hasImages(active) && { label: 'Expand all images', icon: 'image', run: () => imgcAll(false) },
   hasImages(active) && { label: settings.imgBg ? 'Image backgrounds: follow theme' : `Image backgrounds: ${themeDark() ? 'white' : 'black'}`, icon: 'contrast', run: toggleImgBg },
+  { label: mmCurveLabel(), icon: 'diagram', run: toggleMmCurve },
   active && { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), run: () => setFocus(true) },
   active && { label: 'Version history', icon: 'history', run: openHistory },
   { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), run: openGraph },
@@ -11271,6 +11421,7 @@ $('#moreBtn').addEventListener('click', e => {
     hasImages(active) && { label: 'Collapse all images', icon: 'image', action: () => imgcAll(true) },
     hasImages(active) && { label: 'Expand all images', icon: 'image', action: () => imgcAll(false) },
     hasImages(active) && { label: settings.imgBg ? 'Image backgrounds: follow theme' : `Image backgrounds: ${themeDark() ? 'white' : 'black'}`, icon: 'contrast', action: toggleImgBg },
+    hasDiagrams(active) && { label: mmCurveLabel(), icon: 'diagram', action: toggleMmCurve },
     { label: active.goal ? 'Change word goal…' : 'Set word goal…', icon: 'target', action: setGoal },
     effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
     { label: 'Rename…', icon: 'file', hint: 'F2', action: () => renameDoc(id) },
