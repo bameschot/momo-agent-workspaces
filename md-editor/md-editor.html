@@ -4978,7 +4978,17 @@ function relTime(ts) {
 }
 const liveDocs = () => docs.filter(d => !d.deleted);
 /* ---------- Folders ---------- */
-const folderById = id => folders.find(f => f.id === id);
+// Folder lookups by id go through a Map, rebuilt when `folders` is replaced or grows or shrinks
+// (folders are never replaced in place and keep their id). A linear find here made the sidebar
+// cost documents × folders² with a few hundred folders (isTemplate() per document, parentOf() chains).
+let fIdx = null, fIdxOf = null, fIdxLen = -1;
+const folderById = id => {
+  if (fIdxOf !== folders || fIdxLen !== folders.length) {
+    fIdx = new Map(); fIdxOf = folders; fIdxLen = folders.length;
+    for (const f of folders) if (!fIdx.has(f.id)) fIdx.set(f.id, f);   // the first one wins, as with find()
+  }
+  return fIdx.get(id);
+};
 const liveFolders = () => folders.filter(f => !f.deleted);
 const liveFolderId = id => { const f = id && folderById(id); return f && !f.deleted ? f.id : null; };
 // Effective parent: missing or trashed parents (and cycles from merges) count as the root.
@@ -5130,7 +5140,8 @@ function renderList() {
   renderTagBar();
   if (trashView) { renderTrash(terms); return; }
   if (terms.length || tagFilter) {
-    const items = sortedDocs().filter(d => (!terms.length || matchesTerms(d, terms)) && (!tagFilter || (tagsOf(d).has(tagFilter) && !isTemplate(d))));
+    const tf = templatesFolder();
+    const items = sortedDocs().filter(d => (!terms.length || matchesTerms(d, terms)) && (!tagFilter || (tagsOf(d).has(tagFilter) && !isTemplate(d, tf))));
     drawRows(items.length ? items.map(d => docRow(d, terms, 0, true))
       : [`<li class="sb-note">${tagFilter && !terms.length ? `No documents tagged #${esc(tagFilter)}.` : 'No documents match your search.'}</li>`]);
     return;
@@ -5143,6 +5154,7 @@ function renderList() {
     const k = folderOf(d); if (!byFolder.has(k)) byFolder.set(k, []); byFolder.get(k).push(d);
   }
   const pins = pinnedItems(), tree = [], rows = [];
+  treeKids = null;
   treeRows(null, 0, counts, byFolder, tree);
   if (pins.length) {
     rows.push('<li class="sb-section">Pinned</li>');
@@ -5150,6 +5162,7 @@ function renderList() {
     if (tree.length) rows.push('<li class="sb-section">Documents</li>');
   }
   rows.push(...tree);
+  treeKids = null;
   drawRows(rows.length ? rows : ['<li class="sb-note">No documents yet.</li>']);
 }
 // The sidebar list, one <li> per entry. Only the entries whose HTML changed are replaced, so typing
@@ -5201,9 +5214,14 @@ function folderRows(f, depth, counts, byFolder, out, pinRow) {
     if (out.length === n0) out.push(`<li class="folder-empty" style="--depth:${depth}">Empty folder</li>`);
   }
 }
+let treeKids = null;
 function treeRows(parent, depth, counts, byFolder, out) {
   // Pinned items also stay in their folder, on top (in pin order); the Pinned section is a shortcut to them.
-  const subs = liveFolders().filter(x => parentOf(x) === parent), ds = byFolder.get(parent) || [];
+  if (!treeKids) {    // child folders per parent, once per renderList()
+    treeKids = new Map();
+    for (const f of liveFolders()) { const k = parentOf(f); if (!treeKids.has(k)) treeKids.set(k, []); treeKids.get(k).push(f); }
+  }
+  const subs = treeKids.get(parent) || [], ds = byFolder.get(parent) || [];
   const pins = pinOrder([...subs.filter(f => f.pinned).sort(byName).map(x => ({ type: 'folder', x })), ...ds.filter(d => d.pinned).map(x => ({ type: 'doc', x }))]);
   for (const it of pins) if (it.type === 'folder') folderRows(it.x, depth, counts, byFolder, out, false); else out.push(docRow(it.x, [], depth, false));
   for (const f of subs.filter(x => !x.pinned).sort(byName)) folderRows(f, depth, counts, byFolder, out, false);
@@ -5236,8 +5254,8 @@ function docRow(d, terms, depth, showPath, pinRow) {
 }
 let tagBarHtml = '';
 function renderTagBar() {
-  const bar = $('#tagBar'), counts = new Map();
-  for (const d of liveDocs()) if (!isTemplate(d)) for (const t of tagsOf(d)) counts.set(t, (counts.get(t) || 0) + 1);
+  const bar = $('#tagBar'), counts = new Map(), tf = templatesFolder();
+  for (const d of liveDocs()) if (!isTemplate(d, tf)) for (const t of tagsOf(d)) counts.set(t, (counts.get(t) || 0) + 1);
   if (tagFilter && !counts.has(tagFilter)) counts.set(tagFilter, 0);
   bar.hidden = trashView || settings.sideTab !== 'docs' || !counts.size;
   if (bar.hidden) { bar.innerHTML = ''; tagBarHtml = ''; return; }
@@ -8223,7 +8241,8 @@ function wlUpdate() {
     return wlShow({ start: s - (m[1].length - hash - 1), items, sel, q: '#' + hq }, hq);
   }
   const q = m[1].trim().toLowerCase();
-  const items = liveDocs().filter(d => d !== active && !isTemplate(d)).map(d => ({ d, t: titleFull(d) }))
+  const tf = templatesFolder();
+  const items = liveDocs().filter(d => d !== active && !isTemplate(d, tf)).map(d => ({ d, t: titleFull(d) }))
     .filter(x => !q || x.t.toLowerCase().includes(q))
     .sort((a, b) => (b.t.toLowerCase().startsWith(q) - a.t.toLowerCase().startsWith(q)) || (b.d.updated - a.d.updated))
     .slice(0, 8);
@@ -8922,8 +8941,10 @@ function ensureRootFolder(name) {
   if (!f) { f = makeFolder(name, null); folders.push(f); saveFolders(); }
   return f.id;
 }
-const isTemplate = d => { const t = rootFolderNamed('Templates'); return !!t && folderChain(d.folder).includes(t.id); };
-const templateDocs = () => sortedDocs().filter(isTemplate).sort((a, b) => titleFull(a).localeCompare(titleFull(b), undefined, { numeric: true, sensitivity: 'base' }));
+// In loops over documents pass the Templates folder (templatesFolder()) as `t`: looking it up per document is slow.
+const templatesFolder = () => rootFolderNamed('Templates');
+const isTemplate = (d, t = templatesFolder()) => !!t && !!d.folder && folderChain(d.folder).includes(t.id);
+const templateDocs = () => { const t = templatesFolder(); return sortedDocs().filter(d => isTemplate(d, t)).sort((a, b) => titleFull(a).localeCompare(titleFull(b), undefined, { numeric: true, sensitivity: 'base' })); };
 const pad2 = n => String(n).padStart(2, '0');
 const isoDate = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 function fillTemplate(text, title) {
@@ -9223,7 +9244,8 @@ function pinMany(list) {
 }
 // Adds #tag to each document: on its last line when that line holds only tags, else on a new line.
 async function tagMany(list) {
-  const known = [...new Set(liveDocs().filter(d => !isTemplate(d)).flatMap(d => [...tagsOf(d)]))].sort();
+  const tf = templatesFolder();
+  const known = [...new Set(liveDocs().filter(d => !isTemplate(d, tf)).flatMap(d => [...tagsOf(d)]))].sort();
   const raw = await promptDialog(`Add a tag to ${list.length} ${list.length === 1 ? 'document' : 'documents'}`, 'tag', 'Add tag', known);
   if (raw == null) return;
   const tag = raw.trim().replace(/^#+/, '').replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_\/-]/gu, '').replace(/^[-/]+|[-/]+$/g, '');
@@ -9380,7 +9402,7 @@ const G = { nodes: [], edges: [], byId: new Map(), sc: 1, tx: 0, ty: 0, alpha: 0
 const gCanvas = $('#graphCanvas'), gCtx = gCanvas.getContext('2d'), gDlg = $('#graphDialog');
 const themeDark = () => document.documentElement.dataset.theme === 'dark' || (settings.theme === 'auto' && darkMQ.matches);
 function graphBuild() {
-  const pool = liveDocs().filter(d => !isTemplate(d)), ids = new Set(pool.map(d => d.id));
+  const tf = templatesFolder(), pool = liveDocs().filter(d => !isTemplate(d, tf)), ids = new Set(pool.map(d => d.id));
   const all = [], seen = new Set(), idx = titleIndex();
   for (const d of pool) for (const t of linksOf(d)) {
     const to = idx.get(t.trim().toLowerCase());
