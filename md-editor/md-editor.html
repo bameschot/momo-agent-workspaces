@@ -109,7 +109,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .app.sb-collapsed .sb-resizer,.app.focus .sb-resizer{display:none}
 
 /* ===================== Sidebar ===================== */
-.sb-head{display:flex;align-items:center;gap:8px;padding:12px 10px 8px 16px;min-width:var(--sbw)}
+.sb-head{display:flex;align-items:center;gap:2px;padding:12px 8px 8px 13px;min-width:var(--sbw)}
 .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;letter-spacing:-.01em;flex:1;white-space:nowrap;min-width:0;
   margin:-4px 0 -4px -6px;padding:4px 6px;border-radius:8px;text-align:left;transition:background .12s}
 .brand:disabled{cursor:default;opacity:1}
@@ -144,6 +144,10 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .doc-snippet:empty{display:none}
 .doc-snippet mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .doc-meta{display:block;color:var(--faint);font-size:11.5px;margin-top:3px}
+/* Tree rows show only the title, and in a folder the file name when it differs (search results keep their snippet). */
+.doc.compact .doc-main{padding-top:6px;padding-bottom:6px}
+.doc.compact .doc-title > span{flex:0 1 auto;min-width:0}
+.doc-title .doc-file{flex:0 3 auto;color:var(--faint);font-weight:400}
 .doc-more{position:absolute;right:4px;top:6px;width:28px;height:28px;opacity:0}
 /* Multi-select */
 .sel-box{position:absolute;left:10px;top:11px;width:16px;height:16px;border:1.5px solid var(--border-strong);border-radius:5px;background:var(--panel);pointer-events:none}
@@ -167,7 +171,8 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .sel-actions button:disabled{opacity:.4;cursor:default}
 .prompt-field{width:100%;height:36px;margin:0 0 16px;padding:0 10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);outline:none;font-size:14px}
 .prompt-field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.sb-head .icon-btn{width:30px}
+.sb-head .icon-btn{width:28px}
+.sb-head .brand{margin-right:4px}
 .doc:hover .doc-more,.doc.active .doc-more,.doc-more[aria-expanded="true"],.doc-more:focus-visible{opacity:1}
 .sb-note{color:var(--faint);font-size:12.5px;padding:18px 12px;text-align:center;line-height:1.5}
 .sb-section{padding:10px 10px 4px;font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
@@ -193,6 +198,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
    what shows. Not the active or focused row, nor a drop marker: containment would clip their rings. */
 .doc-list > :is(.doc,.folder):not(.active,:focus-within,.pin-before,.pin-after){content-visibility:auto;contain-intrinsic-size:auto 64px}
 .doc-list > .folder:not(:focus-within,.pin-before,.pin-after){contain-intrinsic-size:auto 33px}
+.doc-list > .doc.compact:not(.active,:focus-within,.pin-before,.pin-after){contain-intrinsic-size:auto 31px}
 .folder.drop-target > .folder-main{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 .doc-list.drop-root{box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:9px}
 .doc-list .dragging{opacity:.4}
@@ -878,6 +884,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></symbol>
     <symbol id="i-replace" viewBox="0 0 24 24"><path d="M4 7h11.5M12 3.5 15.5 7 12 10.5M20 17H8.5M12 13.5 8.5 17l3.5 3.5"/></symbol>
     <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></symbol>
     <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9"/></symbol>
@@ -905,6 +912,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <button type="button" class="brand" id="wsBtn" aria-haspopup="menu" disabled><span class="logo" id="wsLogo"><svg viewBox="0 0 24 24"><use href="#i-logo"/></svg></span><span class="logo ws-folder" id="wsFolderIc" hidden><svg class="ic"><use href="#i-folder"/></svg></span><span class="ws-name" id="wsName">MD Editor</span><svg class="ic ws-chev" id="wsChev" aria-hidden="true" hidden><use href="#i-chev"/></svg></button>
       <button class="icon-btn" id="selectBtn" type="button" aria-label="Select documents" aria-pressed="false"><svg class="ic"><use href="#i-select"/></svg></button>
       <button class="icon-btn" id="sortBtn" type="button" aria-label="Sort documents" aria-haspopup="menu"><svg class="ic"><use href="#i-sort"/></svg></button>
+      <button class="icon-btn" id="collapseBtn" type="button" aria-label="Collapse all folders" title="Collapse all folders" hidden><svg class="ic"><use href="#i-collapse"/></svg></button>
       <button class="icon-btn" id="newFolderBtn" type="button" aria-label="New folder" title="New folder"><svg class="ic"><use href="#i-folder-plus"/></svg></button>
       <button class="icon-btn new-btn" id="newBtn" type="button" aria-label="New document"><svg class="ic"><use href="#i-plus"/></svg></button>
     </div>
@@ -5027,6 +5035,12 @@ function saveFolders() {
   return true;
 }
 const saveCollapsed = () => { settings.collapsed = [...collapsed]; saveSettings(); };
+// Collapse every folder, in the tree and in the Pinned section; or open them all.
+function collapseAllFolders(on) {
+  if (on) for (const f of liveFolders()) { collapsed.add(f.id); if (f.pinned) collapsed.add('p:' + f.id); }
+  else collapsed.clear();
+  saveCollapsed(); renderList();
+}
 /* ---------- Tags (#word in the text, outside code and headings) ---------- */
 const RE_DOC_TAG = /(^|[\s(])#([\p{L}\p{N}_](?:[\p{L}\p{N}_\/-]*[\p{L}\p{N}_])?)/gu;
 const tagCache = new Map();
@@ -5165,6 +5179,7 @@ function renderList() {
     const k = folderOf(d); if (!byFolder.has(k)) byFolder.set(k, []); byFolder.get(k).push(d);
   }
   const pins = pinnedItems(), tree = [], rows = [];
+  { const fs = liveFolders(), b = $('#collapseBtn'); b.hidden = !fs.length; b.disabled = !fs.some(f => !collapsed.has(f.id) || (f.pinned && !collapsed.has('p:' + f.id))); }
   treeKids = null;
   treeRows(null, 0, counts, byFolder, tree);
   if (pins.length) {
@@ -5241,6 +5256,8 @@ function treeRows(parent, depth, counts, byFolder, out) {
 // The sidebar row of a folder or document: the one in the tree, else its copy in the Pinned section.
 const folderLi = fid => docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"]:not([data-pinrow])`) || docList.querySelector(`.folder[data-fid="${CSS.escape(fid)}"]`);
 const docLi = id => docList.querySelector(`.doc[data-id="${CSS.escape(id)}"]:not([data-pinrow])`) || docList.querySelector(`.doc[data-id="${CSS.escape(id)}"]`);
+// The file name a row shows in brackets: only in a folder, and only when it is not the name the title gives.
+const docFileShown = d => FS && d.file && d.file !== fileNameOf(d, '.md') ? d.file : '';
 function docRow(d, terms, depth, showPath, pinRow) {
   {
     const title = titleOf(d);
@@ -5250,14 +5267,18 @@ function docRow(d, terms, depth, showPath, pinRow) {
       const at = Math.min(...terms.map(t => { const k = low.indexOf(t); return k < 0 ? Infinity : k; }));
       const from = at === Infinity ? 0 : Math.max(0, at - 40);
       snip = (from > 0 ? '…' : '') + markTerms(p.slice(from, from + 160), terms);
-    } else snip = esc(snippetOf(d));
+    }
     const path = showPath && folderOf(d) ? ' · ' + folderPath(d.folder) : '';
     const sel = selecting && selected.has(d.id);
-    return `<li class="doc${active && d.id === active.id ? ' active' : ''}${sel ? ' selected' : ''}" data-id="${esc(d.id)}"${pinRow ? ' data-pinrow="1"' : ''}${depth ? ` style="--depth:${depth}"` : ''} draggable="${!selecting}">
-      ${selecting ? '<span class="sel-box" aria-hidden="true"></span>' : ''}<button type="button" class="doc-main" data-act="open"${selecting ? ` aria-pressed="${sel}"` : active && d.id === active.id ? ' aria-current="true"' : ''}>
-        <span class="doc-title">${d.pinned ? icon('pin-fill') : ''}<span>${terms.length ? markTerms(title, terms) : esc(title)}</span></span>
-        <span class="doc-snippet">${snip}</span>
-        <span class="doc-meta">${esc((sortKey() === 'created' ? 'Created ' + relTime(d.created).replace(/^Just now$/, 'just now') : relTime(d.updated)) + path)}</span>
+    const meta = (sortKey() === 'created' ? 'Created ' + relTime(d.created).replace(/^Just now$/, 'just now') : relTime(d.updated)) + path;
+    // Without a search the row is just the title, plus the file name when it is not the title's
+    // (renamed on disk, or a clash suffix); the date and folder move to the tooltip.
+    const compact = !terms.length, file = compact && docFileShown(d);
+    return `<li class="doc${compact ? ' compact' : ''}${active && d.id === active.id ? ' active' : ''}${sel ? ' selected' : ''}" data-id="${esc(d.id)}"${pinRow ? ' data-pinrow="1"' : ''}${depth ? ` style="--depth:${depth}"` : ''} draggable="${!selecting}">
+      ${selecting ? '<span class="sel-box" aria-hidden="true"></span>' : ''}<button type="button" class="doc-main" data-act="open"${selecting ? ` aria-pressed="${sel}"` : active && d.id === active.id ? ' aria-current="true"' : ''}${compact ? ` title="${esc(titleFull(d) + (file ? ' (' + file + ')' : '') + '\n' + meta)}"` : ''}>
+        <span class="doc-title">${d.pinned ? icon('pin-fill') : ''}<span>${terms.length ? markTerms(title, terms) : esc(title)}</span>${file ? `<span class="doc-file">(${esc(file)})</span>` : ''}</span>
+        ${compact ? '' : `<span class="doc-snippet">${snip}</span>
+        <span class="doc-meta">${esc(meta)}</span>`}
       </button>
       <button type="button" class="icon-btn doc-more" data-act="menu" aria-label="Actions for ${esc(title)}" aria-haspopup="menu">${icon('more')}</button>
     </li>`;
@@ -9042,6 +9063,8 @@ const COMMANDS = () => [
   active && effView() !== 'preview' && { label: 'Outdent lines', icon: 'outdent', hint: combo('mod', '['), run: () => setTimeout(() => { editor.focus(); runCmd('outdent'); }) },
   active && effView() !== 'preview' && { label: 'Fold all sections', icon: 'chev', run: () => setTimeout(() => withEditor(foldAll)) },
   active && hasFolds(editor.value) && { label: 'Unfold all', icon: 'chev', run: () => setTimeout(() => withEditor(unfoldAll)) },
+  liveFolders().length > 0 && { label: 'Collapse all folders', icon: 'collapse', run: () => collapseAllFolders(true) },
+  liveFolders().length > 0 && { label: 'Expand all folders', icon: 'folder', run: () => collapseAllFolders(false) },
   hasImages(active) && { label: 'Collapse all images', icon: 'image', run: () => imgcAll(true) },
   hasImages(active) && { label: 'Expand all images', icon: 'image', run: () => imgcAll(false) },
   hasImages(active) && { label: settings.imgBg ? 'Image backgrounds: follow theme' : `Image backgrounds: ${themeDark() ? 'white' : 'black'}`, icon: 'contrast', run: toggleImgBg },
@@ -10812,6 +10835,7 @@ $('#newBtn').title = `New document (${combo('mod', 'alt', 'N')})`;
 $('#newBtn').addEventListener('click', () => newDoc());
 $('#goalBtn').addEventListener('click', setGoal);
 $('#newFolderBtn').addEventListener('click', () => newFolder(null));
+$('#collapseBtn').addEventListener('click', () => collapseAllFolders(true));
 $('#tagBar').addEventListener('click', e => { const b = e.target.closest('.tag-chip'); if (b) setTagFilter(b.dataset.tag); });
 
 /* ---------- Drag and drop documents and folders between folders ---------- */
