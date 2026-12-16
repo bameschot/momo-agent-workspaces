@@ -12095,7 +12095,10 @@ async function fsScan(initial) {
   const texts = await fsLimit(freshFiles, FS_PAR, p => fsText(disk.get(p).file));
   if (ws !== FS) return;
   const ids = new Set([...docs, ...folders].map(x => x.id));   // idFree() per file is a scan of every document
+  // A path that a document took while the texts were read is that document's: never add a second one.
+  const claimed = new Set(docs.filter(d => d._path).map(d => d._path));
   for (const [k, p] of freshFiles.entries()) {
+    if (claimed.has(p)) continue;
     const e = disk.get(p), text = texts[k];
     const m = meta[p] || {}, inTrash = p.startsWith(FS_TRASH + '/'), top = trashTop(p);
     let d = goneDocs.find(g => g._disk === text);
@@ -12371,7 +12374,14 @@ async function wsEnter(ws, restore) {
   if (ws) {
     FS = { id: ws.id, name: ws.name, root: ws.root, ready: true, onDisk: new Map() };
     docs = []; folders = [];
-    try { await fsScan(true); fsScanAt = Date.now(); }   // never skipped, unlike the timed scans
+    // Never skipped, unlike the timed scans; but queued and marked as scanning like them, so the poll
+    // timer (or a watcher) cannot start a second scan meanwhile that adds every file again.
+    const scan = fsQueue.then(async () => {
+      fsScanning = true;
+      try { await fsScan(true); } finally { fsScanning = false; fsScanAt = Date.now(); }
+    });
+    fsQueue = scan.catch(() => {});
+    try { await scan; }
     catch (e) { toast(`Could not read “${ws.name}”: ${e.message || e}`); ws = null; }
     if (ws) { fsSaveMeta(); fsWatch(); plainWarm(); }
   }
