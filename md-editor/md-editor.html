@@ -945,6 +945,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9M12 8v4.5l3 1.8"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-present" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M12 16.5v3.5M8.5 20h7M10.5 8.2v4.6l4-2.3z"/></symbol>
+    <symbol id="i-present-here" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M12 16.5v3.5M8.5 20h7M9 8v5M11.5 8.2v4.6l4-2.3z"/></symbol>
     <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3.5 17.5v-10a2 2 0 0 1 2-2h3.6l2 2.2h6.4a2 2 0 0 1 2 2v1.1M3.5 17.5l2.3-5.9a1.6 1.6 0 0 1 1.5-1h12.4a1 1 0 0 1 .9 1.4l-2.3 5.8a1.6 1.6 0 0 1-1.5 1H5.5a2 2 0 0 1-2-1.3z"/></symbol>
     <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></symbol>
     <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h11M4 12h8M4 18h5M17 5v14M14 16l3 3 3-3"/></symbol>
@@ -1046,6 +1047,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <span class="sep"></span>
       <button class="icon-btn" type="button" data-cmd="formatDoc" aria-label="Format document"><svg class="ic"><use href="#i-format"/></svg></button>
       <button class="icon-btn tb-end" type="button" id="presentBtn" aria-label="Present"><svg class="ic"><use href="#i-present"/></svg></button>
+      <button class="icon-btn" type="button" id="presentHereBtn" aria-label="Present from this slide"><svg class="ic"><use href="#i-present-here"/></svg></button>
       <button class="icon-btn" type="button" id="focusBtn" aria-label="Focus mode"><svg class="ic"><use href="#i-focus"/></svg></button>
     </div>
 
@@ -9925,7 +9927,7 @@ const COMMANDS = () => [
   active && { label: 'Print / save as PDF', icon: 'print', run: printDoc },
   active && { label: 'Copy as rich text', icon: 'copy', hint: combo('mod', 'shift', 'C'), run: copyRich },
   active && { label: 'Present as slides', icon: 'present', run: () => setTimeout(present) },
-  active && { label: 'Present from this slide', icon: 'present', hint: combo('shift', 'F5'), run: (l => () => setTimeout(() => presentHere(l)))(presentLine()) },
+  active && { label: 'Present from this slide', icon: 'present-here', hint: combo('shift', 'F5'), run: (l => () => setTimeout(() => presentHere(l)))(presentLine()) },
   { label: apOn() ? 'Turn off auto-closing brackets and quotes' : 'Turn on auto-closing brackets and quotes', icon: 'code', run: toggleAutoPair },
   active && { label: 'Move document to trash', icon: 'trash', run: () => deleteDoc(active.id) },
   FS_OK && { label: 'Open folder…', icon: 'folder-plus', run: openFolder },
@@ -11725,6 +11727,10 @@ $$('#toolbar [data-cmd]').forEach(b => { b.title = TB_TITLES[b.dataset.cmd] || '
 $('#focusBtn').title = `Focus mode (${combo('mod', 'shift', 'F')})`;
 $('#presentBtn').title = 'Present as slides';
 $('#presentBtn').addEventListener('click', present);
+$('#presentHereBtn').title = `Present from this slide (${combo('shift', 'F5')})`;
+// mousedown keeps the editor's focus and caret, which say where to start.
+$('#presentHereBtn').addEventListener('mousedown', e => e.preventDefault());
+$('#presentHereBtn').addEventListener('click', () => presentHere());
 $('#focusExit').title = 'Leave focus mode (Esc)';
 $('#toolbar').addEventListener('mousedown', e => { if (e.target.closest('[data-cmd]')) e.preventDefault(); });
 $('#toolbar').addEventListener('click', e => {
@@ -11965,7 +11971,7 @@ outlineEl.addEventListener('contextmenu', e => {
   e.preventDefault();
   openMenu(b, [
     { label: 'Go to heading', icon: 'file', action: () => goToHeading(b.dataset.id, +b.dataset.line) },
-    { label: 'Present from here', icon: 'present', action: () => presentHere(+b.dataset.line) },
+    { label: 'Present from here', icon: 'present-here', action: () => presentHere(+b.dataset.line) },
   ]);
 });
 
@@ -12336,7 +12342,7 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Print / save as PDF', icon: 'print', action: printDoc },
     { label: 'Copy as rich text', icon: 'copy', hint: combo('mod', 'shift', 'C'), action: copyRich },
     { label: 'Present', icon: 'present', action: present },
-    { label: 'Present from this slide', icon: 'present', hint: combo('shift', 'F5'), action: presentHere },
+    { label: 'Present from this slide', icon: 'present-here', hint: combo('shift', 'F5'), action: presentHere },
     { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), action: () => setFocus(true) },
     { label: 'Version history', icon: 'history', action: openHistory },
     { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), action: openGraph },
