@@ -144,17 +144,27 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .doc-snippet:empty{display:none}
 .doc-snippet mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 .doc-meta{display:block;color:var(--faint);font-size:11.5px;margin-top:3px}
-/* Tree rows show only the title, and in a folder the file name when it differs (search results keep their snippet). */
-.doc.compact .doc-main{padding-top:6px;padding-bottom:6px}
-.doc.compact .doc-title > span{flex:0 1 auto;min-width:0}
-.doc-title .doc-file{flex:0 3 auto;color:var(--faint);font-weight:400}
+/* Tree rows show a page icon and the title (up to 2 lines), and in a folder, on a small line below, the
+   file name when it differs (search results keep their snippet). The icon sits in the folder icons'
+   column, after the space a folder's arrow takes (--ind per level, see the tree below). */
+.doc.compact .doc-main{display:flex;align-items:flex-start;gap:6px;padding-top:6px;padding-bottom:6px}
+.doc-list .doc.compact > .doc-main{padding-left:calc(24px + var(--depth,0) * var(--ind))}
+.doc.compact .dic{width:16px;height:16px;margin-top:1px;color:var(--faint)}
+.doc.compact.active .dic{color:var(--accent)}
+.doc-text{flex:1;min-width:0}
+.doc.compact .doc-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:break-word;font-size:13px;line-height:18px}
+.doc.compact .doc-title .ic{display:inline-block;vertical-align:-1px;margin-right:4px}
+.doc-file{display:block;color:var(--faint);font-size:11.5px;font-weight:400;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .doc-more{position:absolute;right:4px;top:6px;width:28px;height:28px;opacity:0}
 /* Multi-select */
 .sel-box{position:absolute;left:10px;top:11px;width:16px;height:16px;border:1.5px solid var(--border-strong);border-radius:5px;background:var(--panel);pointer-events:none}
 .doc.selected .sel-box{background:var(--accent);border-color:var(--accent)}
 .doc.selected .sel-box::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.doc-list.selecting .doc:not(.trashed) > .doc-main{padding-left:calc(34px + var(--depth,0) * 14px)}
-.doc-list.selecting .doc .sel-box{left:calc(10px + var(--depth,0) * 14px)}
+.doc-list.selecting .doc:not(.trashed,.compact) > .doc-main{padding-left:calc(34px + var(--depth,0) * var(--ind))}
+.doc-list.selecting .doc:not(.compact) .sel-box{left:calc(10px + var(--depth,0) * var(--ind))}
+/* In the tree the box takes the page icon's place. */
+.doc-list.selecting .doc.compact .dic{visibility:hidden}
+.doc-list.selecting .doc.compact .sel-box{left:calc(24px + var(--depth,0) * var(--ind));top:7px}
 .doc-list.selecting .doc-more{display:none}
 .doc-list.selecting .doc > .doc-main{padding-right:10px}
 .doc.selected > .doc-main{background:var(--accent-soft)!important;box-shadow:none!important}
@@ -178,21 +188,28 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .sb-section{padding:10px 10px 4px;font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .sb-section:first-child{padding-top:4px}
 .folder{position:relative;border-radius:8px;margin-bottom:1px}
-.folder-main{display:flex;align-items:center;gap:6px;width:100%;height:32px;padding:0 34px 0 calc(4px + var(--depth,0) * 14px);border-radius:8px;text-align:left;font-size:13px;font-weight:550;color:var(--text)}
+.folder-main{display:flex;align-items:flex-start;gap:6px;width:100%;min-height:32px;padding:7px 34px 7px calc(4px + var(--depth,0) * var(--ind));border-radius:8px;text-align:left;font-size:13px;font-weight:550;line-height:18px;color:var(--text)}
 .folder-main:hover{background:var(--hover)}
-.folder-main .chev{width:14px;height:14px;color:var(--faint);transition:transform .15s}
+.folder-main .chev{width:14px;height:14px;margin-top:2px;color:var(--faint);transition:transform .15s}
 .folder-main[aria-expanded="true"] .chev{transform:rotate(90deg)}
-.folder-main .fic{width:16px;height:16px;color:var(--muted)}
-.folder-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.folder-count{color:var(--faint);font-size:11.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.folder-main .fic{width:16px;height:16px;margin-top:1px;color:var(--muted)}
+.folder-name{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:break-word}
+.folder-count{margin-top:1px;color:var(--faint);font-size:11.5px;font-weight:500;font-variant-numeric:tabular-nums}
 .folder .doc-more{top:2px}
-.folder-main .pic{width:12px;height:12px;color:var(--accent);flex:none}
+.folder-main .pic{width:12px;height:12px;margin-top:3px;color:var(--accent);flex:none}
 .pin-before{box-shadow:0 -2px 0 var(--accent)}
 .pin-after{box-shadow:0 2px 0 var(--accent)}
 .folder:hover .doc-more{opacity:1}
-.folder-rename{flex:1;min-width:0;height:24px;border:1px solid var(--accent);border-radius:6px;padding:0 6px;background:var(--panel);outline:none;font-size:13px;font-weight:500}
-.folder-empty{padding:4px 10px 6px calc(30px + var(--depth,0) * 14px);color:var(--faint);font-size:12px;font-style:italic}
-.doc-list .doc > .doc-main{padding-left:calc(10px + var(--depth,0) * 14px)}
+.doc-list .folder-main.renaming{padding-left:calc(24px + var(--depth,0) * var(--ind))}   /* the icon stays in its column */
+.folder-rename{flex:1;min-width:0;height:24px;margin:-3px 0;border:1px solid var(--accent);border-radius:6px;padding:0 6px;background:var(--panel);outline:none;font-size:13px;font-weight:500}
+.folder-empty{position:relative;line-height:18px;padding:4px 10px 6px calc(24px + var(--depth,0) * var(--ind));color:var(--faint);font-size:12px;font-style:italic}
+.doc-list .doc > .doc-main{padding-left:calc(10px + var(--depth,0) * var(--ind))}
+/* Tree guides: a thin line per level, under each open folder's arrow, down past everything inside it. */
+.doc-list{--ind:16px;--guide:color-mix(in srgb, var(--text) 13%, transparent)}
+/* The 1px between tree rows is padding, not margin, so the guides run on unbroken (rows contain their paint). */
+.doc-list > :is(.folder,.doc.compact){margin-bottom:0;padding-bottom:1px}
+.doc-list > [style*="--depth"]::after{content:'';position:absolute;left:11px;top:0;bottom:0;width:calc(var(--depth) * var(--ind));pointer-events:none;
+  background:repeating-linear-gradient(to right, var(--guide) 0 1px, transparent 1px var(--ind))}
 .doc-list .doc[style*="--depth"] .doc-snippet{-webkit-line-clamp:1}
 /* Rows out of view skip layout and paint, so a search that changes every row of a long list only lays out
    what shows. Not the active or focused row, nor a drop marker: containment would clip their rings. */
@@ -896,6 +913,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9M12 8v4.5l3 1.8"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3.5 17.5v-10a2 2 0 0 1 2-2h3.6l2 2.2h6.4a2 2 0 0 1 2 2v1.1M3.5 17.5l2.3-5.9a1.6 1.6 0 0 1 1.5-1h12.4a1 1 0 0 1 .9 1.4l-2.3 5.8a1.6 1.6 0 0 1-1.5 1H5.5a2 2 0 0 1-2-1.3z"/></symbol>
     <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></symbol>
     <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h11M4 12h8M4 18h5M17 5v14M14 16l3 3 3-3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
@@ -5676,13 +5694,13 @@ function drawRows(rows) {
 function folderRows(f, depth, counts, byFolder, out, pinRow) {
   const ck = pinRow ? 'p:' + f.id : f.id, open = !collapsed.has(ck), n = counts.get(f.id) || 0;
   out.push(`<li class="folder" data-fid="${esc(f.id)}"${pinRow ? ` data-ck="${esc(ck)}" data-pinrow="1"` : ''} style="--depth:${depth}" draggable="true">
-      <button type="button" class="folder-main" data-act="toggle" aria-expanded="${open}">${svgIc('chev', 'chev')}${svgIc('folder', 'fic')}<span class="folder-name">${esc(f.name)}</span>${f.pinned ? svgIc('pin-fill', 'pic') : ''}<span class="folder-count">${n || ''}</span></button>
+      <button type="button" class="folder-main" data-act="toggle" aria-expanded="${open}">${svgIc('chev', 'chev')}${svgIc(open ? 'folder-open' : 'folder', 'fic')}<span class="folder-name">${esc(f.name)}</span>${f.pinned ? svgIc('pin-fill', 'pic') : ''}<span class="folder-count">${n || ''}</span></button>
       <button type="button" class="icon-btn doc-more" data-act="fmenu" aria-label="Actions for folder ${esc(f.name)}" aria-haspopup="menu">${icon('more')}</button>
     </li>`);
   if (open) {
     const n0 = out.length;
     treeRows(f.id, depth + 1, counts, byFolder, out);
-    if (out.length === n0) out.push(`<li class="folder-empty" style="--depth:${depth}">Empty folder</li>`);
+    if (out.length === n0) out.push(`<li class="folder-empty" style="--depth:${depth + 1}">Empty folder</li>`);
   }
 }
 let treeKids = null;
@@ -5721,7 +5739,8 @@ function docRow(d, terms, depth, showPath, pinRow) {
     const compact = !terms.length, file = compact && docFileShown(d);
     return `<li class="doc${compact ? ' compact' : ''}${active && d.id === active.id ? ' active' : ''}${sel ? ' selected' : ''}" data-id="${esc(d.id)}"${pinRow ? ' data-pinrow="1"' : ''}${depth ? ` style="--depth:${depth}"` : ''} draggable="${!selecting}">
       ${selecting ? '<span class="sel-box" aria-hidden="true"></span>' : ''}<button type="button" class="doc-main" data-act="open"${selecting ? ` aria-pressed="${sel}"` : active && d.id === active.id ? ' aria-current="true"' : ''}${compact ? ` title="${esc(titleFull(d) + (file ? ' (' + file + ')' : '') + '\n' + meta)}"` : ''}>
-        <span class="doc-title">${d.pinned ? icon('pin-fill') : ''}<span>${terms.length ? markTerms(title, terms) : esc(title)}</span>${file ? `<span class="doc-file">(${esc(file)})</span>` : ''}</span>
+        ${compact ? `${svgIc('file', 'dic')}<span class="doc-text"><span class="doc-title">${d.pinned ? icon('pin-fill') : ''}${esc(title)}</span>${file ? `<span class="doc-file">${esc(file)}</span>` : ''}</span>`
+          : `<span class="doc-title">${d.pinned ? icon('pin-fill') : ''}<span>${markTerms(title, terms)}</span></span>`}
         ${compact ? '' : `<span class="doc-snippet">${snip}</span>
         <span class="doc-meta">${esc(meta)}</span>`}
       </button>
@@ -7136,7 +7155,7 @@ function renameFolder(fid) {
   listRows = null;
   li.draggable = false;
   const row = document.createElement('div');
-  row.className = 'folder-main';
+  row.className = 'folder-main renaming';
   row.style.paddingRight = '8px';
   row.innerHTML = svgIc('folder', 'fic');
   const inp = document.createElement('input');
@@ -8703,7 +8722,7 @@ function renameDocInline(d, li) {
   li.draggable = false;
   li.scrollIntoView({ block: 'nearest' });
   const row = document.createElement('div');
-  row.className = 'folder-main doc-renaming';
+  row.className = 'folder-main renaming';
   row.style.paddingRight = '8px';
   row.innerHTML = svgIc('file', 'fic');
   const inp = document.createElement('input');
