@@ -12385,7 +12385,12 @@ function wsUnstash() {
   settings.collapsed = [...collapsed];
 }
 // Load a workspace (null = browser storage) and open its last document.
+// A later call (another folder, or the same one again: two Allow clicks) takes over while this one
+// waits for its scan; this one then stops, or it would save the half-read folder's metadata (empty,
+// losing ids and pins) and open a document in the other workspace.
+let wsEntering = 0;
 async function wsEnter(ws, restore) {
+  const turn = ++wsEntering;
   fsUnwatch();
   active = null;
   fsImgUrls.forEach(c => URL.revokeObjectURL(c.url)); fsImgUrls.clear(); fsImgIdx = null;
@@ -12401,7 +12406,8 @@ async function wsEnter(ws, restore) {
     });
     fsQueue = scan.catch(() => {});
     try { await scan; }
-    catch (e) { toast(`Could not read “${ws.name}”: ${e.message || e}`); ws = null; }
+    catch (e) { if (turn === wsEntering) toast(`Could not read “${ws.name}”: ${e.message || e}`); ws = null; }
+    if (turn !== wsEntering) return;
     if (ws) { fsSaveMeta(); fsWatch(); plainWarm(); }
   }
   if (!ws) {
