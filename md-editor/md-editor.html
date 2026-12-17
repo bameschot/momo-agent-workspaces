@@ -1818,7 +1818,7 @@ Most of it is standard [CommonMark](https://commonmark.org/help/) and GitHub-sty
 - After an opening fence (```` ``` ````), the languages: picking one closes an unclosed fence, and `mermaid` adds a first line.
 - **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac) shows the commands that fit at the caret. **Tab** accepts, **Enter** accepts after choosing with the arrow keys (otherwise it starts a new line), **Esc** closes. There are no suggestions in code, inline code or front matter.
 
-**Pasting.** Text copied from a web page, Google Docs or Word comes in as Markdown: headings, paragraphs, bold, italic, strikethrough, links, images, lists (nested, numbered and tasks), quotes, code and tables. Plain text, and code copied from a code editor, pastes as it is. **Ctrl+Shift+V** (⌥⇧⌘V on a Mac) always pastes plain text, and so does pasting into code, a diagram or front matter.
+**Pasting.** Text copied from a web page, Google Docs or Word comes in as Markdown: headings, paragraphs, bold, italic, strikethrough, links, images, lists (nested, numbered and tasks), quotes, code and tables. Plain text, Markdown source (such as a raw `.md` file open in a browser) and code copied from a code editor paste as they are. **Ctrl+Shift+V** (⌥⇧⌘V on a Mac) always pastes plain text, and so does pasting into code, a diagram or front matter.
 
 **Folding.** Hover a heading, an opening code fence or a list item with nested items, and click the arrow in the margin (or press **Ctrl+Shift+[**, ⌘⌥[ on a Mac) to hide its section behind a single *⋯ N lines* line. Click that line, or press **Ctrl+Shift+]** (⌘⌥]), to show it again. Folding only hides text in the editor: the preview, search, saving and links always use all of it. **Fold all sections** and **Unfold all** are in the command palette, Find opens every fold, and copying a folded section copies its text.
 
@@ -8435,6 +8435,21 @@ function htmlToMd(html) {
   const md = blocks(root).map(String).join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
   return md || null;
 }
+// Markdown source copied as it is (a raw .md shown in a browser, GitHub's raw view, an editor) comes
+// as HTML holding one <pre>: htmlToMd() would fence the whole file. When the result is a single fenced
+// block and the plain text reads as Markdown (or the fence says md/markdown), the plain text is pasted.
+function pastedMdSource(md, plain) {
+  const f = /^(`{3,})([\w+#-]*)\n[\s\S]*\n\1$/.exec(md);
+  if (!f || new RegExp('\n' + f[1] + '[^\n]*\n').test(md.slice(f[1].length + f[2].length, -f[1].length))) return false;
+  if (/^(md|markdown)$/i.test(f[2])) return true;
+  const lines = plain.split(/\r?\n/);
+  let strong = 0, weak = 0;
+  for (const l of lines) {
+    if (/^ {0,3}(#{1,6} \S|```|~~~|---\s*$|\|? *:?-{3,}:? *\|)/.test(l)) strong++;
+    else if (/^\s*([-*+] (\[[ xX]\] )?\S|\d+[.)] \S|> ?\S)/.test(l) || /\*\*\S[^*]*\*\*|\[[^\]\n]+\]\([^)\s]+\)|\[\[[^\]\n]+\]\]/.test(l)) weak++;
+  }
+  return strong > 0 && strong + weak >= 2 || weak >= 3;
+}
 // Ctrl+Shift+V (⌘⇧V) pastes plain text: the keydown marks the paste that follows.
 let plainPaste = false;
 editor.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyV') { plainPaste = true; setTimeout(() => (plainPaste = false), 0); } }, true);
@@ -8461,7 +8476,7 @@ editor.addEventListener('paste', e => {
   if (!html || plainPaste || plainSpot(s)) return;
   let md;
   try { md = htmlToMd(html); } catch { md = null; }
-  if (!md) return;
+  if (!md || pastedMdSource(md, e.clipboardData.getData('text/plain') || '')) return;
   e.preventDefault();
   // Blocks go on lines of their own; one short paragraph pastes inline.
   const v = editor.value, ls = v.lastIndexOf('\n', s - 1) + 1, le = (v.indexOf('\n', en) + 1 || v.length + 1) - 1;
