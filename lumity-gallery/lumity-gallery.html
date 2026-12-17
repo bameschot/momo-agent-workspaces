@@ -2055,6 +2055,17 @@ async function storeFavorites(ids, favorite) {
     ids.forEach(id => { const req = st.get(id); req.onsuccess = () => { if (req.result) { req.result.favorite = favorite; st.put(req.result); } }; });
   });
 }
+// Set the file dates of stored pictures (re-uploaded duplicates are bumped to "now").
+// dates: Map of id → epoch ms.
+async function storeModified(dates) {
+  if (!dates.size) return;
+  const ids = [...dates.keys()];
+  const db = await openDb();
+  await runTx(db, 'readwrite', tx => {
+    const st = tx.objectStore(IMG_STORE);
+    ids.forEach(id => { const req = st.get(id); req.onsuccess = () => { if (req.result) { req.result.modified = dates.get(id); st.put(req.result); } }; });
+  });
+}
 async function storeFavorite(id, favorite) {
   const db = await openDb();
   await runTx(db, 'readwrite', tx => {
@@ -2205,7 +2216,9 @@ const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
 // Add the pictures in `items` that aren't in the gallery yet, then persist
 // just those. Skipped: pictures whose file is already stored, and repeats
-// within this load. `items` carry temporary ids (0…n-1) that `upscale.of`
+// within this load. A picture that is already stored is moved to the top
+// instead: its file date becomes "now" (so it leads a newest-first date sort)
+// and it goes first in the shuffled order. `items` carry temporary ids (0…n-1) that `upscale.of`
 // refers to; new pictures get fresh ids, and a copy whose original turned
 // out to be already stored is linked to the stored one.
 // The progress panel must already be open (the caller owns showProgress /
@@ -2221,8 +2234,15 @@ async function mergeAndStore(items, src, step, steps) {
   const idMap = new Map();                  // temporary id → final id
   const fresh = [];
   let alreadyHere = 0, repeats = 0;
+  const bumped = [];                        // ids of stored pictures uploaded again, in upload order
   for (const it of items) {
-    if (stored.has(it.hash)) { idMap.set(it.id, stored.get(it.hash)); alreadyHere++; continue; }
+    if (stored.has(it.hash)) {
+      const sid = stored.get(it.hash);
+      idMap.set(it.id, sid);
+      alreadyHere++;
+      if (!bumped.includes(sid)) bumped.push(sid);
+      continue;
+    }
     if (seen.has(it.hash)) { idMap.set(it.id, seen.get(it.hash)); repeats++; continue; }
     const id = nextImageId++;
     seen.set(it.hash, id);
@@ -2238,17 +2258,19 @@ async function mergeAndStore(items, src, step, steps) {
   const label = badgeLabel(src, total);
   sourceName = src.name || '';
   currentSource = src;
-  const skippedBits = (alreadyHere ? ' · ' + alreadyHere + ' already in gallery' : '')
+  if (bumped.length) await bumpToTop(bumped);
+  const skippedBits = (alreadyHere ? ' · ' + alreadyHere + ' already in gallery (moved to top)' : '')
     + (repeats ? ' · ' + plural(repeats, 'duplicate', 'duplicates') + ' skipped' : '');
   const unique = ' · ' + total + ' unique in gallery';
   setSourceBadge(label);
   if (!fresh.length) {
+    if (bumped.length) { applyFilter(); rerender(); }
     showToast('No new pictures — ' + (items.length === 1 ? 'it was' : 'all ' + items.length + ' were')
-      + ' already here' + (repeats ? ' or duplicates' : '') + unique);
+      + ' already here' + (repeats ? ' or duplicates' : '') + (bumped.length ? ' · moved to top with today\'s date' : '') + unique);
     return;
   }
   addImages(blobsToImages(fresh));
-  resetGallery();
+  resetGallery(bumped);
   requestPersistentStorage();
   const loadedMsg = 'Loaded ' + plural(fresh.length, 'new picture', 'new pictures') + skippedBits;
   const saveLabel = 'Step ' + (step + 1) + ' of ' + steps + ' · Saving to local storage…';
@@ -2263,6 +2285,29 @@ async function mergeAndStore(items, src, step, steps) {
     console.error('Saving images to local storage failed', err);
     showToast(loadedMsg + unique + ' · could not save (storage full?)');
   }
+}
+
+// A stored picture was uploaded again: give it today's date (in memory and in
+// storage) and put it first in the shuffled order.
+async function bumpToTop(ids) {
+  // A millisecond apart, so a newest-first sort keeps the upload order.
+  const now = Date.now();
+  const dates = new Map(ids.map((id, i) => [id, now - i]));
+  for (const img of ALL_IMAGES) if (dates.has(img.id)) img.modified = dates.get(img.id);
+  rankFirst(ids);
+  try { await storeModified(dates); }
+  catch (err) { console.error('Updating picture dates failed', err); }
+}
+
+// Give `ids` shuffle ranks below every current rank (random ones are in
+// [0, 1); earlier bumps are negative), keeping them in the given order. Enhanced copies of those pictures
+// lose their rank so they are placed right after their original again.
+function rankFirst(ids) {
+  if (!ids.length) return;
+  const min = Math.min(0, ...shuffleRank.values());
+  ids.forEach((id, i) => shuffleRank.set(id, min - ids.length + i));
+  const set = new Set(ids);
+  for (const img of ALL_IMAGES) if (img.upscale && set.has(img.upscale.of) && !set.has(img.id)) shuffleRank.delete(img.id);
 }
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
@@ -2453,8 +2498,10 @@ function resetFilters() {
   saveViewPrefs();
 }
 
-function resetGallery() {
+// `topIds`: pictures to put first in the shuffled order (re-uploaded duplicates).
+function resetGallery(topIds = []) {
   if (sortKey === 'shuffle') shuffleRank.clear();   // a new load gets a fresh shuffle
+  rankFirst(topIds);
   applyFilter();
   rerender();
 }
