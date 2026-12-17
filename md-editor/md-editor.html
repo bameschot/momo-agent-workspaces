@@ -9925,6 +9925,7 @@ const COMMANDS = () => [
   active && { label: 'Print / save as PDF', icon: 'print', run: printDoc },
   active && { label: 'Copy as rich text', icon: 'copy', hint: combo('mod', 'shift', 'C'), run: copyRich },
   active && { label: 'Present as slides', icon: 'present', run: () => setTimeout(present) },
+  active && { label: 'Present from this slide', icon: 'present', hint: combo('shift', 'F5'), run: (l => () => setTimeout(() => presentHere(l)))(presentLine()) },
   { label: apOn() ? 'Turn off auto-closing brackets and quotes' : 'Turn on auto-closing brackets and quotes', icon: 'code', run: toggleAutoPair },
   active && { label: 'Move document to trash', icon: 'trash', run: () => deleteDoc(active.id) },
   FS_OK && { label: 'Open folder…', icon: 'folder-plus', run: openFolder },
@@ -11684,7 +11685,7 @@ const SHORTCUTS = [
   ['Quote', combo('mod', 'shift', '.')], ['Code block', combo('mod', 'alt', 'C')],
   ['Indent / outdent lines (a list item by one level)', combo('mod', ']') + ' / ' + combo('mod', '[')], ['Indent / outdent (list items, selections)', 'Tab / ' + combo('shift', 'Tab')],
   ['Next / previous table cell', 'Tab / ' + combo('shift', 'Tab')], ['Format table', combo('mod', 'alt', 'T')], ['Format document', combo('shift', 'alt', 'F')],
-  ['Fold / unfold the section at the cursor', FOLD_KEYS[0] + ' / ' + FOLD_KEYS[1]], ['Paste without formatting', isMac ? combo('mod', 'alt', 'shift', 'V') : combo('mod', 'shift', 'V')],
+  ['Present from the slide at the cursor', combo('shift', 'F5')], ['Fold / unfold the section at the cursor', FOLD_KEYS[0] + ' / ' + FOLD_KEYS[1]], ['Paste without formatting', isMac ? combo('mod', 'alt', 'shift', 'V') : combo('mod', 'shift', 'V')],
   ['Toggle task done', combo('mod', 'Enter')], ['Move line up / down', combo('alt', '↑') + ' / ' + combo('alt', '↓')],
   ['Duplicate line', combo('shift', 'alt', '↓')], ['Wrap a selection in * _ ` ~ = " [ ( {', 'type the character'],
   ['Copy as rich text (the selection, else the document)', combo('mod', 'shift', 'C')],
@@ -11957,6 +11958,16 @@ docList.addEventListener('contextmenu', e => {
   b.click();
 });
 outlineEl.addEventListener('click', e => { const b = e.target.closest('.ol-item'); if (b) goToHeading(b.dataset.id, +b.dataset.line); });
+// Right-click (or a long press) on a heading: go there, or present from it.
+outlineEl.addEventListener('contextmenu', e => {
+  const b = e.target.closest('.ol-item');
+  if (!b) return;
+  e.preventDefault();
+  openMenu(b, [
+    { label: 'Go to heading', icon: 'file', action: () => goToHeading(b.dataset.id, +b.dataset.line) },
+    { label: 'Present from here', icon: 'present', action: () => presentHere(+b.dataset.line) },
+  ]);
+});
 
 window.addEventListener('appinstalled', () => toast('MD Editor installed'));
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -12016,7 +12027,8 @@ $('#statusInstall').addEventListener('click', async () => {
 addEventListener('beforeprint', () => { for (const d of document.querySelectorAll('.md details:not([open])')) { d.open = true; d.dataset.printOpen = ''; } });
 addEventListener('afterprint', () => { for (const d of document.querySelectorAll('.md details[data-print-open]')) { d.open = false; delete d.dataset.printOpen; } });
 /* =====================================================================
-   Presentation mode (present(): ⋯ menu, palette, the toolbar's screen button). The document is cut
+   Presentation mode (present(): ⋯ menu, palette, the toolbar's screen button; presentHere(): Shift+F5,
+   ⋯ menu, palette and outline headings, starts at the slide holding the caret). The document is cut
    into slides by presSlides(): at "---" lines (with a blank line or the start above, outside code and
    front matter) when it has any, else before every # and ## heading. Each slide is parsed on its
    own with mdOpts() and drawn into a 1280 × 720 box (.pr-slide) whose font shrinks until the content
@@ -12141,19 +12153,46 @@ function presSlides(text) {
   const out = [];
   if (cuts.length) {
     let from = fm + 1;
-    for (const c of [...cuts, lines.length]) { out.push(lines.slice(from, c)); from = c + 1; }
+    for (const c of [...cuts, lines.length]) { out.push({ a: from, ls: lines.slice(from, c) }); from = c + 1; }
   } else {
-    let cur = [];
+    let cur = { a: fm + 1, ls: [] };
     for (let i = fm + 1; i < lines.length; i++) {
-      if (ok(i) && /^ {0,3}#{1,2}(?:[ \t]|$)/.test(lines[i]) && cur.some(l => l.trim())) { out.push(cur); cur = []; }
-      cur.push(lines[i]);
+      if (ok(i) && /^ {0,3}#{1,2}(?:[ \t]|$)/.test(lines[i]) && cur.ls.some(l => l.trim())) { out.push(cur); cur = { a: i, ls: [] }; }
+      cur.ls.push(lines[i]);
     }
     out.push(cur);
   }
-  return out.map(ls => ls.join('\n')).filter(t => t.trim());
+  return out.map(x => ({ a: x.a, text: x.ls.join('\n') })).filter(x => x.text.trim());
 }
+// Which of a source slide's split slides holds its line rel: the one with the nearest heading above
+// it (outside code), then, from there, the first that holds the line itself (a table row, a code line).
+function presPick(outs, text, rel) {
+  if (outs.length < 2) return 0;
+  const lines = text.split('\n'), code = MD.codeLines(lines), has = (o, t) => o.split('\n').includes(t);
+  const first = lines.findIndex(l => l.trim());
+  let h = -1;
+  for (let i = Math.min(rel, lines.length - 1); i > first; i--) if (!code[i] && RE_PRES_H.test(lines[i])) { h = i; break; }
+  let k = 0;
+  if (h > 0) { const at = outs.findIndex(o => has(o, lines[h])); if (at >= 0) k = at; }
+  const t = lines[rel];
+  if (t && t.trim() && rel !== h) for (let j = k; j < outs.length; j++) if (has(outs[j], t)) { k = j; break; }
+  return k;
+}
+// The document line to present from: the caret's in the editor (Edit and Split views), else the
+// first preview block in view.
+function presentLine() {
+  if (effView() !== 'preview') {
+    const k = lineOf(editor.value, editor.selectionStart);
+    return hasFolds(editor.value) ? viewStarts().starts[k] : k;
+  }
+  const top = previewPane.getBoundingClientRect().top + 4;
+  const b = [...preview.children].find(el => el.dataset.line !== undefined && el.getBoundingClientRect().bottom > top);
+  return b ? +b.dataset.line : 0;
+}
+// Present from the slide holding the caret (or a given document line, e.g. an outline heading).
+function presentHere(line) { present(typeof line === 'number' ? line : presentLine()); }
 let pres = null;     // {el, stage, slides, i, doc}
-function present() {
+function present(fromLine) {
   if (!active || pres) return;
   flushSave(); closeMenu();
   const slides = presSlides(active.content);
@@ -12176,7 +12215,13 @@ function present() {
     box.remove();
     return ok;
   };
-  pres.slides = slides.flatMap(s => presSplit(s, fits));
+  pres.slides = [];
+  let start = 0;
+  for (const sl of slides) {
+    const outs = presSplit(sl.text, fits);
+    if (typeof fromLine === 'number' && sl.a <= fromLine) start = pres.slides.length + presPick(outs, sl.text, fromLine - sl.a);
+    pres.slides.push(...outs);
+  }
   el.addEventListener('click', presClick);
   el.addEventListener('mousemove', presWake);
   document.addEventListener('keydown', presKey, true);
@@ -12184,7 +12229,7 @@ function present() {
   document.addEventListener('fullscreenchange', presFsChange);
   el.focus();
   if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-  presShow(0);
+  presShow(start);
   presWake();
 }
 function presEnd() {
@@ -12291,6 +12336,7 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Print / save as PDF', icon: 'print', action: printDoc },
     { label: 'Copy as rich text', icon: 'copy', hint: combo('mod', 'shift', 'C'), action: copyRich },
     { label: 'Present', icon: 'present', action: present },
+    { label: 'Present from this slide', icon: 'present', hint: combo('shift', 'F5'), action: presentHere },
     { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), action: () => setFocus(true) },
     { label: 'Version history', icon: 'history', action: openHistory },
     { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), action: openGraph },
@@ -12325,6 +12371,9 @@ document.addEventListener('keydown', e => {
   // Shift+Alt+F in the editor is handled there; elsewhere (preview, sidebar) it formats without switching view.
   if (!e.ctrlKey && !e.metaKey && e.altKey && e.shiftKey && e.code === 'KeyF' && !e.defaultPrevented && !isTyping(e.target) && !document.querySelector('dialog[open]')) {
     e.preventDefault(); closeMenu(); formatAnywhere(); return;
+  }
+  if (e.key === 'F5' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && active && !pres && !document.querySelector('dialog[open]') && !(isTyping(e.target) && e.target !== editor)) {
+    e.preventDefault(); closeMenu(); presentHere(); return;
   }
   if (e.key === 'F2' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !document.querySelector('dialog[open]') && !(isTyping(e.target) && e.target !== editor)) {
     const row = document.activeElement && docList.contains(document.activeElement) && document.activeElement.closest('.doc:not(.trashed), .folder');
