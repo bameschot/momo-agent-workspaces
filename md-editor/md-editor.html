@@ -762,6 +762,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .present.pr-ui{cursor:default}
 .pr-stage{position:absolute;inset:0;display:grid;place-items:center}
 .md.pr-slide{width:1280px;height:720px;max-width:none;flex:none;margin:0;padding:56px 96px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;overflow:hidden;line-height:1.45;transform-origin:center}
+.pr-slide > *{flex:none}
 .pr-slide > :first-child{margin-top:0}
 .pr-slide > :last-child{margin-bottom:0}
 .pr-slide.pr-title{text-align:center}
@@ -771,6 +772,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .pr-slide .mmd-canvas{overflow:hidden}
 .pr-slide .mmd-canvas{padding:8px 0}
 .pr-slide .mmd-canvas svg{max-width:none}
+.pr-slide .codeblock pre{font-size:.7em}
 .pr-count{position:absolute;right:22px;bottom:14px;font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}
 .pr-progress{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);opacity:.7;transition:width .2s}
 .pr-btns{position:absolute;top:12px;right:14px;display:flex;gap:4px;opacity:0;transition:opacity .2s}
@@ -12022,7 +12024,77 @@ addEventListener('afterprint', () => { for (const d of document.querySelectorAll
    asks for full screen (leaving full screen ends the show), keeps the theme, and takes every key
    while it shows: → ↓ Space PageDown Enter next, ← ↑ PageUp Backspace back, Home / End, Esc ends.
    A click goes on (on the left fifth: back); links still work, a [[link]] does nothing.
+   A slide that would need a font below PRES_MIN to fit and holds a table or fenced code block of
+   several rows is split by presSplit() instead: its rows go over as many slides as needed, each
+   repeating the table's header (or the code's fences) and the slide's last heading above.
    ===================================================================== */
+const PRES_MIN = 22;
+// A slide's source as units: {text: lines} (code fences that are not split, diagrams, kept as they
+// are, with code: true) and splittable {head, rows, tail}: an unindented fenced code block or table.
+function presUnits(src) {
+  const lines = src.split('\n'), fs = MD.fences(lines), units = [];
+  let text = [];
+  const flush = () => { if (text.length) units.push({ text }); text = []; };
+  for (let i = 0; i < lines.length; i++) {
+    const f = fs.find(x => x.a === i);
+    if (f) {
+      flush();
+      if (!f.open && /^[`~]/.test(lines[i]) && MD.fenceLang(f.info) !== 'mermaid' && f.b - f.a > 2) units.push({ head: [lines[i]], rows: lines.slice(i + 1, f.b), tail: [lines[f.b]] });
+      else units.push({ text: lines.slice(i, f.b + 1), code: true });
+      i = f.b; continue;
+    }
+    const l = lines[i], nx = lines[i + 1];
+    if (/^\S/.test(l) && l.includes('|') && nx !== undefined && /^\S/.test(nx) && /^ *\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$/.test(nx) && nx.includes('-') && (i === 0 || !lines[i - 1].trim() || /^ {0,3}#/.test(lines[i - 1]))) {
+      let j = i + 2;
+      while (j < lines.length && lines[j].trim() && lines[j].includes('|') && !/^ {0,3}(`{3,}|~{3,}|>)/.test(lines[j])) j++;
+      flush();
+      units.push({ head: [l, nx], rows: lines.slice(i + 2, j), tail: [] });
+      i = j - 1; continue;
+    }
+    text.push(l);
+  }
+  flush();
+  return units;
+}
+// One slide's source, or several when it holds long tables or code and does not fit at PRES_MIN.
+// fits(src) renders a slide off screen and says whether it fits at that size.
+function presSplit(src, fits) {
+  const units = presUnits(src);
+  if (!units.some(u => u.rows && u.rows.length > 1) || fits(src)) return [src];
+  const items = [];
+  for (const u of units) if (u.rows) u.rows.forEach((r, k) => items.push({ u, k })); else items.push(u);
+  const headingBefore = i => {
+    for (let j = i - 1; j >= 0; j--) if (items[j].text && !items[j].code) {
+      const h = items[j].text.filter(l => /^ {0,3}#{1,6}(?:[ \t]|$)/.test(l)).pop();
+      if (h) return h;
+    }
+    return '';
+  };
+  const compose = (i, j) => {
+    const out = [];
+    if (i > 0 && items[i].u) { const h = headingBefore(i); if (h) out.push(h, ''); }
+    for (let k = i; k < j; k++) {
+      const it = items[k];
+      if (!it.u) { out.push(...it.text); continue; }
+      let e = k;
+      while (e + 1 < j && items[e + 1].u === it.u) e++;
+      out.push(...it.u.head, ...items.slice(k, e + 1).map(x => x.u.rows[x.k]), ...it.u.tail);
+      k = e;
+    }
+    return out.join('\n');
+  };
+  const out = [];
+  for (let i = 0; i < items.length;) {
+    let lo = i + 1, hi = items.length;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (fits(compose(i, mid))) lo = mid; else hi = mid - 1; }
+    // Never leave a table or code block's last row alone: take one row less here.
+    if (lo < items.length && lo - i > 2 && items[lo].u && items[lo - 1].u === items[lo].u && (lo + 1 === items.length || items[lo + 1].u !== items[lo].u)) lo--;
+    const t = compose(i, lo);
+    if (t.trim()) out.push(t);
+    i = lo;
+  }
+  return out;
+}
 function presSlides(text) {
   const lines = text.split('\n'), fm = MD.frontMatter(lines), code = MD.codeLines(lines);
   const ok = i => i > fm && !code[i];
@@ -12058,6 +12130,16 @@ function present() {
     + `<button type="button" class="icon-btn" data-pr="end" aria-label="End the presentation (Esc)">${icon('x')}</button></div>`;
   document.body.append(el);
   pres = { el, stage: el.querySelector('.pr-stage'), slides, i: 0, doc: active, idle: 0 };
+  // Long tables and code go over several slides: measured off screen at PRES_MIN.
+  const fits = src => {
+    const box = presBuild(src);
+    box.style.cssText = `position:absolute;visibility:hidden;font-size:${PRES_MIN}px`;
+    pres.stage.append(box);
+    const ok = box.scrollHeight <= box.clientHeight + 1;
+    box.remove();
+    return ok;
+  };
+  pres.slides = slides.flatMap(s => presSplit(s, fits));
   el.addEventListener('click', presClick);
   el.addEventListener('mousemove', presWake);
   document.addEventListener('keydown', presKey, true);
@@ -12080,15 +12162,14 @@ function presEnd() {
   if (effView() !== 'preview') editor.focus({ preventScroll: true });
 }
 function presFsChange() { if (pres && !document.fullscreenElement) presEnd(); else presFit(); }
-function presShow(i) {
+// A slide's box, not yet in the stage: parsed, diagrams drawn and sized up, pictures resolved.
+function presBuild(src) {
   const p = pres;
-  p.i = Math.max(0, Math.min(p.slides.length - 1, i));
   const box = document.createElement('div');
   box.className = 'md pr-slide';
-  box.innerHTML = MD.parse(p.slides[p.i], mdOpts(p.doc)).html;
+  box.innerHTML = MD.parse(src, mdOpts(p.doc)).html;
   const kids = [...box.children];
   if (kids.length && kids.length <= 2 && /^H[12]$/.test(kids[0].tagName) && kids.slice(1).every(k => k.tagName === 'P')) box.classList.add('pr-title');
-  p.stage.replaceChildren(box);
   renderDiagrams(box, null);
   resolveImages(box, p.doc);
   box.querySelectorAll('.mmd-bar,.cb-copy').forEach(b => b.remove());
@@ -12098,7 +12179,15 @@ function presShow(i) {
     if (w && h) { const k = Math.min(1.8, 1088 / w, 440 / h); svg.style.width = Math.round(w * k) + 'px'; svg.style.height = Math.round(h * k) + 'px'; }
   }
   box.querySelectorAll('input[type=checkbox]').forEach(cb => { cb.disabled = true; });
-  box.querySelectorAll('img').forEach(im => { im.loading = 'eager'; im.addEventListener('load', presFit); });
+  box.querySelectorAll('img').forEach(im => { im.loading = 'eager'; });
+  return box;
+}
+function presShow(i) {
+  const p = pres;
+  p.i = Math.max(0, Math.min(p.slides.length - 1, i));
+  const box = presBuild(p.slides[p.i]);
+  p.stage.replaceChildren(box);
+  box.querySelectorAll('img').forEach(im => im.addEventListener('load', presFit));
   p.el.querySelector('.pr-count').textContent = `${p.i + 1} / ${p.slides.length}`;
   p.el.querySelector('.pr-progress').style.width = `${((p.i + 1) / p.slides.length) * 100}%`;
   presFit();
@@ -12110,7 +12199,8 @@ function presFit() {
   if (!box) return;
   let f = 30;
   box.style.fontSize = f + 'px';
-  while (f > 12 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1)) { f -= 2; box.style.fontSize = f + 'px'; }
+  const wide = () => [...box.querySelectorAll('pre,.table-wrap')].some(e => e.scrollWidth > e.clientWidth + 1);
+  while (f > 12 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1 || wide())) { f -= 2; box.style.fontSize = f + 'px'; }
   const k = Math.min(innerWidth / 1280, innerHeight / 720);
   box.style.transform = `scale(${k})`;
 }
