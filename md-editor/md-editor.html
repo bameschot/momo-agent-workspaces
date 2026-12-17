@@ -32,7 +32,7 @@ else {
 </script>
 <style>
 /* ===================== Tokens ===================== */
-:root{
+:root,.rc-light{   /* .rc-light: copy as rich text renders in these light colours whatever the theme */
   --bg:#fcfcfb; --side:#f4f4f2; --panel:#ffffff; --text:#1c1c1e; --muted:#6b6b72; --faint:#a3a3a9;
   --border:#e9e9e5; --border-strong:#dcdcd6; --hover:rgba(20,20,40,.05); --press:rgba(20,20,40,.09);
   --accent:#5b5bd6; --accent-soft:rgba(91,91,214,.11); --accent-text:#4a4ac4;
@@ -562,6 +562,15 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .md .callout-body{margin-top:.3em}
 .md .callout-body:empty{display:none}
 .md .callout-body > :last-child{margin-bottom:0}
+.md details.callout > summary{cursor:pointer;list-style:none;user-select:none}
+.md details.callout > summary::-webkit-details-marker{display:none}
+.md details.callout > summary::after{content:'';width:.42em;height:.42em;margin-left:auto;margin-right:.2em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s;flex:none}
+.md details.callout[open] > summary::after{transform:rotate(45deg)}
+.md details.callout:not([open]) > summary{margin-bottom:-.05em}
+.md dl{margin:0 0 1.05em}
+.md dt{font-weight:650}
+.md dd{margin:.1em 0 .55em 1.6em}
+.md dd + dt{margin-top:.2em}
 .md .callout-note{--c:#3b82f6} .md .callout-tip{--c:#16a34a} .md .callout-important{--c:#8b5cf6}
 .md .callout-warning{--c:#d97706} .md .callout-caution{--c:#dc2626}
 .md .toc{margin:0 0 1.3em;padding:.75em 1.1em .8em;border:1px solid var(--border);border-radius:10px}
@@ -748,6 +757,25 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 @media (hover:none){.md .img-bg{opacity:.75}}
 .md .img-small > .img-bg,.md .img-collapsed > .img-bg{display:none}
 .md .img-bg[aria-pressed="true"]{color:var(--accent-text);border-color:var(--accent)}
+/* Presentation mode (present()) */
+.present{position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--text);overflow:hidden;outline:none;cursor:none}
+.present.pr-ui{cursor:default}
+.pr-stage{position:absolute;inset:0;display:grid;place-items:center}
+.md.pr-slide{width:1280px;height:720px;max-width:none;flex:none;margin:0;padding:56px 96px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;overflow:hidden;line-height:1.45;transform-origin:center}
+.pr-slide > :first-child{margin-top:0}
+.pr-slide > :last-child{margin-bottom:0}
+.pr-slide.pr-title{text-align:center}
+.pr-slide.pr-title h1{font-size:2.4em}
+.pr-slide img{max-height:520px;object-fit:contain}
+.pr-slide .mmd{border:0;background:none}
+.pr-slide .mmd-canvas{overflow:hidden}
+.pr-slide .mmd-canvas{padding:8px 0}
+.pr-slide .mmd-canvas svg{max-width:none}
+.pr-count{position:absolute;right:22px;bottom:14px;font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}
+.pr-progress{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);opacity:.7;transition:width .2s}
+.pr-btns{position:absolute;top:12px;right:14px;display:flex;gap:4px;opacity:0;transition:opacity .2s}
+.present.pr-ui .pr-btns{opacity:1}
+.pr-btns [data-pr="prev"] .ic{transform:rotate(180deg)}
 /* "Flip image backgrounds": transparent images get the opposite of the theme's background (screen only). */
 @media screen{
   .img-bg-flip .md .img-box > img,.img-bg-flip .mm-pan .mm-img{background:var(--img-flip)}
@@ -763,6 +791,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
     color-scheme:light;
   }
 }
+.rc-light{background:#fff;color:#1c1c1e}
 #mmBg[aria-pressed="true"]{color:var(--accent-text);background:var(--accent-soft)}
 .md .img-bar{display:none;align-items:center;gap:6px;max-width:100%;padding:4px 10px 4px 6px;border:1px solid var(--border);border-radius:8px;background:var(--code-bg);color:var(--muted);font:inherit;font-size:.88em;line-height:1.5;cursor:pointer;vertical-align:middle;text-align:left}
 .md .img-bar:hover{color:var(--text);border-color:var(--border-strong)}
@@ -913,6 +942,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
     <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9M12 8v4.5l3 1.8"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-present" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M12 16.5v3.5M8.5 20h7M10.5 8.2v4.6l4-2.3z"/></symbol>
     <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3.5 17.5v-10a2 2 0 0 1 2-2h3.6l2 2.2h6.4a2 2 0 0 1 2 2v1.1M3.5 17.5l2.3-5.9a1.6 1.6 0 0 1 1.5-1h12.4a1 1 0 0 1 .9 1.4l-2.3 5.8a1.6 1.6 0 0 1-1.5 1H5.5a2 2 0 0 1-2-1.3z"/></symbol>
     <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5"/></symbol>
     <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h11M4 12h8M4 18h5M17 5v14M14 16l3 3 3-3"/></symbol>
@@ -1013,7 +1043,8 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <button class="icon-btn" type="button" data-cmd="hr" aria-label="Divider"><svg class="ic"><use href="#i-hr"/></svg></button>
       <span class="sep"></span>
       <button class="icon-btn" type="button" data-cmd="formatDoc" aria-label="Format document"><svg class="ic"><use href="#i-format"/></svg></button>
-      <button class="icon-btn tb-end" type="button" id="focusBtn" aria-label="Focus mode"><svg class="ic"><use href="#i-focus"/></svg></button>
+      <button class="icon-btn tb-end" type="button" id="presentBtn" aria-label="Present"><svg class="ic"><use href="#i-present"/></svg></button>
+      <button class="icon-btn" type="button" id="focusBtn" aria-label="Focus mode"><svg class="ic"><use href="#i-focus"/></svg></button>
     </div>
 
     <div class="panes" id="panes">
@@ -1782,8 +1813,8 @@ Most of it is standard [CommonMark](https://commonmark.org/help/) and GitHub-sty
 
 **Suggestions while you type.** You don't need to remember all of this: the editor offers it where it fits.
 
-- **/** at the start of a line, after a list or quote marker, or after a space opens the commands: headings, lists, quote, divider, table, code block, a diagram of each type, link, image, front matter, table of contents, callouts, bold, italic, strikethrough, inline code, highlight, today's date, now, and a link to a document. Type to narrow it (`/tab`, `/h2`, `/note`); formats select their `text` so you can type over it.
-- At the start of a line, `#` offers the heading levels, `-` `*` `+` bullets, tasks and dividers, `>` quotes and callouts, `|` a header row, then the separator and rows that fit the table above, and `` ` `` a code block or diagram (`~` a code block).
+- **/** at the start of a line, after a list or quote marker, or after a space opens the commands: headings, lists, quote, divider, table, code block, a diagram of each type, link, image, front matter, table of contents, callouts (also foldable), a definition list, bold, italic, strikethrough, inline code, highlight, today's date, now, and a link to a document. Type to narrow it (`/tab`, `/h2`, `/note`); formats select their `text` so you can type over it.
+- At the start of a line, `#` offers the heading levels, `-` `*` `+` bullets, tasks and dividers, `>` quotes and callouts (also folded ones), `|` a header row, then the separator and rows that fit the table above, and `` ` `` a code block or diagram (`~` a code block).
 - After an opening fence (```` ``` ````), the languages: picking one closes an unclosed fence, and `mermaid` adds a first line.
 - **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac) shows the commands that fit at the caret. **Tab** accepts, **Enter** accepts after choosing with the arrow keys (otherwise it starts a new line), **Esc** closes. There are no suggestions in code, inline code or front matter.
 
@@ -1981,6 +2012,29 @@ A quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
 > Risky consequences.
 ```
 
+Add `-` after the type for a callout that folds and starts closed, or `+` for one that starts open; click its title to open or close it. Printing shows folded callouts open.
+
+```example
+> [!TIP]- Click to show the answer
+> It was in the folded part all along.
+
+> [!NOTE]+ Open to begin with
+> Click the title to fold it.
+```
+
+## Definition lists
+
+A term on its own line, then its definition on a line starting with `: `. A term can have several definitions, and a blank line may separate the entries.
+
+```example
+Markdown
+: A plain-text format that reads well as it is.
+
+Callout
+: A highlighted box for a note or warning.
+: It can fold, too.
+```
+
 ## Code
 
 Inline code goes between backticks. A block goes between lines of three backticks (or `~~~`), with an optional language after the opening fence; four spaces of indentation also make a block (without highlighting).
@@ -2066,8 +2120,8 @@ The visible document starts here.
 
 ## Not supported
 
-- HTML tags (shown as text), including `<details>`, `<br>` and comments `<!-- -->`.
-- Maths (`$…$`), definition lists, sub- and superscript, emoji shortcodes (`:smile:`) and custom heading ids (`{#id}`).
+- HTML tags (shown as text), including `<details>` (use a foldable callout instead), `<br>` and comments `<!-- -->`.
+- Maths (`$…$`), sub- and superscript, emoji shortcodes (`:smile:`) and custom heading ids (`{#id}`).
 </script>
 
 <script>
@@ -2696,12 +2750,15 @@ const MD = (() => {
           else if (l.trim() && inner.length && inner[inner.length - 1].trim() && !isBlockStart(l)) { inner.push(l); innerLn.push(lns[i]); i++; }
           else break;
         }
-        // GitHub-style callout: > [!NOTE] optional title
-        const co = inner[0].match(/^ {0,3}\[!(note|tip|important|warning|caution)\][ \t]*(.*)$/i);
+        // GitHub-style callout: > [!NOTE] optional title. As in Obsidian, [!NOTE]- folds (starts closed)
+        // and [!NOTE]+ folds starting open: a <details> whose <summary> is the title.
+        const co = inner[0].match(/^ {0,3}\[!(note|tip|important|warning|caution)\]([+-]?)[ \t]*(.*)$/i);
         if (co) {
-          const kind = co[1].toLowerCase(), title = co[2].trim() ? inline(co[2].trim(), ctx) : kind[0].toUpperCase() + kind.slice(1);
-          out += `<div class="callout callout-${kind}"${attr(start)}><div class="callout-title">${CALLOUT_ICONS[kind]}<span>${title}</span></div>` +
-            `<div class="callout-body">${blocks(inner.slice(1), innerLn.slice(1), ctx, false)}</div></div>\n`;
+          const kind = co[1].toLowerCase(), title = co[3].trim() ? inline(co[3].trim(), ctx) : kind[0].toUpperCase() + kind.slice(1);
+          const body = `<div class="callout-body">${blocks(inner.slice(1), innerLn.slice(1), ctx, false)}</div>`;
+          out += co[2]
+            ? `<details class="callout callout-${kind}"${attr(start)}${co[2] === '+' ? ' open' : ''}><summary class="callout-title">${CALLOUT_ICONS[kind]}<span>${title}</span></summary>${body}</details>\n`
+            : `<div class="callout callout-${kind}"${attr(start)}><div class="callout-title">${CALLOUT_ICONS[kind]}<span>${title}</span></div>${body}</div>\n`;
           continue;
         }
         out += `<blockquote${attr(start)}>\n${blocks(inner, innerLn, ctx, false)}</blockquote>\n`;
@@ -2737,6 +2794,8 @@ const MD = (() => {
       if (RE.list.test(line)) { const r = list(lines, lns, i, ctx, top); out += r.html; i = r.next; continue; }
       // [TOC]: filled in with the document's headings once they are all known
       if (top && /^ {0,3}\[toc\][ \t]*$/i.test(line)) { out += `<nav class="toc"${attr(i)} aria-label="Contents">\u0002TOC\u0002</nav>\n`; i++; continue; }
+      // Definition list: term line(s), then lines starting with ": "
+      if (dlAt(lines, i)) { const r = defList(lines, lns, i, ctx, attr(i)); out += r.html; i = r.next; continue; }
       // Paragraph (possibly a setext heading)
       const start = i, para = [];
       let done = false;
@@ -2760,6 +2819,40 @@ const MD = (() => {
       if (!done && para.length) out += `<p${attr(start)}>${inline(para.join('\n').replace(/[ \t]+$/, ''), ctx)}</p>\n`;
     }
     return out;
+  }
+
+  // Definition lists (PHP Markdown Extra / Pandoc): one to three term lines, each definition on a line
+  // starting with ": "; a definition goes on over lines that are indented, or that are not followed by
+  // another definition (which would make them the next term). A blank line may separate entries.
+  const RE_DD = /^ {0,3}:[ \t]+\S/;
+  function dlAt(lines, i) {
+    if (!lines[i].trim() || RE_DD.test(lines[i]) || isBlockStart(lines[i])) return false;
+    for (let j = i + 1; j < lines.length && j <= i + 3; j++) {
+      if (RE_DD.test(lines[j])) return true;
+      if (!lines[j].trim() || isBlockStart(lines[j])) return false;
+    }
+    return false;
+  }
+  function defList(lines, lns, i, ctx, at) {
+    const n = lines.length;
+    let html = `<dl${at}>`;
+    for (;;) {
+      while (i < n && !RE_DD.test(lines[i])) { html += `<dt>${inline(lines[i].trim(), ctx)}</dt>`; i++; }
+      while (i < n && RE_DD.test(lines[i])) {
+        const body = [lines[i].replace(/^ {0,3}:[ \t]+/, '')];
+        i++;
+        while (i < n && lines[i].trim() && !RE_DD.test(lines[i]) && !isBlockStart(lines[i]) && (/^\s{2,}/.test(lines[i]) || !(i + 1 < n && RE_DD.test(lines[i + 1])))) {
+          body.push(lines[i].trim()); i++;
+        }
+        html += `<dd>${inline(body.join('\n'), ctx)}</dd>`;
+      }
+      let k = i;
+      while (k < n && !lines[k].trim()) k++;
+      if (k < n && k > i && dlAt(lines, k)) { i = k; continue; }
+      if (k < n && k === i && dlAt(lines, k)) continue;
+      break;
+    }
+    return { html: html + '</dl>\n', next: i };
   }
 
   function list(lines, lns, i, ctx, top) {
@@ -6384,6 +6477,7 @@ function hlBody(line, off) {
     pre += hlText(ws, off + k); k += ws.length;
     return pre + (m[4] && /x/i.test(m[4]) ? span('s', hlInline(rest, off + k)) : hlInline(rest, off + k));
   }
+  if ((m = line.match(/^( {0,3}:)([ \t]+)(?=\S)/))) return span('li', hlText(m[1], off)) + hlText(m[2], off + m[1].length) + hlInline(line.slice(m[0].length), off + m[0].length);   // a definition
   return hlInline(line, off);
 }
 // Table row: dim the pipes and the delimiter row, highlight cell contents.
@@ -7027,6 +7121,7 @@ function showEmpty(on) {
   $('#emptyAllow').hidden = $('#emptyLocal').hidden = true;
 }
 function openDoc(id, { focus = false } = {}) {
+  apStack = [];
   flushSave();
   rememberView();
   histFlush();
@@ -8091,13 +8186,54 @@ function handleBackspace() {
   return true;
 }
 // Typing a pair character over a selection wraps it instead of replacing it.
-const WRAP_PAIRS = { '*': '*', '_': '_', '`': '`', '~': '~', '"': '"', '[': ']', '(': ')' };
+const WRAP_PAIRS = { '*': '*', '_': '_', '`': '`', '~': '~', '=': '=', '"': '"', '[': ']', '(': ')', '{': '}' };
 function handleWrapKey(key) {
   const s = editor.selectionStart, e = editor.selectionEnd;
-  if (s === e || !(key in WRAP_PAIRS)) return false;
+  if (s === e || !(key in WRAP_PAIRS)) return autoPairKey(key);
   const sel = editor.value.slice(s, e);
   edit(s, e, key + sel + WRAP_PAIRS[key], s + 1, e + 1);
   return true;
+}
+/* Auto-closing pairs (settings.autoPair, on unless false): ( [ { ` " type their closing half too, when
+   what follows is a space, the line's end or closing punctuation (and, for ` and ", not right after a
+   letter or digit, so "it"s" and fences (```) type as before). Each closer added is remembered in
+   apStack by its distance from the end of the text, which typing in front of it does not change:
+   typing that closer right before it steps over it, and Backspace between it and its opener removes
+   both. The stack is cleared when the caret is moved by mouse or by keys that leave the line. */
+const AP_OPEN = { '(': ')', '[': ']', '{': '}', '`': '`', '"': '"' };
+let apStack = [];
+const apOn = () => settings.autoPair !== false;
+const apTop = v => { const t = apStack[apStack.length - 1]; return t && v.length - t.fromEnd; };
+function autoPairKey(key) {
+  if (!apOn()) return false;
+  const v = editor.value, s = editor.selectionStart;
+  if (s !== editor.selectionEnd) return false;
+  // Step over a closer this added.
+  const at = apTop(v);
+  if (at === s && apStack[apStack.length - 1].ch === key && v[s] === key) { apStack.pop(); editor.setSelectionRange(s + 1, s + 1); return true; }
+  if (!(key in AP_OPEN)) return false;
+  const next = v[s] || '\n', prev = s ? v[s - 1] : '\n';
+  if (!/[\s)\]}.,;:!?'"]/.test(next) || (next === key && key !== '(' && key !== '[' && key !== '{')) return false;
+  if ((key === '`' || key === '"') && (/[\p{L}\p{N}`"\\]/u.test(prev))) return false;
+  if (prev === '\\') return false;                              // an escaped bracket
+  edit(s, s, key + AP_OPEN[key], s + 1, s + 1);
+  apStack.push({ fromEnd: editor.value.length - (s + 1), ch: AP_OPEN[key] });
+  return true;
+}
+function autoPairBackspace() {
+  if (!apOn() || !apStack.length) return false;
+  const v = editor.value, s = editor.selectionStart;
+  if (s !== editor.selectionEnd || apTop(v) !== s) return false;
+  const t = apStack[apStack.length - 1];
+  if (v[s] !== t.ch || AP_OPEN[v[s - 1]] !== t.ch) return false;
+  apStack.pop();
+  edit(s - 1, s + 1, '');
+  return true;
+}
+editor.addEventListener('mousedown', () => { apStack = []; });
+function toggleAutoPair() {
+  settings.autoPair = !apOn(); saveSettings(); apStack = [];
+  toast(apOn() ? 'Brackets and quotes now close themselves.' : 'Brackets and quotes no longer close themselves.');
 }
 
 let tabEscape = false;
@@ -8126,8 +8262,9 @@ editor.addEventListener('keydown', e => {
     e.preventDefault(); handleTab(e.shiftKey); return;
   }
   tabEscape = false;
+  if (/^(Enter|ArrowUp|ArrowDown|Home|End|PageUp|PageDown)$/.test(e.key)) apStack = [];
   if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey) { if (handleEnter()) e.preventDefault(); return; }
-  if (e.key === 'Backspace' && !mod && !e.altKey && !e.shiftKey) { if (handleBackspace()) e.preventDefault(); return; }
+  if (e.key === 'Backspace' && !mod && !e.altKey && !e.shiftKey) { if (autoPairBackspace() || handleBackspace()) e.preventDefault(); return; }
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.altKey && !mod) {
     e.preventDefault();
     const dir = e.key === 'ArrowUp' ? -1 : 1;
@@ -9171,6 +9308,8 @@ const MD_CMDS = [
   { name: 'Front matter', hint: '--- title: ---', ins: '---\ntitle: \n---', sel: [11, 11], at: 'top', block: true, keys: 'yaml metadata properties' },
   { name: 'Table of contents', hint: '[TOC]', ins: '[TOC]', at: 'line', block: true, keys: 'toc outline' },
   ...MD_CALLOUTS.map(c => ({ name: `Callout: ${callCase(c)}`, hint: `> [!${c}]`, ins: `> [!${c}]\n> `, at: 'line', block: true, keys: 'admonition alert' })),
+  { name: 'Foldable callout', hint: '> [!NOTE]- Title', ins: '> [!NOTE]- Title\n> ', sel: [11, 16], at: 'line', block: true, keys: 'collapsible details summary toggle spoiler expand' },
+  { name: 'Definition list', hint: 'Term / : definition', ins: 'Term\n: Definition', sel: [0, 4], at: 'line', block: true, keys: 'dl glossary term' },
   { name: 'Bold', hint: '**text**', ins: '**text**', sel: [2, 6], at: 'any', keys: 'strong' },
   { name: 'Italic', hint: '*text*', ins: '*text*', sel: [1, 5], at: 'any', keys: 'emphasis em' },
   { name: 'Strikethrough', hint: '~~text~~', ins: '~~text~~', sel: [2, 6], at: 'any', keys: 'strike delete del' },
@@ -9251,6 +9390,7 @@ function mdSuggest(force) {
     } else if (q === '>' && plain) {
       add('>', 'Quote', '> '); add('> >', 'Nested quote', '> > ');
       for (const c of MD_CALLOUTS) add(`> [!${c}]`, `${callCase(c)} callout`, `> [!${c}]\n> `, { block: true });
+      for (const c of MD_CALLOUTS) add(`> [!${c}]-`, `${callCase(c)} callout, folded`, `> [!${c}]- Title\n> `, { block: true, sel: [c.length + 6, c.length + 11] });
     } else if (q === '|' && plain && empty) {
       const prev = lines[line - 1];
       if (mdIsRow(prev)) {
@@ -9457,6 +9597,155 @@ ${keep.join('\n')}
 @media (max-width:760px){.md{padding:28px 18px 64px}}
 @media print{:root{--bg:#fff}.md{max-width:none;padding:0}.md .codeblock,.md pre,.md table,.md img{break-inside:avoid}}`;
 }
+// Local pictures in rendered Markdown (stored img: ids, a folder's relative paths) become data URIs.
+// Returns how many could not be found.
+async function inlineImages(box, doc) {
+  let missing = 0;
+  for (const im of box.querySelectorAll('img[data-img]')) {
+    const id = im.dataset.img;
+    im.removeAttribute('data-img'); im.removeAttribute('loading');
+    try {
+      const rec = await IDB.get('images', id);
+      if (rec && rec.blob) { im.src = `data:${rec.type || rec.blob.type || 'image/png'};base64,${await blobToB64(rec.blob)}`; continue; }
+    } catch {}
+    missing++; im.alt = (im.alt ? im.alt + ' ' : '') + '(image not found)';
+  }
+  for (const im of box.querySelectorAll('img[data-rel]')) {
+    const rel = im.dataset.rel;
+    im.removeAttribute('data-rel'); im.removeAttribute('loading');
+    try {
+      const r = await fsImgFile(rel, doc);
+      if (r) { im.src = `data:${r.file.type || 'image/png'};base64,${await blobToB64(r.file)}`; continue; }
+    } catch {}
+    im.setAttribute('src', rel); missing++;
+  }
+  return missing;
+}
+/* Copy as rich text (copyRich(): ⋯ menu, palette, Ctrl+Shift+C / ⌘⇧C): the selection (the editor's
+   Markdown, or what is selected in the preview), else the whole document, as formatted HTML for
+   email, Google Docs or Word, plus the Markdown as plain text. Pasted HTML keeps no stylesheet, so
+   it is rendered off screen in light colours (.rc-light) and the look that matters is inlined from
+   computed styles (colours, backgrounds, borders, padding, code fonts); classes, ids, buttons and
+   icons go. Diagrams become PNG images, pictures data URIs, [[links]] their text, task boxes ☐ / ☑
+   and folded callouts open boxes. The clipboard is written at once with promised blobs, so the
+   browser still counts it as part of the click or key press while the images are made. */
+function copyRich() {
+  if (!active) return;
+  flushSave();
+  const doc = active, md = mdOpts(doc), box = document.createElement('div');
+  let plain = doc.content, part = false;
+  const sel = getSelection(), inPv = sel && sel.rangeCount && !sel.isCollapsed && preview.contains(sel.anchorNode) && effView() !== 'edit';
+  if (inPv) {
+    const r = sel.getRangeAt(0);
+    box.append(r.cloneContents());
+    plain = sel.toString(); part = true;
+  } else if (document.activeElement === editor && editor.selectionStart !== editor.selectionEnd) {
+    plain = unfoldText(editor.value.slice(editor.selectionStart, editor.selectionEnd)); part = true;
+    box.innerHTML = MD.parse(plain, md).html;
+  } else box.innerHTML = MD.parse(doc.content, md).html;
+  box.className = 'md rc-light';
+  box.style.cssText = 'position:fixed;left:-10000px;top:0;width:760px;pointer-events:none';
+  document.body.append(box);
+  const html = richHtml(box, doc).finally(() => box.remove());
+  const done = () => toast(part ? 'Selection copied with formatting' : 'Document copied with formatting');
+  if (navigator.clipboard && window.ClipboardItem) {
+    const item = new ClipboardItem({
+      'text/html': html.then(h => new Blob([h], { type: 'text/html' })),
+      'text/plain': new Blob([plain], { type: 'text/plain' }),
+    });
+    navigator.clipboard.write([item]).then(done, () => toast('Could not copy to the clipboard.'));
+    return;
+  }
+  // No ClipboardItem: a copy event, once the HTML is ready (the browser may refuse it by then).
+  html.then(h => {
+    const on = e => { e.clipboardData.setData('text/html', h); e.clipboardData.setData('text/plain', plain); e.preventDefault(); };
+    document.addEventListener('copy', on, { once: true });
+    const ok = document.execCommand('copy');
+    document.removeEventListener('copy', on);
+    if (ok) done(); else toast('Could not copy to the clipboard.');
+  });
+}
+const RC_PROPS = ['color', 'background-color', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-radius', 'padding', 'margin-top', 'margin-bottom'];
+async function richHtml(box, doc) {
+  // What the preview's own markup adds: zoom bars, copy buttons, image wrappers, icons.
+  box.querySelectorAll('.cb-bar,.mmd-bar,.mf-zoom,.img-fold,.img-bar,.img-bg,.callout-title svg,.mmd-err').forEach(el => el.remove());
+  box.querySelectorAll('.img-box').forEach(el => el.replaceWith(...el.childNodes));
+  // Diagrams: from source (in a copied selection the preview's drawn copy is used as it is).
+  renderDiagrams(box, null);
+  for (const mmd of box.querySelectorAll('.mmd')) {
+    const svg = mmd.querySelector('svg.mm-svg');
+    if (!svg) { mmd.remove(); continue; }
+    svg.removeAttribute('style'); svg.style.transform = '';
+    const w = +svg.getAttribute('width'), h = +svg.getAttribute('height');
+    const img = document.createElement('img');
+    try { img.src = await svgPngUrl(svg, w, h); } catch { mmd.remove(); continue; }
+    const k = Math.min(1, 680 / w);
+    img.width = Math.round(w * k); img.height = Math.round(h * k);
+    img.alt = svg.getAttribute('aria-label') || 'Diagram';
+    const p = document.createElement('p'); p.append(img);
+    mmd.replaceWith(p);
+  }
+  box.querySelectorAll('a.wikilink').forEach(a => a.replaceWith(document.createTextNode(a.textContent)));
+  box.querySelectorAll('input[type=checkbox]').forEach(cb => {
+    const t = document.createTextNode(cb.checked ? '☑ ' : '☐ '), next = cb.nextElementSibling, li = cb.closest('li');
+    if (next && next.tagName === 'P' && cb.nextSibling === next) next.prepend(t); else cb.after(t);
+    cb.remove();
+    if (li) li.dataset.task = '';
+  });
+  for (const d of box.querySelectorAll('details')) {
+    const div = document.createElement('div');
+    for (const a of d.attributes) if (a.name !== 'open') div.setAttribute(a.name, a.value);
+    for (const c of [...d.childNodes]) {
+      if (c.nodeName === 'SUMMARY') { const t = document.createElement('div'); t.className = c.className; t.append(...c.childNodes); div.append(t); }
+      else div.append(c);
+    }
+    d.replaceWith(div);
+  }
+  await inlineImages(box, doc);
+  // Inline the look, from the light-coloured copy, where it differs from plain text.
+  const base = getComputedStyle(box).color;
+  const els = [...box.querySelectorAll('*')];
+  const styles = els.map(el => {
+    if (el.closest('pre') && el.tagName !== 'PRE') return '';
+    const cs = getComputedStyle(el), out = [];
+    for (const p of RC_PROPS) {
+      const v = cs.getPropertyValue(p);
+      if (p === 'color' ? v === base : p === 'background-color' ? /rgba\(0, 0, 0, 0\)|transparent/.test(v) : p.startsWith('border-') && p !== 'border-radius' ? /^0px/.test(v) || /none/.test(v) : /^0px( 0px)*$/.test(v)) continue;
+      out.push(`${p}:${v}`);
+    }
+    if (/^(PRE|CODE|KBD)$/.test(el.tagName)) out.push(`font-family:${cs.fontFamily}`, `font-size:${cs.fontSize}`);
+    if (el.tagName === 'PRE') out.push('white-space:pre-wrap');
+    if (el.tagName === 'TABLE') out.push('border-collapse:collapse');
+    if (/^(TH|TD)$/.test(el.tagName) && cs.textAlign !== 'start' && cs.textAlign !== 'left') out.push(`text-align:${cs.textAlign}`);
+    if (+cs.fontWeight >= 600 && !/^(H[1-6]|B|STRONG|TH)$/.test(el.tagName) && !el.closest('b,strong,h1,h2,h3,h4,h5,h6,th')) out.push(`font-weight:${cs.fontWeight}`);
+    if (el.dataset.task != null) out.push('list-style:none');
+    if (cs.textDecorationLine.includes('line-through') && !/^(DEL|S)$/.test(el.tagName) && !el.closest('del,s')) out.push('text-decoration:line-through');
+    return out.join(';');
+  });
+  els.forEach((el, k) => {
+    for (const a of [...el.attributes]) if (!/^(href|src|alt|width|height|colspan|rowspan|start|title)$/.test(a.name)) el.removeAttribute(a.name);
+    if (styles[k]) el.setAttribute('style', styles[k]);
+  });
+  box.querySelectorAll('button,svg').forEach(el => el.remove());
+  return `<meta charset="utf-8"><div style="color:${base}">${box.innerHTML}</div>`;
+}
+// A rendered diagram as a PNG data URL at twice its size, on a white background.
+function svgPngUrl(svgEl, w, h) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(new Blob([mmStandalone(svgEl)], { type: 'image/svg+xml' }));
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(w * 2); c.height = Math.ceil(h * 2);
+      const g = c.getContext('2d');
+      g.scale(2, 2); g.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/png'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('diagram')); };
+    img.src = url;
+  });
+}
 async function exportHtml(doc) {
   if (!doc) return;
   flushSave();
@@ -9479,25 +9768,7 @@ async function exportHtml(doc) {
     sp.className = a.className; sp.textContent = a.textContent; sp.title = a.dataset.wl;
     a.replaceWith(sp);
   });
-  let missing = 0;
-  for (const im of box.querySelectorAll('img[data-img]')) {
-    const id = im.dataset.img;
-    im.removeAttribute('data-img'); im.removeAttribute('loading');
-    try {
-      const rec = await IDB.get('images', id);
-      if (rec && rec.blob) { im.src = `data:${rec.type || rec.blob.type || 'image/png'};base64,${await blobToB64(rec.blob)}`; continue; }
-    } catch {}
-    missing++; im.alt = (im.alt ? im.alt + ' ' : '') + '(image not found)';
-  }
-  for (const im of box.querySelectorAll('img[data-rel]')) {
-    const rel = im.dataset.rel;
-    im.removeAttribute('data-rel'); im.removeAttribute('loading');
-    try {
-      const r = await fsImgFile(rel, doc);
-      if (r) { im.src = `data:${r.file.type || 'image/png'};base64,${await blobToB64(r.file)}`; continue; }
-    } catch {}
-    im.setAttribute('src', rel); missing++;
-  }
+  const missing = await inlineImages(box, doc);
   const title = titleOf(doc);
   const html = `<!doctype html>
 <html lang="${esc(document.documentElement.lang || 'en')}">
@@ -9635,6 +9906,9 @@ const COMMANDS = () => [
   active && { label: 'Export as HTML', icon: 'file', run: () => exportHtml(active) },
   active && { label: 'Download .md', icon: 'download', run: () => download(fileNameOf(active, '.md'), active.content, 'text/markdown') },
   active && { label: 'Print / save as PDF', icon: 'print', run: printDoc },
+  active && { label: 'Copy as rich text', icon: 'copy', hint: combo('mod', 'shift', 'C'), run: copyRich },
+  active && { label: 'Present as slides', icon: 'present', run: () => setTimeout(present) },
+  { label: apOn() ? 'Turn off auto-closing brackets and quotes' : 'Turn on auto-closing brackets and quotes', icon: 'code', run: toggleAutoPair },
   active && { label: 'Move document to trash', icon: 'trash', run: () => deleteDoc(active.id) },
   FS_OK && { label: 'Open folder…', icon: 'folder-plus', run: openFolder },
   FS && { label: 'Switch to browser storage', icon: 'file', run: () => switchWorkspace(null) },
@@ -10490,7 +10764,7 @@ function mmStandalone(svgEl) {
   clone.style.removeProperty('max-width'); clone.style.removeProperty('max-height');
   const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   bg.setAttribute('width', '100%'); bg.setAttribute('height', '100%');
-  bg.setAttribute('fill', getComputedStyle(svgEl.closest('.mm-stage') || document.body).backgroundColor);   // the viewer's flipped colours too
+  bg.setAttribute('fill', getComputedStyle(svgEl.closest('.mm-stage, .rc-light') || document.body).backgroundColor);   // the viewer's flipped colours too
   clone.insertBefore(bg, clone.querySelector('defs').nextSibling);
   return new XMLSerializer().serializeToString(clone);
 }
@@ -11395,7 +11669,8 @@ const SHORTCUTS = [
   ['Next / previous table cell', 'Tab / ' + combo('shift', 'Tab')], ['Format table', combo('mod', 'alt', 'T')], ['Format document', combo('shift', 'alt', 'F')],
   ['Fold / unfold the section at the cursor', FOLD_KEYS[0] + ' / ' + FOLD_KEYS[1]], ['Paste without formatting', isMac ? combo('mod', 'alt', 'shift', 'V') : combo('mod', 'shift', 'V')],
   ['Toggle task done', combo('mod', 'Enter')], ['Move line up / down', combo('alt', '↑') + ' / ' + combo('alt', '↓')],
-  ['Duplicate line', combo('shift', 'alt', '↓')], ['Wrap a selection in * _ ` ~ " [ (', 'type the character'],
+  ['Duplicate line', combo('shift', 'alt', '↓')], ['Wrap a selection in * _ ` ~ = " [ ( {', 'type the character'],
+  ['Copy as rich text (the selection, else the document)', combo('mod', 'shift', 'C')],
   ['Leave the editor with Tab', 'Esc, then Tab'],
   ['Image viewer (click an image in the preview): zoom, fit, previous / next', '+ / − / 0, ← / →'],
   ['Find', combo('mod', 'F')], ['Replace', isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H')], ['Next / previous match', 'Enter / ' + combo('shift', 'Enter')],
@@ -11430,6 +11705,8 @@ const TB_TITLES = {
 };
 $$('#toolbar [data-cmd]').forEach(b => { b.title = TB_TITLES[b.dataset.cmd] || ''; });
 $('#focusBtn').title = `Focus mode (${combo('mod', 'shift', 'F')})`;
+$('#presentBtn').title = 'Present as slides';
+$('#presentBtn').addEventListener('click', present);
 $('#focusExit').title = 'Leave focus mode (Esc)';
 $('#toolbar').addEventListener('mousedown', e => { if (e.target.closest('[data-cmd]')) e.preventDefault(); });
 $('#toolbar').addEventListener('click', e => {
@@ -11718,6 +11995,139 @@ $('#statusInstall').addEventListener('click', async () => {
   mdBoot.installPrompt = null; $('#statusDialog').close();
   p.prompt(); try { await p.userChoice; } catch {}
 });
+// Folded callouts print open, also when printing with the browser's own command.
+addEventListener('beforeprint', () => { for (const d of document.querySelectorAll('.md details:not([open])')) { d.open = true; d.dataset.printOpen = ''; } });
+addEventListener('afterprint', () => { for (const d of document.querySelectorAll('.md details[data-print-open]')) { d.open = false; delete d.dataset.printOpen; } });
+/* =====================================================================
+   Presentation mode (present(): ⋯ menu, palette, the toolbar's screen button). The document is cut
+   into slides by presSlides(): at "---" lines (with a blank line or the start above, outside code and
+   front matter) when it has any, else before every # and ## heading. Each slide is parsed on its
+   own with mdOpts() and drawn into a 1280 × 720 box (.pr-slide) whose font shrinks until the content
+   fits, then the box is scaled to the window, so pictures and diagrams stay inside it too. The overlay
+   asks for full screen (leaving full screen ends the show), keeps the theme, and takes every key
+   while it shows: → ↓ Space PageDown Enter next, ← ↑ PageUp Backspace back, Home / End, Esc ends.
+   A click goes on (on the left fifth: back); links still work, a [[link]] does nothing.
+   ===================================================================== */
+function presSlides(text) {
+  const lines = text.split('\n'), fm = MD.frontMatter(lines), code = MD.codeLines(lines);
+  const ok = i => i > fm && !code[i];
+  const rule = i => ok(i) && /^ {0,3}-{3,}[ \t]*$/.test(lines[i]) && (i === fm + 1 || !lines[i - 1].trim());
+  const cuts = [];
+  for (let i = 0; i < lines.length; i++) if (rule(i)) cuts.push(i);
+  const out = [];
+  if (cuts.length) {
+    let from = fm + 1;
+    for (const c of [...cuts, lines.length]) { out.push(lines.slice(from, c)); from = c + 1; }
+  } else {
+    let cur = [];
+    for (let i = fm + 1; i < lines.length; i++) {
+      if (ok(i) && /^ {0,3}#{1,2}(?:[ \t]|$)/.test(lines[i]) && cur.some(l => l.trim())) { out.push(cur); cur = []; }
+      cur.push(lines[i]);
+    }
+    out.push(cur);
+  }
+  return out.map(ls => ls.join('\n')).filter(t => t.trim());
+}
+let pres = null;     // {el, stage, slides, i, doc}
+function present() {
+  if (!active || pres) return;
+  flushSave(); closeMenu();
+  const slides = presSlides(active.content);
+  if (!slides.length) { toast('This document is empty.'); return; }
+  const el = document.createElement('div');
+  el.className = 'present'; el.tabIndex = -1;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Presentation: ' + titleOf(active));
+  el.innerHTML = `<div class="pr-stage"></div><div class="pr-progress"></div><span class="pr-count" aria-live="polite"></span>
+    <div class="pr-btns"><button type="button" class="icon-btn" data-pr="prev" aria-label="Previous slide">${icon('chev')}</button>`
+    + `<button type="button" class="icon-btn" data-pr="next" aria-label="Next slide">${icon('chev')}</button>`
+    + `<button type="button" class="icon-btn" data-pr="end" aria-label="End the presentation (Esc)">${icon('x')}</button></div>`;
+  document.body.append(el);
+  pres = { el, stage: el.querySelector('.pr-stage'), slides, i: 0, doc: active, idle: 0 };
+  el.addEventListener('click', presClick);
+  el.addEventListener('mousemove', presWake);
+  document.addEventListener('keydown', presKey, true);
+  addEventListener('resize', presFit);
+  document.addEventListener('fullscreenchange', presFsChange);
+  el.focus();
+  if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  presShow(0);
+  presWake();
+}
+function presEnd() {
+  if (!pres) return;
+  const { el } = pres;
+  pres = null;
+  document.removeEventListener('keydown', presKey, true);
+  removeEventListener('resize', presFit);
+  document.removeEventListener('fullscreenchange', presFsChange);
+  if (document.fullscreenElement === el) document.exitFullscreen().catch(() => {});
+  el.remove();
+  if (effView() !== 'preview') editor.focus({ preventScroll: true });
+}
+function presFsChange() { if (pres && !document.fullscreenElement) presEnd(); else presFit(); }
+function presShow(i) {
+  const p = pres;
+  p.i = Math.max(0, Math.min(p.slides.length - 1, i));
+  const box = document.createElement('div');
+  box.className = 'md pr-slide';
+  box.innerHTML = MD.parse(p.slides[p.i], mdOpts(p.doc)).html;
+  const kids = [...box.children];
+  if (kids.length && kids.length <= 2 && /^H[12]$/.test(kids[0].tagName) && kids.slice(1).every(k => k.tagName === 'P')) box.classList.add('pr-title');
+  p.stage.replaceChildren(box);
+  renderDiagrams(box, null);
+  resolveImages(box, p.doc);
+  box.querySelectorAll('.mmd-bar,.cb-copy').forEach(b => b.remove());
+  // Diagrams grow to fill the slide (up to 1.8 times their size); presFit() shrinks text, not them.
+  for (const svg of box.querySelectorAll('.mmd-canvas svg')) {
+    const w = +svg.getAttribute('width'), h = +svg.getAttribute('height');
+    if (w && h) { const k = Math.min(1.8, 1088 / w, 440 / h); svg.style.width = Math.round(w * k) + 'px'; svg.style.height = Math.round(h * k) + 'px'; }
+  }
+  box.querySelectorAll('input[type=checkbox]').forEach(cb => { cb.disabled = true; });
+  box.querySelectorAll('img').forEach(im => { im.loading = 'eager'; im.addEventListener('load', presFit); });
+  p.el.querySelector('.pr-count').textContent = `${p.i + 1} / ${p.slides.length}`;
+  p.el.querySelector('.pr-progress').style.width = `${((p.i + 1) / p.slides.length) * 100}%`;
+  presFit();
+}
+// The largest font (30 px down to 12 px) at which the slide's content fits its box, then the box scaled to the window.
+function presFit() {
+  if (!pres) return;
+  const box = pres.stage.firstElementChild;
+  if (!box) return;
+  let f = 30;
+  box.style.fontSize = f + 'px';
+  while (f > 12 && (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1)) { f -= 2; box.style.fontSize = f + 'px'; }
+  const k = Math.min(innerWidth / 1280, innerHeight / 720);
+  box.style.transform = `scale(${k})`;
+}
+function presKey(e) {
+  if (!pres) return;
+  e.stopPropagation();
+  const k = e.key, mod = e.ctrlKey || e.metaKey || e.altKey;
+  if (mod) return;
+  const go = d => { e.preventDefault(); presShow(pres.i + d); };
+  if (/^(ArrowRight|ArrowDown|PageDown|Enter| )$/.test(k)) go(1);
+  else if (/^(ArrowLeft|ArrowUp|PageUp|Backspace)$/.test(k)) go(-1);
+  else if (k === 'Home') { e.preventDefault(); presShow(0); }
+  else if (k === 'End') { e.preventDefault(); presShow(pres.slides.length - 1); }
+  else if (k === 'Escape') { e.preventDefault(); presEnd(); }
+}
+function presClick(e) {
+  const b = e.target.closest('[data-pr]');
+  if (b) { const a = b.dataset.pr; if (a === 'end') presEnd(); else presShow(pres.i + (a === 'next' ? 1 : -1)); return; }
+  const a = e.target.closest('a');
+  if (a) { if (a.classList.contains('wikilink') || (a.getAttribute('href') || '').startsWith('#')) e.preventDefault(); return; }
+  if (e.target.closest('summary')) return;        // a folded callout opens instead
+  presShow(pres.i + (e.clientX < innerWidth / 5 ? -1 : 1));
+}
+// The buttons show while the mouse moves, and the pointer hides after 2 s still.
+function presWake() {
+  if (!pres) return;
+  pres.el.classList.add('pr-ui');
+  clearTimeout(pres.idle);
+  const p = pres;
+  p.idle = setTimeout(() => p.el.classList.remove('pr-ui'), 2000);
+}
+
 function printDoc() {
   flushSave(); renderPreview();
   for (const im of preview.querySelectorAll('img[loading="lazy"]')) im.loading = 'eager';   // collapsed images too: print shows them all
@@ -11730,6 +12140,8 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Download .md', icon: 'download', action: () => download(fileNameOf(active, '.md'), active.content, 'text/markdown') },
     { label: 'Export as HTML', icon: 'file', action: () => exportHtml(active) },
     { label: 'Print / save as PDF', icon: 'print', action: printDoc },
+    { label: 'Copy as rich text', icon: 'copy', hint: combo('mod', 'shift', 'C'), action: copyRich },
+    { label: 'Present', icon: 'present', action: present },
     { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), action: () => setFocus(true) },
     { label: 'Version history', icon: 'history', action: openHistory },
     { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), action: openGraph },
@@ -11738,6 +12150,7 @@ $('#moreBtn').addEventListener('click', e => {
     hasImages(active) && { label: settings.imgBg ? 'Image backgrounds: follow theme' : `Image backgrounds: ${themeDark() ? 'white' : 'black'}`, icon: 'contrast', action: toggleImgBg },
     hasDiagrams(active) && { label: mmCurveLabel(), icon: 'diagram', action: toggleMmCurve },
     { label: active.goal ? 'Change word goal…' : 'Set word goal…', icon: 'target', action: setGoal },
+    { label: apOn() ? 'Auto-close brackets: on' : 'Auto-close brackets: off', icon: apOn() ? 'check' : 'code', action: toggleAutoPair },
     effView() !== 'preview' && { label: 'Find and replace', icon: 'replace', hint: isMac ? combo('mod', 'alt', 'F') : combo('mod', 'H'), action: () => openFind(true) },
     { label: 'Rename…', icon: 'file', hint: 'F2', action: () => renameDoc(id) },
     { label: active.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
@@ -11797,6 +12210,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (mod && e.shiftKey && !e.altKey && e.code === 'KeyF') { e.preventDefault(); setFocus(!focusOn); return; }
+  if (mod && e.shiftKey && !e.altKey && e.code === 'KeyC' && active && !document.querySelector('dialog[open]')) { e.preventDefault(); copyRich(); return; }
   if (e.key === 'Escape' && focusOn && !e.defaultPrevented && !menuEl && !find.open && !document.querySelector('dialog[open]')) { setFocus(false); return; }
   if (e.key === 'Escape' && selecting && !menuEl && !document.querySelector('dialog[open]') && !isTyping(e.target)) { setSelecting(false); return; }
   if (e.key === 'Escape' && app.classList.contains('sb-open') && !menuEl) closeDrawer();
