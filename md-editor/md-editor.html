@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Privacy and safety net (see CLAUDE.md, Security): the app talks to no server. Scripts, fetches,
+     frames, plugins and form posts may only reach this site, so even a rendering bug could not send
+     documents anywhere; pictures may come from anywhere (remote images in Markdown), and no page
+     address is sent with them or with links (no-referrer). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>MD Editor</title>
 <meta name="description" content="A minimal Markdown editor and viewer. Documents are stored locally in your browser.">
 <meta name="theme-color" content="#fcfcfb" id="themeColorMeta">
@@ -605,6 +611,11 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .md blockquote > :last-child{margin-bottom:0}
 .md hr{border:0;height:1px;background:var(--border-strong);margin:2.2em 0}
 .md img{max-width:100%;height:auto;border-radius:8px}
+.remote-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px;padding:8px 14px;background:var(--side);border-bottom:1px solid var(--border);color:var(--muted);font-size:13px}
+.remote-bar .btn{height:30px;padding:0 12px;font-size:13px}
+.remote-bar[hidden]{display:none}
+.remote-bar .ic{flex:none}
+.remote-bar span{flex:1;min-width:160px}
 .md img.missing-img{display:inline-block;min-width:120px;min-height:40px;padding:10px;border:1px dashed var(--border-strong);color:var(--faint);font-size:12px}
 .md code{font:.86em/1.5 var(--font-mono);font-variant-ligatures:none;background:var(--code-bg);border:1px solid var(--border);border-radius:5px;padding:.12em .38em}
 .md .codeblock{position:relative;background:var(--code-bg);border:1px solid var(--border);border-radius:10px}
@@ -808,7 +819,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .md .img-dims:not(:empty)::before{content:'· '}
 .md .img-collapsed > img,.md .img-collapsed > .img-fold{display:none}
 .md .img-collapsed > .img-bar{display:inline-flex}
-@media print{.md .img-fold,.md .img-bar,.md .img-bg{display:none!important}.md .img-collapsed > img{display:inline!important}}
+@media print{.remote-bar,.md .img-fold,.md .img-bar,.md .img-bg{display:none!important}.md .img-collapsed > img{display:inline!important}}
 #preview a[href] img{cursor:pointer}
 .md .table-wrap{overflow-x:auto;scrollbar-width:thin}
 .md table{border-collapse:collapse;font-size:.93em;min-width:50%}
@@ -1090,6 +1101,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
         aria-label="Resize editor and preview" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50"
         title="Drag to resize · double-click to reset"></div>
       <section class="pane pane-preview" id="previewPane" aria-label="Preview">
+        <div class="remote-bar" id="remoteBar" role="status" hidden><svg class="ic"><use href="#i-image"/></svg><span id="remoteMsg"></span><button type="button" class="btn" id="remoteLoad">Load remote images</button></div>
         <article class="md" id="preview"></article>
       </section>
     </div>
@@ -1977,6 +1989,8 @@ Filed under #project and #ideas/later.
 
 Paste, drop or upload an image (the toolbar's image button) to keep it inside the app: it is stored locally at full size and quality, exactly as pasted, and written as `![name](img:…)`. Those images work offline and are included in JSON backups and HTML exports.
 
+Images from other websites are blocked until you allow them, because loading one tells that site that the document was opened, when, and from which network address. A bar above the preview counts them. **Load remote images** loads them for that document, and this browser remembers the choice. **Block remote images** in the ⋯ menu or the command palette undoes it. While they are blocked, HTML exports and rich-text copies show them as links.
+
 To fold an image away in the preview, hover it and click the arrow in its corner: it becomes a one-line bar with its name and size, and clicking the bar shows it again. **Collapse all images** and **Expand all images** are in the ⋯ menu and the command palette. This browser remembers which images of each document are collapsed; the Markdown does not change, and printing and HTML export show every image.
 
 Images with a transparent background can vanish into the theme (dark line art in dark mode, light art in light mode). The half-filled circle next to the arrow, also in the image viewer, the ⋯ menu and the command palette, flips the background behind every image: white in dark mode, black in light mode. Click it again to follow the theme. Only the background changes, and printing and HTML export are unaffected.
@@ -2564,8 +2578,20 @@ const MD = (() => {
     const rest = `alt="${esc(alt)}"${title ? ` title="${esc(title)}"` : ''}${size} loading="lazy">`;
     if (relImg && rel && !/^(?:[a-z][\w+.-]*:|\/\/|#)/i.test(rel)) return `<img data-rel="${esc(rel)}" ${rest}`;
     const local = /^img:([\w-]+)$/.exec(rel);
-    return `<img ${local ? `data-img="${esc(local[1])}"` : `src="${esc(safeUrl(src, true))}"`} ${rest}`;
+    if (local) return `<img data-img="${esc(local[1])}" ${rest}`;
+    const u = safeUrl(src, true);
+    // A picture on another site is not loaded until the document allows it (resolveImages()).
+    return `<img ${isRemote(u) ? 'data-remote' : 'src'}="${esc(u)}" ${rest}`;
   };
+  // Would loading this address reach another site? Resolved the way the browser will (so `/\host`,
+  // tabs and other tricks count), anything but this page's own site, data: and blob: is remote.
+  function isRemote(u) {
+    if (!u || u === '#') return false;
+    let url;
+    try { url = new URL(u, location.href); } catch { return true; }
+    if (url.protocol === 'data:' || url.protocol === 'blob:') return false;
+    return url.protocol !== location.protocol || url.host !== location.host;
+  }
   // A file name a picture link or ![[embed]] points at (by extension; HEIC and TIFF too, which most browsers cannot show).
   const IMG_NAME = /\.(?:png|jpe?g|jfif|gif|webp|avif|svg|bmp|ico|apng|tiff?|heic|heif)$/i;
   const isImgName = t => IMG_NAME.test((t || '').trim().split(/[?#]/)[0]);
@@ -3023,7 +3049,7 @@ const MD = (() => {
     return { html, headings: ctx.headings, parts };
   }
 
-  return { parse, highlight, tokens, safeUrl, frontMatter, fences, codeLines, fenceLang, mmNext, mmTokens, wikiTarget, isImgName };
+  return { parse, highlight, tokens, safeUrl, isRemote, frontMatter, fences, codeLines, fenceLang, mmNext, mmTokens, wikiTarget, isImgName };
 })();
 
 /* =====================================================================
@@ -5979,7 +6005,7 @@ const IMGC_KEY = 'md-editor:imgfold';
 const imgFolds = (() => { try { const o = JSON.parse(localStorage.getItem(IMGC_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
 const imgcSave = () => { try { localStorage.setItem(IMGC_KEY, JSON.stringify(imgFolds)); } catch {} };
 function imgKey(im) {                              // the same image (by source) is the same key everywhere in the document
-  const k = im.dataset.img ? 'img:' + im.dataset.img : im.dataset.rel != null ? 'rel:' + im.dataset.rel : im.getAttribute('src') || '';
+  const k = im.dataset.img ? 'img:' + im.dataset.img : im.dataset.rel != null ? 'rel:' + im.dataset.rel : im.dataset.remote || im.getAttribute('src') || '';
   if (k.length <= 300) return k;
   let h = 0x811c9dc5;                              // a data: URI: store a hash, not the image
   for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -6151,6 +6177,48 @@ function imgcAll(on) {
   toast(on ? 'All images collapsed' : 'All images expanded');
 }
 const hasImages = doc => !!doc && /!\[/.test(doc.content);
+/* Remote images: a picture on another site would tell that site who opened the document and when,
+   so the parser leaves it without a src (data-remote) and nothing is fetched until the document is
+   allowed to load them: the bar above the preview (#remoteBar), the ⋯ menu or the palette. The
+   allowed document ids are kept in localStorage['md-editor:remoteimg']. */
+const REMOTE_KEY = 'md-editor:remoteimg';
+const remoteDocs = (() => { try { const a = JSON.parse(localStorage.getItem(REMOTE_KEY)); return new Set(Array.isArray(a) ? a.filter(x => typeof x === 'string') : []); } catch { return new Set(); } })();
+const remoteSave = () => { try { localStorage.setItem(REMOTE_KEY, JSON.stringify([...remoteDocs])); } catch {} };
+const remoteOk = doc => !!doc && remoteDocs.has(doc.id);
+const hasRemote = doc => !!doc && (remoteOk(doc) || !!preview.querySelector('img[data-remote]') || /!\[[^\]]*\]\(\s*<?(?:[a-z][\w+.-]*:)?[\\/]{2}/i.test(doc.content));
+// Fills in (allowed) or marks as blocked the remote pictures under root.
+function resolveRemote(root, doc) {
+  const ok = remoteOk(doc);
+  for (const im of root.querySelectorAll('img[data-remote]')) {
+    const blocked = im.classList.contains('remote-img');
+    if (ok) {
+      if (blocked) { im.classList.remove('remote-img', 'missing-img'); im.alt = im.dataset.alt || ''; delete im.dataset.alt; }
+      if (!im.getAttribute('src')) im.src = im.dataset.remote;
+    } else if (!blocked) {
+      let host = '';
+      try { host = new URL(im.dataset.remote, location.href).host; } catch {}
+      im.dataset.alt = im.alt; im.classList.add('missing-img', 'remote-img');
+      im.alt = (im.alt ? im.alt + ' ' : '') + `(remote image${host ? ' from ' + host : ''} blocked)`;
+    }
+  }
+}
+function setRemote(doc, on) {
+  if (!doc) return;
+  if (on) remoteDocs.add(doc.id); else remoteDocs.delete(doc.id);
+  remoteSave();
+  if (doc === active) {
+    if (on) resolveRemote(preview, doc);
+    else { pvBlocks = null; renderPreview(); }                 // drop the loaded pictures
+    renderRemoteBar();
+  }
+  toast(on ? 'Remote images load in this document' : 'Remote images are blocked in this document');
+}
+function renderRemoteBar() {
+  const bar = $('#remoteBar');
+  const n = active && !remoteOk(active) ? preview.querySelectorAll('img.remote-img').length : 0;
+  bar.hidden = !n;
+  if (n) $('#remoteMsg').textContent = `${n === 1 ? '1 remote image is' : n + ' remote images are'} blocked to protect your privacy.`;
+}
 
 function renderPreview() {
   clearTimeout(renderTimer); renderTimer = 0;
@@ -6169,6 +6237,7 @@ function renderPreview() {
     renderDiagrams(preview, active.id);
   }
   pvZoomRestore();
+  renderRemoteBar();
   lastHeadings = headings; headingsStale = false; previewStale = false;
   if (settings.sideTab === 'outline') renderOutline();
   renderStats();
@@ -7201,6 +7270,7 @@ function purgeDocs(ids) {
   docs = docs.filter(d => !set.has(d.id));
   for (const id of ids) { viewState.delete(id); plainCache.delete(id); tagCache.delete(id); linkCache.delete(id); }
   if (ids.some(id => imgFolds[id])) { for (const id of ids) delete imgFolds[id]; imgcSave(); }
+  if (ids.some(id => remoteDocs.has(id))) { for (const id of ids) remoteDocs.delete(id); remoteSave(); }
   histRemove(ids);
   saveDocsNow();
   renderList();
@@ -9488,6 +9558,7 @@ async function imgUrl(id) {
 }
 // `sel` narrows a folder's pictures to resolve again (fsImgRefresh()).
 function resolveImages(root, doc = active, sel) {
+  if (!sel) resolveRemote(root, doc);
   const miss = (im, why, bad) => {
     if (im.classList.contains('missing-img')) return;
     if (bad) im.dataset.bad = bad;
@@ -9648,6 +9719,18 @@ ${keep.join('\n')}
 // Returns how many could not be found.
 async function inlineImages(box, doc) {
   let missing = 0;
+  // Remote pictures: kept as links to the other site when the document allows them, else a link.
+  const ok = remoteOk(doc);
+  for (const im of box.querySelectorAll('img[data-remote]')) {
+    const u = im.dataset.remote;
+    im.classList.remove('remote-img', 'missing-img');
+    if (im.dataset.alt != null) { im.alt = im.dataset.alt; delete im.dataset.alt; }
+    im.removeAttribute('data-remote');
+    if (ok) { im.setAttribute('src', u); continue; }
+    const a = document.createElement('a');
+    a.href = u; a.textContent = im.alt || u;
+    im.replaceWith(a);
+  }
   for (const im of box.querySelectorAll('img[data-img]')) {
     const id = im.dataset.img;
     im.removeAttribute('data-img'); im.removeAttribute('loading');
@@ -9824,6 +9907,8 @@ const exportPage = (title, body, css = '') => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="MD Editor">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https: http:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>${esc(title)}</title>
 <style>
 ${exportCss()}${css}
@@ -9981,6 +10066,7 @@ const COMMANDS = () => [
   hasImages(active) && { label: 'Collapse all images', icon: 'image', run: () => imgcAll(true) },
   hasImages(active) && { label: 'Expand all images', icon: 'image', run: () => imgcAll(false) },
   hasImages(active) && { label: settings.imgBg ? 'Image backgrounds: follow theme' : `Image backgrounds: ${themeDark() ? 'white' : 'black'}`, icon: 'contrast', run: toggleImgBg },
+  hasRemote(active) && { label: remoteOk(active) ? 'Block remote images in this document' : 'Load remote images in this document', icon: 'image', run: () => setRemote(active, !remoteOk(active)) },
   { label: mmCurveLabel(), icon: 'diagram', run: toggleMmCurve },
   active && { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), run: () => setFocus(true) },
   active && { label: 'Version history', icon: 'history', run: openHistory },
@@ -11042,7 +11128,7 @@ async function mmImgDownload() {
   const el = mmImg.el;
   if (!el) return;
   let b;
-  try { b = await mmImgBlob(); } catch { window.open(el.src, '_blank', 'noopener'); return; }    // another site's image: open it there
+  try { b = await mmImgBlob(); } catch { window.open(el.src, '_blank', 'noopener,noreferrer'); return; }    // another site's image: open it there
   const base = (el.alt || '').replace(/[\\/:*?"<>|#]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || (active ? fileNameOf(active, ' image') : 'image');
   const ext = IMG_EXT[b.type] || (/\.(\w{1,5})(?:[?#]|$)/.exec(el.src) || [])[1] || 'png';
   const a = document.createElement('a'), u = URL.createObjectURL(b);
@@ -11383,7 +11469,7 @@ function buildRef(kind) {
     ex.append(out); cb.replaceWith(ex);
   });
   renderDiagrams(box, null);
-  resolveImages(box);
+  resolveImages(box, null);   // remote example pictures stay blocked
   return box;
 }
 function showRef(kind) {
@@ -11433,7 +11519,7 @@ preview.addEventListener('keydown', e => { const t = e.target.closest('.tag'); i
 function mmLinksMenu(g) {
   let list = [];
   try { list = JSON.parse(g.dataset.mmLinks); } catch {}
-  openMenu(g, list.map(l => ({ label: l.name, icon: 'link', action: () => window.open(MD.safeUrl(l.url), '_blank', 'noopener') })));
+  openMenu(g, list.map(l => ({ label: l.name, icon: 'link', action: () => window.open(MD.safeUrl(l.url), '_blank', 'noopener,noreferrer') })));
 }
 document.addEventListener('click', e => { const g = e.target.closest?.('[data-mm-links]'); if (g) { e.preventDefault(); mmLinksMenu(g); } });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-mm-links]')) { e.preventDefault(); mmLinksMenu(e.target); } });
@@ -11947,6 +12033,7 @@ const fileInput = $('#fileInput');
 const pickFiles = () => { fileInput.value = ''; fileInput.click(); };
 $('#importBtn').addEventListener('click', pickFiles);
 $('#emptyImport').addEventListener('click', pickFiles);
+$('#remoteLoad').addEventListener('click', () => setRemote(active, true));
 fileInput.addEventListener('change', () => importFiles(Array.from(fileInput.files)));
 $$('.seg button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
 $$('.sb-tabs [role=tab]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'docs' && trashView) setTrashView(false); setSideTab(b.dataset.tab); }));
@@ -12438,6 +12525,7 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Focus mode', icon: 'focus', hint: combo('mod', 'shift', 'F'), action: () => setFocus(true) },
     { label: 'Version history', icon: 'history', action: openHistory },
     { label: 'Link graph', icon: 'graph', hint: combo('mod', 'alt', 'G'), action: openGraph },
+    hasRemote(active) && { label: remoteOk(active) ? 'Block remote images' : 'Load remote images', icon: 'image', action: () => setRemote(active, !remoteOk(active)) },
     hasImages(active) && { label: 'Collapse all images', icon: 'image', action: () => imgcAll(true) },
     hasImages(active) && { label: 'Expand all images', icon: 'image', action: () => imgcAll(false) },
     hasImages(active) && { label: settings.imgBg ? 'Image backgrounds: follow theme' : `Image backgrounds: ${themeDark() ? 'white' : 'black'}`, icon: 'contrast', action: toggleImgBg },
