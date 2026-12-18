@@ -9597,18 +9597,40 @@ $('#imgInput').addEventListener('change', () => { const f = Array.from($('#imgIn
    Export one document as a standalone, styled HTML file: the preview's
    CSS and the current theme's colours inlined, local images embedded.
    ===================================================================== */
+// The app stylesheet's top-level style rules as written in the source ({sel, text}; @-rules skipped).
+// Exports copy this text: Chromium's cssText writes a shorthand holding var() and then partly overridden
+// (border: 1px solid var(--border); border-left: …, or font: … var(--font-mono); font-variant-ligatures: …)
+// as empty longhands, which lost borders and code fonts in every HTML export.
+let cssSrcCache = null;
+function cssSourceRules(el) {
+  if (cssSrcCache && cssSrcCache.el === el) return cssSrcCache.rules;
+  const src = el.textContent, rules = [];
+  let i = 0, start = 0, depth = 0, open = -1, pre = '';
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? src.length : e + 2; continue; }
+    if (c === '"' || c === "'") { let j = i + 1; while (j < src.length && src[j] !== c && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1; i = j + 1; continue; }
+    if (c === '{') { if (!depth) { open = i; pre = src.slice(start, i).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim(); } depth++; }
+    else if (c === '}' && depth) {
+      if (!--depth) { if (pre && !pre.startsWith('@')) rules.push({ sel: pre, text: pre + src.slice(open, i + 1).replace(/\/\*[\s\S]*?\*\//g, '') }); start = i + 1; }
+    }
+    i++;
+  }
+  cssSrcCache = { el, rules };
+  return rules;
+}
 function exportCss() {
   const sheet = Array.from(document.styleSheets).find(sh => { try { return sh.ownerNode && sh.ownerNode.tagName === 'STYLE'; } catch { return false; } });
   const rules = sheet ? Array.from(sheet.cssRules) : [];
   // Theme tokens, resolved for the theme on screen now.
-  const rootRule = rules.find(r => r.selectorText === ':root');
+  const rootRule = rules.find(r => r.selectorText && r.selectorText.split(',').some(x => x.trim() === ':root'));
   const cs = getComputedStyle(document.documentElement), vars = [];
   if (rootRule) for (let i = 0; i < rootRule.style.length; i++) {
     const n = rootRule.style[i];
     if (n.startsWith('--')) vars.push(`${n}:${cs.getPropertyValue(n).trim()}`);
   }
   // Rendered-Markdown rules and code-token colours (not the editor overlay's .hl rules).
-  const keep = rules.filter(r => r.selectorText && /(^|[\s,(])\.md\b|(^|,\s*)\.hl-(?!ln\b|in\b)/.test(r.selectorText)).map(r => r.cssText);
+  const keep = sheet ? cssSourceRules(sheet.ownerNode).filter(r => /(^|[\s,(])\.md\b|(^|,\s*)\.hl-(?!ln\b|in\b)/.test(r.sel)).map(r => r.text) : [];
   const dark = document.documentElement.dataset.theme === 'dark' || (settings.theme === 'auto' && darkMQ.matches);
   return `:root{${vars.join(';')};color-scheme:${dark ? 'dark' : 'light'}}
 *,*::before,*::after{box-sizing:border-box}
@@ -9771,9 +9793,9 @@ function svgPngUrl(svgEl, w, h) {
     img.src = url;
   });
 }
-async function exportHtml(doc) {
-  if (!doc) return;
-  flushSave();
+// A document rendered for export: diagrams drawn, local images inlined, editor-only bits removed.
+// wiki(a) handles each [[link]] (by default: replaced by its text, as the target only exists here).
+async function exportBox(doc, wiki) {
   const box = document.createElement('div');
   box.innerHTML = MD.parse(doc.content, mdOpts(doc)).html;
   renderDiagrams(box, null);
@@ -9787,15 +9809,16 @@ async function exportHtml(doc) {
   box.querySelectorAll('[data-line]').forEach(el => el.removeAttribute('data-line'));
   box.querySelectorAll('input[type=checkbox]').forEach(el => { el.disabled = true; el.removeAttribute('data-line'); });
   box.querySelectorAll('.tag').forEach(el => { el.removeAttribute('role'); el.removeAttribute('tabindex'); });
-  // [[links]] point at documents that only exist in this browser: keep their text.
   box.querySelectorAll('a.wikilink').forEach(a => {
+    if (wiki && wiki(a)) return;
     const sp = document.createElement('span');
     sp.className = a.className; sp.textContent = a.textContent; sp.title = a.dataset.wl;
     a.replaceWith(sp);
   });
   const missing = await inlineImages(box, doc);
-  const title = titleOf(doc);
-  const html = `<!doctype html>
+  return { box, missing };
+}
+const exportPage = (title, body, css = '') => `<!doctype html>
 <html lang="${esc(document.documentElement.lang || 'en')}">
 <head>
 <meta charset="utf-8">
@@ -9803,18 +9826,60 @@ async function exportHtml(doc) {
 <meta name="generator" content="MD Editor">
 <title>${esc(title)}</title>
 <style>
-${exportCss()}
+${exportCss()}${css}
 </style>
 </head>
 <body>
 <article class="md">
-${box.innerHTML}
+${body}
 </article>
 </body>
 </html>
 `;
-  download(fileNameOf(doc, '.html'), html, 'text/html');
+async function exportHtml(doc) {
+  if (!doc) return;
+  flushSave();
+  const { box, missing } = await exportBox(doc);
+  download(fileNameOf(doc, '.html'), exportPage(titleOf(doc), box.innerHTML), 'text/html');
   toast(missing ? `Exported as HTML (${missing} ${missing === 1 ? 'image was' : 'images were'} not found)` : 'Exported as HTML');
+}
+/* Several documents in one HTML file (the selection bar's Export → HTML), in the order given (the
+   order they were selected): a table of contents, then each document in <section id="dN">, starting on a
+   new page when printed. Heading and footnote ids get the "dN-" prefix so documents cannot clash, and
+   their #links with them; a [[link]] to another exported document (or its heading) jumps there, others
+   become text. */
+async function exportHtmlMany(list) {
+  if (!list.length) return;
+  flushSave();
+  const at = new Map(list.map((d, k) => [d, k]));
+  const parts = [];
+  let missing = 0;
+  for (const [k, doc] of list.entries()) {
+    const pre = `d${k}-`, own = /^(h|fn|fnref)-/;
+    const { box, missing: m } = await exportBox(doc, a => {
+      const t = a.dataset.wl, target = t ? docByTitle(t) : doc;
+      if (!target || !at.has(target)) return false;
+      const j = at.get(target), h = a.dataset.wh && headingOf(target, a.dataset.wh);
+      a.setAttribute('href', '#d' + j + (h ? `-h-${h.id}` : ''));
+      a.removeAttribute('title'); a.classList.remove('missing');
+      return true;
+    });
+    missing += m;
+    box.querySelectorAll('[id]').forEach(el => { if (own.test(el.id)) el.id = pre + el.id; });
+    box.querySelectorAll('a[href^="#"]:not(.wikilink)').forEach(a => {
+      const id = decodeURIComponent(a.getAttribute('href').slice(1));
+      if (own.test(id)) a.setAttribute('href', '#' + pre + id);
+    });
+    parts.push(`<section class="doc-part" id="d${k}">\n${box.innerHTML}\n</section>`);
+  }
+  const toc = `<nav class="doc-toc" aria-label="Contents"><h1>Contents</h1><ol>${list.map((d, k) => `<li><a href="#d${k}">${esc(titleOf(d))}</a></li>`).join('')}</ol></nav>`;
+  const css = `
+.doc-part{margin-top:3.5em;padding-top:2.5em;border-top:1px solid var(--border)}
+.doc-toc ol{padding-left:1.4em}
+@media print{.doc-part{break-before:page;margin-top:0;padding-top:0;border-top:0}}`;
+  const name = `md-editor-${list.length}-documents-${isoDate()}`;
+  download(name + '.html', exportPage(`${list.length} documents`, toc + '\n' + parts.join('\n'), css), 'text/html');
+  toast(`Exported ${list.length} documents as one HTML file` + (missing ? ` (${missing} ${missing === 1 ? 'image was' : 'images were'} not found)` : ''));
 }
 
 
@@ -10188,7 +10253,10 @@ $('#selBar').addEventListener('click', e => {
   else if (act === 'tag') tagMany(list);
   else if (act === 'pin') pinMany(list);
   else if (act === 'trash') trashMany(list);
-  else if (act === 'export') exportZip(list, null, `md-editor-${list.length}-documents-${isoDate()}`, false);
+  else if (act === 'export') openMenu(b, [
+    { label: 'Markdown (.zip)', icon: 'download', action: () => exportZip(list, null, `md-editor-${list.length}-documents-${isoDate()}`, false) },
+    { label: 'HTML (one file)', icon: 'file', action: () => exportHtmlMany(list) },
+  ]);
 });
 
 
