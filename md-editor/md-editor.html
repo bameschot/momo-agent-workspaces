@@ -10349,7 +10349,7 @@ $('#selBar').addEventListener('click', e => {
   else if (act === 'trash') trashMany(list);
   else if (act === 'export') openMenu(b, [
     { label: 'Markdown (.zip)', icon: 'download', action: () => exportZip(list, null, `md-editor-${list.length}-documents-${isoDate()}`, false) },
-    { label: 'HTML (one file)', icon: 'file', action: () => exportHtmlMany(list) },
+    { label: 'Export HTML', icon: 'file', action: () => exportHtmlMany(list) },
   ]);
 });
 
