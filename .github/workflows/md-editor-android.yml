@@ -54,6 +54,13 @@ jobs:
           mkdir -p out
           cp md-editor/android/app/build/outputs/apk/release/app-release.apk "out/md-editor-1.0.${{ github.run_number }}.apk"
 
+      - name: Check the APK
+        run: |
+          apk=$(ls out/*.apk)
+          unzip -l "$apk" | grep -q ' assets/md-editor.html$' || { echo "md-editor.html is missing from the APK"; exit 1; }
+          unzip -p "$apk" assets/md-editor.html | cmp - md-editor/md-editor.html
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs "$apk" | head -3
+
       - uses: actions/upload-artifact@v4
         with:
           name: md-editor-apk
