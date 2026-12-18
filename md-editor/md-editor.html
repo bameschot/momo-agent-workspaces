@@ -481,10 +481,8 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .app.focus .pane-editor.hl-on .hl-ln{opacity:.32;transition:opacity .18s}
 .app.focus .pane-editor.hl-on .hl-ln.para{opacity:1}
 .app.focus .hl-ln.cur{background:none}
-/* Focus mode in Preview: the same narrow column; blocks away from the reading line are dimmed */
+/* Focus mode in Preview: the same narrow column, nothing dimmed */
 .app.focus[data-view="preview"] .md{max-width:760px;padding-top:14vh;padding-left:28px;padding-right:28px}
-.app.focus[data-view="preview"] #preview > *{opacity:.32;transition:opacity .18s}
-.app.focus[data-view="preview"] #preview > .pv-cur{opacity:1}
 .app.focus .pane-preview:focus{outline:none}
 .focus-pv{display:none}
 .app[data-view="preview"] .focus-pv{display:inline-flex}
@@ -6171,7 +6169,6 @@ function renderPreview() {
     renderDiagrams(preview, active.id);
   }
   pvZoomRestore();
-  if (focusOn) { pvCurSet(null); pvCurUpdate(); }     // a rebuilt block lost its .pv-cur
   lastHeadings = headings; headingsStale = false; previewStale = false;
   if (settings.sideTab === 'outline') renderOutline();
   renderStats();
@@ -9600,18 +9597,40 @@ $('#imgInput').addEventListener('change', () => { const f = Array.from($('#imgIn
    Export one document as a standalone, styled HTML file: the preview's
    CSS and the current theme's colours inlined, local images embedded.
    ===================================================================== */
+// The app stylesheet's top-level style rules as written in the source ({sel, text}; @-rules skipped).
+// Exports copy this text: Chromium's cssText writes a shorthand holding var() and then partly overridden
+// (border: 1px solid var(--border); border-left: …, or font: … var(--font-mono); font-variant-ligatures: …)
+// as empty longhands, which lost borders and code fonts in every HTML export.
+let cssSrcCache = null;
+function cssSourceRules(el) {
+  if (cssSrcCache && cssSrcCache.el === el) return cssSrcCache.rules;
+  const src = el.textContent, rules = [];
+  let i = 0, start = 0, depth = 0, open = -1, pre = '';
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? src.length : e + 2; continue; }
+    if (c === '"' || c === "'") { let j = i + 1; while (j < src.length && src[j] !== c && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1; i = j + 1; continue; }
+    if (c === '{') { if (!depth) { open = i; pre = src.slice(start, i).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim(); } depth++; }
+    else if (c === '}' && depth) {
+      if (!--depth) { if (pre && !pre.startsWith('@')) rules.push({ sel: pre, text: pre + src.slice(open, i + 1).replace(/\/\*[\s\S]*?\*\//g, '') }); start = i + 1; }
+    }
+    i++;
+  }
+  cssSrcCache = { el, rules };
+  return rules;
+}
 function exportCss() {
   const sheet = Array.from(document.styleSheets).find(sh => { try { return sh.ownerNode && sh.ownerNode.tagName === 'STYLE'; } catch { return false; } });
   const rules = sheet ? Array.from(sheet.cssRules) : [];
   // Theme tokens, resolved for the theme on screen now.
-  const rootRule = rules.find(r => r.selectorText === ':root');
+  const rootRule = rules.find(r => r.selectorText && r.selectorText.split(',').some(x => x.trim() === ':root'));
   const cs = getComputedStyle(document.documentElement), vars = [];
   if (rootRule) for (let i = 0; i < rootRule.style.length; i++) {
     const n = rootRule.style[i];
     if (n.startsWith('--')) vars.push(`${n}:${cs.getPropertyValue(n).trim()}`);
   }
   // Rendered-Markdown rules and code-token colours (not the editor overlay's .hl rules).
-  const keep = rules.filter(r => r.selectorText && /(^|[\s,(])\.md\b|(^|,\s*)\.hl-(?!ln\b|in\b)/.test(r.selectorText)).map(r => r.cssText);
+  const keep = sheet ? cssSourceRules(sheet.ownerNode).filter(r => /(^|[\s,(])\.md\b|(^|,\s*)\.hl-(?!ln\b|in\b)/.test(r.sel)).map(r => r.text) : [];
   const dark = document.documentElement.dataset.theme === 'dark' || (settings.theme === 'auto' && darkMQ.matches);
   return `:root{${vars.join(';')};color-scheme:${dark ? 'dark' : 'light'}}
 *,*::before,*::after{box-sizing:border-box}
@@ -9774,9 +9793,9 @@ function svgPngUrl(svgEl, w, h) {
     img.src = url;
   });
 }
-async function exportHtml(doc) {
-  if (!doc) return;
-  flushSave();
+// A document rendered for export: diagrams drawn, local images inlined, editor-only bits removed.
+// wiki(a) handles each [[link]] (by default: replaced by its text, as the target only exists here).
+async function exportBox(doc, wiki) {
   const box = document.createElement('div');
   box.innerHTML = MD.parse(doc.content, mdOpts(doc)).html;
   renderDiagrams(box, null);
@@ -9790,15 +9809,16 @@ async function exportHtml(doc) {
   box.querySelectorAll('[data-line]').forEach(el => el.removeAttribute('data-line'));
   box.querySelectorAll('input[type=checkbox]').forEach(el => { el.disabled = true; el.removeAttribute('data-line'); });
   box.querySelectorAll('.tag').forEach(el => { el.removeAttribute('role'); el.removeAttribute('tabindex'); });
-  // [[links]] point at documents that only exist in this browser: keep their text.
   box.querySelectorAll('a.wikilink').forEach(a => {
+    if (wiki && wiki(a)) return;
     const sp = document.createElement('span');
     sp.className = a.className; sp.textContent = a.textContent; sp.title = a.dataset.wl;
     a.replaceWith(sp);
   });
   const missing = await inlineImages(box, doc);
-  const title = titleOf(doc);
-  const html = `<!doctype html>
+  return { box, missing };
+}
+const exportPage = (title, body, css = '') => `<!doctype html>
 <html lang="${esc(document.documentElement.lang || 'en')}">
 <head>
 <meta charset="utf-8">
@@ -9806,18 +9826,60 @@ async function exportHtml(doc) {
 <meta name="generator" content="MD Editor">
 <title>${esc(title)}</title>
 <style>
-${exportCss()}
+${exportCss()}${css}
 </style>
 </head>
 <body>
 <article class="md">
-${box.innerHTML}
+${body}
 </article>
 </body>
 </html>
 `;
-  download(fileNameOf(doc, '.html'), html, 'text/html');
+async function exportHtml(doc) {
+  if (!doc) return;
+  flushSave();
+  const { box, missing } = await exportBox(doc);
+  download(fileNameOf(doc, '.html'), exportPage(titleOf(doc), box.innerHTML), 'text/html');
   toast(missing ? `Exported as HTML (${missing} ${missing === 1 ? 'image was' : 'images were'} not found)` : 'Exported as HTML');
+}
+/* Several documents in one HTML file (the selection bar's Export → HTML), in the order given (the
+   order they were selected): a table of contents, then each document in <section id="dN">, starting on a
+   new page when printed. Heading and footnote ids get the "dN-" prefix so documents cannot clash, and
+   their #links with them; a [[link]] to another exported document (or its heading) jumps there, others
+   become text. */
+async function exportHtmlMany(list) {
+  if (!list.length) return;
+  flushSave();
+  const at = new Map(list.map((d, k) => [d, k]));
+  const parts = [];
+  let missing = 0;
+  for (const [k, doc] of list.entries()) {
+    const pre = `d${k}-`, own = /^(h|fn|fnref)-/;
+    const { box, missing: m } = await exportBox(doc, a => {
+      const t = a.dataset.wl, target = t ? docByTitle(t) : doc;
+      if (!target || !at.has(target)) return false;
+      const j = at.get(target), h = a.dataset.wh && headingOf(target, a.dataset.wh);
+      a.setAttribute('href', '#d' + j + (h ? `-h-${h.id}` : ''));
+      a.removeAttribute('title'); a.classList.remove('missing');
+      return true;
+    });
+    missing += m;
+    box.querySelectorAll('[id]').forEach(el => { if (own.test(el.id)) el.id = pre + el.id; });
+    box.querySelectorAll('a[href^="#"]:not(.wikilink)').forEach(a => {
+      const id = decodeURIComponent(a.getAttribute('href').slice(1));
+      if (own.test(id)) a.setAttribute('href', '#' + pre + id);
+    });
+    parts.push(`<section class="doc-part" id="d${k}">\n${box.innerHTML}\n</section>`);
+  }
+  const toc = `<nav class="doc-toc" aria-label="Contents"><h1>Contents</h1><ol>${list.map((d, k) => `<li><a href="#d${k}">${esc(titleOf(d))}</a></li>`).join('')}</ol></nav>`;
+  const css = `
+.doc-part{margin-top:3.5em;padding-top:2.5em;border-top:1px solid var(--border)}
+.doc-toc ol{padding-left:1.4em}
+@media print{.doc-part{break-before:page;margin-top:0;padding-top:0;border-top:0}}`;
+  const name = `md-editor-${list.length}-documents-${isoDate()}`;
+  download(name + '.html', exportPage(`${list.length} documents`, toc + '\n' + parts.join('\n'), css), 'text/html');
+  toast(`Exported ${list.length} documents as one HTML file` + (missing ? ` (${missing} ${missing === 1 ? 'image was' : 'images were'} not found)` : ''));
 }
 
 
@@ -10191,7 +10253,10 @@ $('#selBar').addEventListener('click', e => {
   else if (act === 'tag') tagMany(list);
   else if (act === 'pin') pinMany(list);
   else if (act === 'trash') trashMany(list);
-  else if (act === 'export') exportZip(list, null, `md-editor-${list.length}-documents-${isoDate()}`, false);
+  else if (act === 'export') openMenu(b, [
+    { label: 'Markdown (.zip)', icon: 'download', action: () => exportZip(list, null, `md-editor-${list.length}-documents-${isoDate()}`, false) },
+    { label: 'HTML (one file)', icon: 'file', action: () => exportHtmlMany(list) },
+  ]);
 });
 
 
@@ -11491,7 +11556,7 @@ function toggleSidebar() {
 
 /* =====================================================================
    Focus mode (session only): hides the chrome, dims all but the current
-   paragraph (in Preview: the block at the reading line), and goes fullscreen
+   paragraph (in the editor; the preview is not dimmed), and goes fullscreen
    where the browser allows it. Started from Preview it stays in Preview;
    Ctrl+Alt+P switches between the focused editor and preview.
    ===================================================================== */
@@ -11512,9 +11577,9 @@ function setFocus(on) {
 function focusEnter() {
   requestAnimationFrame(() => {
     hlGeometry(); updateCurLine();
-    if (!focusOn) { pvCurSet(null); return; }
-    if (focusView === 'preview') { previewPane.tabIndex = -1; previewPane.focus({ preventScroll: true }); pvCurUpdate(); }
-    else { pvCurSet(null); editor.focus({ preventScroll: true }); revealCaret(); }
+    if (!focusOn) return;
+    if (focusView === 'preview') { previewPane.tabIndex = -1; previewPane.focus({ preventScroll: true }); }
+    else { editor.focus({ preventScroll: true }); revealCaret(); }
   });
 }
 // Toggle preview (Ctrl+Alt+P) inside focus mode switches between the focused editor and preview.
@@ -11524,32 +11589,6 @@ function focusToggleView() {
   applyView(); mfUpdate();
   focusEnter();
 }
-// Focus mode in Preview: the top-level block at the reading line (30 % down; the first block at the top)
-// is .pv-cur, the rest dimmed. Found by binary search over the blocks, once per frame while scrolling.
-// A heading and the block right after it count as one, so a heading is never lit without its text.
-let pvCurEl = null, pvCurRaf = 0, pvCurLit = [];
-const pvIsH = el => el && /^H[1-6]$/.test(el.tagName);
-function pvCurSet(el) {
-  if (pvCurEl === el) return;
-  for (const x of pvCurLit) x.classList.remove('pv-cur');
-  pvCurEl = el; pvCurLit = [];
-  if (!el) return;
-  pvCurLit = [el];
-  if (pvIsH(el) && el.nextElementSibling && !pvIsH(el.nextElementSibling)) pvCurLit.push(el.nextElementSibling);
-  else if (!pvIsH(el) && pvIsH(el.previousElementSibling)) pvCurLit.push(el.previousElementSibling);
-  for (const x of pvCurLit) x.classList.add('pv-cur');
-}
-function pvCurUpdate() {
-  if (!focusOn || effView() !== 'preview') { pvCurSet(null); return; }
-  const kids = preview.children;
-  if (!kids.length) { pvCurSet(null); return; }
-  if (previewPane.scrollTop < 8) { pvCurSet(kids[0]); return; }
-  const r = previewPane.getBoundingClientRect(), line = r.top + r.height * 0.3;
-  let lo = 0, hi = kids.length - 1;
-  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (kids[mid].getBoundingClientRect().top <= line) lo = mid; else hi = mid - 1; }
-  pvCurSet(kids[lo]);
-}
-previewPane.addEventListener('scroll', () => { if (focusOn && !pvCurRaf) pvCurRaf = requestAnimationFrame(() => { pvCurRaf = 0; pvCurUpdate(); }); }, { passive: true });
 function revealCaret() {
   const y = offsetY(editor.value, editor.selectionStart);
   if (y < edScroll.scrollTop || y > edScroll.scrollTop + edScroll.clientHeight - 60) edScroll.scrollTop = Math.max(0, y - edScroll.clientHeight / 3);
