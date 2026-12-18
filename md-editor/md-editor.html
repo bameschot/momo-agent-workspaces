@@ -481,6 +481,13 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .app.focus .pane-editor.hl-on .hl-ln{opacity:.32;transition:opacity .18s}
 .app.focus .pane-editor.hl-on .hl-ln.para{opacity:1}
 .app.focus .hl-ln.cur{background:none}
+/* Focus mode in Preview: the same narrow column; blocks away from the reading line are dimmed */
+.app.focus[data-view="preview"] .md{max-width:760px;padding-top:14vh;padding-left:28px;padding-right:28px}
+.app.focus[data-view="preview"] #preview > *{opacity:.32;transition:opacity .18s}
+.app.focus[data-view="preview"] #preview > .pv-cur{opacity:1}
+.app.focus .pane-preview:focus{outline:none}
+.focus-pv{display:none}
+.app[data-view="preview"] .focus-pv{display:inline-flex}
 .focus-exit{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:30;display:none;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:8px;
   font-size:12.5px;color:var(--faint);opacity:.45;transition:opacity .15s,background .15s}
 .focus-exit:hover,.focus-exit:focus-visible{opacity:1;background:var(--hover);color:var(--text)}
@@ -1021,6 +1028,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
         <button type="button" data-view="split" class="seg-split" aria-pressed="true">Split</button>
         <button type="button" data-view="preview" aria-pressed="false">Preview</button>
       </div>
+      <button class="icon-btn focus-pv" id="focusPvBtn" type="button" aria-label="Focus mode"><svg class="ic"><use href="#i-focus"/></svg></button>
       <button class="icon-btn" id="moreBtn" type="button" aria-label="More actions" aria-haspopup="menu"><svg class="ic"><use href="#i-more"/></svg></button>
     </header>
 
@@ -6163,6 +6171,7 @@ function renderPreview() {
     renderDiagrams(preview, active.id);
   }
   pvZoomRestore();
+  if (focusOn) { pvCurSet(null); pvCurUpdate(); }     // a rebuilt block lost its .pv-cur
   lastHeadings = headings; headingsStale = false; previewStale = false;
   if (settings.sideTab === 'outline') renderOutline();
   renderStats();
@@ -11438,8 +11447,8 @@ function toggleTask(line, checked) {
 /* =====================================================================
    View mode, theme, sidebar
    ===================================================================== */
-let focusOn = false;
-const effView = () => (focusOn ? 'edit' : narrowMQ.matches ? (settings.mobileView === 'preview' ? 'preview' : 'edit') : settings.view || 'split');
+let focusOn = false, focusView = 'edit';     // focus mode shows the editor, or the preview when started from Preview
+const effView = () => (focusOn ? focusView : narrowMQ.matches ? (settings.mobileView === 'preview' ? 'preview' : 'edit') : settings.view || 'split');
 function applyView() {
   const v = effView();
   app.dataset.view = v;
@@ -11482,11 +11491,14 @@ function toggleSidebar() {
 
 /* =====================================================================
    Focus mode (session only): hides the chrome, dims all but the current
-   paragraph, and goes fullscreen where the browser allows it.
+   paragraph (in Preview: the block at the reading line), and goes fullscreen
+   where the browser allows it. Started from Preview it stays in Preview;
+   Ctrl+Alt+P switches between the focused editor and preview.
    ===================================================================== */
 function setFocus(on) {
   if (on === focusOn || (on && !active)) return;
   rememberView();
+  if (on) focusView = effView() === 'preview' ? 'preview' : 'edit';
   focusOn = on;
   closeMenu(); closeDrawer();
   app.classList.toggle('focus', on);
@@ -11494,11 +11506,50 @@ function setFocus(on) {
   const fs = document.fullscreenElement;
   if (on && !fs && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   if (!on && fs && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  focusEnter();
+}
+// After entering focus mode or switching its view: focus the editor (caret in view) or the preview.
+function focusEnter() {
   requestAnimationFrame(() => {
     hlGeometry(); updateCurLine();
-    if (on) { editor.focus({ preventScroll: true }); revealCaret(); }
+    if (!focusOn) { pvCurSet(null); return; }
+    if (focusView === 'preview') { previewPane.tabIndex = -1; previewPane.focus({ preventScroll: true }); pvCurUpdate(); }
+    else { pvCurSet(null); editor.focus({ preventScroll: true }); revealCaret(); }
   });
 }
+// Toggle preview (Ctrl+Alt+P) inside focus mode switches between the focused editor and preview.
+function focusToggleView() {
+  rememberView();
+  focusView = focusView === 'preview' ? 'edit' : 'preview';
+  applyView(); mfUpdate();
+  focusEnter();
+}
+// Focus mode in Preview: the top-level block at the reading line (30 % down; the first block at the top)
+// is .pv-cur, the rest dimmed. Found by binary search over the blocks, once per frame while scrolling.
+// A heading and the block right after it count as one, so a heading is never lit without its text.
+let pvCurEl = null, pvCurRaf = 0, pvCurLit = [];
+const pvIsH = el => el && /^H[1-6]$/.test(el.tagName);
+function pvCurSet(el) {
+  if (pvCurEl === el) return;
+  for (const x of pvCurLit) x.classList.remove('pv-cur');
+  pvCurEl = el; pvCurLit = [];
+  if (!el) return;
+  pvCurLit = [el];
+  if (pvIsH(el) && el.nextElementSibling && !pvIsH(el.nextElementSibling)) pvCurLit.push(el.nextElementSibling);
+  else if (!pvIsH(el) && pvIsH(el.previousElementSibling)) pvCurLit.push(el.previousElementSibling);
+  for (const x of pvCurLit) x.classList.add('pv-cur');
+}
+function pvCurUpdate() {
+  if (!focusOn || effView() !== 'preview') { pvCurSet(null); return; }
+  const kids = preview.children;
+  if (!kids.length) { pvCurSet(null); return; }
+  if (previewPane.scrollTop < 8) { pvCurSet(kids[0]); return; }
+  const r = previewPane.getBoundingClientRect(), line = r.top + r.height * 0.3;
+  let lo = 0, hi = kids.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (kids[mid].getBoundingClientRect().top <= line) lo = mid; else hi = mid - 1; }
+  pvCurSet(kids[lo]);
+}
+previewPane.addEventListener('scroll', () => { if (focusOn && !pvCurRaf) pvCurRaf = requestAnimationFrame(() => { pvCurRaf = 0; pvCurUpdate(); }); }, { passive: true });
 function revealCaret() {
   const y = offsetY(editor.value, editor.selectionStart);
   if (y < edScroll.scrollTop || y > edScroll.scrollTop + edScroll.clientHeight - 60) edScroll.scrollTop = Math.max(0, y - edScroll.clientHeight / 3);
@@ -11541,6 +11592,8 @@ editor.addEventListener('keydown', e => {
 // Leaving fullscreen with the browser's own Esc also leaves focus mode.
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && focusOn) setFocus(false); });
 $('#focusBtn').addEventListener('click', () => setFocus(true));
+$('#focusPvBtn').addEventListener('click', () => setFocus(true));
+$('#focusPvBtn').title = `Focus mode (${combo('mod', 'shift', 'F')})`;
 $('#focusExit').addEventListener('click', () => setFocus(false));
 
 /* =====================================================================
@@ -12402,7 +12455,8 @@ document.addEventListener('keydown', e => {
   if (find.open && (e.key === 'F3' || (mod && !e.altKey && e.key.toLowerCase() === 'g'))) { e.preventDefault(); stepFind(e.shiftKey ? -1 : 1); return; }
   if (mod && e.altKey && !e.shiftKey && keyOf(e) === 'p') {
     e.preventDefault();
-    if (!active || focusOn) return;
+    if (!active) return;
+    if (focusOn) { focusToggleView(); return; }
     if (effView() === 'preview') setView(narrowMQ.matches ? 'edit' : (settings.lastView || 'split'));
     else { if (!narrowMQ.matches) settings.lastView = settings.view; setView('preview'); }
     return;
