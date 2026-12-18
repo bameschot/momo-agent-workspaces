@@ -28,7 +28,8 @@ addEventListener('error', function (e) { mdBoot.errors.push(String(e.message || 
 addEventListener('unhandledrejection', function (e) { mdBoot.errors.push('Unhandled promise: ' + String((e.reason && e.reason.message) || e.reason)); });
 addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); mdBoot.installPrompt = e; mdBoot.promptSeen = true; });
 addEventListener('appinstalled', function () { mdBoot.installPrompt = null; });
-if (!('serviceWorker' in navigator)) mdBoot.sw = 'not supported by this browser';
+if (window.MDAndroid) mdBoot.sw = 'not used in the Android app';
+else if (!('serviceWorker' in navigator)) mdBoot.sw = 'not supported by this browser';
 else if (!/^https?:$/.test(location.protocol)) mdBoot.sw = 'not available when opened as a file';
 else {
   mdBoot.sw = 'registering';
@@ -7502,13 +7503,20 @@ function scheduleListRender() {
 /* =====================================================================
    Import / export
    ===================================================================== */
-function download(name, text, type) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
+// Every file the app saves goes through saveBlob(). In the Android app (android/: a WebView, where a
+// download link to a blob: URL does nothing) the bytes go to the native side (window.MDAndroid),
+// which asks where to save them.
+function saveBlob(blob, name) {
+  if (window.MDAndroid) {
+    blobToB64(blob).then(b64 => MDAndroid.saveFile(name, blob.type || 'application/octet-stream', b64), () => toast('Could not save the file.'));
+    return;
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = name;
   document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
+const download = (name, text, type) => saveBlob(new Blob([text], { type }), name);
 async function exportBackup() {
   flushSave();
   if (!docs.length) { toast('There are no documents to export.'); return; }
@@ -10426,10 +10434,7 @@ async function exportZip(list, base, zipName, withFolders = true) {
     files.push({ name: path, data: enc.encode(text), date: d.updated });
   }
   const blob = await makeZip(files);
-  const url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = safeName(zipName) + '.zip';
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  saveBlob(blob, safeName(zipName) + '.zip');
   const n = list.length, m = exts.size;
   toast(`Exported ${n} ${n === 1 ? 'document' : 'documents'}${m ? ` and ${m} ${m === 1 ? 'image' : 'images'}` : ''} as .zip`);
 }
@@ -10965,10 +10970,7 @@ function mmPng(svgEl) {
     URL.revokeObjectURL(url);
     c.toBlob(b => {
       if (!b) { toast('Could not create the PNG.'); return; }
-      const a = document.createElement('a'), u = URL.createObjectURL(b);
-      a.href = u; a.download = active ? fileNameOf(active, ' diagram.png') : 'diagram.png';
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(u), 2000);
+      saveBlob(b, active ? fileNameOf(active, ' diagram.png') : 'diagram.png');
       toast('Diagram downloaded as PNG');
     }, 'image/png');
   };
@@ -11131,10 +11133,7 @@ async function mmImgDownload() {
   try { b = await mmImgBlob(); } catch { window.open(el.src, '_blank', 'noopener,noreferrer'); return; }    // another site's image: open it there
   const base = (el.alt || '').replace(/[\\/:*?"<>|#]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || (active ? fileNameOf(active, ' image') : 'image');
   const ext = IMG_EXT[b.type] || (/\.(\w{1,5})(?:[?#]|$)/.exec(el.src) || [])[1] || 'png';
-  const a = document.createElement('a'), u = URL.createObjectURL(b);
-  a.href = u; a.download = `${base}.${ext}`;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 2000);
+  saveBlob(b, `${base}.${ext}`);
 }
 $('#mmClose').addEventListener('click', () => mmDlg.close());
 mmDlg.addEventListener('close', () => {
@@ -11621,6 +11620,7 @@ function applyTheme() {
   if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const dark = t === 'dark' || (t === 'auto' && darkMQ.matches);
   $('#themeColorMeta').setAttribute('content', dark ? '#161618' : '#fcfcfb');
+  if (window.MDAndroid) MDAndroid.setTheme(dark ? '#161618' : '#fcfcfb', dark);   // the Android app's system bars
   const btn = $('#themeBtn');
   btn.innerHTML = icon(t === 'auto' ? 'auto' : t === 'dark' ? 'moon' : 'sun');
   const label = `Theme: ${t === 'auto' ? 'System' : t === 'dark' ? 'Dark' : 'Light'}`;
@@ -12510,7 +12510,9 @@ function presWake() {
 function printDoc() {
   flushSave(); renderPreview();
   for (const im of preview.querySelectorAll('img[loading="lazy"]')) im.loading = 'eager';   // collapsed images too: print shows them all
-  setTimeout(() => window.print(), 30);
+  // The Android app prints through the system print dialog; its native side sends afterprint when done.
+  if (window.MDAndroid) setTimeout(() => { dispatchEvent(new Event('beforeprint')); MDAndroid.print(titleOf(active) || 'MD Editor'); }, 30);
+  else setTimeout(() => window.print(), 30);
 }
 $('#moreBtn').addEventListener('click', e => {
   if (!active) return;
@@ -12546,13 +12548,33 @@ $('#moreBtn').addEventListener('click', e => {
     { label: 'Markdown reference', icon: 'file', action: showMarkdownRef },
     { label: 'Mermaid reference', icon: 'diagram', action: showMermaidRef },
     mdBoot.installPrompt && { label: 'Install app', icon: 'install', action: async () => { const p = mdBoot.installPrompt; mdBoot.installPrompt = null; p.prompt(); try { await p.userChoice; } catch {} } },
-    !isStandalone() && { label: 'Install status', icon: 'install', action: showInstallStatus },
+    !isStandalone() && !window.MDAndroid && { label: 'Install status', icon: 'install', action: showInstallStatus },
     '-',
     { label: 'Move to trash', icon: 'trash', danger: true, action: () => deleteDoc(id) },
   ]);
 });
 
 const isTyping = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable);
+// The Android app's back button (android/): closes what is on top, as Escape would; false when
+// nothing was open, and the app then goes to the background.
+window.mdBack = () => {
+  if (pres) { presEnd(); return true; }
+  if (menuEl) { closeMenu(); return true; }
+  if (wlState) { wlClose(); return true; }
+  if (mc) { mcClose(); return true; }
+  const dlgs = document.querySelectorAll('dialog[open]');
+  if (dlgs.length) {
+    const d = dlgs[dlgs.length - 1], ev = new Event('cancel', { cancelable: true });
+    d.dispatchEvent(ev);
+    if (!ev.defaultPrevented && d.open) d.close();
+    return true;
+  }
+  if (find.open) { closeFind(); return true; }
+  if (app.classList.contains('sb-open')) { closeDrawer(); return true; }
+  if (focusOn) { setFocus(false); return true; }
+  if (selecting) { setSelecting(false); return true; }
+  return false;
+};
 document.addEventListener('keydown', e => {
   // Shift+Alt+F in the editor is handled there; elsewhere (preview, sidebar) it formats without switching view.
   if (!e.ctrlKey && !e.metaKey && e.altKey && e.shiftKey && e.code === 'KeyF' && !e.defaultPrevented && !isTyping(e.target) && !document.querySelector('dialog[open]')) {

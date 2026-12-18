@@ -28,6 +28,7 @@ jobs:
           cp -r calorie-tracker _site/
           cp -r map-generator _site/
           cp -r md-editor _site/
+          rm -rf _site/md-editor/android
           cp -r lumity-gallery _site/
           cp -r paint-98 _site/
           cp -r rhythm _site/
