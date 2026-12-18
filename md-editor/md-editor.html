@@ -2583,7 +2583,7 @@ const MD = (() => {
     // A picture on another site is not loaded until the document allows it (resolveImages()).
     return `<img ${isRemote(u) ? 'data-remote' : 'src'}="${esc(u)}" ${rest}`;
   };
-  // Would loading this address reach another site? Resolved the way the browser will (so `/\\host`,
+  // Would loading this address reach another site? Resolved the way the browser will (so `/\host`,
   // tabs and other tricks count), anything but this page's own site, data: and blob: is remote.
   function isRemote(u) {
     if (!u || u === '#') return false;
