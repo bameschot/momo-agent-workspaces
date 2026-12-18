@@ -2,6 +2,16 @@
 
 A **single-file, self-contained** Markdown editor/viewer: `md-editor.html` holds all HTML, CSS and JS. The only other files exist for installability: `manifest.json` (must be a real file for Android WebAPK minting), `sw.js` (a service worker cannot be inlined), and the icons `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` (full-bleed, glyph inside the 80% safe zone). Manifest icons must be real files: the WebAPK minting server fetches them by URL and cannot use `data:` URIs, which makes "Install" end up without the app icon. The runtime-drawn favicon (`drawIcon()`) is only for the browser tab. The service worker is registered by a small inline script in `<head>` (not the app script), so an app error can never block installability; it also keeps the install prompt and start-up errors in `window.mdBoot`, which ⋯ → Install status reports. `sw.js` is network-first and fetches with `cache: 'no-cache'`: GitHub Pages sends `max-age=600`, and a plain `fetch()` let an installed app start on the previous version for up to 10 minutes after a deploy.
 
+## Android app (`android/`)
+An Android project wraps the page as an APK (see `android/README.md`). The HTML is copied in at build time, never duplicated, and served from WebViewAssetLoader's `https://appassets.androidplatform.net/assets/`. The page detects the app by `window.MDAndroid` (the native bridge):
+- every saved file goes through `saveBlob(blob, name)` (`download()` too), which hands base64 bytes to `MDAndroid.saveFile()` there. Never add another `<a download>`.
+- `printDoc()` dispatches `beforeprint` and calls `MDAndroid.print()`, and the app sends `afterprint` when the job ends.
+- `applyTheme()` calls `MDAndroid.setTheme(color, dark)` for the system bars.
+- No service worker is registered, and Install status is hidden.
+- Android's back button calls `window.mdBack()`. It closes the topmost presentation, menu, popup, dialog, find bar, drawer, focus mode or select mode and returns false when nothing was open; keep it in step when adding overlays.
+
+`.github/workflows/md-editor-android.yml` builds it on every change to `md-editor/` and publishes a signed release from `main`. GitHub Pages leaves `android/` out.
+
 ## Rules
 - No dependencies, CDNs or build step. Vanilla ES2020+ only.
 - The Markdown parser (`MD` module) and the syntax highlighter are hand-written. Extend them; do not pull in a library.
