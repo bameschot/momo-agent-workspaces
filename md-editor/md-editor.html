@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Privacy and safety net (see CLAUDE.md, Security): the app talks to no server. Scripts, fetches,
+     frames, plugins and form posts may only reach this site, so even a rendering bug could not send
+     documents anywhere; pictures may come from anywhere (remote images in Markdown), and no page
+     address is sent with them or with links (no-referrer). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>MD Editor</title>
 <meta name="description" content="A minimal Markdown editor and viewer. Documents are stored locally in your browser.">
 <meta name="theme-color" content="#fcfcfb" id="themeColorMeta">
@@ -9824,6 +9830,8 @@ const exportPage = (title, body, css = '') => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="MD Editor">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: https: http:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>${esc(title)}</title>
 <style>
 ${exportCss()}${css}
@@ -11042,7 +11050,7 @@ async function mmImgDownload() {
   const el = mmImg.el;
   if (!el) return;
   let b;
-  try { b = await mmImgBlob(); } catch { window.open(el.src, '_blank', 'noopener'); return; }    // another site's image: open it there
+  try { b = await mmImgBlob(); } catch { window.open(el.src, '_blank', 'noopener,noreferrer'); return; }    // another site's image: open it there
   const base = (el.alt || '').replace(/[\\/:*?"<>|#]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || (active ? fileNameOf(active, ' image') : 'image');
   const ext = IMG_EXT[b.type] || (/\.(\w{1,5})(?:[?#]|$)/.exec(el.src) || [])[1] || 'png';
   const a = document.createElement('a'), u = URL.createObjectURL(b);
@@ -11433,7 +11441,7 @@ preview.addEventListener('keydown', e => { const t = e.target.closest('.tag'); i
 function mmLinksMenu(g) {
   let list = [];
   try { list = JSON.parse(g.dataset.mmLinks); } catch {}
-  openMenu(g, list.map(l => ({ label: l.name, icon: 'link', action: () => window.open(MD.safeUrl(l.url), '_blank', 'noopener') })));
+  openMenu(g, list.map(l => ({ label: l.name, icon: 'link', action: () => window.open(MD.safeUrl(l.url), '_blank', 'noopener,noreferrer') })));
 }
 document.addEventListener('click', e => { const g = e.target.closest?.('[data-mm-links]'); if (g) { e.preventDefault(); mmLinksMenu(g); } });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-mm-links]')) { e.preventDefault(); mmLinksMenu(e.target); } });
