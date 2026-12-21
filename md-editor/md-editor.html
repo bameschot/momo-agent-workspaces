@@ -260,6 +260,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .mc-item small{display:inline;flex:none;font-size:11px}
 .mc-t.mc-name{font-family:var(--font-ui)}
 .mc-t.mc-name + small{font-family:var(--font-mono)}
+.mc-sw{flex:none;align-self:center;width:11px;height:11px;border-radius:3px;border:1px solid var(--border-strong)}
 .wl-new{color:var(--muted)}
 :is(.hl,.hl-snip) .wl{color:var(--accent-text)}
 .md .tag{color:var(--accent-text);background:var(--accent-soft);border-radius:5px;padding:.05em .35em;font-size:.9em;cursor:pointer;white-space:nowrap}
@@ -1304,7 +1305,14 @@ While you type a diagram, the editor helps:
 - **Colours** follow the diagram type: keywords, node and participant names, labels, arrows and styles each get their own colour.
 - **Errors**: shortly after you stop typing, the line a diagram fails on gets a wavy red underline.
 - **Brackets**: with the caret next to a bracket, it and its partner are highlighted; a bracket without a partner turns red.
-- **Suggestions** appear as you type a word, or with **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac, where Ctrl+Space switches the input source): keywords that fit the spot (a direction after `flowchart`, a style property after `style A`, a cardinality in an ER relation) and the names already in the diagram. **Line types** open as soon as you start one after a name (`A -`, `Alice-`, `Animal <`, `CUSTOMER }`), each with what it draws (`-.->` dotted arrow, `<|--` inheritance, `}o--||` zero or more to exactly one); the next characters narrow the list. A labelled link (`-->|text|`) selects `text` so you can type over it. **Tab** accepts the selected one. **Enter** accepts only after you picked one with the arrow keys, so it still starts a new line otherwise. **Esc** closes the list.
+- **Suggestions** appear as you type a word, as you type a symbol that starts something, or with **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac, where Ctrl+Space switches the input source). They cover what the diagrams here can draw, and every one renders:
+  - **Keywords** that fit the spot, each with what it does, and the names already in the diagram. Block keywords insert their closing line too: `subgraph`, `loop`, `alt` (with `else`), `par` (with `and`), `critical` (with `option`), `opt`, `break`, `rect` and `box` add `end`; `namespace`, `class … { }`, `state … { }` and an ER entity's `{` add `}`. Their name or condition is selected so you can type over it. `else`, `and`, `option` and `end` are offered only inside a block that takes them.
+  - **Line types** open as soon as you start one after a name (`A -`, `Alice-`, `Animal <`, `CUSTOMER }`), each with what it draws (`-.->` dotted arrow, `<|--` inheritance, `}o--||` zero or more to exactly one); the next characters narrow the list. A labelled link (`-->|text|`) selects `text`.
+  - **Node shapes:** `[` `(` `{` `>` right after a node id lists the shapes that start with it (`A((` → circle, double circle). `A@` offers `@{ shape: … }`, then every shape name and alias, then `label:` after a comma. Typing `"` right after a shape's opener offers plain or Markdown text, and `<` inside a label offers `<br>`, bold and italic.
+  - **Styles:** after `style`, `classDef` and `linkStyle`, the properties; after `fill:`, `stroke:` or `color:`, colours (with a swatch); after the others, their values (widths, dash patterns, weights, opacity). `linkStyle` lists `default` and the link numbers, each with its link, then `interpolate` and the line styles.
+  - **Per diagram:** `click` → `href`, the address, a tooltip and `_blank` / `_self` / `_parent` / `_top`. Sequence: `participant X@` → the participant symbols, `as`, `link` / `links` with their format, `autonumber off`, and colours after `box` and `rect`. State: `[*]`, `<<fork>>` / `<<join>>` / `<<choice>>`, `state "…" as id`, multi-line notes, and a `: label` after a transition. Class: visibility `+ - # ~`, member types, return types, `$` static and `*` abstract, `<<interface>>` and the other annotations, multiplicities on `"`, and a `: label` after a relation. ER: attribute types, `PK` / `FK` / `UK`, a `"comment"`, an alias on `[`, and a `: label`. Pie: a `"Label" : 42` slice.
+  - **Everywhere:** `accTitle:`, `accDescr:` and `accDescr { … }`; `%` → a comment or a `%%{init}%%` line that sets the line style; and before the diagram type, `---` front matter, whose `config:` and `curve:` are suggested too.
+  - **Tab** or **Enter** accepts the selected one, **Shift+Enter** closes the list and starts a new line, **Esc** closes it. A word typed in full that needs nothing more closes the list, so Enter after it starts a new line.
 - **Format document** (**Shift+Alt+F**, ⇧⌥F on a Mac, or the toolbar's wand) also tidies diagrams: 4 spaces of indentation per level (inside `subgraph`, `loop`, `alt`, `{ … }` and the like; `else` lines up with its `alt`), one space around arrows, `A ->> B: text` in sequence and state transitions, `A ||--o{ B : text` in class and ER diagrams and pie slices, and at most one blank line in a row. Names, labels and quoted text stay as you wrote them. A diagram is only changed if it draws exactly the same afterwards; a diagram with an error, or of a type the editor does not draw, is left alone.
 
 ## Basics
@@ -1839,7 +1847,7 @@ Most of it is standard [CommonMark](https://commonmark.org/help/) and GitHub-sty
 - **/** at the start of a line, after a list or quote marker, or after a space opens the commands: headings, lists, quote, divider, table, code block, a diagram of each type, link, image, front matter, table of contents, callouts (also foldable), a definition list, bold, italic, strikethrough, inline code, highlight, today's date, now, and a link to a document. Type to narrow it (`/tab`, `/h2`, `/note`); formats select their `text` so you can type over it.
 - At the start of a line, `#` offers the heading levels, `-` `*` `+` bullets, tasks and dividers, `>` quotes and callouts (also folded ones), `|` a header row, then the separator and rows that fit the table above, and `` ` `` a code block or diagram (`~` a code block).
 - After an opening fence (```` ``` ````), the languages: picking one closes an unclosed fence, and `mermaid` adds a first line.
-- **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac) shows the commands that fit at the caret. **Tab** accepts, **Enter** accepts after choosing with the arrow keys (otherwise it starts a new line), **Esc** closes. There are no suggestions in code, inline code or front matter.
+- **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac) shows the commands that fit at the caret. **Tab** or **Enter** accepts the selected one, **Shift+Enter** closes the list and starts a new line, **Esc** closes it. There are no suggestions in code, inline code or front matter. In a diagram, see the [diagram reference](#ref-mermaid) for what is suggested.
 
 **Pasting.** Text copied from a web page, Google Docs or Word comes in as Markdown: headings, paragraphs, bold, italic, strikethrough, links, images, lists (nested, numbered and tasks), quotes, code and tables. Plain text, Markdown source (such as a raw `.md` file open in a browser) and code copied from a code editor paste as they are. **Ctrl+Shift+V** (⌥⇧⌘V on a Mac) always pastes plain text, and so does pasting into code, a diagram or front matter.
 
@@ -5309,7 +5317,9 @@ const MM = (() => {
     class: 'classDiagram\n    Animal <|-- Duck\n    Animal <|-- Fish\n    Animal : +int age\n    Animal : +isMammal() bool\n    class Duck {\n        +String beakColor\n        +swim()\n    }\n    class Fish {\n        -int sizeInFeet\n        -canEat()\n    }',
     er: 'erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER {\n        string name\n        string email PK\n    }\n    ORDER {\n        int number PK\n        date placed\n    }',
   };
-  return { render, setCurve, curveOf, withCurve, PREFIX: P, TEMPLATES };
+  // What the editor's suggestions offer comes from here, so they never name syntax the parsers refuse.
+  const SYNTAX = { shapes: SHAPES, shapeAlias: SHAPE_ALIAS, seqTypes: [...SEQ_TYPES], props: [...SHAPE_PROPS, ...TEXT_PROPS], curveKey: CURVE_KEY };
+  return { render, setCurve, curveOf, withCurve, PREFIX: P, TEMPLATES, SYNTAX };
 })();
 
 /* =====================================================================
@@ -8304,8 +8314,10 @@ function autoPairKey(key) {
   if (!/[\s)\]}.,;:!?'"]/.test(next) || (next === key && key !== '(' && key !== '[' && key !== '{')) return false;
   if ((key === '`' || key === '"') && (/[\p{L}\p{N}`"\\]/u.test(prev))) return false;
   if (prev === '\\') return false;                              // an escaped bracket
-  edit(s, s, key + AP_OPEN[key], s + 1, s + 1);
+  mcBusy = true;                                 // suggestions follow once the caret is between the pair
+  try { edit(s, s, key + AP_OPEN[key], s + 1, s + 1); } finally { mcBusy = false; }
   apStack.push({ fromEnd: editor.value.length - (s + 1), ch: AP_OPEN[key] });
+  mcUpdate(false);
   return true;
 }
 function autoPairBackspace() {
@@ -9051,6 +9063,8 @@ function wlUpdate() {
   const v = editor.value, s = editor.selectionStart, ls = v.lastIndexOf('\n', s - 1) + 1;
   const m = v.slice(ls, s).match(/\[\[([^\[\]|\n]*)$/);
   if (!m) return wlClose();
+  const ln = lineOf(v, s);                       // not in code (a diagram's [[subroutine]])
+  if (MD.fences(srcLines(v)).some(f => ln > f.a && ln <= f.b)) return wlClose();
   // After "#": the headings of that document ([[#…]]: this one).
   const hash = m[1].indexOf('#');
   if (hash >= 0 && !docByTitle(m[1].trim())) {
@@ -9116,28 +9130,75 @@ editor.addEventListener('pointerdown', wlClose);
 editor.addEventListener('keyup', e => { if (wlState && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) wlUpdate(); });
 
 /* ---------- Suggestions inside a ```mermaid block ----------
-   Opens by itself while a word is typed, or with Ctrl+Space (Alt+Esc) anywhere in the block. What it offers
-   depends on the diagram type and on what comes before the caret on the line (mcItems()): diagram
-   types, keywords, directions, arrows, note positions, cardinalities, the names already used in the
-   diagram (tokens the highlighter calls 'fn'), classDef names and style properties. Tab accepts;
-   Enter only once an item was chosen with the arrow keys, so Enter at a line end still breaks the line. */
+   Opens by itself while a word is typed, on a symbol that starts something (a node shape after an id,
+   @{, a quote, %%, a style value after ':' …), or with Ctrl+Space (Alt+Esc) anywhere in the block.
+   What it offers depends on the diagram type and on what comes before the caret on the line (mcItems()),
+   and covers what the diagram parsers read: types, keywords (block keywords insert their closing
+   end / }), directions, line types, node shapes and @{ shape: … }, participant types, note positions,
+   cardinalities, member and attribute types, multiplicities, style properties and their values, line
+   styles (interpolate, curve:), click / link targets, accTitle / accDescr, comments and %%{init}%%, the
+   diagram's front matter, label markup, and the names already used in the diagram (tokens the
+   highlighter calls 'fn') and its classDef names. Tab or Enter accepts (Shift+Enter: a plain new line). */
 const mcPop = document.createElement('div');
 mcPop.className = 'wl-pop mc-pop'; mcPop.setAttribute('role', 'listbox'); mcPop.hidden = true;
 editorPane.append(mcPop);
 let mc = null, mcBusy = false;      // {start, caret, items, sel, nav}; mcBusy while inserting a choice
-const MC_TYPES = ['flowchart', 'graph', 'sequenceDiagram', 'stateDiagram-v2', 'classDiagram', 'erDiagram', 'pie'];
+const MCS = MM.SYNTAX;
+const MC_TYPES = ['flowchart', 'graph', 'sequenceDiagram', 'stateDiagram-v2', 'stateDiagram', 'classDiagram', 'erDiagram', 'pie'];
+const MC_TYPE_HINT = { graph: 'diagram (= flowchart)', stateDiagram: 'diagram (older name)' };
 const MC_DIRS = ['TB', 'TD', 'BT', 'LR', 'RL'];
-const MC_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'color', 'font-weight', 'font-style', 'opacity', 'fill-opacity', 'stroke-opacity'];
+const MC_DIR_HINT = { TB: 'top to bottom', TD: 'top down', BT: 'bottom to top', LR: 'left to right', RL: 'right to left' };
+const MC_PROP_HINT = { fill: 'fill colour', stroke: 'line colour', 'stroke-width': 'line width', 'stroke-dasharray': 'dashed line', opacity: 'see-through',
+  'fill-opacity': 'see-through fill', 'stroke-opacity': 'see-through line', color: 'text colour', 'font-weight': 'bold text', 'font-style': 'italic text' };
+const MC_COLORS = ['#f9f', '#bbf', '#bfb', '#fbb', '#ffd', '#333', '#fff', '#000', 'red', 'orange', 'gold', 'green', 'teal', 'blue', 'purple', 'gray', 'white', 'black'];
+const MC_OPAC = ['0.25', '0.5', '0.75', '1'];
+const MC_VALUES = { 'stroke-width': ['1px', '2px', '3px', '4px'], 'stroke-dasharray': ['5 5', '3 3', '10 5', '2 4'], 'font-weight': ['bold', 'normal', '600'],
+  'font-style': ['italic', 'normal'], opacity: MC_OPAC, 'fill-opacity': MC_OPAC, 'stroke-opacity': MC_OPAC };
+// Line styles: what curve: / interpolate take here (every other Mermaid curve draws like basis).
+const MC_CURVES = [['basis', 'smooth curves'], ['step', 'right angles'], ['stepBefore', 'right angles'], ['stepAfter', 'right angles']];
+// Node shapes: MM's shape names → what they look like, in the order offered.
+const MC_SHAPE_HINT = { rect: 'rectangle', round: 'rounded', stadium: 'stadium (pill)', subroutine: 'subroutine', cyl: 'database (cylinder)', circle: 'circle',
+  dcircle: 'double circle', diamond: 'diamond (decision)', hex: 'hexagon', 'lean-r': 'parallelogram', 'lean-l': 'parallelogram, other way',
+  'trap-b': 'trapezoid', 'trap-t': 'trapezoid, upside down', odd: 'flag' };
+const MC_SHAPE_ORDER = Object.keys(MC_SHAPE_HINT);
+const MC_SHAPE_MAIN = ['rect', 'rounded', 'stadium', 'subroutine', 'cyl', 'circle', 'dbl-circ', 'diamond', 'hex', 'lean-r', 'lean-l', 'trap-b', 'trap-t', 'odd'];
+const MC_CLASS_TYPES = ['String', 'int', 'long', 'double', 'float', 'bool', 'boolean', 'char', 'void', 'Date', 'Object', 'List~T~', 'Set~T~'];
+const MC_ER_TYPES = ['string', 'int', 'bigint', 'float', 'decimal', 'boolean', 'date', 'datetime', 'timestamp', 'varchar(255)', 'text', 'uuid', 'json', 'blob'];
+const MC_MULT = [['"1"', 'exactly one'], ['"0..1"', 'zero or one'], ['"1..*"', 'one or more'], ['"*"', 'many'], ['"0..*"', 'zero or more'], ['"n"', 'n']];
+const MC_BOX_COLORS = ['Aqua', 'LightBlue', 'LightGreen', 'LightYellow', 'Lavender', 'MistyRose', 'transparent', 'rgb(230, 240, 255)'];
 const MC_KW = {
   flow: ['subgraph', 'end', 'direction', 'classDef', 'class', 'style', 'linkStyle', 'click'],
-  seq: ['participant', 'actor', 'create', 'destroy', 'activate', 'deactivate', 'autonumber', 'Note', 'loop', 'alt', 'else', 'opt', 'par', 'and', 'critical', 'option', 'break', 'rect', 'box', 'end', 'title'],
-  state: ['state', 'note', 'direction', 'classDef', 'class', 'style'],
+  seq: ['participant', 'actor', 'create', 'destroy', 'activate', 'deactivate', 'autonumber', 'Note', 'loop', 'alt', 'else', 'opt', 'par', 'and', 'critical',
+    'option', 'break', 'rect', 'box', 'end', 'title', 'link', 'links'],
+  state: ['state', 'note', 'direction', 'classDef', 'class', 'style', 'hide empty description'],
   class: ['class', 'namespace', 'note', 'direction', 'classDef', 'cssClass', 'style', 'click', 'link'],
   er: ['direction', 'classDef', 'class', 'style'],
   pie: ['title', 'showData'],
 };
+const MC_KW_HINT = { subgraph: 'group … end', end: 'close the block', direction: 'layout direction', classDef: 'define a style', class: 'apply a style',
+  style: 'style one item', linkStyle: 'style links', click: 'link a node', participant: 'declare', actor: 'declare (figure)', create: 'appears later',
+  destroy: 'ends its lifeline', activate: 'activation bar', deactivate: 'end activation', autonumber: 'number the messages', Note: 'note', note: 'note',
+  loop: 'repeat … end', alt: 'if … else … end', else: 'otherwise', opt: 'optional … end', par: 'parallel … and … end', and: 'parallel branch',
+  critical: 'critical … option … end', option: 'other outcome', break: 'stop … end', rect: 'shaded region … end', box: 'group participants … end',
+  title: 'title', link: 'link on a participant', links: 'several links', state: 'declare a state', 'hide empty description': 'no box for plain states',
+  namespace: 'group classes { }', cssClass: 'apply a style', showData: 'show the values' };
+const MC_KW_HINT_IN = { class: { class: 'declare a class', click: 'link a class', link: 'link a class' } };
+// Keywords that insert a whole block: its lines (later ones become their own branch), the closing line,
+// and what to select in the first line (otherwise the caret goes into the body).
+const MC_BLK = {
+  subgraph: { blk: ['subgraph id [Title]'], sel: [9, 19], close: 'end' },
+  loop: { blk: ['loop condition'], sel: [5, 14], close: 'end' },
+  opt: { blk: ['opt condition'], sel: [4, 13], close: 'end' },
+  break: { blk: ['break condition'], sel: [6, 15], close: 'end' },
+  alt: { blk: ['alt condition', 'else otherwise'], sel: [4, 13], close: 'end' },
+  par: { blk: ['par first', 'and second'], sel: [4, 9], close: 'end' },
+  critical: { blk: ['critical action', 'option failure'], sel: [9, 15], close: 'end' },
+  rect: { blk: ['rect rgb(230, 240, 255)'], sel: [5, 23], close: 'end' },
+  box: { blk: ['box Title'], sel: [4, 9], close: 'end' },
+  namespace: { blk: ['namespace Name {'], sel: [10, 14], close: '}' },
+};
 const MC_ARGS = new Set(['subgraph', 'direction', 'classDef', 'class', 'style', 'linkStyle', 'click', 'participant', 'actor', 'create', 'destroy', 'activate', 'deactivate',
-  'Note', 'note', 'loop', 'alt', 'else', 'opt', 'par', 'and', 'critical', 'option', 'break', 'rect', 'box', 'title', 'state', 'namespace', 'cssClass', 'link', 'flowchart', 'graph', 'pie']);
+  'Note', 'note', 'loop', 'alt', 'else', 'opt', 'par', 'and', 'critical', 'option', 'break', 'rect', 'box', 'title', 'state', 'namespace', 'cssClass', 'link', 'links', 'flowchart', 'graph', 'pie']);
 // Line types per diagram: [text, description, selection to make inside it after inserting].
 const MC_ARROWS = {
   flow: [['-->', 'arrow'], ['---', 'line'], ['-.->', 'dotted arrow'], ['-.-', 'dotted line'], ['==>', 'thick arrow'], ['===', 'thick line'],
@@ -9191,7 +9252,7 @@ function mcNames(c) {
     if (d) d[1].split(',').forEach(x => x && classes.add(x));
     ctx = MD.mmNext(ctx, c.lines[i]);
   }
-  names.delete(''); names.delete(c.word);
+  names.delete('');
   return { names: [...names], classes: [...classes] };
 }
 // The line types that fit after `pre` (the line up to the line type), or null when no link can start there.
@@ -9219,68 +9280,368 @@ function mcArrows(c, pre) {
   const sp = /\s$/.test(pre);
   return MC_ARROWS[k].map(([t, hint, sel]) => ({ t, hint, sp, chain: !sel, sel, arrow: true }));
 }
-// What fits at the caret: [{t: text, hint, sp: add a space after}].
+// Blocks: what opens one on a line, and whether a line closes one, per diagram kind.
+function mcOpener(k, l) {
+  if (/^\s*%%/.test(l)) return null;
+  if (k === 'flow') return /^\s*subgraph(?![\w-])/.test(l) ? 'subgraph' : null;
+  if (k === 'seq') return /^\s*(loop|alt|opt|par|critical|break|rect|box)\b/i.exec(l)?.[1].toLowerCase() || null;
+  return /\{\s*$/.test(l) && !l.includes('}') ? '{' : null;
+}
+const mcCloses = (k, l) => (k === 'flow' || k === 'seq' ? /^\s*end\s*;?\s*$/i.test(l) : /^\s*\}\s*;?\s*$/.test(l));
+// The blocks open at the caret's line, innermost last.
+function mcStack(c) {
+  const st = [];
+  let ctx = 'pre';
+  for (let i = c.f.a + 1; i < c.line; i++) {
+    const l = c.lines[i];
+    if (ctx !== 'pre' && ctx !== 'yaml' && ctx !== 'state.note') { const o = mcOpener(c.kind, l); if (o) st.push(o); else if (mcCloses(c.kind, l)) st.pop(); }
+    ctx = MD.mmNext(ctx, l);
+  }
+  return st;
+}
+// Blocks open at the caret minus the closing lines below that have no block of their own: positive,
+// some block still needs its end; negative, a closing line below waits for a block (so a new block
+// must not add one).
+function mcOpenCount(c) {
+  let d = 0, u = 0;
+  for (let i = c.line + 1; i <= (c.f.open ? c.f.b : c.f.b - 1); i++) {
+    const l = c.lines[i];
+    if (mcOpener(c.kind, l)) d++;
+    else if (mcCloses(c.kind, l)) { if (d) d--; else u++; }
+  }
+  return mcStack(c).length - u;
+}
+// The config section a diagram's curve goes under (front matter, %%{init}%%): from its header line.
+function mcCurveKey(c) {
+  if (c.kind !== 'pre' && c.kind !== 'yaml') return { flow: 'flowchart', state: 'state', class: 'class', er: 'er' }[c.kind] || null;
+  for (let i = c.line; i <= (c.f.open ? c.f.b : c.f.b - 1); i++) {
+    const m = /^\s*(flowchart|graph|stateDiagram-v2|stateDiagram|classDiagram|erDiagram|sequenceDiagram|pie)\b/.exec(c.lines[i]);
+    if (m) return MCS.curveKey[m[1]] || (m[1] === 'classDiagram' ? 'class' : null);
+  }
+  return 'flowchart';
+}
+// A flowchart's links in the order linkStyle counts them (A & B --> C is two), each with its line.
+function mcLinks(c) {
+  const out = [];
+  let ctx = 'pre';
+  for (let i = c.f.a + 1; i <= (c.f.open ? c.f.b : c.f.b - 1) && out.length < 60; i++) {
+    const l = c.lines[i];
+    if (ctx === 'flow' && !/^\s*(?:%%|subgraph\b|classDef\b|class\b|style\b|linkStyle\b|click\b|direction\b)/.test(l)) {
+      const segs = [0];
+      let prev = [];
+      for (const [cls, t] of MD.mmTokens(l, ctx)) {
+        if (!t.trim()) continue;
+        if (cls === 'tag' && !(prev[0] === 'str' && prev[1] === 'tag')) segs.push(0);   // A -- text --> B: one link
+        else if (cls === 'fn') segs[segs.length - 1]++;
+        prev = [cls, prev[0]];
+      }
+      for (let j = 1; j < segs.length; j++) for (let n = Math.max(1, segs[j - 1]) * Math.max(1, segs[j]); n-- > 0;) out.push(l.trim());
+    }
+    ctx = MD.mmNext(ctx, l);
+  }
+  return out;
+}
+// Whether the text before the caret ends inside a label (node text, |label|, a quote, text after a ':').
+function mcInLabel(k, p) {
+  if (((p.match(/"/g) || []).length % 2) === 1) return true;
+  p = p.replace(/"[^"]*"/g, '""');
+  if (k === 'flow') {
+    let depth = 0;
+    for (const ch of p) depth += '[({'.includes(ch) ? 1 : ')]}'.includes(ch) ? -1 : 0;
+    return depth > 0 || (p.split('|').length - 1) % 2 === 1;
+  }
+  if (k === 'class') return /(?:--|\.\.)[^:]*:/.test(p);
+  return k !== 'pie' && p.includes(':');
+}
+// The flowchart shape opener being typed right after a node id (A[  A((  A[/  A@{), or null.
+function mcShapeSpot(c) {
+  const h = c.before;
+  for (let n = 3; n >= 1; n--) {
+    const s = h.slice(-n), pre = h.slice(0, -n);
+    if (s.length < n || !/[\p{L}\p{N}_]$/u.test(pre)) continue;
+    if (!(s === '@' || s === '@{' || MCS.shapes.some(([o]) => o.startsWith(s)))) continue;
+    const first = /^\s*([\w-]+)/.exec(pre)?.[1];
+    if (first && MC_KW.flow.some(w => w.toLowerCase() === first.toLowerCase()) && first !== 'end') return null;
+    if (mcInLabel('flow', pre.replace(/[\p{L}\p{N}_.-]+$/u, ''))) return null;
+    return s;
+  }
+  return null;
+}
+const mcBlock = (t, hint, o) => ({ t, hint, ...o });
+const mcColorItems = back => MC_COLORS.map(t => ({ t, hint: t[0] === '#' ? 'colour' : 'colour name', sw: true, back }));
+// What fits at the caret: [{t: text shown (and inserted unless ins), hint, sp: add a space after, ins,
+// sel: [a, b] within the insert (selected after), back (typed text before the word it replaces), blk
+// (block lines) + close, chain (reopen afterwards), sw (colour swatch)}]. out.sym: offer this list right
+// after a symbol was typed (no word yet); out.max: how many to list.
 function mcItems(c) {
   const b = c.before, k = c.kind, out = [], add = (list, hint, sp) => list.forEach(t => out.push({ t, hint, sp }));
+  const push = (...its) => out.push(...its), sym = () => { out.sym = true; return out; };
   const atStart = /^\s*$/.test(b);
-  const lazy = () => mcNames(c);
+  let names;
+  const lazy = () => names || (names = mcNames(c));
+  let m;
+  // Comments and %%{init}%% (also before the header).
+  if (c.ctx !== 'yaml' && (m = /^\s*(%{1,2}\{?)$/.exec(b))) {
+    push({ t: '%%', ins: '%% ', hint: 'comment', back: m[1] });
+    const key = mcCurveKey(c);
+    if (key) { const ins = `%%{init: {"${key}": {"curve": "step"}}}%%`, i = ins.indexOf('step'); push({ t: '%%{init: …}%%', ins, sel: [i, i + 4], hint: 'line style of this diagram', back: m[1] }); }
+    return sym();
+  }
+  if (/^\s*%%/.test(b)) return out;
   if (c.ctx === 'pre') {
-    if (atStart) add(MC_TYPES, 'diagram', null);
-    else if (/^\s*(?:flowchart|graph)\s+$/.test(b)) add(MC_DIRS, 'direction');
-    else if (/^\s*pie\s+(?:showData\s+)?$/.test(b)) add(['showData', 'title'], 'keyword', true);
+    if ((m = /^\s*(-{1,3})$/.exec(b))) { push({ t: '---', ins: '---\ntitle: \n---', sel: [11, 11], hint: 'front matter: title, line style', back: m[1] }); return sym(); }
+    if (atStart) {
+      MC_TYPES.forEach(t => push({ t, hint: MC_TYPE_HINT[t] || 'diagram', sp: null }));
+      if (!c.word && !c.lines.slice(c.f.a + 1, c.line).some(l => l.trim())) push({ t: '---', ins: '---\ntitle: \n---', sel: [11, 11], hint: 'front matter: title, line style' });
+    }
+    else if (/^\s*(?:flowchart|graph)\s+$/.test(b)) MC_DIRS.forEach(t => push({ t, hint: MC_DIR_HINT[t] }));
+    else if ((m = /^\s*pie\s+(showData\s+)?$/.exec(b))) add(m[1] ? ['title'] : ['showData', 'title'], 'keyword', true);
     return out;
   }
-  if (c.ctx === 'yaml') { if (atStart) add(['title:'], 'key', true); return out; }
-  if (c.ctx === 'class.body') { if (/^\s*$/.test(b)) add(['<<interface>>', '<<abstract>>', '<<service>>', '<<enumeration>>'], 'annotation'); return out; }
+  if (c.ctx === 'yaml') {
+    const key = mcCurveKey(c);
+    if (/^\s*curve\s*:\s*$/.test(b)) { MC_CURVES.forEach(([t, hint]) => push({ t, hint })); return sym(); }
+    if (atStart && !b) {
+      push({ t: 'title:', hint: 'diagram title', sp: true });
+      if (key) push({ t: 'config:', ins: `config:\n  ${key}:\n    curve: `, hint: 'line style', chain: true });
+    } else if (atStart) {
+      push({ t: 'curve:', hint: 'line style', sp: true });
+      if (key) push({ t: key + ':', hint: 'config section' });
+    }
+    return out;
+  }
+  if (c.ctx === 'class.body') {
+    if (/^\s*$/.test(b)) {
+      add(['<<interface>>', '<<abstract>>', '<<service>>', '<<enumeration>>'], 'annotation');
+      if (!c.word) [['+', 'public'], ['-', 'private'], ['#', 'protected'], ['~', 'package']].forEach(([t, hint]) => push({ t, hint, chain: true }));
+      MC_CLASS_TYPES.forEach(t => push(mcType(t, true)));
+      return out;
+    }
+    return mcMember(c, b, out);
+  }
   if (c.ctx === 'er.body') {
-    if (atStart) add(['string', 'int', 'float', 'boolean', 'date', 'datetime'], 'type', true);
-    else if (/^\s*\S+\s+\S+\s+(?:(?:PK|FK|UK)\s*,\s*)?$/.test(b)) add(['PK', 'FK', 'UK'], 'key');
+    if (atStart) MC_ER_TYPES.forEach(t => push({ t, hint: 'type', sp: true }));
+    else {
+      if (/^\s*\S+\s+\S+\s+(?:(?:PK|FK|UK)\s*,\s*)?$/.test(b)) add(['PK', 'FK', 'UK'], /,\s*$/.test(b) ? 'key' : 'primary / foreign / unique key');
+      if ((m = /^\s*\S+\s+\S+\s+(?:(?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*\s+)?("?)$/.exec(b))) { push({ t: '"comment"', sel: [1, 8], hint: 'comment', back: m[1] }); if (m[1]) sym(); }
+      if (/,\s*$/.test(b)) sym();
+    }
     return out;
   }
   if (c.ctx === 'state.note') { if (atStart) add(['end note'], 'keyword'); return out; }
-  let m;
-  if (/(?:^|\s)direction\s+$/.test(b)) { add(MC_DIRS, 'direction'); return out; }
-  if (/:::$/.test(b)) { add(lazy().classes, 'classDef'); return out; }
-  if ((m = /^\s*(?:classDef\s+[\w,-]+|style\s+\S+|linkStyle\s+[\w,]+)\s+(.*)$/.exec(b))) {
-    if (/(?:^|,)\s*$/.test(m[1])) add(MC_PROPS.map(p => p + ':'), 'style');
+  // Label markup: <br> and bold / italic, inside a label.
+  if (/<$/.test(b) && mcInLabel(k, b.slice(0, -1))) {
+    push({ t: '<br>', hint: 'line break', back: '<' }, { t: '<b>text</b>', sel: [3, 7], hint: 'bold', back: '<' }, { t: '<i>text</i>', sel: [3, 7], hint: 'italic', back: '<' });
+    return sym();
+  }
+  if (/^\s*(?:direction\s+|.*\sdirection\s+)$/.test(b)) { MC_DIRS.forEach(t => push({ t, hint: MC_DIR_HINT[t] })); return out; }
+  if (/:::$/.test(b)) { add(lazy().classes, 'classDef'); return sym(); }
+  // Styles: properties, their values, a link's line style.
+  if ((m = /^\s*(classDef\s+[\w,-]+|style\s+\S+|linkStyle\s+[\w,]+)\s+(.*)$/.exec(b))) {
+    const r = m[2];
+    let v;
+    if ((v = /(?:^|,)\s*([\w-]+)\s*:\s*(#?)$/.exec(r))) {
+      const p = v[1].toLowerCase();
+      if (/^(?:fill|stroke|color)$/.test(p)) { push(...mcColorItems(v[2])); if (p !== 'color') push({ t: 'none', hint: 'no ' + (p === 'fill' ? 'fill' : 'line'), back: v[2] }); }
+      else (MC_VALUES[p] || []).forEach(t => push({ t, hint: MC_PROP_HINT[p] }));
+      out.max = 30;
+      return sym();
+    }
+    if (/(?:^|,)\s*interpolate\s+$/.test(r)) { MC_CURVES.forEach(([t, hint]) => push({ t, hint })); return out; }
+    if (/(?:^|,)\s*$/.test(r)) {
+      MCS.props.forEach(p => push({ t: p + ':', hint: MC_PROP_HINT[p] || 'style', chain: true }));
+      if (/^linkStyle/.test(m[1]) && !/interpolate/.test(r)) push({ t: 'interpolate', hint: 'line style of these links', sp: true });
+      if (/,\s*$/.test(r)) sym();
+    }
     return out;
+  }
+  if (/^\s*classDef\s+$/.test(b)) { push({ t: 'default', hint: 'every node', sp: true }); return out; }
+  if (k === 'flow' && (m = /^\s*linkStyle\s+((?:(?:\d+|default)\s*,\s*)*)$/.exec(b))) {
+    if (!m[1]) push({ t: 'default', hint: 'every link', sp: true });
+    mcLinks(c).forEach((l, i) => push({ t: String(i), hint: l, sp: true }));
+    out.max = 60;
+    return m[1] ? sym() : out;
   }
   if (k !== 'class' && /^\s*class\s+\S+\s+$/.test(b)) { add(lazy().classes, 'classDef'); return out; }
   if (/^\s*cssClass\s+"[^"]*"\s+$/.test(b)) { add(lazy().classes, 'classDef'); return out; }
-  if (/^\s*(?:style|click|link|callback)\s+$/.test(b) || (k !== 'class' && /^\s*class\s+(?:\S+,)?$/.test(b))) { add(lazy().names, 'name'); return out; }
-  if (/^\s*click\s+\S+\s+$/.test(b)) { add(['href'], 'keyword', true); return out; }
+  if (k === 'class' && /^\s*cssClass\s+$/.test(b)) { lazy().names.forEach(n => push({ t: `"${n}"`, hint: 'class', sp: true })); return out; }
+  if (/^\s*(?:style|click|callback)\s+$/.test(b) || (k === 'class' && /^\s*link\s+$/.test(b)) || (k !== 'class' && /^\s*class\s+(?:\S+,)?$/.test(b))) {
+    add(lazy().names, 'name', !/^\s*callback/.test(b));      // then the next list (style → properties, click → href …)
+    return /,$/.test(b) ? sym() : out;
+  }
+  // click / link: href, the address, a tooltip, the window.
+  if ((k === 'flow' || k === 'class') && /^\s*click\s+\S+\s+$/.test(b)) {
+    add(['href'], 'keyword', true);
+    if (k === 'flow') push({ t: '"https://"', sel: [9, 9], hint: 'address' });
+    return out;
+  }
+  if ((k === 'flow' || k === 'class') && (m = /^\s*(?:click\s+\S+\s+href|link\s+\S+)\s+("?)$/.exec(b))) { push({ t: '"https://"', sel: [9, 9], hint: 'address', back: m[1] }); return m[1] ? sym() : out; }
+  if ((k === 'flow' || k === 'class') && /^\s*(?:click\s+\S+\s+(?:href\s+)?|link\s+\S+\s+)"[^"]*"\s+(?:"[^"]*"\s+)?$/.test(b)) {
+    if (!/"\s+"/.test(b)) push({ t: '"tooltip"', sel: [1, 8], hint: 'text on hover' });
+    [['_blank', 'new tab'], ['_self', 'same tab'], ['_parent', 'parent frame'], ['_top', 'whole window']].forEach(([t, hint]) => push({ t, hint }));
+    return out;
+  }
+  const seqStack = () => mcStack(c);
   if (k === 'seq') {
+    if ((m = /^\s*(?:create\s+)?participant\s+[^\s@"]+(@\{?)$/.exec(b))) {
+      MCS.seqTypes.forEach(t => push({ t: `@{ "type": "${t}" }`, hint: 'drawn as a symbol', back: m[1] }));
+      return sym();
+    }
+    if ((m = /@\{\s*"?type"?\s*:\s*("?)$/.exec(b))) { MCS.seqTypes.forEach(t => push({ t: m[1] ? `"${t}"` : t, ins: `${m[1] ? '' : '"'}${m[1] ? `"${t}"` : t}"`, hint: 'symbol', back: m[1] })); return sym(); }
+    if (/^\s*(?:create\s+)?(?:participant|actor)\s+[^\s"]+(?:@\{[^}]*\})?\s+$/.test(b)) { add(['as'], 'display name', true); return out; }
     if (/^\s*create\s+$/.test(b)) { add(['participant', 'actor'], 'keyword', true); return out; }
     if (/^\s*note\s+$/i.test(b)) { add(['left of', 'right of', 'over'], 'position', true); return out; }
-    if (/^\s*(?:note\s+(?:left of|right of|over)\s+(?:[^:,]+,\s*)?|activate\s+|deactivate\s+|destroy\s+)$/i.test(b)) { add(lazy().names, 'participant'); return out; }
-    if (/^\s*autonumber\s+$/.test(b)) return out;
+    if (/^\s*(?:note\s+(?:left of|right of|over)\s+(?:[^:,]+,\s*)?|activate\s+|deactivate\s+|destroy\s+)$/i.test(b)) { add(lazy().names, 'participant'); return /,\s*$/.test(b) ? sym() : out; }
+    if ((m = /^\s*(links?)\s+$/.exec(b))) {
+      for (const n of lazy().names) {
+        const ins = m[1] === 'link' ? `${n}: Docs @ https://` : `${n}: {"Docs": "https://"}`, i = ins.indexOf('Docs');
+        push({ t: n, ins, sel: [i, i + 4], hint: m[1] === 'link' ? 'name @ address' : 'JSON of name: address' });
+      }
+      return out;
+    }
+    if (/^\s*autonumber\s+$/.test(b)) { push({ t: 'off', hint: 'stop numbering' }, { t: '10 10', hint: 'start, step' }); return out; }
+    if (/^\s*box\s+$/.test(b)) { MC_BOX_COLORS.forEach(t => push({ t, hint: 'colour', sw: true, sp: true })); return out; }
+    if (/^\s*rect\s+$/.test(b)) { ['rgb(230, 240, 255)', 'rgba(0, 0, 255, 0.1)', 'rgb(255, 240, 220)'].forEach(t => push({ t, hint: 'colour', sw: true })); return out; }
     if (new RegExp(String.raw`^\s*[^\s:]+\s*(?:<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))[+-]?\s*$`).test(b)) { add(lazy().names, 'participant'); return out; }
   }
   if (k === 'state') {
+    if (/(?:^\s*|-->\s*)\[$/.test(b)) { push({ t: '[*]', hint: 'start / end', back: '[' }); return sym(); }
     if (/^\s*note\s+$/i.test(b)) { add(['left of', 'right of'], 'position', true); return out; }
     if (/^\s*note\s+(?:left|right)\s+of\s+$/i.test(b)) { add(lazy().names, 'state'); return out; }
-    if (/^\s*state\s+\S+\s+$/.test(b)) { add(['<<fork>>', '<<join>>', '<<choice>>'], 'kind'); return out; }
-    if (/-->\s*$/.test(b)) { add(['[*]'], 'start/end'); add(lazy().names, 'state'); return out; }
+    if (/^\s*state\s+"[^"]*"\s+$/.test(b)) { add(['as'], 'id', true); return out; }
+    if (/^\s*state\s+(?:"[^"]*"\s+as\s+)?[^\s"]+\s+$/.test(b)) {
+      [['<<fork>>', 'split'], ['<<join>>', 'merge'], ['<<choice>>', 'decision']].forEach(([t, hint]) => push({ t, hint }));
+      push(mcBlock('{', 'composite: states inside', { blk: ['{'], close: '}' }));
+      return out;
+    }
+    if (/-->\s*$/.test(b)) { add(['[*]'], 'start / end'); add(lazy().names, 'state'); return out; }
   }
-  if (k === 'class' && /^\s*note\s+$/.test(b)) { add(['for'], 'keyword', true); return out; }
-  if (k === 'class' && /^\s*note\s+for\s+$/.test(b)) { add(lazy().names, 'class'); return out; }
+  if (k === 'class') {
+    if ((m = /^\s*(<{1,2})$/.exec(b))) { ['interface', 'abstract', 'service', 'enumeration'].forEach(a => push({ t: `<<${a}>>`, hint: 'annotation, then the class', sp: true, back: m[1] })); return sym(); }
+    if (/^\s*<<[^>]*>>\s+$/.test(b)) { add(lazy().names, 'class'); return out; }
+    if (/^\s*note\s+$/.test(b)) { add(['for'], 'keyword', true); push({ t: '"text"', sel: [1, 5], hint: 'note' }); return out; }
+    if (/^\s*note\s+for\s+$/.test(b)) { add(lazy().names, 'class'); return out; }
+    if ((m = /^\s*note\s+for\s+\S+\s+("?)$/.exec(b))) { push({ t: '"text"', sel: [1, 5], hint: 'note', back: m[1] }); return m[1] ? sym() : out; }
+    if (/^\s*class\s+[^\s{]+\s+$/.test(b)) {
+      push(mcBlock('{', 'members', { blk: ['{'], close: '}' }));
+      ['interface', 'abstract', 'service', 'enumeration'].forEach(a => push({ t: `<<${a}>>`, hint: 'annotation' }));
+      return out;
+    }
+    // Multiplicities on either side of a relation.
+    if (new RegExp(String.raw`^\s*(?!(?:note|class|cssClass|link|click|style|classDef|namespace)\s)[^\s"]+\s+"$|(?:--|\.\.)(?:\|>|\*|o|>|\(\))?\s*"$`).test(b)) { MC_MULT.forEach(([t, hint]) => push({ t, hint, sp: true, back: '"' })); return sym(); }
+    if ((m = /^\s*[^\s:"<]+(?:~[^~]*~)?\s*:\s*(.*)$/.exec(b)) && !/(?:--|\.\.)/.test(b)) return mcMember(c, m[1], out);
+  }
+  if (k === 'er') {
+    if (/^\s*[\p{L}\p{N}_-]+\[$/u.test(b)) { push({ t: '[Alias]', sel: [1, 6], hint: 'display name', back: '[' }); return sym(); }
+    if (/^\s*[^\s{]+\s*\{$/.test(b)) { push(mcBlock('{', 'attributes', { blk: ['{'], close: '}', back: '{' })); return sym(); }
+  }
+  // A relation's label (class, ER, state).
+  if (k === 'er' || k === 'class' || k === 'state') {
+    const rel = { er: String.raw`(?:[|}][|o](?:--|\.\.)[|o][|{]|\s(?:${MC_ER_CARD})\s+(?:optionally to|to)\s+(?:${MC_ER_CARD}))`,
+      class: String.raw`(?:"[^"]*"\s*)?(?:<\||\*|o|<|\(\))?(?:--|\.\.)(?:\|>|\*|o|>|\(\))?\s*(?:"[^"]*"\s*)?`, state: '-->' }[k];
+    if ((m = new RegExp(String.raw`^\s*\S+\s*${rel}\s*[\p{L}\p{N}_][^\s"]*\s+(:?)$`, 'iu').exec(b)) && !/:/.test(b.slice(0, -1))) {
+      push({ t: ': label', sel: [2, 7], hint: 'label', back: m[1] });
+      return m[1] ? sym() : out;
+    }
+  }
   if (k === 'er') {
     const ent = String.raw`^\s*\S+\s+`, rel = String.raw`${MC_ER_CARD}\s+(?:optionally to|to)\s+`, part = '((?:[a-z]+\\s+)*)$';
     if (/[|}][|o](?:--|\.\.)[|o][|{]\s*$/.test(b) || new RegExp(ent + rel + MC_ER_CARD + String.raw`\s+$`, 'i').test(b)) { add(lazy().names, 'entity'); return out; }
     const phrase = (list, hint, back) => list.forEach(t => out.push({ t, hint, sp: true, back, m: [0, back.length + c.word.length] }));
     if ((m = new RegExp(ent + rel + part, 'i').exec(b))) { phrase(MC_ER_CARDS, 'cardinality', m[1]); return out; }
     if ((m = new RegExp(ent + MC_ER_CARD + String.raw`\s+` + part, 'i').exec(b))) { phrase(['to', 'optionally to'], 'identifying / not', m[1]); return out; }
-    if ((m = new RegExp(ent + part, 'i').exec(b))) { if (!m[1]) out.push(...(mcArrows(c, b) || [])); phrase(MC_ER_CARDS, 'cardinality', m[1]); return out; }
+    if ((m = new RegExp(ent + part, 'i').exec(b))) {
+      if (!m[1]) { out.push(...(mcArrows(c, b) || [])); push(mcBlock('{', 'attributes', { blk: ['{'], close: '}' })); }
+      phrase(MC_ER_CARDS, 'cardinality', m[1]);
+      return out;
+    }
+  }
+  if (k === 'flow') {
+    // Text right after a shape's opener or a |: plain or a Markdown string.
+    if (/[\[({>/\\|]"$/.test(b)) {
+      push({ t: '"text"', sel: [1, 5], hint: 'quoted text', back: '"' }, { t: '"`**Markdown** text`"', sel: [2, 19], hint: 'Markdown: **bold**, *italic*, new lines', back: '"' });
+      return sym();
+    }
+    const sh = mcShapeSpot(c);
+    if (sh != null) {
+      if (sh[0] === '@') push({ t: '@{ shape: … }', ins: '@{ shape:  }', sel: [10, 10], hint: 'shape by name', chain: true, back: sh });
+      else {
+        const list = [...MCS.shapes].sort((x, y) => MC_SHAPE_ORDER.indexOf(x[2]) - MC_SHAPE_ORDER.indexOf(y[2]));
+        for (const [o, cl, name] of list) push({ t: o + 'Text' + cl, sel: [o.length, o.length + 4], hint: MC_SHAPE_HINT[name] || name, back: sh });
+      }
+      out.max = 20;
+      return sym();
+    }
+    if ((m = /@\{([^}]*)$/.exec(b))) {
+      const inner = m[1];
+      if (/\bshape\s*:\s*$/.test(inner)) {
+        const al = Object.entries(MCS.shapeAlias), main = MC_SHAPE_MAIN.filter(a => MCS.shapeAlias[a]);
+        main.forEach(a => push({ t: a, hint: MC_SHAPE_HINT[MCS.shapeAlias[a]] }));
+        al.filter(([a]) => !main.includes(a)).forEach(([a, n]) => push({ t: a, hint: '= ' + (MC_SHAPE_HINT[n] || n) }));
+        out.max = 60;
+        return sym();
+      }
+      if (/(?:^|,)\s*$/.test(inner)) {
+        const g = /,$/.test(inner) ? ' ' : '';     // after a comma: a space first
+        if (!/\bshape\s*:/.test(inner)) push({ t: 'shape:', ins: g + 'shape:', hint: 'shape name', sp: true });
+        if (!/\blabel\s*:/.test(inner)) push({ t: 'label:', ins: g + 'label: "Text"', sel: [g.length + 8, g.length + 12], hint: 'node text' });
+        return sym();
+      }
+      return out;
+    }
+  }
+  if (k === 'pie') {
+    if (atStart) {
+      MC_KW.pie.forEach(t => push({ t, hint: MC_KW_HINT[t] || 'keyword' }));
+      push({ t: '"Label" : 42', sel: [1, 6], hint: 'slice' });
+      return out;
+    }
+    if (/^\s*"$/.test(b)) { push({ t: '"Label" : 42', sel: [1, 6], hint: 'slice', back: '"' }); return sym(); }
+    return out;
   }
   // After a link or relation: the names to link to.
   if ((k === 'flow' && /(?:-{2,}[>ox]|-{3,}|={2,}[>ox]|={3,}|-\.+-[>ox]?|~{3,}|\||&)\s*$/.test(b)) || (k === 'class' && /(?:<\||\*|o|<|\(\))?(?:--|\.\.)(?:\|>|\*|o|>|\(\))?\s*(?:"[^"]*"\s*)?$/.test(b) && !atStart)) {
     add(lazy().names, k === 'class' ? 'class' : 'node'); return out;
   }
-  if (atStart) { add(MC_KW[k] || [], 'keyword', null); add(lazy().names, k === 'seq' ? 'participant' : k === 'er' ? 'entity' : k === 'class' ? 'class' : k === 'state' ? 'state' : 'node'); if (k === 'state') add(['[*]'], 'start/end'); return out; }
+  if (atStart) {
+    const st = k === 'flow' || k === 'seq' ? seqStack() : [], top = st[st.length - 1];
+    for (const w of MC_KW[k] || []) {
+      if (w === 'end' && (!st.length || mcOpenCount(c) <= 0)) continue;
+      if ((w === 'else' && top !== 'alt') || (w === 'and' && top !== 'par') || (w === 'option' && top !== 'critical')) continue;
+      if (w === 'box' && st.length) continue;
+      if (MC_BLK[w]) push({ t: w, hint: MC_KW_HINT[w], ...MC_BLK[w] });
+      else push({ t: w, hint: MC_KW_HINT_IN[k]?.[w] || MC_KW_HINT[w] || 'keyword', sp: null });
+    }
+    if (k === 'state') push(mcBlock('state … { }', 'composite state', { blk: ['state Name {'], sel: [6, 10], close: '}' }),
+      { t: 'state "…" as id', ins: 'state "Description" as id', sel: [7, 18], hint: 'state with a description' },
+      (n => mcBlock('note … end note', 'note over several lines', { blk: ['note right of ' + n], sel: [14, 14 + n.length], close: 'end note', free: true }))(lazy().names[0] || 'State'));
+    if (k === 'class') push(mcBlock('class … { }', 'class with members', { blk: ['class Name {'], sel: [6, 10], close: '}' }),
+      { t: 'note "text"', ins: 'note "text"', sel: [6, 10], hint: 'note' });
+    push({ t: 'accTitle:', ins: 'accTitle: ', hint: 'title for screen readers' }, { t: 'accDescr:', ins: 'accDescr: ', hint: 'description for screen readers' },
+      mcBlock('accDescr { … }', 'longer description', { blk: ['accDescr {'], close: '}' }));
+    add(lazy().names, k === 'seq' ? 'participant' : k === 'er' ? 'entity' : k === 'class' ? 'class' : k === 'state' ? 'state' : 'node');
+    if (k === 'state') add(['[*]'], 'start / end');
+    return out;
+  }
   if (/\s$/.test(b)) out.push(...(mcArrows(c, b) || []));    // after a name and a space: the line types
   return out;
 }
+// A class member typed in `rest` (inside a class body or after `Class :`): visibility, types, return types.
+const mcType = (t, sp) => { const g = t.indexOf('~'); return { t, hint: 'type', sp, sel: g > 0 ? [g + 1, t.length - 1] : undefined }; };
+function mcMember(c, rest, out) {
+  if (/^\s*$/.test(rest)) {
+    if (!c.word) [['+', 'public'], ['-', 'private'], ['#', 'protected'], ['~', 'package']].forEach(([t, hint]) => out.push({ t, hint, chain: true }));
+    MC_CLASS_TYPES.forEach(t => out.push(mcType(t, true)));
+    return out;
+  }
+  if (/^\s*[+\-#~]$/.test(rest)) { MC_CLASS_TYPES.forEach(t => out.push(mcType(t, true))); out.sym = true; return out; }
+  if (/\)\s+$/.test(rest)) { MC_CLASS_TYPES.forEach(t => out.push(mcType(t, false))); return out; }
+  if (!c.word && /[\w)~]$/.test(rest)) out.push({ t: '$', hint: 'static' }, { t: '*', hint: 'abstract' });
+  return out;
+}
 function mcClose() { if (mc) { mc = null; mcPop.hidden = true; } }
+// Whether accepting an item does more than leave the word as typed.
+const mcDoes = x => (x.sp ?? (x.ins == null && MC_ARGS.has(x.t))) || x.chain || x.ins != null || x.blk || x.sel;
 // Show the suggestions for the caret (force: Ctrl+Space, also without a typed word); outside a diagram,
 // mdSuggest()'s. False where there is nothing to suggest (code), so Ctrl+Space keeps its default.
 // next: right after a line type was accepted, so what follows it (not that line type again).
@@ -9292,23 +9653,27 @@ function mcUpdate(force, next) {
     if (!r || !r.items.length) { mcClose(); return !!r; }
     return mcShow(r.start, r.q, r.items);
   }
-  // Items starting with q (a phrase's words typed before it, `back`, included). One typed in full stays,
-  // listed first, only when accepting it still does something (a space and the next list, or a link's).
+  // Items starting with q (a phrase's words or a symbol typed before it, `back`, included). One typed in
+  // full stays, listed first, only when accepting it still does something (a space and the next list,
+  // a snippet, a block).
   const pick = (list, q, max) => {
     const seen = new Set(), qq = x => (x.back || '').toLowerCase() + q;
     return list.filter(x => {
       const low = x.t.toLowerCase();
-      if (seen.has(x.t) || !low.startsWith(qq(x)) || (q && low === qq(x) && !((x.sp ?? MC_ARGS.has(x.t)) || x.chain))) return false;
+      if (seen.has(x.t) || !low.startsWith(qq(x)) || (q && low === qq(x) && !mcDoes(x))) return false;
       seen.add(x.t); return true;
     }).sort((a, b) => (q && b.t.toLowerCase() === qq(b)) - (q && a.t.toLowerCase() === qq(a))).slice(0, max);
   };
   // A line type being typed (`A -.`) takes precedence; otherwise the word (or nothing, with Ctrl+Space).
   let q = c.ap, start = c.apStart, items = c.ap && !next ? pick(mcArrows(c, c.pre) || [], q, 60) : [];
   if (!items.length) {
-    if (!force && !c.word) { mcClose(); return true; }
+    const list = mcItems(c);
+    if (!force && !c.word && !list.sym) { mcClose(); return true; }
     q = c.word.toLowerCase(); start = c.start;
-    items = pick(mcItems(c), q, Infinity);
-    items = items.slice(0, items.some(x => x.arrow) ? 60 : 12);
+    // A word typed in full that is already complete: nothing to offer while typing (Ctrl+Space still lists).
+    if (!force && q && list.some(x => !x.back && x.t.toLowerCase() === q && !mcDoes(x))) { mcClose(); return true; }
+    items = pick(list, q, Infinity);
+    items = items.slice(0, items.some(x => x.arrow) ? 60 : list.max || (q ? 12 : 40));
   }
   if (!items.length) { mcClose(); return true; }
   return mcShow(start, q, items);
@@ -9316,8 +9681,12 @@ function mcUpdate(force, next) {
 function mcShow(start, q, items) {
   const keep = mc && mc.start === start && mc.items.length === items.length && mc.items.every((x, i) => x.t === items[i].t);
   mc = { start, caret: editor.selectionStart, items, sel: keep ? mc.sel : 0, nav: keep && mc.nav };
-  mcPop.innerHTML = items.map((x, i) => `<button type="button" class="wl-item mc-item" role="option" data-i="${i}" aria-selected="${i === mc.sel}" tabindex="-1">` +
-    `<span class="mc-t${x.name ? ' mc-name' : ''}">${mcMark(x.t, x.m !== undefined ? x.m : q ? [0, q.length] : null)}</span><small>${esc(x.hint)}</small></button>`).join('');
+  mcPop.innerHTML = items.map((x, i) => {
+    const n = (x.back || '').length + q.length;
+    return `<button type="button" class="wl-item mc-item" role="option" data-i="${i}" aria-selected="${i === mc.sel}" tabindex="-1">` +
+      (x.sw ? `<i class="mc-sw" style="background:${esc(x.t)}"></i>` : '') +
+      `<span class="mc-t${x.name ? ' mc-name' : ''}">${mcMark(x.t, x.m !== undefined ? x.m : n ? [0, n] : null)}</span><small>${esc(x.hint)}</small></button>`;
+  }).join('');
   mcPop.hidden = false;
   const { x, y } = caretXY(start), lh = parseFloat(getComputedStyle(editor).lineHeight) || 25;
   const top = y - edScroll.scrollTop + lh + 4, h = mcPop.offsetHeight, w = mcPop.offsetWidth;
@@ -9327,20 +9696,42 @@ function mcShow(start, q, items) {
   return true;
 }
 const mcMark = (t, m) => m ? esc(t.slice(0, m[0])) + `<mark>${esc(t.slice(m[0], m[1]))}</mark>` + esc(t.slice(m[1])) : esc(t);
+// The closers auto-pairing added after the symbols typed (`back`), e.g. ]) after [(.
+const mcPairs = b => [...(b || '')].reverse().map(ch => ({ '(': ')', '[': ']', '{': '}', '"': '"' })[ch] || '').join('');
 function mcAccept(i) {
   const it = mc && mc.items[i];
   if (!it) return;
   if (it.md) return mdAccept(it);
+  const c = it.blk && !it.free ? mcContext() : null;
   const v = editor.value, s = editor.selectionStart;
   const tail = it.arrow ? '' : /^[\p{L}\p{N}_-]*/u.exec(v.slice(s))[0];   // the rest of a word the caret is inside
-  const end = s + tail.length;
-  const sp = (it.sp ?? MC_ARGS.has(it.t)) && v[end] !== ' ' ? ' ' : '';
+  let end = s + tail.length;
+  const eat = mcPairs(it.back);                    // A[ typed as A[] by auto-pairing: replace the ] too
+  for (let n = eat.length; n > 0; n--) if (v.startsWith(eat.slice(0, n), end)) { end += n; break; }
   const start = mc.start - (it.back || '').length;
+  const ls = v.lastIndexOf('\n', start - 1) + 1, ind = /^[ \t]*/.exec(v.slice(ls, start))[0];
+  let le = v.indexOf('\n', end); if (le < 0) le = v.length;
+  let text = it.ins ?? it.t, sel = it.sel;
+  if (it.blk) {                                    // the block's lines, an empty body each, and its closing line
+    text = it.blk[0];
+    if (!v.slice(end, le).trim() && !(c && mcOpenCount(c) < 0)) {
+      text = it.blk.map(l => l + '\n    \n').join('') + it.close;
+      if (!sel) sel = [it.blk[0].length + 5, it.blk[0].length + 5];
+    }
+  }
+  const wantSp = it.blk ? false : it.ins != null ? !!it.sp : (it.sp ?? MC_ARGS.has(it.t));
+  const sp = wantSp && v[end] !== ' ' ? ' ' : '';
+  if (text.includes('\n')) {                       // later lines indented like this one
+    const shift = o => o + ind.length * (text.slice(0, o).split('\n').length - 1);
+    if (sel) sel = [shift(sel[0]), shift(sel[1])];
+    text = text.replace(/\n/g, '\n' + ind);
+  }
   mcClose();
+  apStack = [];
   mcBusy = true;
-  try { it.sel ? edit(start, end, it.t + sp, start + it.sel[0], start + it.sel[1]) : edit(start, end, it.t + sp); } finally { mcBusy = false; }
-  if (it.sel) return;                           // a label placeholder is selected, to type over
-  if (sp || it.chain) mcUpdate(true, it.arrow); // the next part (e.g. Note → left of → a participant)
+  try { sel ? edit(start, end, text + sp, start + sel[0], start + sel[1]) : edit(start, end, text + sp); } finally { mcBusy = false; }
+  if (sel && sel[0] !== sel[1]) return;            // a placeholder is selected, to type over
+  if (sp || it.chain) mcUpdate(true, it.arrow);    // the next part (e.g. Note → left of → a participant)
   if (mc && !mc.items.length) mcClose();
 }
 function mcKey(e) {
@@ -9354,16 +9745,16 @@ function mcKey(e) {
     mcPop.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
     return true;
   }
-  if (e.key === 'Tab' && !e.shiftKey) { mcAccept(mc.sel); return true; }
-  if (e.key === 'Enter' && !e.shiftKey && mc.nav) { mcAccept(mc.sel); return true; }
+  if ((e.key === 'Tab' || e.key === 'Enter') && !e.shiftKey) { mcAccept(mc.sel); return true; }
   if (e.key === 'Escape') { mcClose(); return true; }
-  if (e.key === 'Enter') mcClose();
+  if (e.key === 'Enter') { mcClose(); return handleEnter(); }   // Shift+Enter: the new line Enter makes without the list
   return false;
 }
-// While typing: open on a word character, follow Backspace while open; anything else closes it.
+// While typing: open on a word character or a symbol that starts something, follow Backspace while
+// open; anything else closes it.
 function mcOnInput(e) {
   if (mcBusy) return;
-  const typed = e && e.inputType === 'insertText' && e.data && e.data.length <= 2 && /[\p{L}\p{N}_\-=.<>~|*}{()+\/#`]$/u.test(e.data);
+  const typed = e && e.inputType === 'insertText' && e.data && e.data.length <= 2 && /[\p{L}\p{N}_\-=.<>~|*}{()+\/#`\[\]@"%:,]$/u.test(e.data);
   if (typed || (mc && e && e.inputType === 'deleteContentBackward')) mcUpdate(false);
   else mcClose();
 }
@@ -9470,6 +9861,8 @@ function mdSuggest(force) {
       else if (line + 1 < inFence.b && !body.trim()) { it.ins = l + '\n' + first; it.end = le + 1 + body.length; }
       return it;
     }).filter(it => it.t !== q || it.end !== undefined).sort((a, b) => (b.t === q) - (a.t === q));
+    // A language typed in full on a fence that needs nothing more: offer no longer ones (Enter accepts).
+    if (!force && MD_LANGS.some(([l]) => l === q) && !items.some(it => it.t === q)) return { start, q, items: [] };
     return { start, q, items };
   }
   if (inFence) return null;
@@ -11953,7 +12346,7 @@ const SHORTCUTS = [
   ['Replace all (in replace field)', combo('mod', 'alt', 'Enter')],
   ['Link to a document (then type a title)', '[['],
   ['Insert commands (at a line start or after a space)', '/'],
-  ['Suggestions (Markdown, or in a mermaid block)', combo('ctrl', 'Space') + ' / ' + combo('alt', 'Esc')], ['Accept a suggestion', 'Tab, ↑ / ↓ then Enter'],
+  ['Suggestions (Markdown, or in a mermaid block)', combo('ctrl', 'Space') + ' / ' + combo('alt', 'Esc')], ['Accept a suggestion', 'Tab / Enter (' + combo('shift', 'Enter') + ': new line)'],
   ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')], ['Link graph', combo('mod', 'alt', 'G')],
   ['Select documents (in the sidebar)', combo('mod') + '-click / ' + combo('shift') + '-click'],
   ['Go to a document or folder', combo('mod', 'P')], ['Commands', combo('mod', 'shift', 'P')],
