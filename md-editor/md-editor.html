@@ -1344,8 +1344,8 @@ While you type a diagram, the editor helps:
   - **Keywords** that fit the spot, each with what it does, and the names already in the diagram. Block keywords insert their closing line too: `subgraph`, `loop`, `alt` (with `else`), `par` (with `and`), `critical` (with `option`), `opt`, `break`, `rect` and `box` add `end`; `namespace`, `class … { }`, `state … { }` and an ER entity's `{` add `}`. Their name or condition is selected so you can type over it. `else`, `and`, `option` and `end` are offered only inside a block that takes them.
   - **Line types** open as soon as you start one after a name (`A -`, `Alice-`, `Animal <`, `CUSTOMER }`), each with what it draws (`-.->` dotted arrow, `<|--` inheritance, `}o--||` zero or more to exactly one); the next characters narrow the list. A labelled link (`-->|text|`) selects `text`.
   - **Node shapes:** `[` `(` `{` `>` right after a node id lists the shapes that start with it (`A((` → circle, double circle). `A@` offers `@{ shape: … }`, then every shape name and alias, then `label:` after a comma. Typing `"` right after a shape's opener offers plain or Markdown text, and `<` inside a label offers `<br>`, bold and italic.
-  - **Styles:** after `style`, `classDef` and `linkStyle`, the properties; after `fill:`, `stroke:` or `color:`, colours (with a swatch); after the others, their values (widths, dash patterns, weights, opacity). `linkStyle` lists `default` and the link numbers, each with its link, then `interpolate` and the line styles.
-  - **Per diagram:** `click` → `href`, the address, a tooltip and `_blank` / `_self` / `_parent` / `_top`. Sequence: `participant X@` → the participant symbols, `as`, `link` / `links` with their format, `autonumber off`, and colours after `box` and `rect`. State: `[*]`, `<<fork>>` / `<<join>>` / `<<choice>>`, `state "…" as id`, multi-line notes, and a `: label` after a transition. Class: visibility `+ - # ~`, member types, return types, `$` static and `*` abstract, `<<interface>>` and the other annotations, multiplicities on `"`, and a `: label` after a relation. ER: attribute types, `PK` / `FK` / `UK`, a `"comment"`, an alias on `[`, and a `: label`. Pie: a `"Label" : 42` slice.
+  - **Styles:** after `style`, `classDef` and `linkStyle`, the properties and ready-made styles in eight colours: a *tint* (a see-through fill that suits the light and the dark theme) or *solid* (a strong fill with white text), and for `linkStyle` coloured lines. After `fill:`, `stroke:` or `color:`, the colours themselves (with a swatch; type a colour's name, e.g. `blue`, to find it); after the others, their values (widths, dash patterns, weights, opacity). `linkStyle` lists `default` and the link numbers, each with its link, then `interpolate` and the line styles.
+  - **Per diagram:** `click` → `href`, the address, a tooltip and `_blank` / `_self` / `_parent` / `_top`. Sequence: `participant X@` → the participant symbols, `as`, `link` / `links` with their format, `autonumber off`, and see-through colours after `box` and `rect` that shade the region on either theme. State: `[*]`, `<<fork>>` / `<<join>>` / `<<choice>>`, `state "…" as id`, multi-line notes, and a `: label` after a transition. Class: visibility `+ - # ~`, member types, return types, `$` static and `*` abstract, `<<interface>>` and the other annotations, multiplicities on `"`, and a `: label` after a relation. ER: attribute types, `PK` / `FK` / `UK`, a `"comment"`, an alias on `[`, and a `: label`. Pie: a `"Label" : 42` slice.
   - **Everywhere:** `accTitle:`, `accDescr:` and `accDescr { … }`; `%` → a comment or a `%%{init}%%` line that sets the line style; and before the diagram type, `---` front matter, whose `config:` and `curve:` are suggested too.
   - **Tab** or **Enter** accepts the selected one, **Shift+Enter** closes the list and starts a new line, **Esc** closes it. A word typed in full that needs nothing more closes the list, so Enter after it starts a new line.
 - **Format document** (**Shift+Alt+F**, ⇧⌥F on a Mac, or the toolbar's wand) also tidies diagrams: 4 spaces of indentation per level (inside `subgraph`, `loop`, `alt`, `{ … }` and the like; `else` lines up with its `alt`), one space around arrows, `A ->> B: text` in sequence and state transitions, `A ||--o{ B : text` in class and ER diagrams and pie slices, and at most one blank line in a row. Names, labels and quoted text stay as you wrote them. A diagram is only changed if it draws exactly the same afterwards; a diagram with an error, or of a type the editor does not draw, is left alone.
@@ -1491,19 +1491,19 @@ flowchart TB
 
 ### Styling and links
 
-- `classDef name fill:#f9f,stroke:#333` defines a class; `classDef default …` applies to every node.
+- `classDef name fill:#3b82f626,stroke:#3b82f6` defines a class; `classDef default …` applies to every node.
 - `class A,B name` or `A:::name` gives nodes a class.
-- `style A fill:#fde,stroke:#c36,stroke-width:2px` styles one node.
-- `linkStyle 0 stroke:#e33,stroke-width:2px` styles links by number (counting from 0, in the order they are written), or `linkStyle default …`. `linkStyle 0,2 interpolate step` draws those links at right angles (`interpolate basis` smooth), whatever the diagram's line style.
+- `style A fill:#dc2626,stroke:#b91c1c,color:#fff` styles one node.
+- `linkStyle 0 stroke:#ef4444,stroke-width:2px` styles links by number (counting from 0, in the order they are written), or `linkStyle default …`. `linkStyle 0,2 interpolate step` draws those links at right angles (`interpolate basis` smooth), whatever the diagram's line style.
 - `click A "https://example.com" "Tooltip"` (or `click A href "…"`) turns a node into a link.
 
 ```mermaid
 flowchart LR
-    classDef hot fill:#fde2e2,stroke:#d33,color:#900
+    classDef hot fill:#ef444426,stroke:#ef4444
     A[Normal] --> B[Hot]:::hot
     B --> C[Styled]
-    style C fill:#e2f0fd,stroke:#36c,stroke-width:2px
-    linkStyle 1 stroke:#36c,stroke-width:2px
+    style C fill:#2563eb,stroke:#1d4ed8,color:#fff
+    linkStyle 1 stroke:#3b82f6,stroke-width:2px
     click A "https://mermaid.js.org" "Mermaid website"
 ```
 
@@ -1576,12 +1576,12 @@ sequenceDiagram
 
 - `loop text`, `opt text`, `break text` … `end`.
 - `alt text` … `else text` … `end`; `par text` … `and text` … `end`; `critical text` … `option text` … `end`.
-- `rect rgb(230, 240, 255)` … `end` shades a region.
+- `rect rgba(59, 130, 246, 0.14)` … `end` shades a region.
 - `box Color Title` … `end` groups participants (put their `participant` lines inside).
 
 ```mermaid
 sequenceDiagram
-    box Aqua Front end
+    box rgba(20, 184, 166, 0.12) Front end
         participant U as User
         participant W as Web
     end
@@ -1597,7 +1597,7 @@ sequenceDiagram
     loop every minute
         W ->> D: heartbeat
     end
-    rect rgb(255, 240, 220)
+    rect rgba(245, 158, 11, 0.14)
         U -) W: Log out
     end
 ```
@@ -1695,7 +1695,7 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     direction LR
-    classDef bad fill:#fde2e2,stroke:#d33
+    classDef bad fill:#ef444426,stroke:#ef4444
     [*] --> Draft
     Draft --> Review
     Review --> Rejected:::bad
@@ -1795,7 +1795,7 @@ classDiagram
     }
     Cart o-- Item
     note for Cart "holds items\nuntil checkout"
-    style Item fill:#e2f0fd,stroke:#36c
+    style Item fill:#3b82f626,stroke:#3b82f6
 ```
 
 **Not supported:** `callback` and click callbacks (ignored).
@@ -9433,7 +9433,29 @@ const MC_DIRS = ['TB', 'TD', 'BT', 'LR', 'RL'];
 const MC_DIR_HINT = { TB: 'top to bottom', TD: 'top down', BT: 'bottom to top', LR: 'left to right', RL: 'right to left' };
 const MC_PROP_HINT = { fill: 'fill colour', stroke: 'line colour', 'stroke-width': 'line width', 'stroke-dasharray': 'dashed line', opacity: 'see-through',
   'fill-opacity': 'see-through fill', 'stroke-opacity': 'see-through line', color: 'text colour', 'font-weight': 'bold text', 'font-style': 'italic text' };
-const MC_COLORS = ['#f9f', '#bbf', '#bfb', '#fbb', '#ffd', '#333', '#fff', '#000', 'red', 'orange', 'gold', 'green', 'teal', 'blue', 'purple', 'gray', 'white', 'black'];
+// Colours: a colour in a diagram is fixed, so the suggestions offer only kinds that read on the light and
+// the dark themes: tints (about 15% opaque, they shade whatever is behind them and the text keeps the
+// theme's colour) for fills and regions, mid tones for lines, and solid fills that set white text.
+// [name, r g b, mid tone (lines, tint base), solid fill, solid border]. Tints in style / classDef are
+// 8-digit hex: Mermaid splits a style at commas, so rgba() works only in rect and box.
+const MC_HUES = [['blue', '59, 130, 246', '#3b82f6', '#2563eb', '#1d4ed8'], ['green', '34, 197, 94', '#22c55e', '#16a34a', '#15803d'],
+  ['amber', '245, 158, 11', '#f59e0b', '#d97706', '#b45309'], ['red', '239, 68, 68', '#ef4444', '#dc2626', '#b91c1c'],
+  ['purple', '168, 85, 247', '#a855f7', '#9333ea', '#7e22ce'], ['teal', '20, 184, 166', '#14b8a6', '#0d9488', '#0f766e'],
+  ['pink', '236, 72, 153', '#ec4899', '#db2777', '#be185d'], ['gray', '100, 116, 139', '#64748b', '#475569', '#334155']];
+const MC_TINT = '26';     // hex alpha of a tint (0x26 ≈ 15%)
+const mcRegion = a => MC_HUES.map(([n, rgb]) => ({ t: `rgba(${rgb}, ${a})`, hint: n + ' region', key: n, sw: true }));
+// Values after fill: / stroke: / color: (back: a '#' typed before the word).
+const mcColorItems = (p, back) => {
+  const it = (t, hint, key) => ({ t, hint, key, sw: true, back });
+  if (p === 'fill') return [...MC_HUES.map(([n, , mid]) => it(mid + MC_TINT, n + ' tint', n)), ...MC_HUES.map(([n, , , solid]) => it(solid, n + ' solid (set color:#fff)', n))];
+  if (p === 'color') return [it('#fff', 'white, on solid fills', 'white'), ...MC_HUES.map(([n, , mid]) => it(mid, n, n))];
+  return MC_HUES.map(([n, , mid]) => it(mid, n, n));
+};
+// Whole styles after style X / classDef name (and a line colour for linkStyle).
+const mcStyleItems = link => link
+  ? MC_HUES.map(([n, , mid]) => ({ t: `stroke:${mid},stroke-width:2px`, hint: n + ' line', key: n, sw: [mid, mid] }))
+  : [...MC_HUES.map(([n, , mid]) => ({ t: `fill:${mid}${MC_TINT},stroke:${mid}`, hint: n + ' tint', key: n, sw: [mid + MC_TINT, mid] })),
+    ...MC_HUES.map(([n, , , solid, bd]) => ({ t: `fill:${solid},stroke:${bd},color:#fff`, hint: n + ' solid', key: n, sw: [solid, bd] }))];
 const MC_OPAC = ['0.25', '0.5', '0.75', '1'];
 const MC_VALUES = { 'stroke-width': ['1px', '2px', '3px', '4px'], 'stroke-dasharray': ['5 5', '3 3', '10 5', '2 4'], 'font-weight': ['bold', 'normal', '600'],
   'font-style': ['italic', 'normal'], opacity: MC_OPAC, 'fill-opacity': MC_OPAC, 'stroke-opacity': MC_OPAC };
@@ -9448,7 +9470,6 @@ const MC_SHAPE_MAIN = ['rect', 'rounded', 'stadium', 'subroutine', 'cyl', 'circl
 const MC_CLASS_TYPES = ['String', 'int', 'long', 'double', 'float', 'bool', 'boolean', 'char', 'void', 'Date', 'Object', 'List~T~', 'Set~T~'];
 const MC_ER_TYPES = ['string', 'int', 'bigint', 'float', 'decimal', 'boolean', 'date', 'datetime', 'timestamp', 'varchar(255)', 'text', 'uuid', 'json', 'blob'];
 const MC_MULT = [['"1"', 'exactly one'], ['"0..1"', 'zero or one'], ['"1..*"', 'one or more'], ['"*"', 'many'], ['"0..*"', 'zero or more'], ['"n"', 'n']];
-const MC_BOX_COLORS = ['Aqua', 'LightBlue', 'LightGreen', 'LightYellow', 'Lavender', 'MistyRose', 'transparent', 'rgb(230, 240, 255)'];
 const MC_KW = {
   flow: ['subgraph', 'end', 'direction', 'classDef', 'class', 'style', 'linkStyle', 'click'],
   seq: ['participant', 'actor', 'create', 'destroy', 'activate', 'deactivate', 'autonumber', 'Note', 'loop', 'alt', 'else', 'opt', 'par', 'and', 'critical',
@@ -9476,7 +9497,7 @@ const MC_BLK = {
   alt: { blk: ['alt condition', 'else otherwise'], sel: [4, 13], close: 'end' },
   par: { blk: ['par first', 'and second'], sel: [4, 9], close: 'end' },
   critical: { blk: ['critical action', 'option failure'], sel: [9, 15], close: 'end' },
-  rect: { blk: ['rect rgb(230, 240, 255)'], sel: [5, 23], close: 'end' },
+  rect: { blk: ['rect rgba(59, 130, 246, 0.14)'], sel: [5, 29], close: 'end' },
   box: { blk: ['box Title'], sel: [4, 9], close: 'end' },
   namespace: { blk: ['namespace Name {'], sel: [10, 14], close: '}' },
 };
@@ -9651,7 +9672,6 @@ function mcShapeSpot(c) {
   return null;
 }
 const mcBlock = (t, hint, o) => ({ t, hint, ...o });
-const mcColorItems = back => MC_COLORS.map(t => ({ t, hint: t[0] === '#' ? 'colour' : 'colour name', sw: true, back }));
 // What fits at the caret: [{t: text shown (and inserted unless ins), hint, sp: add a space after, ins,
 // sel: [a, b] within the insert (selected after), back (typed text before the word it replaces), blk
 // (block lines) + close, chain (reopen afterwards), sw (colour swatch)}]. out.sym: offer this list right
@@ -9725,13 +9745,14 @@ function mcItems(c) {
     let v;
     if ((v = /(?:^|,)\s*([\w-]+)\s*:\s*(#?)$/.exec(r))) {
       const p = v[1].toLowerCase();
-      if (/^(?:fill|stroke|color)$/.test(p)) { push(...mcColorItems(v[2])); if (p !== 'color') push({ t: 'none', hint: 'no ' + (p === 'fill' ? 'fill' : 'line'), back: v[2] }); }
+      if (/^(?:fill|stroke|color)$/.test(p)) { push(...mcColorItems(p, v[2])); if (p !== 'color') push({ t: 'none', hint: 'no ' + (p === 'fill' ? 'fill' : 'line'), back: v[2] }); }
       else (MC_VALUES[p] || []).forEach(t => push({ t, hint: MC_PROP_HINT[p] }));
       out.max = 30;
       return sym();
     }
     if (/(?:^|,)\s*interpolate\s+$/.test(r)) { MC_CURVES.forEach(([t, hint]) => push({ t, hint })); return out; }
     if (/(?:^|,)\s*$/.test(r)) {
+      if (!r) { mcStyleItems(/^linkStyle/.test(m[1])).forEach(x => push(x)); out.max = 40; }     // ready-made styles first
       MCS.props.forEach(p => push({ t: p + ':', hint: MC_PROP_HINT[p] || 'style', chain: true }));
       if (/^linkStyle/.test(m[1]) && !/interpolate/.test(r)) push({ t: 'interpolate', hint: 'line style of these links', sp: true });
       if (/,\s*$/.test(r)) sym();
@@ -9783,8 +9804,8 @@ function mcItems(c) {
       return out;
     }
     if (/^\s*autonumber\s+$/.test(b)) { push({ t: 'off', hint: 'stop numbering' }, { t: '10 10', hint: 'start, step' }); return out; }
-    if (/^\s*box\s+$/.test(b)) { MC_BOX_COLORS.forEach(t => push({ t, hint: 'colour', sw: true, sp: true })); return out; }
-    if (/^\s*rect\s+$/.test(b)) { ['rgb(230, 240, 255)', 'rgba(0, 0, 255, 0.1)', 'rgb(255, 240, 220)'].forEach(t => push({ t, hint: 'colour', sw: true })); return out; }
+    if (/^\s*box\s+$/.test(b)) { [...mcRegion('0.12'), { t: 'transparent', hint: 'no colour', sw: true }].forEach(x => push({ ...x, sp: true })); return out; }
+    if (/^\s*rect\s+$/.test(b)) { mcRegion('0.14').forEach(x => push(x)); return out; }
     if (new RegExp(String.raw`^\s*[^\s:]+\s*(?:<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))[+-]?\s*$`).test(b)) { add(lazy().names, 'participant'); return out; }
   }
   if (k === 'state') {
@@ -9943,7 +9964,7 @@ function mcUpdate(force, next) {
     const seen = new Set(), qq = x => (x.back || '').toLowerCase() + q;
     return list.filter(x => {
       const low = x.t.toLowerCase();
-      if (seen.has(x.t) || !low.startsWith(qq(x)) || (q && low === qq(x) && !mcDoes(x))) return false;
+      if (seen.has(x.t) || !(low.startsWith(qq(x)) || (q && x.key && !x.back && x.key.startsWith(q))) || (q && low === qq(x) && !mcDoes(x))) return false;
       seen.add(x.t); return true;
     }).sort((a, b) => (q && b.t.toLowerCase() === qq(b)) - (q && a.t.toLowerCase() === qq(a))).slice(0, max);
   };
@@ -9967,7 +9988,7 @@ function mcShow(start, q, items) {
   mcPop.innerHTML = items.map((x, i) => {
     const n = (x.back || '').length + q.length;
     return `<button type="button" class="wl-item mc-item" role="option" data-i="${i}" aria-selected="${i === mc.sel}" tabindex="-1">` +
-      (x.sw ? `<i class="mc-sw" style="background:${esc(x.t)}"></i>` : '') +
+      (x.sw ? `<i class="mc-sw" style="background:${esc(Array.isArray(x.sw) ? x.sw[0] : x.t)}${Array.isArray(x.sw) ? ';border-color:' + esc(x.sw[1]) : ''}"></i>` : '') +
       `<span class="mc-t${x.name ? ' mc-name' : ''}">${mcMark(x.t, x.m !== undefined ? x.m : n ? [0, n] : null)}</span><small>${esc(x.hint)}</small></button>`;
   }).join('');
   mcPop.hidden = false;
