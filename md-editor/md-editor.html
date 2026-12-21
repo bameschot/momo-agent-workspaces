@@ -412,6 +412,33 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 .toolbar .sep{width:1px;height:18px;background:var(--border-strong);margin:0 6px;flex:none}
 .tb-h{font:650 13px/1 var(--font-ui);letter-spacing:-.02em}
 
+/* ===================== Tabs ===================== */
+.tabbar{display:none;align-items:stretch;height:36px;border-bottom:1px solid var(--border);background:var(--hover);flex:none;min-width:0}
+.app.has-tabs .tabbar{display:flex}
+.tabs{flex:1;display:flex;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:0 4px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{position:relative;display:flex;align-items:center;gap:2px;flex:none;max-width:200px;height:36px;padding:0 4px 0 12px;
+  font-size:12.5px;color:var(--muted);cursor:pointer;user-select:none;-webkit-user-select:none;border-right:1px solid var(--border);outline:none}
+.tab:first-child{border-left:1px solid var(--border)}
+.tab:hover{color:var(--text);background:color-mix(in srgb,var(--panel) 50%,transparent)}
+.tab.active{background:var(--panel);color:var(--text);font-weight:550}
+.tab.active::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:var(--accent)}
+.tab.active::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--panel)}
+.tab:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.tab-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab.preview .tab-t{font-style:italic}
+.tab-x{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;color:var(--faint);flex:none;opacity:0}
+.tab-x .ic{width:13px;height:13px}
+.tab:hover .tab-x,.tab.active .tab-x,.tab:focus-visible .tab-x{opacity:1}
+.tab-x:hover{background:var(--hover);color:var(--text)}
+.tab.flash{animation:flash 1.2s ease-out}
+.tab.dragging{opacity:.45}
+.tab.drop-before{box-shadow:inset 2px 0 0 var(--accent)}
+.tab.drop-after{box-shadow:inset -2px 0 0 var(--accent)}
+.tab-all{width:32px;height:36px;border-radius:0;flex:none;border-left:1px solid var(--border)}
+.tab-all .ic{width:15px;height:15px;transform:rotate(90deg)}
+.doc.compact.tabbed:not(.active) .dic{color:var(--accent);opacity:.7}
+
 /* ===================== Panes ===================== */
 .panes{flex:1;display:grid;grid-template-columns:minmax(240px,var(--split,50%)) 0 minmax(240px,1fr);min-height:0}
 .splitter{position:relative;z-index:5;width:0;cursor:col-resize;touch-action:none;outline:none}
@@ -484,7 +511,7 @@ kbd{font:500 11px/1 var(--font-ui);color:var(--faint);border:1px solid var(--bor
 /* Focus mode: no chrome, a narrow centred column, everything but the current paragraph dimmed */
 .app.focus,.app.focus.sb-collapsed{grid-template-columns:0 minmax(0,1fr)}
 .app.focus .sidebar{visibility:hidden}
-.app.focus .topbar,.app.focus .toolbar,.app.focus .statusbar,.app.focus .scrim{display:none}
+.app.focus .topbar,.app.focus .toolbar,.app.focus .tabbar,.app.focus .statusbar,.app.focus .scrim{display:none}
 .app.focus[data-view] #editor{padding-top:14vh;padding-left:max(28px, calc((100% - 760px) / 2));padding-right:max(28px, calc((100% - 760px) / 2))}
 .app.focus .pane-editor.hl-on .hl-ln{opacity:.32;transition:opacity .18s}
 .app.focus .pane-editor.hl-on .hl-ln.para{opacity:1}
@@ -895,6 +922,10 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   .sb-search kbd{display:none}
   .topbar{padding:0 6px}
   .toolbar{padding:0 6px}
+  .tabbar,.tab{height:32px}
+  .tab{max-width:150px;padding-left:9px;font-size:12px}
+  .tab-x{opacity:1;width:20px;height:20px}
+  .tab-all{height:32px}
 }
 
 /* ===================== Print ===================== */
@@ -902,7 +933,7 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
   html,body{height:auto;overflow:visible;background:#fff}
   :root{--text:#111;--muted:#555;--faint:#888;--border:#ddd;--border-strong:#ccc;--code-bg:#f5f5f5;--accent-text:#3333aa;--bg:#fff;
 --mm-node:#eef0ff; --mm-node-stroke:#8b8bdc; --mm-cluster:#f5f5f1; --mm-cluster-stroke:#d9d9d2; --mm-line:#5c5c68; --mm-note:#fff5c4; --mm-note-stroke:#dcc56a; --mm-act:#e2e4fb; --mm-frame:#9a9aa6;--mm-c1:#5b5bd6; --mm-c2:#0f9d8a; --mm-c3:#e8833a; --mm-c4:#d6457a; --mm-c5:#3b82f6; --mm-c6:#a855f7; --mm-c7:#7a9a2e; --mm-c8:#c2410c; --mm-c9:#0891b2; --mm-c10:#be185d;}
-  .sidebar,.scrim,.topbar,.toolbar,.statusbar,.pane-editor,.splitter,.toast,.dropzone,.menu,.cb-bar,.mmd-bar,.mm-float,.empty,.find,.focus-exit,.backlinks,.wl-pop{display:none!important}
+  .sidebar,.scrim,.topbar,.tabbar,.toolbar,.statusbar,.pane-editor,.splitter,.toast,.dropzone,.menu,.cb-bar,.mmd-bar,.mm-float,.empty,.find,.focus-exit,.backlinks,.wl-pop{display:none!important}
   .app,.main,.panes{display:block!important;height:auto!important}
   .pane-preview{display:block!important;overflow:visible!important}
   .md{max-width:none;padding:0;font-size:11.5pt}
@@ -1042,6 +1073,10 @@ dialog::backdrop{background:rgba(10,10,20,.32)}
       <button class="icon-btn focus-pv" id="focusPvBtn" type="button" aria-label="Focus mode"><svg class="ic"><use href="#i-focus"/></svg></button>
       <button class="icon-btn" id="moreBtn" type="button" aria-label="More actions" aria-haspopup="menu"><svg class="ic"><use href="#i-more"/></svg></button>
     </header>
+    <div class="tabbar" id="tabBar">
+      <div class="tabs" id="tabList" role="tablist" aria-label="Open documents"></div>
+      <button class="icon-btn tab-all" id="tabAll" type="button" aria-label="All open tabs" aria-haspopup="menu" title="All open tabs"><svg class="ic"><use href="#i-chev"/></svg></button>
+    </div>
 
     <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatting">
       <button class="icon-btn tb-h" type="button" data-cmd="heading" aria-label="Heading">H</button>
@@ -1977,6 +2012,7 @@ Markdown was created in 2004.[^1] Footnotes are an extension.[^ext]
 - `[[Title]]` links to the document with that title (its first line or front matter `title`, ignoring case); `[[Title|text]]` shows other text. A link to a title that does not exist yet is shown dashed; clicking it creates the document. Typing `[[` in the editor suggests titles.
 - `[[Title#Heading]]` links to a section of another document, `[[#Heading]]` to one in this document. Typing `#` inside `[[…]]` suggests that document's headings.
 - `![[Title]]` on a line of its own shows that whole document inside this one in the preview, `![[Title#Heading]]` just that section. Embeds are read-only, have a link to their document on top and can hold embeds of their own (three levels deep); a document that would end up inside itself is not shown again.
+- Clicking a link opens its document in a new tab right after this one (or switches to its tab when it is already open); Ctrl/⌘-click or a middle click opens it in the background.
 - Renaming a document (changing its title) updates the links and embeds that point to it in other documents, with an Undo.
 - `#word` anywhere in the text is a tag. Tags need at least one letter (`#2024` is not one) and are not read inside code, headings or link addresses. Click a tag to list the documents that have it.
 
@@ -5405,6 +5441,233 @@ const collapsed = new Set(Array.isArray(settings.collapsed) ? settings.collapsed
 const app = $('#app'), editor = $('#editor'), preview = $('#preview'), previewPane = $('#previewPane'), editorPane = $('#editorPane');
 const docList = $('#docList'), outlineEl = $('#outline'), search = $('#search');
 const narrowMQ = matchMedia('(max-width: 760px)');
+/* ---------- Tabs ----------
+   Several documents open at once, each at most once. `tabs` holds their ids in order; `tabPreview` is the
+   one preview tab (italic): a single click in the sidebar or a search result opens there, replacing the
+   previous preview, and it becomes a normal tab when its document is edited, its tab or row is
+   double-clicked, the tab is dragged, or a link is followed from it. openDoc(id, {tab}) files the document:
+   'open' (default: a normal tab right after the active one), 'preview', 'bg' (a normal tab, not shown) or
+   'keep' (tabs as they are, e.g. switching tabs). A document that already has a tab is switched to and
+   its tab flashes. Tabs of trashed, purged or vanished documents close (tabGone() for the active one);
+   closed tabs can be reopened (tabClosed). Saved in settings.tabs, per workspace through wsStash(). */
+let tabs = [], tabPreview = null, tabClosed = [], tabFlash = null, tabHtml = '', tabSet = new Set(), tabShown = '', tabRaf = 0;
+const tabDoc = id => docs.find(d => d.id === id && !d.deleted);
+function tabsSave() { settings.tabs = { ids: tabs.slice(), preview: tabPreview }; saveSettings(); }
+function tabsPrune() {
+  const n = tabs.length;
+  if (n) { const live = new Set(docs.filter(d => !d.deleted).map(d => d.id)); tabs = tabs.filter(id => live.has(id)); }
+  if (tabPreview && !tabs.includes(tabPreview)) tabPreview = null;
+  if (tabs.length !== n) tabsSave();
+}
+// Puts `id` among the tabs for openDoc() (see above).
+function tabFile(id, mode) {
+  if (mode === 'keep') { if (!tabs.includes(id)) { tabs.push(id); tabsSave(); } return; }
+  const cur = active ? tabs.indexOf(active.id) : -1;
+  if (tabs.includes(id)) {
+    if (mode !== 'preview' && tabPreview === id) tabPreview = null;
+    if (!active || active.id !== id || mode === 'bg') tabFlash = id;
+  } else if (mode === 'preview' && tabPreview && tabs.includes(tabPreview)) {
+    tabs[tabs.indexOf(tabPreview)] = id; tabPreview = id;
+  } else {
+    tabs.splice(cur < 0 ? tabs.length : cur + 1, 0, id);
+    if (mode === 'preview') tabPreview = id;
+    if (mode === 'bg') tabFlash = id;
+  }
+  tabsSave();
+}
+// A preview tab becomes a normal one.
+function tabKeep(id) { if (id && tabPreview === id) { tabPreview = null; tabsSave(); renderTabs(); } }
+// The tab next to `id` in `old` that is still open: the one after it, else the one before.
+function tabNeighbour(old, id) {
+  const i = old.indexOf(id);
+  for (let k = i + 1; k < old.length; k++) if (tabs.includes(old[k])) return old[k];
+  for (let k = i - 1; k >= 0; k--) if (tabs.includes(old[k])) return old[k];
+  return null;
+}
+function closeTabs(ids) {
+  const old = tabs.slice(), gone = new Set(ids.filter(id => old.includes(id)));
+  if (!gone.size) return;
+  tabs = old.filter(id => !gone.has(id));
+  if (gone.has(tabPreview)) tabPreview = null;
+  tabClosed = [...[...gone].reverse(), ...tabClosed.filter(x => !gone.has(x))].slice(0, 20);
+  tabsSave();
+  if (active && gone.has(active.id)) openDoc(tabNeighbour(old, active.id), { tab: 'keep' });
+  else { renderTabs(); renderList(); }
+}
+const closeTab = id => closeTabs([id]);
+// The active document was trashed, purged or vanished: show its neighbour tab, else nothing.
+function tabGone() {
+  const old = tabs.slice(), id = active && active.id;
+  tabsPrune();
+  openDoc((id && tabNeighbour(old, id)) || null, { tab: 'keep' });
+}
+function reopenTab() {
+  while (tabClosed.length) {
+    const id = tabClosed.shift();
+    if (tabDoc(id) && !tabs.includes(id)) { openDoc(id, { focus: true }); return; }
+  }
+  toast('No closed tab to reopen.');
+}
+function stepTab(dir) {
+  if (tabs.length < 2) return;
+  const i = active ? tabs.indexOf(active.id) : -1;
+  openDoc(tabs[(i + dir + tabs.length) % tabs.length], { tab: 'keep', focus: true });
+}
+// Open tabs, and the active one, as the app starts or enters a workspace (settings.tabs; before tabs
+// existed: the last document).
+function tabsStart() {
+  const t = settings.tabs;
+  if (t && Array.isArray(t.ids)) {
+    tabs = t.ids.filter(id => tabDoc(id));
+    tabPreview = tabs.includes(t.preview) ? t.preview : null;
+    tabClosed = [];
+    openDoc(tabs.includes(settings.activeId) ? settings.activeId : tabs[0] || null, { tab: 'keep' });
+    return;
+  }
+  tabs = []; tabPreview = null; tabClosed = [];
+  const start = docs.find(d => d.id === settings.activeId && !d.deleted) || sortedDocs()[0];
+  openDoc(start ? start.id : null);
+}
+const tabList = $('#tabList');
+function renderTabs() {
+  tabsPrune();
+  const h = tabs.map(id => {
+    const d = tabDoc(id), t = titleOf(d), on = active && active.id === id;
+    const where = FS ? d._path || '' : folderOf(d) ? folderPath(d.folder) : '';
+    return `<div class="tab${on ? ' active' : ''}${tabPreview === id ? ' preview' : ''}" role="tab" aria-selected="${!!on}" tabindex="${on ? 0 : -1}" data-id="${esc(id)}" draggable="true"` +
+      ` title="${esc(titleFull(d) + (where ? '\n' + where : '') + (tabPreview === id ? '\nPreview: double-click to keep it open' : ''))}">` +
+      `<span class="tab-t">${esc(t)}</span><button type="button" class="tab-x" tabindex="-1" aria-label="Close ${esc(t)}">${icon('x')}</button></div>`;
+  }).join('');
+  tabSet = new Set(tabs);
+  if (h !== tabHtml) { tabList.innerHTML = h; tabHtml = h; }
+  app.classList.toggle('has-tabs', tabs.length > 0);
+  // Scrolling the active tab into view reads layout. renderTabs() runs from every renderList(), often
+  // right after the editor or preview changed, where that read forced a layout of the whole page
+  // (40-80 ms with a 5,000-line document), so it waits for the next frame and runs only when the
+  // active tab or the strip changed, or a tab should flash.
+  const key = (active ? active.id : '') + '\n' + h;
+  if (key !== tabShown || tabFlash) { tabShown = key; if (!tabRaf) tabRaf = requestAnimationFrame(tabReveal); }
+}
+function tabReveal() {
+  tabRaf = 0;
+  const el = active && tabList.querySelector('.tab.active');
+  if (el) {         // keep the active tab in view
+    const l = el.offsetLeft - tabList.offsetLeft, r = l + el.offsetWidth;
+    if (l < tabList.scrollLeft) tabList.scrollLeft = l - 24;
+    else if (r > tabList.scrollLeft + tabList.clientWidth) tabList.scrollLeft = r - tabList.clientWidth + 24;
+  }
+  if (tabFlash) {
+    const f = tabList.querySelector(`.tab[data-id="${CSS.escape(tabFlash)}"]`);
+    tabFlash = null;
+    if (f) { if (f !== el) f.scrollIntoView({ block: 'nearest', inline: 'nearest' }); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }
+  }
+}
+const tabOf = e => e.target.closest('.tab');
+tabList.addEventListener('click', e => {
+  const t = tabOf(e);
+  if (!t) return;
+  if (e.target.closest('.tab-x')) { closeTab(t.dataset.id); return; }
+  if (!active || active.id !== t.dataset.id) openDoc(t.dataset.id, { tab: 'keep', focus: true });
+});
+tabList.addEventListener('dblclick', e => { const t = tabOf(e); if (t && !e.target.closest('.tab-x')) tabKeep(t.dataset.id); });
+tabList.addEventListener('mousedown', e => { if (e.button === 1 && tabOf(e)) e.preventDefault(); });   // no auto-scroll
+tabList.addEventListener('auxclick', e => { const t = tabOf(e); if (t && e.button === 1) { e.preventDefault(); closeTab(t.dataset.id); } });
+tabList.addEventListener('contextmenu', e => { const t = tabOf(e); if (t) { e.preventDefault(); tabMenu(t); } });
+tabList.addEventListener('keydown', e => {
+  const t = tabOf(e);
+  if (!t) return;
+  const all = $$('.tab', tabList), i = all.indexOf(t);
+  let to = null;
+  if (e.key === 'ArrowRight') to = all[(i + 1) % all.length];
+  else if (e.key === 'ArrowLeft') to = all[(i - 1 + all.length) % all.length];
+  else if (e.key === 'Home') to = all[0];
+  else if (e.key === 'End') to = all[all.length - 1];
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); closeTab(t.dataset.id); tabList.querySelector('.tab.active')?.focus(); return; }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDoc(t.dataset.id, { tab: 'keep', focus: true }); return; }
+  else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); tabMenu(t); return; }
+  if (!to) return;
+  e.preventDefault();
+  openDoc(to.dataset.id, { tab: 'keep' });
+  tabList.querySelector(`.tab[data-id="${CSS.escape(to.dataset.id)}"]`)?.focus();
+});
+// A wheel over the strip scrolls it sideways.
+tabList.addEventListener('wheel', e => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && tabList.scrollWidth > tabList.clientWidth) { tabList.scrollLeft += e.deltaY; e.preventDefault(); }
+}, { passive: false });
+// Drag to reorder (a dragged preview tab is kept).
+let tabDrag = null;
+tabList.addEventListener('dragstart', e => {
+  const t = tabOf(e);
+  if (!t) return;
+  tabDrag = t.dataset.id;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('application/x-md-tab', tabDrag);
+  t.classList.add('dragging');
+});
+const tabDropAt = e => {
+  const all = $$('.tab', tabList).filter(x => x.dataset.id !== tabDrag);
+  const i = all.findIndex(x => { const r = x.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
+  return i < 0 ? all.length : i;
+};
+tabList.addEventListener('dragover', e => {
+  if (!tabDrag) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  const all = $$('.tab', tabList).filter(x => x.dataset.id !== tabDrag), i = tabDropAt(e);
+  $$('.tab', tabList).forEach(x => x.classList.remove('drop-before', 'drop-after'));
+  if (all[i]) all[i].classList.add('drop-before'); else if (all.length) all[all.length - 1].classList.add('drop-after');
+});
+tabList.addEventListener('drop', e => {
+  if (!tabDrag) return;
+  e.preventDefault();
+  const id = tabDrag, i = tabDropAt(e);
+  tabs = tabs.filter(x => x !== id);
+  tabs.splice(i, 0, id);
+  if (tabPreview === id) tabPreview = null;
+  tabsSave(); renderTabs();
+});
+tabList.addEventListener('dragend', () => {
+  tabDrag = null;
+  $$('.tab', tabList).forEach(x => x.classList.remove('dragging', 'drop-before', 'drop-after'));
+});
+function tabMenu(t) {
+  const id = t.dataset.id, d = tabDoc(id), i = tabs.indexOf(id);
+  if (!d) return;
+  openMenu(t, [
+    { label: 'Close', icon: 'x', hint: isMac ? combo('ctrl', 'W') : combo('alt', 'W'), action: () => closeTab(id) },
+    tabs.length > 1 && { label: 'Close others', icon: 'x', action: () => closeTabs(tabs.filter(x => x !== id)) },
+    i < tabs.length - 1 && { label: 'Close tabs to the right', icon: 'x', action: () => closeTabs(tabs.slice(i + 1)) },
+    { label: 'Close all', icon: 'x', action: () => closeTabs(tabs.slice()) },
+    '-',
+    tabPreview === id && { label: 'Keep open', icon: 'pin', action: () => tabKeep(id) },
+    { label: 'Reveal in sidebar', icon: 'sidebar', action: () => revealDoc(id) },
+    { label: 'Rename…', icon: 'file', hint: 'F2', action: () => { if (!active || active.id !== id) openDoc(id, { tab: 'keep' }); renameDoc(id); } },
+    { label: 'Copy link', icon: 'link', action: () => navigator.clipboard.writeText(`[[${titleFull(d)}]]`).then(() => toast('Link copied'), () => toast('Could not copy to the clipboard.')) },
+  ]);
+}
+// Every open tab, for the ⌄ button at the end of the strip.
+$('#tabAll').addEventListener('click', e => {
+  if (!tabs.length) return;
+  openMenu(e.currentTarget, [
+    ...tabs.map(id => { const d = tabDoc(id); return { label: (active && active.id === id ? '● ' : '') + titleOf(d) + (tabPreview === id ? ' (preview)' : ''), icon: 'file', action: () => openDoc(id, { tab: 'keep', focus: true }) }; }),
+    '-',
+    { label: 'Reopen closed tab', icon: 'restore', hint: isMac ? combo('ctrl', 'shift', 'T') : combo('alt', 'shift', 'T'), action: reopenTab },
+    { label: 'Close all', icon: 'x', action: () => closeTabs(tabs.slice()) },
+  ]);
+});
+// Shows a document's row in the sidebar (its folders opened).
+function revealDoc(id) {
+  const d = tabDoc(id);
+  if (!d) return;
+  if (search.value) { search.value = ''; setHlTerms(); }
+  tagFilter = null; trashView = false;
+  for (const f of folderChain(d.folder)) collapsed.delete(f);
+  saveCollapsed();
+  if (settings.sideTab !== 'docs') setSideTab('docs');
+  if (narrowMQ.matches) openDrawer(); else if (!settings.sidebar) { settings.sidebar = true; saveSettings(); applySidebar(); }
+  renderList();
+  const li = docLi(id);
+  if (li) { li.scrollIntoView({ block: 'center' }); li.querySelector('.doc-main').focus({ preventScroll: true }); li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1300); }
+}
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 
 const WELCOME = `# Welcome to MD Editor
@@ -5417,6 +5680,7 @@ A quiet place to write Markdown. Everything you type is **saved automatically** 
 - The first line of a document becomes its title.
 - Pin the documents and folders you use most (right-click → *Pin to top*; drag them into order), and search across all of them.
 - Rename a document with **F2**: its title changes, and links to it follow.
+- Open documents show as **tabs** above the editor. A click in the sidebar opens a *preview* tab (in italics) that the next click replaces; edit it or double-click it to keep it. A \`[[link]]\` opens in a new tab next to this one. Each document has one tab: opening it again switches to it.
 - Switch between *Edit*, *Split* and *Preview* at the top right.
 
 ## Formatting
@@ -5760,6 +6024,7 @@ let trashView = false, tagFilter = null;
 const matchesTerms = (d, terms) => { const hay = (titleOf(d) + ' ' + plainOf(d)).toLowerCase(); return terms.every(t => hay.includes(t)); };
 const svgIc = (name, cls) => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 function renderList() {
+  renderTabs();
   if (docList.querySelector('.folder-rename')) return;      // do not clobber an inline rename
   renderSelBar();
   const q = search.value.trim().toLowerCase();
@@ -5877,7 +6142,7 @@ function docRow(d, terms, depth, showPath, pinRow) {
     // Without a search the row is just the title, plus the file name when it is not the title's
     // (renamed on disk, or a clash suffix); the date and folder move to the tooltip.
     const compact = !terms.length, file = compact && docFileShown(d);
-    return `<li class="doc${compact ? ' compact' : ''}${active && d.id === active.id ? ' active' : ''}${sel ? ' selected' : ''}" data-id="${esc(d.id)}"${pinRow ? ' data-pinrow="1"' : ''}${depth ? ` style="--depth:${depth}"` : ''} draggable="${!selecting}">
+    return `<li class="doc${compact ? ' compact' : ''}${active && d.id === active.id ? ' active' : ''}${tabSet.has(d.id) ? ' tabbed' : ''}${sel ? ' selected' : ''}" data-id="${esc(d.id)}"${pinRow ? ' data-pinrow="1"' : ''}${depth ? ` style="--depth:${depth}"` : ''} draggable="${!selecting}">
       ${selecting ? '<span class="sel-box" aria-hidden="true"></span>' : ''}<button type="button" class="doc-main" data-act="open"${selecting ? ` aria-pressed="${sel}"` : active && d.id === active.id ? ' aria-current="true"' : ''}${compact ? ` title="${esc(titleFull(d) + (file ? ' (' + file + ')' : '') + '\n' + meta)}"` : ''}>
         ${compact ? `${svgIc('file', 'dic')}<span class="doc-text"><span class="doc-title">${d.pinned ? icon('pin-fill') : ''}${esc(title)}</span>${file ? `<span class="doc-file">${esc(file)}</span>` : ''}</span>`
           : `<span class="doc-title">${d.pinned ? icon('pin-fill') : ''}<span>${markTerms(title, terms)}</span></span>`}
@@ -7205,12 +7470,27 @@ function showEmpty(on) {
   app.classList.toggle('no-doc', on);
   $('#empty').hidden = !on;
   if (!on) return;
+  if (liveDocs().length) {           // documents exist, but every tab is closed
+    $('#emptyTitle').textContent = 'No document open';
+    $('#emptyText').textContent = `Pick one in the sidebar, press ${combo('mod', 'P')} to find one, or create a new document.` + (tabClosed.length ? ` ${isMac ? combo('ctrl', 'shift', 'T') : combo('alt', 'shift', 'T')} reopens the last closed tab.` : '');
+    $('#emptyNew').hidden = false; $('#emptyImport').hidden = true;
+    $('#emptyAllow').hidden = $('#emptyLocal').hidden = true;
+    return;
+  }
   $('#emptyTitle').textContent = 'No documents';
   $('#emptyText').textContent = FS ? `The folder “${FS.name}” has no Markdown files yet. Create a new document, or import files.` : 'Create a new document, or import a JSON backup or Markdown files.';
   $('#emptyNew').hidden = $('#emptyImport').hidden = false;
   $('#emptyAllow').hidden = $('#emptyLocal').hidden = true;
 }
-function openDoc(id, { focus = false } = {}) {
+function openDoc(id, { focus = false, tab = 'open' } = {}) {
+  if (id && tab !== 'keep' && tabDoc(id)) {
+    if (tab === 'bg' && active) {         // a tab in the background: nothing else changes
+      if (active.id !== id) tabFile(id, 'bg');
+      renderList();
+      return;
+    }
+    tabFile(id, tab === 'bg' ? 'open' : tab);
+  }
   apStack = [];
   flushSave();
   rememberView();
@@ -7219,6 +7499,7 @@ function openDoc(id, { focus = false } = {}) {
   const doc = docs.find(d => d.id === id && !d.deleted);
   if (!doc) { active = null; settings.activeId = null; saveSettings(); showEmpty(true); renderHeader(); renderList(); renderOutline(); return; }
   active = doc;
+  if (!tabs.includes(doc.id)) tabFile(doc.id, 'keep');
   noteRecent(doc.id);
   titleBase = titleFull(doc);
   settings.activeId = doc.id;
@@ -7261,10 +7542,7 @@ function deleteDoc(id) {
   if (active && active.id === id) flushSave();
   d.deleted = true; d.deletedAt = Date.now();
   saveDocsNow();
-  if (active && active.id === id) {
-    const next = sortedDocs()[0];
-    if (next) openDoc(next.id); else { active = null; openDoc(null); }
-  } else renderList();
+  if (active && active.id === id) tabGone(); else renderList();
   toast(`Moved “${titleOf(d)}” to the trash`, { label: 'Undo', fn: () => restoreDoc(id, true) });
 }
 function restoreDoc(id, open) {
@@ -7273,7 +7551,7 @@ function restoreDoc(id, open) {
   d.deleted = false; d.deletedAt = Date.now(); d.trashedWith = null;
   if (d.folder && !liveFolderId(d.folder)) { d.folder = null; d.movedAt = d.deletedAt; }   // its folder is gone: back to the root
   saveDocsNow();
-  if (open || !active) openDoc(id); else renderList();
+  if (open) openDoc(id); else renderList();
   if (!open) toast(`Restored “${titleOf(d)}”`);
 }
 function purgeDocs(ids) {
@@ -7374,7 +7652,7 @@ function trashFolder(fid) {
   for (const id of ids) { const x = folderById(id); x.deleted = true; x.deletedAt = now; x.trashedWith = id === fid ? null : fid; }
   for (const d of inside) { d.deleted = true; d.deletedAt = now; d.trashedWith = fid; }
   saveFolders(); saveDocsNow();
-  if (wasActive) { const n = sortedDocs()[0]; if (n) openDoc(n.id); else { active = null; openDoc(null); } }
+  if (wasActive) tabGone();
   else { renderList(); renderHeader(); }
   toast(`Moved “${f.name}” to the trash` + (inside.length ? ` with ${inside.length} ${inside.length === 1 ? 'document' : 'documents'}` : ''), { label: 'Undo', fn: () => restoreFolder(fid, true) });
 }
@@ -7387,7 +7665,7 @@ function restoreFolder(fid, quiet) {
   let n = 0;
   for (const d of docs) if (d.deleted && d.trashedWith === fid) { d.deleted = false; d.deletedAt = now; d.trashedWith = null; n++; }
   saveFolders(); saveDocsNow();
-  if (!active && sortedDocs().length) openDoc(sortedDocs()[0].id); else { renderList(); renderHeader(); }
+  renderList(); renderHeader();
   if (!quiet) toast(`Restored “${f.name}”` + (n ? ` with ${n} ${n === 1 ? 'document' : 'documents'}` : ''));
 }
 // "Move to…": a folder picker for documents and folders (drag and drop does not work with touch).
@@ -7492,6 +7770,7 @@ function toggleFolderPin(fid) {
 }
 function onContentChanged(e) {
   if (!active) return;
+  if (tabPreview === active.id) tabKeep(active.id);        // an edited preview tab stays open
   const before = active.content;
   active.content = unfoldText(editor.value);
   histOnChange(active, before);
@@ -7609,7 +7888,8 @@ async function importFiles(files) {
   }
   saveDocsNow();
   if (lastNew && files.length === 1) openDoc(lastNew.id);
-  else if (!active || (activeChanged && active.deleted)) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); }
+  else if (activeChanged && active && active.deleted) tabGone();
+  else if (!active) { renderList(); showEmpty(true); }
   else {
     if (activeChanged) { editor.value = active.content; titleBase = titleFull(active); renderEditorHL(); renderPreview(); }
     renderList(); renderHeader();
@@ -8904,15 +9184,18 @@ function backlinksHtml(doc) {
   return `<aside class="backlinks"><h4>Linked from</h4><ul>${from.map(d => `<li><button type="button" data-open="${esc(d.id)}">${esc(titleOf(d))}` +
     `${folderOf(d) ? `<small>${esc(folderPath(d.folder))}</small>` : ''}</button></li>`).join('')}</ul></aside>`;
 }
-async function followWiki(t, h) {
+// A link opens its document in a tab right after this one (bg: in the background, Ctrl/⌘-click or a
+// middle click); following a link keeps a preview tab open.
+async function followWiki(t, h, bg = false) {
   const d = t ? docByTitle(t) : active;
+  if (active && d !== active) tabKeep(active.id);
   if (d && h) {
-    if (d !== active) openDoc(d.id);
+    if (d !== active) { openDoc(d.id, { tab: bg ? 'bg' : 'open' }); if (bg) return; }
     const hd = headingOf(d, h);
     if (hd) requestAnimationFrame(() => goToHeading(hd.id, hd.line)); else toast(`No heading “${h}” in this document.`);
     return;
   }
-  if (d) { openDoc(d.id); return; }
+  if (d) { openDoc(d.id, { tab: bg ? 'bg' : 'open' }); return; }
   if (!await confirmDialog(`Create “${t}”?`, 'There is no document with this title yet. Create it in the same folder as this one?', 'Create', false)) return;
   newDoc(`# ${t}\n\n`, active ? folderOf(active) : null);
 }
@@ -10557,6 +10840,13 @@ const COMMANDS = () => [
   active && !narrowMQ.matches && { label: 'View: Split', icon: 'file', run: () => setView('split') },
   active && { label: 'View: Preview', icon: 'file', hint: combo('mod', 'alt', 'P'), run: () => setView('preview') },
   active && { label: 'Rename document…', icon: 'file', hint: 'F2', run: () => renameDoc(active.id) },
+  active && { label: 'Close tab', icon: 'x', hint: isMac ? combo('ctrl', 'W') : combo('alt', 'W'), run: () => closeTab(active.id) },
+  active && tabs.length > 1 && { label: 'Close other tabs', icon: 'x', run: () => closeTabs(tabs.filter(x => x !== active.id)) },
+  tabs.length > 0 && { label: 'Close all tabs', icon: 'x', run: () => closeTabs(tabs.slice()) },
+  tabClosed.length > 0 && { label: 'Reopen closed tab', icon: 'restore', hint: isMac ? combo('ctrl', 'shift', 'T') : combo('alt', 'shift', 'T'), run: reopenTab },
+  tabs.length > 1 && { label: 'Next tab', icon: 'chev', hint: combo('ctrl', 'alt', '→'), run: () => stepTab(1) },
+  tabs.length > 1 && { label: 'Previous tab', icon: 'chev', hint: combo('ctrl', 'alt', '←'), run: () => stepTab(-1) },
+  active && tabPreview === active.id && { label: 'Keep tab open', icon: 'pin', run: () => tabKeep(active.id) },
   active && { label: active.pinned ? 'Unpin document' : 'Pin document', icon: 'pin', run: () => togglePin(active.id) },
   active && { label: 'Move document to…', icon: 'folder', run: () => openMoveDialog({ type: 'doc', id: active.id }) },
   active && { label: 'Duplicate document', icon: 'copy', run: () => duplicateDoc(active.id) },
@@ -10612,15 +10902,16 @@ function qsRender() {
     if (active) headingsNow().forEach((h, i) => { const sc = terms.length ? qsScore(h.text, '', terms) : 0; if (sc >= 0) items.push({ kind: 'head', title: h.text, level: h.level, h, sc, i }); });
     if (terms.length) items.sort((a, b) => b.sc - a.sc || a.i - b.i);
   } else if (!terms.length) {
-    head = 'Recent';
-    const rec = recentDocs().filter(d => d !== active);
-    for (const d of (rec.length ? rec : sortedDocs().filter(d => d !== active)).slice(0, 8)) items.push({ kind: 'doc', d, title: titleOf(d) });
+    // The other open tabs first (in tab order), then recent documents that have no tab.
+    for (const id of tabs) { const d = tabDoc(id); if (d && d !== active) items.push({ kind: 'doc', d, title: titleOf(d), sec: 'Open tabs' }); }
+    const rec = recentDocs().filter(d => d !== active && !tabs.includes(d.id));
+    for (const d of (rec.length ? rec : sortedDocs().filter(d => d !== active && !tabs.includes(d.id))).slice(0, 8)) items.push({ kind: 'doc', d, title: titleOf(d), sec: 'Recent' });
   } else {
     const rank = new Map(recentDocs().map((d, i) => [d.id, i]));
     for (const d of liveDocs()) {
       const title = titleFull(d), path = folderOf(d) ? folderPath(d.folder) : '';
       const sc = qsScore(title, path, terms);
-      if (sc >= 0) items.push({ kind: 'doc', d, title: titleOf(d), sc, r: rank.has(d.id) ? rank.get(d.id) : 99 });
+      if (sc >= 0) items.push({ kind: 'doc', d, title: titleOf(d), sc, r: tabs.includes(d.id) ? -1 : rank.has(d.id) ? rank.get(d.id) : 99 });
     }
     for (const f of liveFolders()) {
       const sc = qsScore(f.name, folderPath(parentOf(f)), terms);
@@ -10634,7 +10925,7 @@ function qsRender() {
   const row = (it, i) => {
     let lead, meta = '';
     if (it.kind === 'tpl') { lead = icon('copy'); meta = snippetOf(it.d).slice(0, 80); }
-    else if (it.kind === 'doc') { lead = icon(it.d.pinned ? 'pin-fill' : 'file'); meta = [folderOf(it.d) ? folderPath(it.d.folder) : '', relTime(it.d.updated)].filter(Boolean).join(' · '); }
+    else if (it.kind === 'doc') { lead = icon(it.d.pinned ? 'pin-fill' : 'file'); meta = [it.d === active ? 'Open, current' : tabs.includes(it.d.id) ? 'Open' : '', folderOf(it.d) ? folderPath(it.d.folder) : '', relTime(it.d.updated)].filter(Boolean).join(' · '); }
     else if (it.kind === 'folder') { lead = icon('folder'); meta = 'Folder' + (parentOf(it.f) ? ' in ' + folderPath(parentOf(it.f)) : ''); }
     else if (it.kind === 'head') lead = `<span class="qs-h">H${it.level}</span>`;
     else lead = icon(it.icon || 'command');
@@ -10645,7 +10936,8 @@ function qsRender() {
   const empty = mode === 'head' && !active ? 'Open a document to jump to its headings.'
     : mode === 'head' ? (headingsNow().length ? 'No matching heading.' : 'This document has no headings.')
     : mode === 'cmd' ? 'No matching command.' : mode === 'tpl' ? 'No matching template.' : terms.length ? 'No matching document or folder.' : 'No documents yet.';
-  qsList.innerHTML = qsItems.length ? (head ? `<li class="qs-head">${head}</li>` : '') + qsItems.map(row).join('') : `<li class="qs-empty">${empty}</li>`;
+  let sec = head;
+  qsList.innerHTML = qsItems.length ? (head ? `<li class="qs-head">${head}</li>` : '') + qsItems.map((it, i) => (it.sec && it.sec !== sec ? `<li class="qs-head">${esc(sec = it.sec)}</li>` : '') + row(it, i)).join('') : `<li class="qs-empty">${empty}</li>`;
   qsInput.setAttribute('aria-activedescendant', qsItems.length ? 'qs-' + qsSel : '');
 }
 function qsMove(dir) {
@@ -10754,13 +11046,13 @@ function trashMany(list) {
   for (const d of list) { d.deleted = true; d.deletedAt = now; d.trashedWith = null; }
   saveDocsNow();
   setSelecting(false);
-  if (wasActive) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); }
+  if (wasActive) tabGone(); else renderList();
   toast(`Moved ${list.length} ${list.length === 1 ? 'document' : 'documents'} to the trash`, {
     label: 'Undo', fn: () => {
       const t = Date.now();
       for (const d of list) if (d.deleted && d.deletedAt === now) { d.deleted = false; d.deletedAt = t; if (d.folder && !liveFolderId(d.folder)) { d.folder = null; d.movedAt = t; } }
       saveDocsNow();
-      if (!active) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); } else renderList();
+      renderList();
     },
   });
 }
@@ -11995,6 +12287,14 @@ function mmLinksMenu(g) {
 }
 document.addEventListener('click', e => { const g = e.target.closest?.('[data-mm-links]'); if (g) { e.preventDefault(); mmLinksMenu(g); } });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-mm-links]')) { e.preventDefault(); mmLinksMenu(e.target); } });
+// A middle click on a [[link]] or a backlink opens that document in a background tab.
+previewPane.addEventListener('mousedown', e => { if (e.button === 1 && e.target.closest('a.wikilink, .backlinks [data-open]')) e.preventDefault(); });
+previewPane.addEventListener('auxclick', e => {
+  if (e.button !== 1) return;
+  const wl = e.target.closest('a.wikilink'), bl = e.target.closest('.backlinks [data-open]');
+  if (wl && wl.dataset.wl) { e.preventDefault(); followWiki(wl.dataset.wl, wl.dataset.wh, true); }
+  else if (bl) { e.preventDefault(); if (active) tabKeep(active.id); openDoc(bl.dataset.open, { tab: 'bg' }); }
+});
 preview.addEventListener('click', e => {
   const tag = e.target.closest('.tag[data-tag]');
   if (tag) {
@@ -12021,9 +12321,9 @@ preview.addEventListener('click', e => {
     return;
   }
   const wl = e.target.closest('a.wikilink');
-  if (wl) { e.preventDefault(); followWiki(wl.dataset.wl, wl.dataset.wh); return; }
+  if (wl) { e.preventDefault(); followWiki(wl.dataset.wl, wl.dataset.wh, e.ctrlKey || e.metaKey); return; }
   const bl = e.target.closest('.backlinks [data-open]');
-  if (bl) { openDoc(bl.dataset.open); return; }
+  if (bl) { if (active) tabKeep(active.id); openDoc(bl.dataset.open, { tab: e.ctrlKey || e.metaKey ? 'bg' : 'open' }); return; }
   const a = e.target.closest('a[href^="#"]');
   if (a) {
     e.preventDefault();
@@ -12352,6 +12652,9 @@ const SHORTCUTS = [
   ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')], ['Link graph', combo('mod', 'alt', 'G')],
   ['Select documents (in the sidebar)', combo('mod') + '-click / ' + combo('shift') + '-click'],
   ['Go to a document or folder', combo('mod', 'P')], ['Commands', combo('mod', 'shift', 'P')],
+  ['Close tab', isMac ? combo('ctrl', 'W') : combo('alt', 'W')], ['Reopen closed tab', isMac ? combo('ctrl', 'shift', 'T') : combo('alt', 'shift', 'T')],
+  ['Next / previous tab', combo('ctrl', 'alt', '→') + ' / ' + combo('ctrl', 'alt', '←')],
+  ['Open a link or document in a background tab', combo('mod') + '-click (links) / middle click'],
   ['Rename document (or the folder selected in the sidebar)', 'F2'],
   ['New document', combo('mod', 'alt', 'N')], ["Today's note", combo('mod', 'alt', 'D')], ['Toggle preview', combo('mod', 'alt', 'P')], ['Search documents', '/'], ['Save now', combo('mod', 'S')],
 ];
@@ -12525,7 +12828,7 @@ search.addEventListener('input', () => {
 });
 search.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (search.value) { search.value = ''; renderList(); setHlTerms(); } else search.blur(); }
-  if (e.key === 'Enter') { const first = docList.querySelector('.doc:not(.trashed)'); if (first) openDoc(first.dataset.id, { focus: true }); }
+  if (e.key === 'Enter') { const first = docList.querySelector('.doc:not(.trashed)'); if (first) openDoc(first.dataset.id, { focus: true, tab: 'preview' }); }
 });
 
 docList.addEventListener('click', e => {
@@ -12588,12 +12891,13 @@ docList.addEventListener('click', e => {
       toggleSelect(id, e.shiftKey);
       return;
     }
-    if (!active || active.id !== id) openDoc(id); else if (narrowMQ.matches) closeDrawer();
+    if (!active || active.id !== id) openDoc(id, { tab: 'preview' }); else if (narrowMQ.matches) closeDrawer();
     return;
   }
   const d = docs.find(x => x.id === id);
   if (!d) { renderList(); return; }
   openMenu(act, [
+    !tabs.includes(id) && { label: 'Open in new tab', icon: 'file', action: () => openDoc(id, { tab: 'bg' }) },
     { label: 'Rename…', icon: 'file', hint: 'F2', action: () => renameDoc(id) },
     { label: d.pinned ? 'Unpin' : 'Pin to top', icon: 'pin', action: () => togglePin(id) },
     ...(d.pinned ? pinMoveItems('doc', id) : []),
@@ -12606,6 +12910,12 @@ docList.addEventListener('click', e => {
     { label: 'Move to trash', icon: 'trash', danger: true, action: () => deleteDoc(id) },
   ]);
 });
+// Tabs from the sidebar: a click opens a preview tab, a double-click keeps it open, a middle click opens a
+// tab in the background.
+const rowDoc = e => { const b = !selecting && e.target.closest('.doc:not(.trashed) > [data-act="open"]'); return b && b.parentElement.dataset.id; };
+docList.addEventListener('dblclick', e => { const id = rowDoc(e); if (id && tabs.includes(id)) tabKeep(id); });
+docList.addEventListener('mousedown', e => { if (e.button === 1 && rowDoc(e)) e.preventDefault(); });
+docList.addEventListener('auxclick', e => { const id = e.button === 1 && rowDoc(e); if (id) { e.preventDefault(); openDoc(id, { tab: 'bg' }); } });
 // Right-click (or long-press menu) on a row opens the same menu as its ⋯ button.
 docList.addEventListener('contextmenu', e => {
   if (selecting) return;
@@ -13062,6 +13372,16 @@ document.addEventListener('keydown', e => {
     const id = row ? row.dataset.id : active && active.id;
     if (id) { e.preventDefault(); closeMenu(); renameDoc(id); return; }
   }
+  // Tabs: close Alt+W (⌃W), reopen Alt+Shift+T (⌃⇧T), next / previous Ctrl+Alt+→ / ← (⌃⌥→ / ←).
+  // (The browser keeps Ctrl+W, Ctrl+T and Ctrl+Tab.)
+  const tabMod = isMac ? e.ctrlKey && !e.metaKey && !e.altKey : e.altKey && !e.ctrlKey && !e.metaKey;
+  if (tabMod && !pres && !document.querySelector('dialog[open]')) {
+    if (!e.shiftKey && e.code === 'KeyW') { e.preventDefault(); closeMenu(); if (active) closeTab(active.id); return; }
+    if (e.shiftKey && e.code === 'KeyT') { e.preventDefault(); closeMenu(); reopenTab(); return; }
+  }
+  if (e.ctrlKey && e.altKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !pres && !document.querySelector('dialog[open]')) {
+    e.preventDefault(); closeMenu(); stepTab(e.key === 'ArrowLeft' ? -1 : 1); return;
+  }
   const mod = e.metaKey || e.ctrlKey;
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); if (active) { saveDocsNow(); toast('Saved'); } return; }
   // Quick switcher replaces the browser's Print (still in the ⋯ menu); with Shift it opens on commands.
@@ -13147,8 +13467,8 @@ window.addEventListener('storage', e => {
     active = same;
     if (changed) { const s = editor.selectionStart; editor.value = same.content; editor.setSelectionRange(s, s); titleBase = titleFull(same); renderEditorHL(); renderPreview(); }
     renderList(); renderHeader();
-  } else if (sortedDocs().length) openDoc(sortedDocs()[0].id);
-  else openDoc(null);
+  } else if (active) tabGone();
+  else renderList();
 });
 
 narrowMQ.addEventListener('change', () => { closeDrawer(); applyView(); mfUpdate(); });
@@ -13444,7 +13764,7 @@ async function fsScan(initial) {
   if (await fsTakeChanges(ws, edited)) changed = true;
   if (ws !== FS) return;
   if (initial || !changed) return;
-  if (activeGone) { const n = sortedDocs()[0]; openDoc(n ? n.id : null); }
+  if (activeGone) tabGone();
   else { renderList(); renderHeader(); }
 }
 // Takes over files another program changed ({x: document, file, mtime}); true if a document changed.
@@ -13668,12 +13988,13 @@ async function fsPermit(h, ask) {
 const wsKey = () => (FS ? FS.id : 'local');
 function wsStash() {
   if (!settings.wsState || typeof settings.wsState !== 'object') settings.wsState = {};
-  settings.wsState[wsKey()] = { activeId: active ? active.id : settings.activeId, collapsed: [...collapsed], recent: settings.recent || [] };
+  settings.wsState[wsKey()] = { activeId: active ? active.id : settings.activeId, collapsed: [...collapsed], recent: settings.recent || [], tabs: { ids: tabs.slice(), preview: tabPreview } };
 }
 function wsUnstash() {
   const s = (settings.wsState || {})[wsKey()] || {};
   settings.activeId = s.activeId || null;
   settings.recent = Array.isArray(s.recent) ? s.recent : [];
+  settings.tabs = s.tabs || null;
   collapsed.clear();
   for (const id of Array.isArray(s.collapsed) ? s.collapsed : []) collapsed.add(id);
   settings.collapsed = [...collapsed];
@@ -13687,6 +14008,7 @@ async function wsEnter(ws, restore) {
   const turn = ++wsEntering;
   fsUnwatch();
   active = null;
+  tabs = []; tabPreview = null; tabHtml = null;      // tabsStart() opens this workspace's tabs (settings.tabs)
   fsImgUrls.forEach(c => URL.revokeObjectURL(c.url)); fsImgUrls.clear(); fsImgIdx = null;
   clearTimeout(fsRetry);
   if (ws) {
@@ -13718,8 +14040,7 @@ async function wsEnter(ws, restore) {
   renderWsBtn();
   setSaveState('saved');
   purgeExpired();
-  const start = docs.find(d => d.id === settings.activeId && !d.deleted) || sortedDocs()[0];
-  openDoc(start ? start.id : null);
+  tabsStart();
 }
 async function switchWorkspace(id) {
   if ((FS ? FS.id : null) === id && (!FS || FS.ready)) return;
@@ -13863,8 +14184,7 @@ setTimeout(imageGC, 15000);
 if (FS) fsBoot();
 else {
   purgeExpired();
-  const startDoc = docs.find(d => d.id === settings.activeId && !d.deleted) || sortedDocs()[0];
-  openDoc(startDoc ? startDoc.id : null);
+  tabsStart();
 }
 })();
 </script>
