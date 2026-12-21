@@ -1345,7 +1345,7 @@ While you type a diagram, the editor helps:
   - **Line types** open as soon as you start one after a name (`A -`, `Alice-`, `Animal <`, `CUSTOMER }`), each with what it draws (`-.->` dotted arrow, `<|--` inheritance, `}o--||` zero or more to exactly one); the next characters narrow the list. A labelled link (`-->|text|`) selects `text`.
   - **Node shapes:** `[` `(` `{` `>` right after a node id lists the shapes that start with it (`A((` → circle, double circle). `A@` offers `@{ shape: … }`, then every shape name and alias, then `label:` after a comma. Typing `"` right after a shape's opener offers plain or Markdown text, and `<` inside a label offers `<br>`, bold and italic.
   - **Styles:** after `style`, `classDef` and `linkStyle`, the properties and ready-made styles in eight colours: a *tint* (a see-through fill that suits the light and the dark theme) or *solid* (a strong fill with white text), and for `linkStyle` coloured lines. After `fill:`, `stroke:` or `color:`, the colours themselves (with a swatch; type a colour's name, e.g. `blue`, to find it); after the others, their values (widths, dash patterns, weights, opacity). `linkStyle` lists `default` and the link numbers, each with its link, then `interpolate` and the line styles.
-  - **Per diagram:** `click` → `href`, the address, a tooltip and `_blank` / `_self` / `_parent` / `_top`. Sequence: `participant X@` → the participant symbols, `as`, `link` / `links` with their format, `autonumber off`, and see-through colours after `box` and `rect` that shade the region on either theme. State: `[*]`, `<<fork>>` / `<<join>>` / `<<choice>>`, `state "…" as id`, multi-line notes, and a `: label` after a transition. Class: visibility `+ - # ~`, member types, return types, `$` static and `*` abstract, `<<interface>>` and the other annotations, multiplicities on `"`, and a `: label` after a relation. ER: attribute types, `PK` / `FK` / `UK`, a `"comment"`, an alias on `[`, and a `: label`. Pie: a `"Label" : 42` slice.
+  - **Per diagram:** `click` → `href`, the address, a tooltip and `_blank` / `_self` / `_parent` / `_top`. Sequence: `participant X@` → the participant symbols, `as`, `link` / `links` with their format, `autonumber off`, and see-through colours after `box` and `rect` that shade the region on either theme (after `rect` and a space the list opens by itself). State: `[*]`, `<<fork>>` / `<<join>>` / `<<choice>>`, `state "…" as id`, multi-line notes, and a `: label` after a transition. Class: visibility `+ - # ~`, member types, return types, `$` static and `*` abstract, `<<interface>>` and the other annotations, multiplicities on `"`, and a `: label` after a relation. ER: attribute types, `PK` / `FK` / `UK`, a `"comment"`, an alias on `[`, and a `: label`. Pie: a `"Label" : 42` slice.
   - **Everywhere:** `accTitle:`, `accDescr:` and `accDescr { … }`; `%` → a comment or a `%%{init}%%` line that sets the line style; and before the diagram type, `---` front matter, whose `config:` and `curve:` are suggested too.
   - **Tab** or **Enter** accepts the selected one, **Shift+Enter** closes the list and starts a new line, **Esc** closes it. A word typed in full that needs nothing more closes the list, so Enter after it starts a new line.
 - **Format document** (**Shift+Alt+F**, ⇧⌥F on a Mac, or the toolbar's wand) also tidies diagrams: 4 spaces of indentation per level (inside `subgraph`, `loop`, `alt`, `{ … }` and the like; `else` lines up with its `alt`), one space around arrows, `A ->> B: text` in sequence and state transitions, `A ||--o{ B : text` in class and ER diagrams and pie slices, and at most one blank line in a row. Names, labels and quoted text stay as you wrote them. A diagram is only changed if it draws exactly the same afterwards; a diagram with an error, or of a type the editor does not draw, is left alone.
@@ -9805,7 +9805,7 @@ function mcItems(c) {
     }
     if (/^\s*autonumber\s+$/.test(b)) { push({ t: 'off', hint: 'stop numbering' }, { t: '10 10', hint: 'start, step' }); return out; }
     if (/^\s*box\s+$/.test(b)) { [...mcRegion('0.12'), { t: 'transparent', hint: 'no colour', sw: true }].forEach(x => push({ ...x, sp: true })); return out; }
-    if (/^\s*rect\s+$/.test(b)) { mcRegion('0.14').forEach(x => push(x)); return out; }
+    if (/^\s*rect\s+$/.test(b)) { mcRegion('0.14').forEach(x => push(x)); return sym(); }     // sym: opens right after the space (mcOnInput())
     if (new RegExp(String.raw`^\s*[^\s:]+\s*(?:<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))[+-]?\s*$`).test(b)) { add(lazy().names, 'participant'); return out; }
   }
   if (k === 'state') {
@@ -10061,7 +10061,9 @@ function mcKey(e) {
 function mcOnInput(e) {
   if (mcBusy) return;
   const typed = e && e.inputType === 'insertText' && e.data && e.data.length <= 2 && /[\p{L}\p{N}_\-=.<>~|*}{()+\/#`\[\]@"%:,]$/u.test(e.data);
-  if (typed || (mc && e && e.inputType === 'deleteContentBackward')) mcUpdate(false);
+  // A space after `rect` opens its colours (mcItems() offers them only in a sequence diagram).
+  const rectSp = e && e.inputType === 'insertText' && e.data === ' ' && /^[ \t]*rect $/.test(editor.value.slice(editor.value.lastIndexOf('\n', editor.selectionStart - 1) + 1, editor.selectionStart));
+  if (typed || rectSp || (mc && e && e.inputType === 'deleteContentBackward')) mcUpdate(false);
   else mcClose();
 }
 mcPop.addEventListener('mousedown', e => e.preventDefault());
