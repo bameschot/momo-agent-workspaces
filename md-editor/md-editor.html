@@ -5450,7 +5450,7 @@ const narrowMQ = matchMedia('(max-width: 760px)');
    'keep' (tabs as they are, e.g. switching tabs). A document that already has a tab is switched to and
    its tab flashes. Tabs of trashed, purged or vanished documents close (tabGone() for the active one);
    closed tabs can be reopened (tabClosed). Saved in settings.tabs, per workspace through wsStash(). */
-let tabs = [], tabPreview = null, tabClosed = [], tabFlash = null, tabHtml = '';
+let tabs = [], tabPreview = null, tabClosed = [], tabFlash = null, tabHtml = '', tabSet = new Set(), tabShown = '', tabRaf = 0;
 const tabDoc = id => docs.find(d => d.id === id && !d.deleted);
 function tabsSave() { settings.tabs = { ids: tabs.slice(), preview: tabPreview }; saveSettings(); }
 function tabsPrune() {
@@ -5538,8 +5538,18 @@ function renderTabs() {
       ` title="${esc(titleFull(d) + (where ? '\n' + where : '') + (tabPreview === id ? '\nPreview: double-click to keep it open' : ''))}">` +
       `<span class="tab-t">${esc(t)}</span><button type="button" class="tab-x" tabindex="-1" aria-label="Close ${esc(t)}">${icon('x')}</button></div>`;
   }).join('');
+  tabSet = new Set(tabs);
   if (h !== tabHtml) { tabList.innerHTML = h; tabHtml = h; }
   app.classList.toggle('has-tabs', tabs.length > 0);
+  // Scrolling the active tab into view reads layout. renderTabs() runs from every renderList(), often
+  // right after the editor or preview changed, where that read forced a layout of the whole page
+  // (40-80 ms with a 5,000-line document), so it waits for the next frame and runs only when the
+  // active tab or the strip changed, or a tab should flash.
+  const key = (active ? active.id : '') + '\n' + h;
+  if (key !== tabShown || tabFlash) { tabShown = key; if (!tabRaf) tabRaf = requestAnimationFrame(tabReveal); }
+}
+function tabReveal() {
+  tabRaf = 0;
   const el = active && tabList.querySelector('.tab.active');
   if (el) {         // keep the active tab in view
     const l = el.offsetLeft - tabList.offsetLeft, r = l + el.offsetWidth;
@@ -5549,7 +5559,7 @@ function renderTabs() {
   if (tabFlash) {
     const f = tabList.querySelector(`.tab[data-id="${CSS.escape(tabFlash)}"]`);
     tabFlash = null;
-    if (f) { if (!el || f !== el) f.scrollIntoView({ block: 'nearest', inline: 'nearest' }); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }
+    if (f) { if (f !== el) f.scrollIntoView({ block: 'nearest', inline: 'nearest' }); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }
   }
 }
 const tabOf = e => e.target.closest('.tab');
@@ -6132,7 +6142,7 @@ function docRow(d, terms, depth, showPath, pinRow) {
     // Without a search the row is just the title, plus the file name when it is not the title's
     // (renamed on disk, or a clash suffix); the date and folder move to the tooltip.
     const compact = !terms.length, file = compact && docFileShown(d);
-    return `<li class="doc${compact ? ' compact' : ''}${active && d.id === active.id ? ' active' : ''}${tabs.includes(d.id) ? ' tabbed' : ''}${sel ? ' selected' : ''}" data-id="${esc(d.id)}"${pinRow ? ' data-pinrow="1"' : ''}${depth ? ` style="--depth:${depth}"` : ''} draggable="${!selecting}">
+    return `<li class="doc${compact ? ' compact' : ''}${active && d.id === active.id ? ' active' : ''}${tabSet.has(d.id) ? ' tabbed' : ''}${sel ? ' selected' : ''}" data-id="${esc(d.id)}"${pinRow ? ' data-pinrow="1"' : ''}${depth ? ` style="--depth:${depth}"` : ''} draggable="${!selecting}">
       ${selecting ? '<span class="sel-box" aria-hidden="true"></span>' : ''}<button type="button" class="doc-main" data-act="open"${selecting ? ` aria-pressed="${sel}"` : active && d.id === active.id ? ' aria-current="true"' : ''}${compact ? ` title="${esc(titleFull(d) + (file ? ' (' + file + ')' : '') + '\n' + meta)}"` : ''}>
         ${compact ? `${svgIc('file', 'dic')}<span class="doc-text"><span class="doc-title">${d.pinned ? icon('pin-fill') : ''}${esc(title)}</span>${file ? `<span class="doc-file">${esc(file)}</span>` : ''}</span>`
           : `<span class="doc-title">${d.pinned ? icon('pin-fill') : ''}<span>${markTerms(title, terms)}</span></span>`}
