@@ -1305,7 +1305,7 @@ While you type a diagram, the editor helps:
 - **Colours** follow the diagram type: keywords, node and participant names, labels, arrows and styles each get their own colour.
 - **Errors**: shortly after you stop typing, the line a diagram fails on gets a wavy red underline.
 - **Brackets**: with the caret next to a bracket, it and its partner are highlighted; a bracket without a partner turns red.
-- **Suggestions** appear as you type a word, as you type a symbol that starts something, or with **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac, where Ctrl+Space switches the input source). They cover what the diagrams here can draw, and every one renders:
+- **Suggestions** appear as you type a word, as you type a symbol that starts something, or with **Ctrl+Space** (on a Mac **⌥Space**, since macOS uses Ctrl+Space to switch the input source; **Alt+Esc** / ⌥Esc also works). They cover what the diagrams here can draw, and every one renders:
   - **Keywords** that fit the spot, each with what it does, and the names already in the diagram. Block keywords insert their closing line too: `subgraph`, `loop`, `alt` (with `else`), `par` (with `and`), `critical` (with `option`), `opt`, `break`, `rect` and `box` add `end`; `namespace`, `class … { }`, `state … { }` and an ER entity's `{` add `}`. Their name or condition is selected so you can type over it. `else`, `and`, `option` and `end` are offered only inside a block that takes them.
   - **Line types** open as soon as you start one after a name (`A -`, `Alice-`, `Animal <`, `CUSTOMER }`), each with what it draws (`-.->` dotted arrow, `<|--` inheritance, `}o--||` zero or more to exactly one); the next characters narrow the list. A labelled link (`-->|text|`) selects `text`.
   - **Node shapes:** `[` `(` `{` `>` right after a node id lists the shapes that start with it (`A((` → circle, double circle). `A@` offers `@{ shape: … }`, then every shape name and alias, then `label:` after a comma. Typing `"` right after a shape's opener offers plain or Markdown text, and `<` inside a label offers `<br>`, bold and italic.
@@ -1847,7 +1847,7 @@ Most of it is standard [CommonMark](https://commonmark.org/help/) and GitHub-sty
 - **/** at the start of a line, after a list or quote marker, or after a space opens the commands: headings, lists, quote, divider, table, code block, a diagram of each type, link, image, front matter, table of contents, callouts (also foldable), a definition list, bold, italic, strikethrough, inline code, highlight, today's date, now, and a link to a document. Type to narrow it (`/tab`, `/h2`, `/note`); formats select their `text` so you can type over it.
 - At the start of a line, `#` offers the heading levels, `-` `*` `+` bullets, tasks and dividers, `>` quotes and callouts (also folded ones), `|` a header row, then the separator and rows that fit the table above, and `` ` `` a code block or diagram (`~` a code block).
 - After an opening fence (```` ``` ````), the languages: picking one closes an unclosed fence, and `mermaid` adds a first line.
-- **Ctrl+Space** (or **Alt+Esc**, ⌥Esc on a Mac) shows the commands that fit at the caret. **Tab** or **Enter** accepts the selected one, **Shift+Enter** closes the list and starts a new line, **Esc** closes it. There are no suggestions in code, inline code or front matter. In a diagram, see the [diagram reference](#ref-mermaid) for what is suggested.
+- **Ctrl+Space** (**⌥Space** on a Mac; **Alt+Esc** / ⌥Esc also works) shows the commands that fit at the caret. **Tab** or **Enter** accepts the selected one, **Shift+Enter** closes the list and starts a new line, **Esc** closes it. There are no suggestions in code, inline code or front matter. In a diagram, see the [diagram reference](#ref-mermaid) for what is suggested.
 
 **Pasting.** Text copied from a web page, Google Docs or Word comes in as Markdown: headings, paragraphs, bold, italic, strikethrough, links, images, lists (nested, numbered and tasks), quotes, code and tables. Plain text, Markdown source (such as a raw `.md` file open in a browser) and code copied from a code editor paste as they are. **Ctrl+Shift+V** (⌥⇧⌘V on a Mac) always pastes plain text, and so does pasting into code, a diagram or front matter.
 
@@ -9131,7 +9131,7 @@ editor.addEventListener('keyup', e => { if (wlState && /^(ArrowLeft|ArrowRight|H
 
 /* ---------- Suggestions inside a ```mermaid block ----------
    Opens by itself while a word is typed, on a symbol that starts something (a node shape after an id,
-   @{, a quote, %%, a style value after ':' …), or with Ctrl+Space (Alt+Esc) anywhere in the block.
+   @{, a quote, %%, a style value after ':' …), or with Ctrl+Space (⌥Space on a Mac; Alt+Esc) anywhere in the block.
    What it offers depends on the diagram type and on what comes before the caret on the line (mcItems()),
    and covers what the diagram parsers read: types, keywords (block keywords insert their closing
    end / }), directions, line types, node shapes and @{ shape: … }, participant types, note positions,
@@ -9735,8 +9735,10 @@ function mcAccept(i) {
   if (mc && !mc.items.length) mcClose();
 }
 function mcKey(e) {
-  // Ctrl+Space, or Alt+Esc (⌥Esc) where the system takes Ctrl+Space (macOS: switch input source).
-  if ((e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'Space') || (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'Escape')) return mcUpdate(true);
+  // Ctrl+Space; on a Mac also ⌥Space, since macOS takes Ctrl+Space to switch the input source (not
+  // elsewhere: Alt+Space opens Windows' window menu); Alt+Esc (⌥Esc) everywhere.
+  if ((e.ctrlKey && !e.altKey && !e.metaKey && e.code === 'Space') || (isMac && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'Space') ||
+    (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'Escape')) return mcUpdate(true);
   if (!mc || e.ctrlKey || e.metaKey || e.altKey) return false;
   const n = mc.items.length;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -12346,7 +12348,7 @@ const SHORTCUTS = [
   ['Replace all (in replace field)', combo('mod', 'alt', 'Enter')],
   ['Link to a document (then type a title)', '[['],
   ['Insert commands (at a line start or after a space)', '/'],
-  ['Suggestions (Markdown, or in a mermaid block)', combo('ctrl', 'Space') + ' / ' + combo('alt', 'Esc')], ['Accept a suggestion', 'Tab / Enter (' + combo('shift', 'Enter') + ': new line)'],
+  ['Suggestions (Markdown, or in a mermaid block)', (isMac ? combo('alt', 'Space') + ' / ' + combo('ctrl', 'Space') : combo('ctrl', 'Space')) + ' / ' + combo('alt', 'Esc')], ['Accept a suggestion', 'Tab / Enter (' + combo('shift', 'Enter') + ': new line)'],
   ['Focus mode (Esc to leave)', combo('mod', 'shift', 'F')], ['Link graph', combo('mod', 'alt', 'G')],
   ['Select documents (in the sidebar)', combo('mod') + '-click / ' + combo('shift') + '-click'],
   ['Go to a document or folder', combo('mod', 'P')], ['Commands', combo('mod', 'shift', 'P')],
