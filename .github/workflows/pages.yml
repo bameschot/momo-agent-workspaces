@@ -35,6 +35,7 @@ jobs:
           cp -r love _site/
           cp -r rss-reader _site/
           cp -r shape-draw _site/
+          cp -r shogi _site/
           cp -r statement-insights _site/
       - uses: actions/upload-pages-artifact@v3
         with:
